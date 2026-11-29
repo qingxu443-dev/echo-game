@@ -11,7 +11,7 @@ const FILTERS := [
 	{"key": "size", "label": "尺寸", "options": [["不限", ""], ["小型", "small"], ["中型", "medium"], ["大型", "large"]]},
 	{"key": "attribute_a", "label": "属性 A", "options": [["不限", ""], ["攻击力", "attack"], ["生命值", "health"], ["防御力", "defense"], ["暴击率", "crit_rate"], ["暴击伤害", "crit_damage"], ["魔法抗性", "magic_resistance"], ["治疗效率", "healing_efficiency"]]},
 	{"key": "attribute_b", "label": "属性 B", "options": [["不限", ""], ["攻击力", "attack"], ["生命值", "health"], ["防御力", "defense"], ["暴击率", "crit_rate"], ["暴击伤害", "crit_damage"], ["魔法抗性", "magic_resistance"], ["治疗效率", "healing_efficiency"]]},
-	{"key": "main_stat", "label": "大型主属性", "options": [["不限", ""], ["攻击力", "attack"], ["生命值", "health"], ["防御力", "defense"], ["暴击率", "crit_rate"], ["暴击伤害", "crit_damage"], ["魔法抗性", "magic_resistance"], ["治疗效率", "healing_efficiency"]]},
+	{"key": "main_stat", "label": "主属性", "options": [["不限", ""], ["攻击力", "attack"], ["生命值", "health"], ["防御力", "defense"], ["暴击率", "crit_rate"], ["暴击伤害", "crit_damage"], ["魔法抗性", "magic_resistance"], ["治疗效率", "healing_efficiency"]]},
 	{"key": "sub_stat", "label": "大型副属性", "options": [["不限", ""], ["攻击力", "attack"], ["生命值", "health"], ["防御力", "defense"], ["暴击率", "crit_rate"], ["暴击伤害", "crit_damage"], ["魔法抗性", "magic_resistance"], ["治疗效率", "healing_efficiency"]]},
 ]
 
@@ -79,6 +79,10 @@ func matches(module: Dictionary) -> bool:
 	if not str(filters.size).is_empty() and size != str(filters.size):
 		return false
 	var attrs: Dictionary = module.get("attributes", {})
+	var attribute_a := str(filters.attribute_a)
+	var attribute_b := str(filters.attribute_b)
+	if not attribute_a.is_empty() and attribute_a == attribute_b:
+		return false
 	for key in ["attribute_a", "attribute_b"]:
 		var stat := str(filters[key])
 		if not stat.is_empty() and not attrs.has(stat):

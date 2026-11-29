@@ -20,7 +20,6 @@ const P = preload("res://scripts/ui/theme_palette.gd")
 
 const UNDO_BTN := Rect2(600.0, 648.0, 150.0, 44.0)
 const LOCK_BTN := Rect2(762.0, 648.0, 190.0, 44.0)
-const END_BTN := Rect2(1040.0, 648.0, 196.0, 44.0)
 const BADGE_TEXT: String = "困难·定轨"
 const CHAIN_COLOR := Color("#e0b96a")
 
@@ -61,7 +60,7 @@ static func handle_gui_event(view, run, event: InputEvent) -> bool:
 	if LOCK_BTN.has_point(point):
 		_lock(view, run)
 		return true
-	if END_BTN.has_point(point):
+	if view.END_BTN.has_point(point):
 		view.confirm_end = true
 		return true
 	var node: SpringPlace = view.node_at(point)
@@ -171,5 +170,5 @@ static func draw_bottom_controls(view, run) -> bool:
 		return false
 	view._draw_button(UNDO_BTN, "撤回一站", not run.route_plan.waypoints.is_empty())
 	view._draw_button(LOCK_BTN, "锁定路线", run.route_plan.can_lock(run.map))
-	view._draw_button(END_BTN, "结束探索", true)
+	view._draw_button(view.END_BTN, "结束探索", true)
 	return true

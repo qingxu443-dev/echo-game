@@ -8,10 +8,20 @@ const REGION_SPRING: StringName = &"spring"
 const REGION_SUMMER: StringName = &"summer"
 const UNLOCK_SAVE_PATH: String = "user://region_progression.cfg"
 
+## 这张表同时是「哪些区域算区域」的名单：`has_region()`、存档校验、解锁读写都
+## 走它。秋/冬落地时忘了加在这里，代价不是显示名难看——`has_region(&"autumn")`
+## 为假会让**秋/冬的存档直接被校验拒绝**（`SpringSaveValidation` 返回 "region"），
+## 也就是进了秋之境就再也存不了档。加区域时必须同时加名字。
 const REGION_NAMES := {
 	"spring": "春之境",
 	"summer": "夏之境",
+	"autumn": "秋之境",
+	"winter": "冬之境",
 }
+
+## 终章不是区域：没有地图、不能解锁、不会成为 `run.region_id`。但交接消息要说
+## 它的名字，否则冬季尽头会读出 "finale"。
+const FINALE_NAME: String = "终章"
 
 ## 四季顺序固定，冬季之后是终章。终章不是普通区域，见 `resolve_next` 的闸。
 const NEXT_REGION := {
@@ -45,6 +55,8 @@ static func has_region(region_id: StringName) -> bool:
 ## 界面显示用的区域名。未知 id 回落到 id 本身，而不是空字符串——空标签会让
 ## 顶栏和结算页看起来"缺了一块"。
 static func display_name_for(region_id: StringName) -> String:
+	if region_id == RealmContent.FINALE:
+		return FINALE_NAME
 	return str(REGION_NAMES.get(String(region_id), String(region_id)))
 
 
@@ -112,7 +124,7 @@ static func resolve_next(
 		return {
 			"from_region": region_id,
 			"next_region": next_id,
-			"next_region_name": str(REGION_NAMES.get(String(next_id), String(next_id))),
+			"next_region_name": display_name_for(next_id),
 			"status": "dew_incomplete",
 			"is_unlocked": unlocked_region_ids.has(next_id),
 			"scene_available": scene_available,
@@ -127,7 +139,7 @@ static func resolve_next(
 	return {
 		"from_region": region_id,
 		"next_region": next_id,
-		"next_region_name": str(REGION_NAMES.get(String(next_id), String(next_id))),
+		"next_region_name": display_name_for(next_id),
 		"status": status,
 		"is_unlocked": unlocked,
 		"scene_available": scene_available,

@@ -293,16 +293,24 @@ func _price(category: String) -> int:
 
 # --- buying ------------------------------------------------------------------
 
+## 这件东西现在为什么交付不了；空字符串表示能交付。灰显和成交共用这一份判断：
+## 露满了 / 这件藏品已经持有，都是"付了钱也拿不到"的情况。
+func delivery_blocker(entry: Dictionary, run) -> String:
+	var category: String = str(entry.get("category", ""))
+	if category == CATEGORY_DEW and run.dew_total() >= run.effective_dew_cap():
+		return "四时花露已满，这一滴带不走。"
+	if category == CATEGORY_COLLECTIBLE and run.collectibles.has(StringName(str(entry.get("id", "")))):
+		return "「%s」已经在藏品栏里了。" % str(entry.get("name", ""))
+	return ""
+
+
 func can_buy(index: int, run) -> bool:
 	if index < 0 or index >= stock.size():
 		return false
 	var entry: Dictionary = stock[index]
 	if int(entry.get("remaining", 0)) <= 0:
 		return false
-	if str(entry.get("category", "")) == CATEGORY_COLLECTIBLE and run.collectibles.has(StringName(str(entry.get("id", "")))):
-		return false
-	# 露满了就别让玩家花钱买一滴装不下的东西。
-	if str(entry.get("category", "")) == CATEGORY_DEW and run.dew_total() >= run.effective_dew_cap():
+	if not delivery_blocker(entry, run).is_empty():
 		return false
 	return run.coins >= int(entry.get("price", 0))
 
@@ -317,6 +325,12 @@ func buy(index: int, run) -> Dictionary:
 	if int(entry.get("remaining", 0)) <= 0:
 		result["message"] = "这件已经卖光了。"
 		return result
+	# 点击命中只看 `remaining`（灰显不是闸门），所以这里必须自己再判一次"装不装得下"：
+	# 否则玩家付了 45 花钿买一滴装不下的露，货没到，提示还写着"买下了"。
+	var blocker: String = delivery_blocker(entry, run)
+	if not blocker.is_empty():
+		result["message"] = blocker
+		return result
 	var price: int = int(entry.get("price", 0))
 	if not run.spend_coins(price):
 		result["message"] = "花钿不足：需要 %d，现有 %d。" % [price, run.coins]
@@ -324,7 +338,14 @@ func buy(index: int, run) -> Dictionary:
 
 	entry["remaining"] = int(entry["remaining"]) - 1
 	stock[index] = entry
-	_deliver(entry, run)
+	if not _deliver(entry, run):
+		# 兜底：交付失败就不该收钱。花钿与库存一起退回，不留一笔空交易。
+		run.add_coins(price)
+		entry["remaining"] = int(entry["remaining"]) + 1
+		stock[index] = entry
+		var why: String = delivery_blocker(entry, run)
+		result["message"] = why if not why.is_empty() else "这件东西暂时拿不了，花钿已退回。"
+		return result
 
 	var record := {
 		"id": str(entry["id"]),
@@ -340,19 +361,20 @@ func buy(index: int, run) -> Dictionary:
 	return result
 
 
-func _deliver(entry: Dictionary, run) -> void:
-	if str(entry.get("category", "")) == CATEGORY_DEW:
-		run.add_dew(RealmContent.dew_kind_of(run.region_id), 1)
-		return
-	if str(entry.get("category", "")) == CATEGORY_COLLECTIBLE:
-		run.grant_collectible(StringName(str(entry.get("id", ""))))
-		return
-	if str(entry.get("category", "")) == "supply":
+## 把货交到玩家手上；返回 false 表示交不了（露满、藏品已持有、目录里没有）。
+func _deliver(entry: Dictionary, run) -> bool:
+	var category: String = str(entry.get("category", ""))
+	if category == CATEGORY_DEW:
+		return run.add_dew(RealmContent.dew_kind_of(run.region_id), 1)
+	if category == CATEGORY_COLLECTIBLE:
+		return run.grant_collectible(StringName(str(entry.get("id", ""))))
+	if category == "supply":
 		run.add_supplies(SUPPLY_BUNDLE)
-		return
+		return true
 	var item: Dictionary = entry.get("item", {})
 	if not item.is_empty():
 		run.add_battle_item(item)
+	return true
 
 
 # --- selling -----------------------------------------------------------------

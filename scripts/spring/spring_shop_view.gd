@@ -98,7 +98,10 @@ static func _draw_buy(canvas: CanvasItem, font: Font, shop, run) -> void:
 		var rect := row_rect(index)
 		var remaining: int = int(entry.get("remaining", 0))
 		var price: int = int(entry.get("price", 0))
-		var affordable: bool = remaining > 0 and run.coins >= price
+		# 能否购买由 SpringShop.can_buy 说了算：这里曾经自己写了一份
+		# `remaining > 0 and run.coins >= price`，与商店侧的规则是两份副本，
+		# 将来加限购或折扣时界面会先亮起再报错。
+		var affordable: bool = shop.can_buy(index, run)
 		canvas.draw_rect(rect, P.PANEL if remaining > 0 else P.PANEL_DISABLED, true)
 		canvas.draw_rect(rect, P.PANEL_BORDER if remaining > 0 else P.PANEL_BORDER_DISABLED, false, 1.2)
 		canvas.draw_string(font, rect.position + Vector2(18.0, 26.0), str(entry.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, 620.0, 17, P.TEXT if remaining > 0 else P.TEXT_DISABLED)
@@ -114,7 +117,7 @@ static func _draw_buy(canvas: CanvasItem, font: Font, shop, run) -> void:
 			canvas.draw_rect(buy_rect, P.BUTTON_BORDER if affordable else P.PANEL_BORDER, false, 1.2)
 			canvas.draw_string(font, buy_rect.position + Vector2(36.0, 23.0), "买入", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.BUTTON_TEXT if affordable else P.TEXT_DISABLED)
 
-	_draw_button(canvas, font, REFRESH_BTN, "刷新货架（%d 花钿）" % shop.refresh_cost(), run.coins >= shop.refresh_cost())
+	_draw_button(canvas, font, REFRESH_BTN, "刷新货架（%d 花钿）" % shop.refresh_cost(), shop.can_refresh(run))
 
 
 static func _draw_sell(canvas: CanvasItem, font: Font, run, page: int) -> void:
@@ -153,7 +156,9 @@ static func _draw_service(canvas: CanvasItem, font: Font, shop, run) -> void:
 	var rect := row_rect(0)
 	var used: bool = shop.services_done.has(ShopScript.SERVICE_REST)
 	var full: bool = run.hero_health >= run.hero_max_health
-	var enabled: bool = not used and not full and run.coins >= ShopScript.SERVICE_REST_COST
+	# used / full 只用来挑文案；能不能点由 SpringShop.can_use_service 决定，
+	# 否则界面和结算各自维护一份"已疗养 / 已满血 / 花钿够"的判断。
+	var enabled: bool = shop.can_use_service(ShopScript.SERVICE_REST, run)
 	canvas.draw_rect(rect, P.PANEL if enabled else P.PANEL_DISABLED, true)
 	canvas.draw_rect(rect, P.PANEL_BORDER, false, 1.2)
 	canvas.draw_string(font, rect.position + Vector2(18.0, 26.0), ShopScript.service_label(ShopScript.SERVICE_REST), HORIZONTAL_ALIGNMENT_LEFT, 620.0, 17, P.TEXT if enabled else P.TEXT_DISABLED)

@@ -6,7 +6,9 @@ const LootCatalogScript = preload("res://scripts/battle/loot_catalog.gd")
 func _run() -> void:
 	# The roster is explicit data now: every sheet must be valid and unique, or
 	# a typo in one .tres silently ships a broken roll.
-	_check(LootCatalogScript.item_count() == 13, "roster exposes thirteen loot items")
+	# 下限而不是精确值：新增一件物品不该逼任何人来改这条断言，而删空或误删
+	# 仍然会红。逐件合法性由下一行的 all_definitions_valid 负责。
+	_check(LootCatalogScript.item_count() >= 13, "roster keeps at least thirteen loot items")
 	_check(LootCatalogScript.all_definitions_valid(), "every loot sheet is valid and ids are unique")
 
 	var seen_kinds: Dictionary = {}

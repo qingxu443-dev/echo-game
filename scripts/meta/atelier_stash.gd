@@ -30,10 +30,10 @@ const RECIPES: Array[Dictionary] = [
 	{
 		"id": "item_vow_talisman", "name": "誓约护符", "cost": 20, "tag": "防护", "icon": "talisman",
 		"accent": "#d4b77b",
-		"brief": "+650 护盾 · +1 能量",
+		"brief": "+700 护盾 · +1 能量",
 		"flavor": "刻有古老守誓纹路的黄铜符牌，可凝结护壁。",
-		"desc": "获得 650 点护盾与 1 点终极能量。",
-		"payload": {"id": &"item_vow_talisman", "kind": "consumable", "kind_zh": "道具", "name": "誓约护符", "desc": "使用：获得 650 点护盾与 1 点终极能量。", "shield_gain": 650, "energy_gain": 1},
+		"desc": "获得 700 点护盾与 1 点终极能量。",
+		"payload": {"id": &"item_vow_talisman", "kind": "consumable", "kind_zh": "道具", "name": "誓约护符", "desc": "使用：获得 700 点护盾与 1 点终极能量。", "shield_gain": 700, "energy_gain": 1},
 	},
 	{
 		"id": "item_armor_bomb", "name": "破甲爆弹", "cost": 25, "tag": "破甲", "icon": "bomb",

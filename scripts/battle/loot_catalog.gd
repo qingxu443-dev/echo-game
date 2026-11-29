@@ -32,6 +32,7 @@ const _UPG_HEAVY_PUSH = preload("res://data/loot/upg_heavy_push.tres")
 const _UPG_SHATTER_SLAM = preload("res://data/loot/upg_shatter_slam.tres")
 const _UPG_SHOCK_SHIELD = preload("res://data/loot/upg_shock_shield.tres")
 const _UPG_WIDE_VERDICT = preload("res://data/loot/upg_wide_verdict.tres")
+const _UPG_DEEP_JUDGMENT = preload("res://data/loot/upg_deep_judgment.tres")
 
 static var _definitions: Array[LootItemDefinition] = [
 	_WEAPON_OATH_GREATSWORD,
@@ -47,6 +48,7 @@ static var _definitions: Array[LootItemDefinition] = [
 	_UPG_SHATTER_SLAM,
 	_UPG_SHOCK_SHIELD,
 	_UPG_WIDE_VERDICT,
+	_UPG_DEEP_JUDGMENT,
 ]
 
 static var _rng := RandomNumberGenerator.new()

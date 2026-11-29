@@ -50,7 +50,8 @@ func _test_warehouse_delete_protection_and_persistence() -> void:
 	var path := "user://fragment_delete_test_%d.json" % OS.get_process_id()
 	var store = Store.load_store(path)
 	var module := Catalog.create_small(_rng(4104), "delete_test_module")
-	_check(store.add_modules([module]), "warehouse deletion test seeds one valid module")
+	var modules: Array[Dictionary] = [module]
+	_check(store.add_modules(modules), "warehouse deletion test seeds one valid module")
 	_check(store.install("sevrin", 0, "delete_test_module").ok, "deletion test equips the module first")
 	_check(not store.remove_module("delete_test_module").ok, "store rejects deletion while a module is equipped")
 	_check(store.uninstall("sevrin", 0).ok, "deletion test can uninstall the module")
@@ -111,7 +112,7 @@ func _test_fragment_filter_combinations() -> void:
 	await process_frame
 
 
-func _select_fragment_filter(filter_bar: Control, key: String, value: String) -> void:
+func _select_fragment_filter(filter_bar, key: String, value: String) -> void:
 	var option := filter_bar.controls[key] as OptionButton
 	for index in range(option.item_count):
 		if str(option.get_item_metadata(index)) == value:

@@ -105,12 +105,12 @@ static func _draw_active_mods(canvas: CanvasItem, font: Font, controller) -> voi
 	var names: Array[String] = controller.run_state.active_mod_names()
 	if names.is_empty():
 		return
-	var y: float = P.BAG_BTN.end.y + 12.0
-	var rect := Rect2(P.LEFT_COLUMN_X, y, 284.0, 26.0 + float(names.size()) * 20.0)
+	var rect := GameplayHudLayout.MODS
 	_draw_card(canvas, rect, Color(0.12, 0.14, 0.17, 0.90), P.CYAN)
-	canvas.draw_string(font, rect.position + Vector2(12.0, 19.0), "已获回声铭文 / 遗物", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.CYAN)
-	for i in range(names.size()):
-		canvas.draw_string(font, rect.position + Vector2(14.0, 39.0 + float(i) * 20.0), "◆ " + names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.GOLD_PALE)
+	canvas.draw_string(font, rect.position + Vector2(12, 16), "回声铭文 / 遗物 · %d" % names.size(), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 24, 11, P.CYAN)
+	for i in range(mini(names.size(), 6)):
+		var offset := Vector2(12 + (i % 3) * 88, 32 + (i / 3) * 16)
+		canvas.draw_string(font, rect.position + offset, "◆ " + names[i], HORIZONTAL_ALIGNMENT_LEFT, 84, 11, P.GOLD_PALE)
 
 
 # --- top-center: interactive guide / status banner --------------------------
@@ -213,9 +213,8 @@ static func _draw_incoming_threat_card(canvas: CanvasItem, font: Font, controlle
 		return
 	var total_dmg: int = int(summary["total_dmg"])
 	var hit_count: int = int(summary["hit_count"])
-	var rows: int = entries.size() + (1 if not caution.is_empty() else 0)
-	var h: float = 34.0 + float(rows) * 19.0 + 8.0
-	var rect := Rect2(P.PORTRAIT_CARD_RECT.position.x, (PartyPortraitView.AREA.position.y - 24.0 if controller.single_active_party else P.PORTRAIT_CARD_RECT.position.y) - h - 8.0, P.PORTRAIT_CARD_RECT.size.x, h)
+	var lines := GameplayHudLayout.threat_lines(entries, caution)
+	var rect := GameplayHudLayout.threat_rect(lines.size(), controller.single_active_party)
 	var lethal: bool = total_dmg > 0 and target_cell == hero.cell and total_dmg >= hero.health
 	var border := Color("#ff4d4f") if (hit_count > 0) else Color("#ffae52")
 	_draw_card(canvas, rect, Color(0.18, 0.08, 0.09, 0.96) if hit_count > 0 else Color(0.17, 0.13, 0.08, 0.96), border)
@@ -225,11 +224,9 @@ static func _draw_incoming_threat_card(canvas: CanvasItem, font: Font, controlle
 		hdr += " [致死!]"
 	canvas.draw_string(font, rect.position + Vector2(12.0, 21.0), hdr, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 18.0, 12, Color("#ffe9d6"))
 	var y: float = rect.position.y + 40.0
-	for e in entries:
-		canvas.draw_string(font, Vector2(rect.position.x + 14.0, y), str(e["text"]), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 24.0, 12, e["color"])
+	for e in lines:
+		canvas.draw_string(font, Vector2(rect.position.x + 14.0, y), str(e["text"]), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 24.0, int(e.get("font_size", 12)), e["color"])
 		y += 19.0
-	if not caution.is_empty():
-		canvas.draw_string(font, Vector2(rect.position.x + 14.0, y), caution, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 24.0, 11, Color("#ffd18a"))
 
 
 static func _draw_enemy_order_card(canvas: CanvasItem, font: Font, controller) -> void:

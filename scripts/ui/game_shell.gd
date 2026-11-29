@@ -13,6 +13,7 @@ var is_paused: bool = false
 var stage: String = ""
 var phase_time: float = 0.0
 var destination: String = ""
+var _pause_rect := Rect2()
 
 
 func _ready() -> void:
@@ -23,7 +24,7 @@ func _ready() -> void:
 	add_child(audio)
 	pause_button = Button.new()
 	pause_button.text = "Ⅱ  暂停"
-	pause_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	pause_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	pause_button.position = Vector2(1154, 14)
 	pause_button.size = Vector2(102, 38)
 	pause_button.add_theme_font_size_override("font_size", 15)
@@ -32,6 +33,7 @@ func _ready() -> void:
 	menu = PauseScript.new()
 	add_child(menu)
 	menu._skin(pause_button)
+	get_viewport().size_changed.connect(_refresh_pause_button)
 	menu.action_requested.connect(_on_action)
 	transition = TransitionScript.new()
 	add_child(transition)
@@ -55,6 +57,19 @@ func intercept(event: InputEvent) -> bool:
 	if not stage.is_empty():
 		get_viewport().set_input_as_handled()
 		return true
+	if not is_paused and pause_button.visible:
+		var point := Vector2.ZERO
+		var pressed := false
+		if event is InputEventMouseButton:
+			point = event.position
+			pressed = event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+		elif event is InputEventScreenTouch:
+			point = event.position
+			pressed = event.pressed
+		if pressed and pause_button.get_global_rect().has_point(point):
+			open_pause()
+			get_viewport().set_input_as_handled()
+			return true
 	if event is InputEventKey and event.pressed and not event.echo and event.is_action_pressed("echo_pause") and _is_gameplay():
 		if is_paused:
 			if not menu.dismiss_detail(): resume()
@@ -82,8 +97,7 @@ func resume() -> void:
 	menu.hide()
 	is_paused = false
 	get_tree().paused = false
-	pause_button.visible = _is_gameplay()
-	_position_pause_button()
+	_refresh_pause_button()
 	audio.play_cue("pause")
 
 
@@ -157,17 +171,37 @@ func _scene_changed() -> void:
 		transition.coverage = 1.0
 	elif stage.is_empty():
 		reveal("有些声音，从未真正消失。")
-	pause_button.visible = _is_gameplay() and stage.is_empty() and not is_paused
-	_position_pause_button()
+	_refresh_pause_button()
 
 
 func _position_pause_button() -> void:
 	var scene := get_tree().current_scene
-	# The battle's top-right corner belongs to the enemy-order/formation card.
-	pause_button.position = Vector2(846, 84) if scene != null and scene.has_method("_current_level") else Vector2(1154, 18)
+	if scene == null: return
+	var rect := GameplayHudLayout.pause_rect(scene)
+	if rect == _pause_rect: return
+	_pause_rect = rect
+	var factor := rect.size.y / 38.0
+	pause_button.add_theme_font_size_override("font_size", maxi(1, roundi(15.0 * factor)))
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var style := pause_button.get_theme_stylebox(state).duplicate() as StyleBoxFlat
+		style.set_content_margin(SIDE_LEFT, 12.0 * factor)
+		style.set_content_margin(SIDE_RIGHT, 12.0 * factor)
+		style.set_content_margin(SIDE_TOP, 6.0 * factor)
+		style.set_content_margin(SIDE_BOTTOM, 6.0 * factor)
+		pause_button.add_theme_stylebox_override(state, style)
+	pause_button.position = rect.position
+	pause_button.size = rect.size
+
+
+func _refresh_pause_button() -> void:
+	var scene := get_tree().current_scene
+	var scene_visible := GameplayHudLayout.pause_visible(scene)
+	pause_button.visible = _is_gameplay() and stage.is_empty() and not is_paused and scene_visible
+	if pause_button.visible: _position_pause_button()
 
 
 func _process(delta: float) -> void:
+	_refresh_pause_button()
 	if stage.is_empty(): return
 	phase_time += delta
 	if stage == "closing":
@@ -185,5 +219,4 @@ func _process(delta: float) -> void:
 			stage = ""
 			transition.hide()
 			get_tree().paused = false
-			pause_button.visible = _is_gameplay()
-			_position_pause_button()
+			_refresh_pause_button()

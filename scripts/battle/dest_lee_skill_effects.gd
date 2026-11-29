@@ -98,7 +98,11 @@ static func _try_ignition_recovery(battle,trigger_kind:String)->bool:
 		battle.ledger.dest_lee_ignition_dot_heal_count+=1
 	else:
 		battle.ledger.dest_lee_ignition_active_heal_count+=1
-	battle._emit_event("healing_applied",lee.actor_id,lee.actor_id,"action=death_embers_ignition_%s base=%d scaled=%d applied=%d health=%d max_health=%d fixed_percent=6" % [trigger_kind,amount,amount,amount,lee.health,lee.max_health])
+	battle._emit_event("healing_applied",lee.actor_id,lee.actor_id,"action=death_embers_ignition_%s base=%d scaled=%d applied=%d health=%d max_health=%d fixed_percent=6" % [trigger_kind,amount,amount,amount,lee.health,lee.max_health], {
+		"applied": amount,
+		"health": lee.health,
+		"max_health": lee.max_health,
+	})
 	return true
 static func _can_cast(battle,caster,skill)->bool:
 	return caster!=null and caster.is_alive() and battle.phase==battle.BattlePhase.PLAYER and battle.ap.can_spend(skill.ap_cost)

@@ -281,8 +281,7 @@ func append_popup(pos: Vector2, text: String, color: Color, duration: float) -> 
 
 func trigger_beacon_fx(event: Dictionary, controller) -> void:
 	var source_id: String = str(event.get("actor_id", ""))
-	var detail: String = str(event.get("detail", ""))
-	var applied: int = _extract_int_field(detail, "applied=")
+	var applied: int = int(event.get("applied", 0))
 	var source = controller.get_actor(source_id)
 	for b_cell in controller.beacons:
 		if str(controller.beacons[b_cell]["id"]) == str(event.get("target_id", "")):
@@ -322,8 +321,7 @@ func trigger_miss_fx(event: Dictionary, controller) -> void:
 ## regardless of whether it came from a skill, item, passive, or environment.
 func trigger_healing_fx(event: Dictionary, controller) -> void:
 	var target_id: String = str(event.get("target_id", ""))
-	var detail: String = str(event.get("detail", ""))
-	var applied: int = _extract_int_field(detail, "applied=")
+	var applied: int = int(event.get("applied", 0))
 	if applied <= 0:
 		return
 	var target = controller.get_actor(target_id)
@@ -336,9 +334,8 @@ func trigger_healing_fx(event: Dictionary, controller) -> void:
 func trigger_damage_fx(event: Dictionary, controller) -> void:
 	var source_id: String = str(event.get("actor_id", ""))
 	var target_id: String = str(event.get("target_id", ""))
-	var detail: String = str(event.get("detail", ""))
-	var applied: int = _extract_int_field(detail, "applied=")
-	var absorbed: int = _extract_int_field(detail, "absorbed=")
+	var applied: int = int(event.get("applied", 0))
+	var absorbed: int = int(event.get("absorbed", 0))
 
 	var target = controller.get_actor(target_id)
 	var source = controller.get_actor(source_id)
@@ -364,13 +361,3 @@ func trigger_damage_fx(event: Dictionary, controller) -> void:
 		var dst_pos: Vector2 = Palette.cell_center(target.cell)
 		var dir: Vector2 = (dst_pos - src_pos).normalized()
 		actor_lunge[source_id] = dir * 16.0
-
-
-static func _extract_int_field(detail: String, prefix: String) -> int:
-	var idx: int = detail.find(prefix)
-	if idx < 0:
-		return 0
-	var start: int = idx + prefix.length()
-	var end: int = detail.find(" ", start)
-	var raw: String = detail.substr(start) if end < 0 else detail.substr(start, end - start)
-	return int(raw) if raw.is_valid_int() else 0

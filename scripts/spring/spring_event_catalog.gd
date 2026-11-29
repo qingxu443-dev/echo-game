@@ -374,16 +374,6 @@ const EVENTS := {
 	},
 }
 
-const RANDOM_POOL: Array[String] = [
-	"sealed_chest",
-	"forest_noise",
-	"mysterious_collector",
-	"unworshipped_shrine",
-	"stranded_caravan",
-	"lost_traveler",
-]
-
-
 static func has_event(event_id: StringName) -> bool:
 	return EVENTS.has(String(event_id))
 

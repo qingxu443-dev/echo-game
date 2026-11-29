@@ -39,7 +39,7 @@ static func _migrate_v1_to_v2(data: Dictionary, _defaults: Dictionary) -> Dictio
 
 
 static func _migrate_v2_to_v3(data: Dictionary, _defaults: Dictionary) -> Dictionary:
-	# v3 把探索者从 瑟弗林（3600 血）换成 樱（1800）。v2 存档带着旧上限，
+	# v3 把探索者从 瑟弗林（3600 血）换成 樱（当时 1800，现为 2100）。v2 存档带着旧上限，
 	# 留着会让樱以两倍血量开局——这是唯一一次「照读不误比丢弃更糟」。
 	var result: Dictionary = data.duplicate(true)
 	var hero: Dictionary = result.get("hero", {})
@@ -53,7 +53,7 @@ static func _migrate_v3_to_v4(data: Dictionary, defaults: Dictionary) -> Diction
 	result["party_character_ids"] = []
 	var hero: Dictionary = result.get("hero", {})
 	hero["character_id"] = str(defaults.get("hero_character_id", "sakura"))
-	hero["base_max_health"] = int(defaults.get("base_max_health", 1800))
+	hero["base_max_health"] = int(defaults.get("base_max_health", 2100))
 	hero["base_attack"] = int(defaults.get("base_attack", 520))
 	hero["base_defense"] = int(defaults.get("base_defense", 180))
 	hero["base_magic_resistance"] = int(defaults.get("base_magic_resistance", 111))

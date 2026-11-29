@@ -213,6 +213,8 @@ func _test_legacy_scaled_snapshot_is_not_double_scaled() -> void:
 	run.party_vitals = {"sakura": {"health": 900, "max_health": 1890}}
 	run.sync_lead_vitals()
 	_check(run.hero_max_health == 1890, "a legacy scaled snapshot is not scaled a second time")
+	run.add_bonus_max_health(200)
+	_check(run.hero_max_health == 2100, "a legacy snapshot still accepts an explicit max-health gain")
 
 	var uncarried := SpringRunScript.begin(42)
 	uncarried.party_character_ids.assign(["sakura"])
@@ -225,6 +227,19 @@ func _test_legacy_scaled_snapshot_is_not_double_scaled() -> void:
 	uncarried.sync_lead_vitals()
 	_check(uncarried.hero_max_health == 1890, "a legacy scaled snapshot without carry keeps its cap")
 	_check(int(uncarried.party_vitals.sakura.get("base_max_health", 0)) == 1800, "the derived core is recorded once")
+
+	var split := SpringRunScript.begin(43)
+	split.party_character_ids.assign(["sakura"])
+	split.hero_character_id = "sakura"
+	split.hero_base_max_health = 1800
+	split.carry_max_health = 1800
+	split.hero_health = 945
+	# Carry is the raw base here, while the displayed cap already includes the
+	# module: the bonus must extend the base, not divide it a second time.
+	split.party_vitals = {"sakura": {"health": 945, "max_health": 1890}}
+	split.sync_lead_vitals()
+	split.add_bonus_max_health(200)
+	_check(split.hero_max_health == 2100, "a raw carry is not divided again when adding max health")
 	FragmentStore.default_path_override = ""
 	var absolute := ProjectSettings.globalize_path(path)
 	if FileAccess.file_exists(absolute):

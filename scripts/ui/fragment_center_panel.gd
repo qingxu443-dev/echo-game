@@ -120,7 +120,7 @@ func _rebuild() -> void:
 			var recommended_module := store.module_by_id(str(id))
 			if not recommended_module.is_empty():
 				names.append("%s  %s" % [FragmentModuleBadgeScript.icon_text(recommended_module), FragmentCatalogScript.display_name(recommended_module)])
-		label.text = "%s\n%s\n容量 %d / 12 · 槽位 %d / 6" % [
+		recommendation_label.text = "%s\n%s\n容量 %d / 12 · 槽位 %d / 6" % [
 			str(recommendation.get("message", "")),
 			"\n".join(names) if not names.is_empty() else "无需安装模块",
 			int(recommendation.get("capacity", 0)),

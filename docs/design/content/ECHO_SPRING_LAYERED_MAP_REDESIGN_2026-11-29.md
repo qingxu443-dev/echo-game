@@ -617,8 +617,8 @@ P1 落地时改了三处设计稿没写死的东西，已在 §1.7 / §2.1 / §2
 | 普通战斗 | 12（B001–B012） | `spring_encounter_catalog.gd` |
 | 精英 | 5（E-B001–E-B005） | 同上 |
 | Boss | 3 | 同上 |
-| 事件 | 11（含 1 个只由隐藏节点触发的 `hidden_hoard`） | `spring_event_catalog.gd` |
-| 藏品 | 19：普通 6 / 稀有 8 / 史诗 5 / 传说 1（其中 11 件是永久属性类，全为被动） | `spring_collectible_catalog.gd` |
+| 事件 | 11（含 1 个只由隐藏节点触发的 `hidden_hoard`） | `spring_event_data.gd` |
+| 藏品 | 19：普通 6 / 稀有 7 / 史诗 5 / 传说 1（其中 11 件是永久属性类，全为被动） | `spring_collectible_catalog.gd` |
 | 道具 | 5（一次性，占道具栏） | `spring_item_catalog.gd` |
 
 图鉴共 24 条（19 藏品 + 5 道具），按稀有度筛选；道具和藏品共用同一套颜色、色点与图标。

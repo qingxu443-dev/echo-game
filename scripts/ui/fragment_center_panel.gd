@@ -144,12 +144,14 @@ func _rebuild() -> void:
 			button = _button("槽位 %d · 空" % (index + 1), false)
 		else:
 			button = FragmentModuleBadgeScript.new()
-			button.configure(module)
+			button.configure(module, true)
 			button.text = "槽位 %d  ·  %s" % [index + 1, FragmentModuleBadgeScript.icon_text(module)]
 			button.button_pressed = true
+			button.uninstall_requested.connect(_on_slot_pressed.bind(index))
 		button.custom_minimum_size = Vector2(240, 66)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.pressed.connect(_on_slot_pressed.bind(index))
+		if module.is_empty():
+			button.pressed.connect(_on_slot_pressed.bind(index))
 		slot_grid.add_child(button)
 
 	var inventory_title := Label.new()

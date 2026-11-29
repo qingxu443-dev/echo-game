@@ -7,6 +7,7 @@ const FragmentStoreScript = preload("res://scripts/fragments/fragment_store.gd")
 
 func _run() -> void:
 	await _test_local_supply_mail_and_claims()
+	_test_claim_after_fragment_delete_and_fresh_slot()
 	_test_mail_terminal_scene()
 
 
@@ -106,6 +107,52 @@ func _test_local_supply_mail_and_claims() -> void:
 	MailService.save_slots_override = []
 
 
+## Two separate lockouts used to live here: a fresh profile with no wallet file
+## yet could not claim starter mail at all, and a player who legally deleted an
+## already-claimed fragment made every later claim fail forever, because the
+## recovery journal re-validated every historical receipt.
+func _test_claim_after_fragment_delete_and_fresh_slot() -> void:
+	var pid := OS.get_process_id()
+	var mailbox_path := "user://communications_del_test_%d.json" % pid
+	var fragment_path := "user://communications_del_frag_%d.json" % pid
+	var journal_path := "user://communications_del_journal_%d.json" % pid
+	var missing_wallet := "user://communications_missing_wallet_%d.json" % pid
+	var corrupt_wallet := "user://communications_corrupt_wallet_%d.json" % pid
+	for p in [mailbox_path, fragment_path, journal_path, missing_wallet, corrupt_wallet]:
+		if FileAccess.file_exists(p): DirAccess.remove_absolute(p)
+
+	MailService.save_slots_override = []
+	var fresh_slots := MailService.available_save_slots(missing_wallet)
+	_check(fresh_slots.size() == 1 and bool(fresh_slots[0].get("valid", false)), "fresh profile without atelier_stash file can claim starter mail")
+	var bad_file := FileAccess.open(corrupt_wallet, FileAccess.WRITE)
+	bad_file.store_string("{corrupt")
+	bad_file.close()
+	var corrupt_slots := MailService.available_save_slots(corrupt_wallet)
+	_check(corrupt_slots.size() == 1 and not bool(corrupt_slots[0].get("valid", true)), "corrupt atelier_stash file remains rejected as claim target")
+
+	MailService.fragment_path_override = fragment_path
+	MailService.journal_path_override = journal_path
+	MailService.save_slots_override = [{"id": MailService.DEFAULT_SLOT_ID, "name": "测试存档", "valid": true}]
+	var mailbox := MailService.load_mailbox(mailbox_path)
+	var mail_id := str(mailbox.mails[0].id)
+	var empty_stats: Array[String] = []
+	var r1 := MailService.claim_attachment(mailbox, mail_id, "fragment_small_10", MailService.DEFAULT_SLOT_ID, empty_stats, mailbox_path, 701)
+	_check(r1.ok, "claim first attachment before deleting a fragment")
+	var store := FragmentStoreScript.load_store(fragment_path)
+	_check(store != null and store.remove_module(str(r1.instance_ids[0])), "player legally removes one claimed fragment in warehouse")
+	_check(store.save(), "persist warehouse deletion")
+	var r2 := MailService.claim_attachment(mailbox, mail_id, "fragment_medium_10", MailService.DEFAULT_SLOT_ID, empty_stats, mailbox_path, 702)
+	_check(r2.ok and not FileAccess.file_exists(journal_path), "second claim succeeds after deleting an earlier claimed fragment")
+	var reloaded := MailService.load_mailbox(mailbox_path)
+	_check(not reloaded.is_empty() and reloaded.get("claim_ledger", {}).size() == 2, "mailbox stays readable and commits both receipts")
+
+	for p in [mailbox_path, fragment_path, journal_path, missing_wallet, corrupt_wallet]:
+		if FileAccess.file_exists(p): DirAccess.remove_absolute(p)
+	MailService.fragment_path_override = ""
+	MailService.journal_path_override = ""
+	MailService.save_slots_override = []
+
+
 func _test_mail_terminal_scene() -> void:
 	var scene_path := "res://scenes/lobby/communications_terminal.tscn"
 	_check(ResourceLoader.exists(scene_path), "the communications terminal scene is registered")
@@ -119,5 +166,10 @@ func _test_mail_terminal_scene() -> void:
 	await process_frame
 	_check(not terminal.mailbox.is_empty(), "the terminal loads the account mailbox")
 	_check(terminal.selected_mail_id == "mail_fragment_supply_001", "the terminal selects the local supply mail")
+	var detail_panel: Rect2 = terminal._rect(500, 158, 740, 510)
+	_check(detail_panel.encloses(terminal._claim_all_rect()), "claim-all button fits inside the mail detail panel")
+	_check(terminal._expiry_label({"expires_at": 0}) == "永久有效", "permanent mail shows permanent expiry label")
+	_check(terminal._expiry_label({"expires_at": 1}) == "已过期", "expired mail shows expired label")
+	_check(terminal._expiry_label({"expires_at": int(Time.get_unix_time_from_system()) + 3600}) == "限时邮件", "time-limited mail shows timed expiry label")
 	terminal.queue_free()
 	await process_frame

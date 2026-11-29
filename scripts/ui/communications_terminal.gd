@@ -82,7 +82,17 @@ func _main_cancel_rect() -> Rect2:
 
 
 func _claim_all_rect() -> Rect2:
-	return _rect(1010, 625, 190, 52)
+	return _rect(1010, 615, 190, 42)
+
+
+## The list and the detail page both have to describe a mail's lifetime the same
+## way, and "永久有效" used to be hard-coded in the detail page even for timed
+## mail. One helper, three states.
+static func _expiry_label(mail: Dictionary) -> String:
+	var expiry := int(mail.get("expires_at", 0))
+	if expiry <= 0:
+		return "永久有效"
+	return "已过期" if expiry <= int(Time.get_unix_time_from_system()) else "限时邮件"
 
 
 func _mails() -> Array[Dictionary]:
@@ -186,7 +196,7 @@ func _draw_mail_list(font: Font) -> void:
 		var marker := Color("#e6c27b") if unread else Color("#7b8791")
 		draw_circle(rect.position + Vector2(16 * sx, 18 * sy), 4 * sy, marker)
 		draw_string(font, rect.position + Vector2(30 * sx, 24 * sy), str(mail.get("title", "无标题")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 46 * sx, roundi(15 * sy), Color("#f0e5d2"))
-		var status := "永久有效" if int(mail.get("expires_at", 0)) == 0 else "限时邮件"
+		var status := _expiry_label(mail)
 		var pending := 0
 		for attachment in mail.get("attachments", []):
 			if not bool(attachment.get("claimed", false)):
@@ -208,7 +218,7 @@ func _draw_mail_detail(font: Font) -> void:
 		draw_string(font, Vector2(540 * sx, 220 * sy), "选择一封邮件查看详情。", HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(16 * sy), Color("#9eacb8"))
 		return
 	draw_string(font, Vector2(540 * sx, 200 * sy), str(mail.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, 650 * sx, roundi(24 * sy), Color("#f2e6d1"))
-	draw_string(font, Vector2(540 * sx, 230 * sy), "发件人：%s   ·   永久有效" % str(mail.get("sender", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(12 * sy), Color("#b9a67f"))
+	draw_string(font, Vector2(540 * sx, 230 * sy), "发件人：%s   ·   %s" % [str(mail.get("sender", "")), _expiry_label(mail)], HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(12 * sy), Color("#b9a67f"))
 	var lines := str(mail.get("body", "")).split("\n")
 	for index in range(mini(4, lines.size())):
 		draw_string(font, Vector2(540 * sx, (270 + index * 22) * sy), str(lines[index]), HORIZONTAL_ALIGNMENT_LEFT, 650 * sx, roundi(12 * sy), Color("#d7d9d8"))

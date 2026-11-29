@@ -104,6 +104,7 @@ func _rebuild() -> void:
 		direction_row.add_child(button)
 
 	var recommendation_label := Label.new()
+	recommendation_label.name = "RecommendationLabel"
 	recommendation_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if recommendation.is_empty():
 		recommendation_label.text = "选择一个方向，系统只给出一套当前库存下的最佳可行配置；预览不会立即改变装备。"
@@ -121,10 +122,12 @@ func _rebuild() -> void:
 		]
 	content.add_child(recommendation_label)
 	var apply_button := _button("确认应用推荐配置")
+	apply_button.name = "ApplyRecommendationButton"
 	apply_button.disabled = recommendation.is_empty() or not bool(recommendation.get("ok", false)) or bool(recommendation.get("already_optimal", false))
 	apply_button.pressed.connect(_apply_recommendation)
 	content.add_child(apply_button)
 	var notice_label := Label.new()
+	notice_label.name = "FragmentNoticeLabel"
 	notice_label.text = notice
 	notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notice_label.add_theme_color_override("font_color", Color("#8fc7dc"))
@@ -239,7 +242,32 @@ func _request_recommendation(direction: String) -> void:
 	selected_direction = direction
 	recommendation = FragmentBuildAdvisorScript.recommend(store, selected_character_id, direction)
 	notice = str(recommendation.get("message", ""))
-	_rebuild()
+	_update_recommendation_view()
+
+
+func _update_recommendation_view() -> void:
+	var label := find_child("RecommendationLabel", true, false) as Label
+	var apply_button := find_child("ApplyRecommendationButton", true, false) as Button
+	var notice_label := find_child("FragmentNoticeLabel", true, false) as Label
+	if label == null or apply_button == null:
+		return
+	if recommendation.is_empty():
+		label.text = "选择一个方向，系统只给出一套当前库存下的最佳可行配置；预览不会立即改变装备。"
+	else:
+		var names: Array[String] = []
+		for id in recommendation.get("instance_ids", []):
+			var module := store.module_by_id(str(id))
+			if not module.is_empty():
+				names.append("%s  %s" % [FragmentModuleBadgeScript.icon_text(module), FragmentCatalogScript.display_name(module)])
+		label.text = "%s\\n%s\\n容量 %d / 12 · 槽位 %d / 6" % [
+			str(recommendation.get("message", "")),
+			"\\n".join(names) if not names.is_empty() else "无需安装模块",
+			int(recommendation.get("capacity", 0)),
+			names.size(),
+		]
+	apply_button.disabled = recommendation.is_empty() or not bool(recommendation.get("ok", false)) or bool(recommendation.get("already_optimal", false))
+	if notice_label != null:
+		notice_label.text = notice
 
 
 func _apply_recommendation() -> void:

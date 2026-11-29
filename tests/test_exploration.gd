@@ -27,6 +27,7 @@ func _run() -> void:
 	_test_path_lists_every_step()
 	_test_moving_is_refused_after_the_window_closes()
 	_test_hard_mode_route_planning_and_forced_execution()
+	_test_hard_mode_route_never_refills_stamina()
 
 
 func _fresh() -> ExplorationState:
@@ -240,6 +241,40 @@ func _test_hard_mode_route_planning_and_forced_execution() -> void:
 		direct.drag_over_cell(tmpl.boss_cell, tmpl)
 		var res := direct.finish_drag(tmpl)
 		_check(bool(res["ok"]) and direct.is_locked_active(), "template %d locks immediately when pattern ends on boss" % tid)
+
+
+func _test_hard_mode_route_never_refills_stamina() -> void:
+	var run := SpringRun.begin(2, true)
+	var start: Vector2i = run.exploration.position
+	var target := Vector2i(-1, -1)
+	for direction in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
+		var candidate: Vector2i = start + direction
+		if run.template.is_inside(candidate) and run.template.place_at(candidate) == null:
+			target = candidate
+			break
+	_check(target != Vector2i(-1, -1), "hard-mode fixture has an adjacent empty cell")
+	if target == Vector2i(-1, -1):
+		return
+
+	var plan: SpringRoutePlan = run.route_plan
+	plan.waypoints.assign([target])
+	plan.locked = true
+	plan.cursor = 0
+	var cost: int = run.exploration.cost_to(target)
+	var mock_view := _MockMapView.new()
+
+	run.exploration.stamina = cost - 1
+	var before_position: Vector2i = run.exploration.position
+	SpringRouteOverlay._step_next(mock_view, run)
+	_check(run.exploration.position == before_position, "hard route refuses a segment that exceeds remaining stamina")
+	_check(run.exploration.stamina == cost - 1, "refused hard-route movement does not generate or spend stamina")
+	_check(mock_view.status_message.contains("体力"), "hard-route pause explains the stamina shortfall")
+
+	run.exploration.stamina = cost
+	SpringRouteOverlay._step_next(mock_view, run)
+	_check(run.exploration.position == target, "hard route moves when the exact segment cost is available")
+	_check(run.exploration.stamina == 0, "hard route deducts the exact segment cost without a hidden refill")
+	_check(run.exploration.finished, "reaching an empty cell with zero stamina ends the exploration")
 
 
 class _MockMapView:

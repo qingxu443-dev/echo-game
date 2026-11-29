@@ -51,7 +51,7 @@ func _result(overrides: Dictionary) -> Dictionary:
 		"result": "victory",
 		"kind": BridgeScript.KIND_BATTLE,
 		"place": "battle_1",
-		# 樱的档案是 1800 血（§2 把她定为这个模式的主角）。
+		# 樱的档案是 2100 血（§2 把她定为这个模式的主角）。
 		"hero_health": 1200,
 		"hero_max_health": 2100,
 		"carry": {"mods": [], "equipped_weapon": {}, "equipped_armor": {}, "backpack": []},

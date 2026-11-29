@@ -15,6 +15,7 @@ var selected_direction := FragmentBuildAdvisorScript.DIRECTION_ATTACK
 var recommendation: Dictionary = {}
 var notice := ""
 var store: FragmentStore
+var module_detail_label: Label
 
 
 func configure(character_id: String) -> void:
@@ -162,6 +163,12 @@ func _rebuild() -> void:
 	inventory_title.text = "可用模块库存（同类型的不同实例可以重复装备）"
 	inventory_title.add_theme_color_override("font_color", Color("#cdb27d"))
 	content.add_child(inventory_title)
+	module_detail_label = Label.new()
+	module_detail_label.name = "ModuleDetailLabel"
+	module_detail_label.text = "点击库存模块查看词条详情；选择模块后可点击空槽位安装。"
+	module_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	module_detail_label.add_theme_color_override("font_color", Color("#8fc7dc"))
+	content.add_child(module_detail_label)
 	var inventory_grid := GridContainer.new()
 	inventory_grid.name = "ModuleInventoryGrid"
 	inventory_grid.columns = 3
@@ -178,12 +185,18 @@ func _rebuild() -> void:
 		button.custom_minimum_size = Vector2(240, 54)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.pressed.connect(_select_module.bind(id))
+		button.details_requested.connect(_show_module_details)
 		inventory_grid.add_child(button)
 	if available.is_empty():
 		var empty := Label.new()
 		empty.text = "目前没有可用模块。可通过通讯终端的补给邮件获得测试模块。"
 		content.add_child(empty)
 
+
+
+func _show_module_details(module: Dictionary, _can_uninstall: bool) -> void:
+	if module_detail_label != null:
+		module_detail_label.text = FragmentModuleBadgeScript.detail_text(module)
 
 
 func _on_character_selected(index: int, option: OptionButton) -> void:

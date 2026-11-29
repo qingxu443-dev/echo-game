@@ -20,6 +20,7 @@ func _run() -> void:
 	await _test_party_vitals_enter_the_battle_scene()
 	await _test_fragment_health_bonus_stacks_on_saved_vitals()
 	_test_continue_uses_scaled_member_maximum()
+	_test_legacy_scaled_snapshot_is_not_double_scaled()
 	_cleanup()
 
 func _test_three_persistent_teams() -> void:
@@ -185,6 +186,49 @@ func _test_continue_uses_scaled_member_maximum() -> void:
 	_check(bool(outcome.get("ok", false)), "a lost legacy run can spend supplies to continue")
 	_check(run.hero_health == 662, "continue heals 30% of the module-scaled maximum, not the unscaled one")
 	_check(str(outcome.get("message", "")).contains("662 / 2205"), "continue reports the same scaled maximum the map will use")
+
+
+func _test_legacy_scaled_snapshot_is_not_double_scaled() -> void:
+	var path := "user://legacy_scaled_vitals_test.json"
+	FragmentStore.default_path_override = path
+	var store := FragmentStore.load_store(path)
+	_check(store.add_modules([{
+		"instance_id": "legacy_hp_probe",
+		"size": "small",
+		"capacity": 1,
+		"main_stat": "health",
+		"sub_stat": "",
+		"attributes": {"health": 5.0},
+		"created_seed": 0,
+	}]) and store.install("sakura", 0, "legacy_hp_probe").get("ok", false) and store.save(),
+		"the legacy probe installs a 5% health module")
+	var run := SpringRunScript.begin(41)
+	run.party_character_ids.assign(["sakura"])
+	run.hero_character_id = "sakura"
+	run.hero_base_max_health = 1800
+	run.carry_max_health = 1890
+	run.hero_health = 900
+	# No base_max_health: this is the old snapshot shape that already contains
+	# the module bonus. Scaling it again would silently inflate the cap.
+	run.party_vitals = {"sakura": {"health": 900, "max_health": 1890}}
+	run.sync_lead_vitals()
+	_check(run.hero_max_health == 1890, "a legacy scaled snapshot is not scaled a second time")
+
+	var uncarried := SpringRunScript.begin(42)
+	uncarried.party_character_ids.assign(["sakura"])
+	uncarried.hero_character_id = "sakura"
+	uncarried.hero_base_max_health = 1800
+	uncarried.hero_health = 900
+	# Old scaled cap without carry provenance: preserving it is the only safe
+	# choice, and recording the derived core keeps later syncs stable.
+	uncarried.party_vitals = {"sakura": {"health": 900, "max_health": 1890}}
+	uncarried.sync_lead_vitals()
+	_check(uncarried.hero_max_health == 1890, "a legacy scaled snapshot without carry keeps its cap")
+	_check(int(uncarried.party_vitals.sakura.get("base_max_health", 0)) == 1800, "the derived core is recorded once")
+	FragmentStore.default_path_override = ""
+	var absolute := ProjectSettings.globalize_path(path)
+	if FileAccess.file_exists(absolute):
+		DirAccess.remove_absolute(absolute)
 
 
 func _cleanup() -> void:

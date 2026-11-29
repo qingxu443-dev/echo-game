@@ -32,14 +32,31 @@ static func sync(run, allow_revive: bool = false) -> void:
 	if int(row.get("base_max_health", 0)) > 0 and run.carry_max_health == int(row.get("max_health", -1)):
 		run.carry_max_health = int(row.base_max_health)
 	var core := unscaled_maximum(run)
-	var maximum := _scaled(run, core)
+	var scaled := _scaled(run, core)
+	# A row without a recorded base is ambiguous: it is either a pre-module
+	# snapshot (max == core) or a legacy snapshot that already contains the
+	# bonus (carry carries the scaled value). Only the first may be scaled again.
+	var has_base: bool = int(row.get("base_max_health", 0)) > 0
+	var legacy_scaled: bool = not has_base and run.carry_max_health > 0
+	var maximum := core
+	if has_base:
+		maximum = scaled
+	elif legacy_scaled:
+		maximum = int(row.get("max_health", core))
+	elif int(row.get("max_health", core)) == core:
+		maximum = scaled
+	elif int(row.get("max_health", core)) > core:
+		# Old scaled snapshot without carry metadata: keep the cap and record
+		# the core it was derived from, so later syncs stay at the same value.
+		maximum = int(row.max_health)
 	var previous := maxi(1, int(row.get("max_health", core)))
 	var previous_base := int(row.get("base_max_health", core))
 	# A module-only change preserves the wounded ratio. Map max-health effects
 	# already apply their own explicit heal and must not receive another one.
 	if maximum != previous and previous_base == core:
 		run.hero_health = roundi(float(run.hero_health) * float(maximum) / float(previous))
-	row["base_max_health"] = core
+	if not legacy_scaled:
+		row["base_max_health"] = core
 	row["max_health"] = maximum
 	run.hero_max_health = maximum
 	if int(row.get("health", 0)) > 0 or allow_revive:

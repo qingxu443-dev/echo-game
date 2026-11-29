@@ -307,7 +307,9 @@ func sync_from_actor(actor) -> void:
 	if actor == null:
 		return
 	hero_max_health = effective_max_health()
-	hero_health = clampi(actor.health, 1, hero_max_health)
+	# Zero is a real state (downed, see §12), so the round trip must not lift it to
+	# one: that quietly revived a downed member between encounters.
+	hero_health = clampi(actor.health, 0, hero_max_health)
 	initialized = true
 
 
@@ -319,7 +321,7 @@ func apply_to_actor(actor) -> void:
 		return
 	hero_max_health = effective_max_health()
 	actor.max_health = hero_max_health
-	actor.health = clampi(hero_health, 1, hero_max_health)
+	actor.health = clampi(hero_health, 0, hero_max_health)
 	actor.attack = effective_attack()
 	actor.defense = effective_defense()
 	actor.magic_resistance = effective_magic_resistance()

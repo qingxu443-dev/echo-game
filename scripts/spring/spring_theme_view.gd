@@ -49,18 +49,10 @@ var scene_change: Callable = Callable()
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_ALL
-	portrait = _load_texture(PORTRAIT_PATH)
+	portrait = TextureCache.get_texture(PORTRAIT_PATH)
 	_init_petals()
 	refresh_expedition_state()
 	queue_redraw()
-
-
-func _load_texture(path: String) -> Texture2D:
-	if ResourceLoader.exists(path, "Texture2D"):
-		var texture = ResourceLoader.load(path)
-		if texture is Texture2D:
-			return texture
-	return null
 
 
 func _init_petals() -> void:
@@ -460,19 +452,21 @@ func _draw_collectibles(font: Font, sx: float, sy: float) -> void:
 		draw_rect(row, Color("#4a2735") if selected else Color("#2b202a"), true)
 		draw_rect(row, Color("#d59aa6", 0.9) if selected else Color("#6b4b58", 0.45), false, 1.0)
 		var row_rarity: String = str(entry.rarity)
-		# 合并后每一件藏品都有档位，色点不再需要"未知"分支。
-		RarityScript.draw_dot(self, row.position + Vector2(9.0 * sx, 19.0 * sy), row_rarity)
-		_draw_text(font, str(entry.name), row.position.x / sx + 20, row.position.y / sy + 25, 13, Color("#fff0e7"), 210)
+		ItemArtView.draw(self, str(entry.id), Rect2(row.position + Vector2(6 * sx, 6 * sy), Vector2(26 * sx, 26 * sy)))
+		# 稀有度小圆点贴在图标右上角，名字右移让出图标位；每件藏品都有档位，色点恒有。
+		RarityScript.draw_dot(self, row.position + Vector2(30 * sx, 10 * sy), row_rarity)
+		_draw_text(font, str(entry.name), row.position.x / sx + 42, row.position.y / sy + 25, 13, Color("#fff0e7"), 200)
 		_draw_text(font, row_rarity, row.position.x / sx + 300, row.position.y / sy + 24, 10, RarityScript.color_of(row_rarity), 90, HORIZONTAL_ALIGNMENT_RIGHT)
 	var selected_entry := _selected_collectible()
 	if selected_entry.is_empty():
 		_draw_text(font, "当前分类暂无条目。", 550, 230, 16, Color("#cbb9bf"), 500)
 	else:
-		_draw_text(font, str(selected_entry.name), 552, 206, 25, Color("#fff0e7"), 600)
+		ItemArtView.draw(self, str(selected_entry.id), _r(1094, 208, 96, 96))
+		_draw_text(font, str(selected_entry.name), 552, 206, 25, Color("#fff0e7"), 500)
 		var detail_rarity: String = str(selected_entry.rarity)
 		var detail_color: Color = RarityScript.color_of(detail_rarity) if RarityScript.is_known(detail_rarity) else Color("#d8a0ab")
-		_draw_text(font, str(selected_entry.kind) + "  ·  " + detail_rarity, 554, 236, 12, detail_color, 600)
-		_draw_text(font, "档案编号  " + str(selected_entry.id), 554, 278, 11, Color("#a995a0"), 620)
+		_draw_text(font, str(selected_entry.kind) + "  ·  " + detail_rarity, 554, 236, 12, detail_color, 500)
+		_draw_text(font, "档案编号  " + str(selected_entry.id), 554, 278, 11, Color("#a995a0"), 500)
 		_draw_text(font, "效果说明", 554, 326, 12, Color("#e4b8bf"), 620)
 		_draw_text(font, str(selected_entry.desc), 554, 356, 16, Color("#f0dfe1"), 620)
 		_draw_text(font, "获取途径", 554, 412, 12, Color("#e4b8bf"), 620)
@@ -499,16 +493,20 @@ func _draw_enemies(font: Font, sx: float, sy: float) -> void:
 		var selected := index == selected_index
 		draw_rect(row, Color("#4a2735") if selected else Color("#2b202a"), true)
 		draw_rect(row, Color("#d59aa6") if selected else Color("#6b4b58", 0.45), false, 1.0)
-		_draw_text(font, definition.display_name_zh, row.position.x / sx + 12, row.position.y / sy + 25, 13, Color("#fff0e7"), 250)
+		var icon := TextureCache.get_texture("res://assets/actors/portraits/%s.png" % definition.archetype_id)
+		if icon != null: draw_texture_rect(icon, Rect2(row.position + Vector2(8 * sx, 6 * sy), Vector2(26 * sx, 26 * sy)), false)
+		_draw_text(font, definition.display_name_zh, row.position.x / sx + 44, row.position.y / sy + 25, 13, Color("#fff0e7"), 218)
 		_draw_text(font, str(entry.group), row.position.x / sx + 300, row.position.y / sy + 24, 10, Color("#d7aab1"), 90, HORIZONTAL_ALIGNMENT_RIGHT)
 	if entries.is_empty():
 		_draw_text(font, "当前分类暂无敌人。", 550, 230, 16, Color("#cbb9bf"), 500)
 	else:
 		var entry := _selected_enemy()
 		var definition: EnemyDefinition = entry.definition
-		_draw_text(font, definition.display_name_zh, 552, 204, 25, Color("#fff0e7"), 620)
-		_draw_text(font, str(entry.group) + "  ·  " + str(definition.archetype_id), 554, 232, 11, Color("#d8a0ab"), 620)
-		_draw_text(font, "生命  %d      攻击  %d      物理防御  %d      魔法抗性  %d" % [definition.health, definition.attack, definition.defense, definition.magic_resistance], 554, 276, 13, Color("#f0dfe1"), 640)
+		var icon := TextureCache.get_texture("res://assets/actors/portraits/%s.png" % definition.archetype_id)
+		if icon != null: draw_texture_rect(icon, _r(1094, 208, 96, 96), false)
+		_draw_text(font, definition.display_name_zh, 552, 204, 25, Color("#fff0e7"), 500)
+		_draw_text(font, str(entry.group) + "  ·  " + str(definition.archetype_id), 554, 232, 11, Color("#d8a0ab"), 500)
+		_draw_text(font, "生命  %d      攻击  %d      物理防御  %d      魔法抗性  %d" % [definition.health, definition.attack, definition.defense, definition.magic_resistance], 554, 276, 13, Color("#f0dfe1"), 520)
 		_draw_text(font, "行动与招式", 554, 326, 12, Color("#e4b8bf"), 620)
 		var actions: Array[String] = []
 		for action_id in definition.actions:
@@ -571,8 +569,8 @@ func _draw_panel(rect: Rect2, fill: Color, border: Color) -> void:
 func _draw_button(font: Font, rect: Rect2, label: String, selected: bool, sx: float, sy: float, font_size: int) -> void:
 	draw_rect(rect, Color("#55303d") if selected else Color("#2b202a"), true)
 	draw_rect(rect, Color("#e1a0aa") if selected else Color("#815965"), false, 1.2)
-	draw_string(font, rect.position + Vector2(0, rect.size.y * 0.64), label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, roundi(float(font_size) * sy), Color("#fff0e7") if selected else Color("#d9c4ca"))
+	draw_string(font, rect.position + Vector2(0, rect.size.y * 0.64), label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, maxi(1, roundi(float(font_size) * sy)), Color("#fff0e7") if selected else Color("#d9c4ca"))
 
 
 func _draw_text(font: Font, value: String, x: float, y: float, font_size: int, color: Color, width: float = 600.0, alignment: int = HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	draw_string(font, Vector2(x * _sx(), y * _sy()), value, alignment, width * _sx(), roundi(float(font_size) * _sy()), color)
+	draw_string(font, Vector2(x * _sx(), y * _sy()), value, alignment, width * _sx(), maxi(1, roundi(float(font_size) * _sy())), color)

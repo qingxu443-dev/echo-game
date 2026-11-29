@@ -64,6 +64,7 @@
 | 文档 | 核心内容 |
 |---|---|
 | [`ECHO_VISUAL_ART_DIRECTION_1.1`](design/art/ECHO_VISUAL_ART_DIRECTION_1.1_zh-CN.md) | 色彩体系、角色与场景设计语言、UI 与验收标准 |
+| [`ASSET_COMPLETION_2026-11-29`](design/art/ASSET_COMPLETION_2026-11-29.md) | 已实装敌人、物品与藏品的缺图盘点、精英／Boss 轮廓、生成素材接入和剩余视觉工作 |
 
 ## 工程架构（`engineering/architecture/`）
 

@@ -8,7 +8,7 @@ static func create_skills()->Array[SkillDefinition]:
 	var p:=S.new()
 	p.skill_id=&"dest_lee_death_embers"
 	p.display_name_zh="死亡余烬"
-	p.description_zh="被动：带有引燃的敌人被友方直接击杀时，在其死亡位置引发连锁爆炸。"
+	p.description_zh="被动：带有引燃的敌人被友方直接击杀时，在其死亡位置引发连锁爆炸。敌人受到引燃持续伤害时，李恢复已损失生命值的 6%，每个敌方回合最多触发 2 次；李主动引爆引燃时也可恢复，每个敌方回合最多触发 2 次。该恢复不受治疗效率影响。"
 	p.ap_cost=0
 	p.target_mode=S.TARGET_SELF
 	p.is_passive=true

@@ -11,6 +11,7 @@ const BoardThreatViewScript = preload("res://scripts/ui/board_threat_view.gd")
 const HudViewScript = preload("res://scripts/ui/hud_view.gd")
 const SkillBarViewScript = preload("res://scripts/ui/skill_bar_view.gd")
 const SkillInput = preload("res://scripts/ui/battle_skill_input.gd")
+const SkillTouchInputScript = preload("res://scripts/ui/battle_skill_touch_input.gd")
 const SettlementViewScript = preload("res://scripts/ui/settlement_view.gd")
 const InputRouterScript = preload("res://scripts/ui/input_router.gd")
 const RunStateScript = preload("res://scripts/battle/run_state.gd")
@@ -271,31 +272,7 @@ func _cell_center(cell: Vector2i) -> Vector2:
 
 func _input(event: InputEvent) -> void:
 	if SceneTravel.intercept(self, event): return
-	# The skill dock is custom-drawn, so handle finger gestures explicitly.
-	if event is InputEventScreenTouch:
-		var touch := event as InputEventScreenTouch
-		if touch.pressed and _is_skill_dock_point(touch.position):
-			skill_touch_start = touch.position
-			skill_touch_last = touch.position
-			skill_touch_dragging = false
-			return
-		if not touch.pressed and skill_touch_start.x >= 0.0:
-			if not skill_touch_dragging:
-				_handle_tap(skill_touch_start)
-			skill_touch_start = Vector2(-1.0, -1.0)
-			skill_touch_last = Vector2(-1.0, -1.0)
-			skill_touch_dragging = false
-			return
-	if event is InputEventScreenDrag and skill_touch_start.x >= 0.0:
-		var drag := event as InputEventScreenDrag
-		if not skill_touch_dragging and skill_touch_start.distance_to(drag.position) >= 12.0:
-			skill_touch_dragging = true
-		if skill_touch_dragging:
-			var delta_x := skill_touch_last.x - drag.position.x
-			skill_scroll_offset = clampf(skill_scroll_offset + delta_x, 0.0, _skill_scroll_max())
-			skill_touch_last = drag.position
-			queue_redraw()
-		return
+	if SkillTouchInputScript.handle(self, event): return
 	if event is InputEventMouseMotion:
 		var motion := event as InputEventMouseMotion
 		hovered_skill = -1

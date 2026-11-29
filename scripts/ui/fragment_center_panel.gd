@@ -26,6 +26,7 @@ func _ready() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll_deadzone = 8
 	_rebuild()
 
 
@@ -111,7 +112,7 @@ func _rebuild() -> void:
 		for id in recommendation.get("instance_ids", []):
 			var recommended_module := store.module_by_id(str(id))
 			if not recommended_module.is_empty():
-				names.append(FragmentCatalogScript.display_name(recommended_module))
+				names.append("%s  %s" % [FragmentModuleBadgeScript.icon_text(recommended_module), FragmentCatalogScript.display_name(recommended_module)])
 		recommendation_label.text = "%s\n%s\n容量 %d / 12 · 槽位 %d / 6" % [
 			str(recommendation.get("message", "")),
 			"\n".join(names) if not names.is_empty() else "无需安装模块",
@@ -156,6 +157,7 @@ func _rebuild() -> void:
 	inventory_title.add_theme_color_override("font_color", Color("#cdb27d"))
 	content.add_child(inventory_title)
 	var inventory_grid := GridContainer.new()
+	inventory_grid.name = "ModuleInventoryGrid"
 	inventory_grid.columns = 3
 	inventory_grid.add_theme_constant_override("h_separation", 8)
 	inventory_grid.add_theme_constant_override("v_separation", 6)
@@ -165,6 +167,7 @@ func _rebuild() -> void:
 		var id := str(module.instance_id)
 		var button := FragmentModuleBadgeScript.new()
 		button.configure(module)
+		button.set_meta("module_instance_id", id)
 		button.button_pressed = selected_module_id == id
 		button.custom_minimum_size = Vector2(240, 54)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -190,7 +193,12 @@ func _select_module(instance_id: String) -> void:
 	selected_module_id = "" if selected_module_id == instance_id else instance_id
 	recommendation = {}
 	notice = "已选择模块，请点击目标槽位。" if not selected_module_id.is_empty() else ""
-	_rebuild()
+	var grid := find_child("ModuleInventoryGrid", true, false) as GridContainer
+	if grid != null:
+		for child in grid.get_children():
+			if child is Button:
+				(child as Button).button_pressed = (child as Button).get_meta("module_instance_id", "") == selected_module_id
+	queue_redraw()
 
 
 func _on_slot_pressed(slot_index: int) -> void:

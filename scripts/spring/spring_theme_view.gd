@@ -10,6 +10,8 @@ const PORTRAIT_PATH := "res://assets/actors/portraits/sakura.png"
 
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const RelicCatalogScript = preload("res://scripts/spring/spring_relic_catalog.gd")
+const RarityScript = preload("res://scripts/spring/spring_rarity_style.gd")
+const EntriesScript = preload("res://scripts/spring/spring_theme_entries.gd")
 const EnemyCatalogScript = preload("res://scripts/battle/enemy_catalog.gd")
 const EnemySkillCatalogScript = preload("res://scripts/battle/enemy_skill_catalog.gd")
 const MemoryThreadScript = preload("res://scripts/spring/spring_memory_thread.gd")
@@ -126,55 +128,13 @@ func refresh_expedition_state() -> void:
 		active_run_layer = restored.layer_here()
 
 
+## 条目构建在 spring_theme_entries.gd；这里只保留入口，绘制与测试都还用这两个名字。
 func collectible_entries() -> Array[Dictionary]:
-	var entries: Array[Dictionary] = []
-	var ids: Array = CollectibleCatalogScript.COLLECTIBLES.keys()
-	ids.sort()
-	for raw_id in ids:
-		var id := String(raw_id)
-		var data: Dictionary = CollectibleCatalogScript.COLLECTIBLES[id]
-		entries.append({
-			"id": id,
-			"name": str(data.get("name", id)),
-			"desc": str(data.get("desc", "")),
-			"rarity": str(data.get("rarity", "普通")),
-			"kind": "藏品",
-			"source": _collectible_source(str(data.get("pool", "any"))),
-		})
-	var relic_ids: Array = RelicCatalogScript.RELICS.keys()
-	relic_ids.sort()
-	for raw_id in relic_ids:
-		var id := String(raw_id)
-		var data: Dictionary = RelicCatalogScript.RELICS[id]
-		entries.append({
-			"id": id,
-			"name": str(data.get("name", id)),
-			"desc": str(data.get("desc", "")),
-			"rarity": "遗物",
-			"kind": "遗物",
-			"source": "首领奖励与部分事件",
-		})
-	return entries
-
-
-func _collectible_source(pool: String) -> String:
-	match pool:
-		"boss": return "首领奖励池"
-		"elite": return "精英奖励池"
-		_: return "通用奖励候选池（实际来源由奖励配置决定）"
+	return EntriesScript.collectible_entries()
 
 
 func enemy_entries() -> Array[Dictionary]:
-	var entries: Array[Dictionary] = []
-	_append_enemy_group(entries, EnemyCatalogScript.SPRING_COMMON_DEFINITIONS, "普通")
-	_append_enemy_group(entries, EnemyCatalogScript.SPRING_ELITE_DEFINITIONS, "精英")
-	_append_enemy_group(entries, EnemyCatalogScript.SPRING_BOSS_DEFINITIONS, "首领")
-	return entries
-
-
-func _append_enemy_group(target: Array[Dictionary], definitions: Array, group: String) -> void:
-	for definition in definitions:
-		target.append({"definition": definition, "group": group, "id": String(definition.archetype_id), "name": definition.display_name_zh})
+	return EntriesScript.enemy_entries()
 
 
 func filtered_collectibles() -> Array[Dictionary]:
@@ -486,14 +446,20 @@ func _draw_collectibles(font: Font, sx: float, sy: float) -> void:
 		var selected := index == selected_index
 		draw_rect(row, Color("#4a2735") if selected else Color("#2b202a"), true)
 		draw_rect(row, Color("#d59aa6", 0.9) if selected else Color("#6b4b58", 0.45), false, 1.0)
-		_draw_text(font, str(entry.name), row.position.x / sx + 12, row.position.y / sy + 25, 13, Color("#fff0e7"), 220)
-		_draw_text(font, str(entry.rarity), row.position.x / sx + 300, row.position.y / sy + 24, 10, Color("#d7aab1"), 90, HORIZONTAL_ALIGNMENT_RIGHT)
+		var row_rarity: String = str(entry.rarity)
+		# 色点只在有稀有度的条目上出现；遗物挂在"遗物"这个分类下，没有档位，
+		# 画个点反而会让人以为它也是四档之一。
+		RarityScript.draw_dot(self, row.position + Vector2(9.0 * sx, 19.0 * sy), row_rarity)
+		_draw_text(font, str(entry.name), row.position.x / sx + 20, row.position.y / sy + 25, 13, Color("#fff0e7"), 210)
+		_draw_text(font, row_rarity, row.position.x / sx + 300, row.position.y / sy + 24, 10, RarityScript.color_of(row_rarity), 90, HORIZONTAL_ALIGNMENT_RIGHT)
 	var selected_entry := _selected_collectible()
 	if selected_entry.is_empty():
 		_draw_text(font, "当前分类暂无条目。", 550, 230, 16, Color("#cbb9bf"), 500)
 	else:
 		_draw_text(font, str(selected_entry.name), 552, 206, 25, Color("#fff0e7"), 600)
-		_draw_text(font, str(selected_entry.kind) + "  ·  " + str(selected_entry.rarity), 554, 236, 12, Color("#d8a0ab"), 600)
+		var detail_rarity: String = str(selected_entry.rarity)
+		var detail_color: Color = RarityScript.color_of(detail_rarity) if RarityScript.is_known(detail_rarity) else Color("#d8a0ab")
+		_draw_text(font, str(selected_entry.kind) + "  ·  " + detail_rarity, 554, 236, 12, detail_color, 600)
 		_draw_text(font, "档案编号  " + str(selected_entry.id), 554, 278, 11, Color("#a995a0"), 620)
 		_draw_text(font, "效果说明", 554, 326, 12, Color("#e4b8bf"), 620)
 		_draw_text(font, str(selected_entry.desc), 554, 356, 16, Color("#f0dfe1"), 620)

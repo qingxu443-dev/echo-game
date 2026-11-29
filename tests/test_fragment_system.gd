@@ -114,6 +114,8 @@ func _test_inventory_slots_capacity_and_transfer() -> void:
 		modules.append(Catalog.create_large("health", rng))
 	_check(store.add_modules(modules), "the inventory accepts independent duplicate-type instances")
 	_check(store.install("sevrin", 0, str(modules[0].instance_id)).ok, "a module can be installed in a character slot")
+	_check(not store.remove_module(str(modules[0].instance_id)).ok, "an equipped module cannot be deleted from the warehouse")
+	_check(not store.module_by_id(str(modules[0].instance_id)).is_empty(), "a rejected equipped-module deletion preserves the inventory instance")
 	_check(not store.install("sakura", 0, str(modules[0].instance_id)).ok, "one instance cannot be equipped by two characters")
 	_check(not store.install("sevrin", 1, str(modules[0].instance_id)).ok, "one instance cannot occupy two slots on the same character")
 	_check(store.install("sevrin", 1, str(modules[1].instance_id)).ok, "different instances of the same module type may be equipped together")

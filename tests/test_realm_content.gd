@@ -2,31 +2,40 @@ extends "res://tests/framework/test_case.gd"
 
 ## 区域内容档案（`RealmContent`）与生成器的接线。
 ##
-## 这道缝存在的意义是：夏之境加内容时只加一份档案，不复制生成器。所以这里钉三件事——
+## 这道缝存在的意义是：夏之境加内容时只加一份档案，不复制生成器。所以这里钉四件事——
 ##   - 春之境的档案与它原来的常量逐项一致（外置没有偷偷改数据）；
-##   - 未实现的区域查不到档案、生成器拒绝出图，而不是悄悄生成一张春之境地图形状的图；
+##   - 没有档案的区域查不到内容、生成器拒绝出图，而不是悄悄生成一张春之境地图形状的图；
+##   - 夏之境能按自己的档案生成，且**真的用上了自己的池子**；
 ##   - 抽签不会污染档案：`_shuffle` 是原地打乱的，池子必须每局复制。
 
 const RealmScript = preload("res://scripts/realm/realm_content.gd")
 const GeneratorScript = preload("res://scripts/spring/spring_map_generator.gd")
 const ContentScript = preload("res://scripts/spring/spring_map_content.gd")
+const SaveScript = preload("res://scripts/spring/spring_run_save.gd")
 const EncounterScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
 const EventScript = preload("res://scripts/spring/spring_event_catalog.gd")
 
 
 func _run() -> void:
-	_test_only_spring_is_implemented()
+	_test_implemented_regions()
 	_test_spring_profile_matches_the_old_tables()
 	_test_pools_cover_every_catalogue_entry()
-	_test_unimplemented_region_refuses_to_generate()
+	_test_region_without_a_profile_refuses_to_generate()
+	_test_summer_generates_a_valid_map()
+	_test_summer_uses_its_own_boss_pool()
+	_test_begin_refuses_a_region_without_a_profile()
+	_test_a_spring_run_can_travel_into_summer()
+	_test_a_summer_run_builds_from_its_own_pool()
+	_test_a_summer_save_restores_a_summer_run()
 	_test_drawing_never_mutates_the_profile()
 	_test_a_seed_still_fills_the_same_way()
 
 
-func _test_only_spring_is_implemented() -> void:
+func _test_implemented_regions() -> void:
 	_check(RealmScript.is_implemented(RealmScript.SPRING), "春之境 has a content profile")
-	_check(not RealmScript.is_implemented(RealmScript.SUMMER), "夏之境 is not implemented yet")
-	_check(RealmScript.implemented_regions() == [RealmScript.SPRING], "only spring is listed as playable")
+	_check(RealmScript.is_implemented(RealmScript.SUMMER), "夏之境 has a content profile")
+	_check(RealmScript.implemented_regions() == [RealmScript.SPRING, RealmScript.SUMMER],
+		"both shipped regions are listed as playable")
 
 
 func _test_spring_profile_matches_the_old_tables() -> void:
@@ -57,10 +66,88 @@ func _test_pools_cover_every_catalogue_entry() -> void:
 		_check(pool == sorted_pool, "pools stay sorted so insertion order cannot leak into a draw")
 
 
-func _test_unimplemented_region_refuses_to_generate() -> void:
-	_check(RealmScript.profile(RealmScript.SUMMER).is_empty(), "夏之境 has no profile yet")
-	var map = GeneratorScript.generate(0, RealmScript.SUMMER)
-	_check(map == null, "generating an unimplemented region returns nothing instead of an empty map")
+func _test_region_without_a_profile_refuses_to_generate() -> void:
+	_check(RealmScript.profile(&"autumn").is_empty(), "an unshipped region has no profile")
+	var map = GeneratorScript.generate(0, &"autumn")
+	_check(map == null, "generating a region without a profile returns nothing instead of an empty map")
+
+
+func _test_summer_generates_a_valid_map() -> void:
+	var map = GeneratorScript.generate(11, RealmScript.SUMMER)
+	_check(map != null, "夏之境 generates a map")
+	if map == null:
+		return
+	var problems := GeneratorScript.validate(map, RealmScript.SUMMER)
+	_check(problems.is_empty(), "the summer map passes the same invariants", str(problems.slice(0, 3)))
+	_check(map.places_of(SpringPlace.Kind.BOSS).size() == 1, "a summer run has exactly one boss node")
+	var first := _filled_signature(11, RealmScript.SUMMER)
+	var second := _filled_signature(11, RealmScript.SUMMER)
+	_check(first == second, "the same summer seed fills the same way twice")
+
+
+## 夏之境现在还是占位档案（骨架与池子沿用春之境），唯一可观测的差异是 Boss 池只有一个。
+## 用这一点证明 `region` 真的传到了生成器，而不只是改了标题文字。
+func _test_summer_uses_its_own_boss_pool() -> void:
+	var summer_bosses := {}
+	var spring_bosses := {}
+	for run_seed in range(12):
+		summer_bosses[_boss_of(run_seed, RealmScript.SUMMER)] = true
+		spring_bosses[_boss_of(run_seed, RealmScript.SPRING)] = true
+	_check(summer_bosses.size() == 1 and summer_bosses.has("boss_petalfall"),
+		"every summer run draws from the one-entry summer pool", str(summer_bosses.keys()))
+	_check(spring_bosses.size() > 1, "spring still draws several bosses from its own pool", str(spring_bosses.keys()))
+
+
+## `begin()` 只允许已有档案的区域凭空开局；夏之境要走 `travel_to_region()`。
+func _test_begin_refuses_a_region_without_a_profile() -> void:
+	_check(SpringRun.begin(0, false, &"autumn") == null, "a run cannot start in a region with no content profile")
+	_check(SpringRun.begin(0, false, RealmScript.SUMMER) != null, "a run can start in 夏之境 now that it has a profile")
+
+
+## 这一条是本批的实际产出：夏之境档案存在之前，`travel_to_region(summer)` 永远返回 false。
+func _test_a_spring_run_can_travel_into_summer() -> void:
+	var run = SpringRun.begin(3)
+	_check(run.region_id == RealmScript.SPRING, "a fresh run starts in 春之境")
+	_check(run.travel_to_region(RealmScript.SUMMER), "a spring run can walk into 夏之境")
+	_check(run.region_id == RealmScript.SUMMER, "the run moved to summer")
+	_check(run.map != null, "the summer map exists")
+	if run.map != null:
+		_check(_boss_of_run(run) == "boss_petalfall", "the summer map came from the summer pool", _boss_of_run(run))
+	_check(not run.travel_to_region(&"autumn"), "an unshipped region is refused")
+	_check(run.region_id == RealmScript.SUMMER, "a refused travel leaves the run where it was")
+
+
+## 这一条盯的是**开局链路**而不是生成器：`SpringRun._build_map()` 曾经固定走春之境，
+## 于是存档里记的 region 只改标题、地图仍是春之境。所以要遍历种子，并且要求其中至少
+## 一个种子在春之境规则下会抽到别的 Boss —— 否则这条断言可能只是碰巧成立
+## （seed 5 在春之境下正好也是 boss_petalfall，单看一个种子抓不到这个 bug）。
+func _test_a_summer_run_builds_from_its_own_pool() -> void:
+	var discriminating := 0
+	for run_seed in range(12):
+		var spring_boss := _boss_of(run_seed, RealmScript.SPRING)
+		var run = SpringRun.begin(run_seed, false, RealmScript.SUMMER)
+		var boss := _boss_of_run(run)
+		_check(boss == "boss_petalfall", "seed %d: a summer run uses the summer pool" % run_seed, boss)
+		if spring_boss != "boss_petalfall":
+			discriminating += 1
+	_check(discriminating > 0, "at least one sampled seed would have drawn another boss under spring rules",
+		"discriminating=%d" % discriminating)
+
+
+func _test_a_summer_save_restores_a_summer_run() -> void:
+	# seed 0 在春之境下抽到 boss_thousand_boughs，所以"恢复后仍是 boss_petalfall"
+	# 只可能来自夏之境档案。
+	var run = SpringRun.begin(0, false, RealmScript.SUMMER)
+	_check(run.region_id == RealmScript.SUMMER, "a summer run keeps its region id")
+	_check(run.region_name() == "夏之境", "the run reports the summer name", run.region_name())
+	_check(_boss_of_run(run) == "boss_petalfall", "the summer run itself drew from the summer pool")
+	var restored = SaveScript.restore(SaveScript.image(run))
+	_check(restored != null, "the summer save reads back")
+	if restored == null:
+		return
+	_check(restored.region_id == RealmScript.SUMMER, "the restored run is still a summer run")
+	_check(_boss_of_run(restored) == "boss_petalfall", "the restored summer map was rebuilt from the summer pool",
+		_boss_of_run(restored))
 
 
 func _test_drawing_never_mutates_the_profile() -> void:
@@ -77,14 +164,29 @@ func _test_drawing_never_mutates_the_profile() -> void:
 
 
 func _test_a_seed_still_fills_the_same_way() -> void:
-	var first := _filled_signature(7)
-	var second := _filled_signature(7)
+	var first := _filled_signature(7, RealmScript.SPRING)
+	var second := _filled_signature(7, RealmScript.SPRING)
 	_check(first == second, "the same seed fills the same payloads twice", first.substr(0, 60))
 
 
-func _filled_signature(run_seed: int) -> String:
-	var map = GeneratorScript.generate(run_seed)
-	ContentScript.fill(map, run_seed)
+func _boss_of(run_seed: int, region: StringName) -> String:
+	var map = GeneratorScript.generate(run_seed, region)
+	ContentScript.fill(map, run_seed, region)
+	return _boss_of_map(map)
+
+
+func _boss_of_run(run) -> String:
+	return _boss_of_map(run.map)
+
+
+func _boss_of_map(map) -> String:
+	var bosses: Array = map.places_of(SpringPlace.Kind.BOSS)
+	return String(bosses[0].payload) if not bosses.is_empty() else ""
+
+
+func _filled_signature(run_seed: int, region: StringName) -> String:
+	var map = GeneratorScript.generate(run_seed, region)
+	ContentScript.fill(map, run_seed, region)
 	var parts: Array[String] = []
 	for layer in range(map.layer_count()):
 		for place in map.nodes_in(layer):

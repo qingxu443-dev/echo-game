@@ -523,7 +523,7 @@ C  战#0 → 战#0 → 战#1 → 战#1 → 战#0 → 战#1 → 商#2 → 战#1 �
 | `scripts/spring/spring_map_template.gd` | **已删除**（P2）。5×5 网格与 `SIZE`/`START_CELL`/`manhattan` 全部作废 |
 | `scripts/spring/spring_map_factory.gd` | **已删除**（P2），由 `spring_map_generator.gd` + `spring_map_content.gd` 取代 |
 | `scripts/spring/exploration_state.gd` | **已删除**（P2）。体力、逐格移动、`awaiting_finish` 全部作废，移动规则移到 `SpringRun.enter_node()` |
-| `scripts/spring/spring_place.gd` | **P1 已改**：`Kind` 增加 `REST`；新增 `layer: int` / `slot: int` 与 `create_in_layer()`。`cell: Vector2i` 暂时保留（旧视图还在用），P6 删除 |
+| `scripts/spring/spring_place.gd` | **已完成**：`Kind` 增加 `REST`；坐标只剩 `layer` / `slot`；`cell` 与基于格子的 `create()` 已删 |
 | `scripts/spring/spring_route_plan.gd` | **已完成**（P5）：节点链 + `can_append`/`append`/`pop`/`lock`/`next_waypoint`/`advance` + 自动行军计时 |
 | `scripts/spring/spring_map_view.gd` | 渲染从"5×5 网格"改为"分层节点图"；点击格子 → 点击节点；删除体力条与移动动画 |
 | `scripts/spring/spring_route_overlay.gd` | **已完成**（P5）：点节点建链、撤回/锁定按钮、链的绘制、锁定后的自动行军与暂停判定 |
@@ -598,7 +598,7 @@ P1 与 P2 可以并行（P1 只依赖数据结构），P3 必须在 P2 之后。
 | P2 数据层 | **已完成** | `SpringRun` 换成 `map` + `current_node`/`visited`/`completed`；存档升到 v6（只存 seed + 两个版本号）；`SpringSaveValidation` 的 `exploration`/`hidden` 段换成 `map` 段；`spring_map_template.gd`、`spring_map_factory.gd`、`exploration_state.gd` 删除 |
 | P3 地图视图 | **已完成** | `spring_map_view.gd` 改画分层图（节点点击、边分三种亮度、锚定层可见）；几何与配色拆到 `spring_map_canvas.gd`；`spring_run_save.gd` 承接存档读写以压住行数 |
 | P5 困难模式 | **已完成** | `SpringRoutePlan` 改为节点链（建链规则与走路规则同源）；`spring_route_overlay.gd` 做选路、绘制、自动行军与暂停；`SpringRun.can_enter()` 在模型层执行锁定；新增 `tests/test_spring_route_plan.gd` |
-| P6 清理 | **部分完成** | 三个旧模块与其测试已删；`SpringPlace.cell` 仍在（仅存档兼容用），待视图完全脱离后可删 |
+| P6 清理 | **已完成** | 三个旧模块与其测试已删；`SpringPlace.cell` 与基于格子的 `create()` 已删——模板时代最后一个字段 |
 
 P2 落地时补了一处文档没定的规则：**`finish_run()` 不设"已完成就不再改"的闸**，后到的原因覆盖先到的（清关之后又判负，面板要能说"失败"）。这与旧 `ExplorationState.finish()` 的语义一致，也是终局面板测试要求的。
 

@@ -159,16 +159,13 @@ func map_card_rect(index: int) -> Rect2:
 	var total_w: float = card_w * float(MAP_ENTRIES.size()) + gap * float(MAP_ENTRIES.size() - 1)
 	return Rect2((size.x - total_w) * 0.5 + float(index) * (card_w + gap), 216.0 * _sy(), card_w, 356.0 * _sy())
 
-func spring_normal_button_rect() -> Rect2:
-	var r := map_card_rect(1)
-	var sx := _sx()
-	return Rect2(r.position.x + 20.0 * sx, r.end.y - 64.0 * _sy(), (r.size.x - 50.0 * sx) * 0.5, 44.0 * _sy())
-
-func spring_hard_button_rect() -> Rect2:
-	var r := map_card_rect(1)
-	var sx := _sx()
-	var w := (r.size.x - 50.0 * sx) * 0.5
-	return Rect2(r.position.x + 30.0 * sx + w, r.end.y - 64.0 * _sy(), w, 44.0 * _sy())
+## The one call-to-action band every card draws. It used to be computed inline in
+## two places while a pair of `spring_normal_button_rect` / `spring_hard_button_rect`
+## advertised a two-button spring card that the renderer had already replaced with a
+## single "进入主题界面" button - and whose `hard_mode` flag `activate_map` dropped.
+func map_card_cta_rect(index: int) -> Rect2:
+	var r := map_card_rect(index)
+	return Rect2(r.position.x + 20.0 * _sx(), r.end.y - 64.0 * _sy(), r.size.x - 40.0 * _sx(), 44.0 * _sy())
 
 # --- public state helpers ----------------------------------------------------
 
@@ -189,7 +186,10 @@ func move_map_selection(direction: int) -> void:
 	selected_map_index = wrapi(selected_map_index + signi(direction), 0, MAP_ENTRIES.size())
 	queue_redraw()
 
-func activate_map(index: int, hard_mode: bool = false) -> bool:
+## `hard_mode` used to be a parameter here. The spring card hands the normal /
+## hard / resume decision to the chapter hub, so the flag was always dropped -
+## a caller could pass `true` and get nothing, which is worse than no parameter.
+func activate_map(index: int) -> bool:
 	if index < 0 or index >= MAP_ENTRIES.size():
 		return false
 	selected_map_index = index
@@ -310,7 +310,7 @@ func _handle_click(pos: Vector2) -> void:
 			close_map_selector(); return
 		for i in range(MAP_ENTRIES.size()):
 			if map_card_rect(i).has_point(pos):
-				activate_map(i, i == 1 and spring_hard_button_rect().has_point(pos)); return
+				activate_map(i); return
 		return
 	if expedition_button_rect().has_point(pos) or table_map_hotspot_rect().has_point(pos):
 		open_map_selector(); return
@@ -570,13 +570,13 @@ func _draw_map_card(font: Font, index: int, sx: float, sy: float, alpha: float) 
 		draw_string(font, Vector2(r.position.x + 22.0 * sx, r.end.y - 82.0 * sy), "困难定轨：长按一笔画路线必达首领", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 40.0 * sx, roundi(11.5 * sy), Color(0.95, 0.62, 0.56, alpha))
 
 	if is_spring:
-		var cta_r := Rect2(r.position.x + 20.0 * sx, r.end.y - 64.0 * sy, r.size.x - 40.0 * sx, 44.0 * sy)
+		var cta_r := map_card_cta_rect(index)
 		draw_rect(cta_r, Color(0.34, 0.19, 0.25, 0.96 * alpha), true)
 		draw_rect(cta_r, border_col, false, 1.6)
 		draw_string(font, cta_r.position + Vector2(0.0, 28.0 * sy), "进入主题界面", HORIZONTAL_ALIGNMENT_CENTER, cta_r.size.x, roundi(14.0 * sy), Color(0.98, 0.95, 0.88, alpha))
 		return
 
-	var cta_r := Rect2(r.position.x + 20.0 * sx, r.end.y - 64.0 * sy, r.size.x - 40.0 * sx, 44.0 * sy)
+	var cta_r := map_card_cta_rect(index)
 	var cta_bg := Color(0.18, 0.19, 0.22, 0.75 * alpha) if locked else (Color(accent.r * 0.42, accent.g * 0.38, accent.b * 0.30, 0.95 * alpha) if selected else Color(0.18, 0.20, 0.24, 0.90 * alpha))
 	draw_rect(cta_r, cta_bg, true)
 	draw_rect(cta_r, border_col, false, 1.4)

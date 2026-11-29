@@ -35,10 +35,14 @@ static func is_available() -> bool:
 static func handle_gui_event(view, run, event: InputEvent) -> bool:
 	if run == null or run.route_plan == null or not run.route_plan.is_planning():
 		return false
-	# A modal owns the screen. Planning must not answer clicks made through the
-	# collectible panel, and the same guard keeps a hint-bar click from falling
-	# through to the buttons painted underneath it.
-	if view.event_open or view.shop_open or view.collectible_open or view.confirm_end:
+	# Planning owns the board, not the screens drawn over it. This runs before
+	# every modal branch in `spring_map_view._gui_input`, so without the guard the
+	# END button could open the end-of-run confirmation and then swallow every
+	# click on it - the dialog was reachable and unanswerable - and the collectible
+	# bag could not be opened at all, because its button sits under the same net.
+	if view.collectible_open or view.event_open or view.shop_open or view.confirm_end:
+		return false
+	if not run.reward_choices.is_empty() or run.revive_prompt:
 		return false
 	if not (event is InputEventMouseButton):
 		return false
@@ -46,6 +50,10 @@ static func handle_gui_event(view, run, event: InputEvent) -> bool:
 	if not mouse.pressed or mouse.button_index != MOUSE_BUTTON_LEFT:
 		return false
 	var point: Vector2 = view._to_view(mouse.position)
+	# The bag button is drawn while planning too, so it has to stay clickable;
+	# the rest of the bottom bar belongs to the planner.
+	if view.COLLECTIBLES_BTN.has_point(point):
+		return false
 	if UNDO_BTN.has_point(point):
 		if run.route_plan.pop():
 			view.status_message = "已撤回上一站 · %s" % run.route_plan.progress_label()

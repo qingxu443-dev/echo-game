@@ -18,6 +18,7 @@ func _run() -> void:
 	_test_pool_shape()
 	_test_every_option_resolves_when_affordable()
 	_test_unaffordable_option_touches_nothing()
+	_test_logs_report_actual_changes()
 	_test_named_effects_land_where_the_document_says()
 	_test_economic_events_price_the_next_shop()
 	_test_health_floor_is_one()
@@ -80,6 +81,39 @@ func _test_unaffordable_option_touches_nothing() -> void:
 		"a refused choice changes nothing")
 	_check(CatalogScript.resolve(run, &"unworshipped_shrine", 99).is_empty() == false, "an out-of-range option still returns a result")
 	_check(not bool(CatalogScript.resolve(run, &"unworshipped_shrine", 99)["ok"]), "an out-of-range option resolves to nothing")
+
+
+func _test_logs_report_actual_changes() -> void:
+	var run := _fresh_run()
+	var rng := RandomNumberGenerator.new()
+	var ctx := {}
+
+	var log: Array = []
+	run.supplies = 1
+	CatalogScript._apply(run, {"kind": CatalogScript.EFFECT_SUPPLIES, "amount": -2}, rng, log, ctx)
+	_check(run.supplies == 1 and str(log.back()) == "补给 0。", "an unaffordable supply loss is logged as the zero it actually took")
+
+	log = []
+	run.coins = 10
+	CatalogScript._apply(run, {"kind": CatalogScript.EFFECT_COINS, "amount": -20}, rng, log, ctx)
+	_check(run.coins == 0 and str(log.back()) == "花钿 -10。", "a coin loss is logged as the amount the purse actually lost")
+
+	log = []
+	run.hero_health = run.effective_max_health()
+	CatalogScript._apply(run, {"kind": CatalogScript.EFFECT_HEALTH, "amount": 300}, rng, log, ctx)
+	_check(str(log.back()) == "回复 0 点生命。", "a heal at the ceiling reports zero restored")
+
+	log = []
+	run.hero_health = 1
+	CatalogScript._apply(run, {"kind": CatalogScript.EFFECT_HEALTH, "amount": -300}, rng, log, ctx)
+	_check(run.hero_health == 1 and str(log.back()) == "失去 0 点生命。", "the map damage floor reports zero lost")
+
+	var poor := _fresh_run()
+	poor.supplies = 1
+	_check(not CatalogScript.can_afford(poor, &"lost_traveler", 2), "the satchel needs two supplies")
+	_check(not bool(CatalogScript.resolve(poor, &"lost_traveler", 2)["ok"]), "a broke traveller cannot lose the satchel")
+	_check(poor.supplies == 1 and poor.collectibles.is_empty() and poor.collectible_consumables.is_empty(),
+		"the refused satchel grants nothing")
 
 
 func _test_named_effects_land_where_the_document_says() -> void:

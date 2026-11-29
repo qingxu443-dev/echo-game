@@ -88,9 +88,9 @@ func matches(module: Dictionary) -> bool:
 		if not stat.is_empty() and not attrs.has(stat):
 			return false
 	var main_stat := str(filters.main_stat)
-	if not main_stat.is_empty() and str(module.get("main_stat", "")) != main_stat:
+	if not main_stat.is_empty() and (size != Catalog.SIZE_LARGE or str(module.get("main_stat", "")) != main_stat):
 		return false
 	var sub_stat := str(filters.sub_stat)
-	if not sub_stat.is_empty() and str(module.get("sub_stat", "")) != sub_stat:
+	if not sub_stat.is_empty() and (size != Catalog.SIZE_LARGE or str(module.get("sub_stat", "")) != sub_stat):
 		return false
 	return true

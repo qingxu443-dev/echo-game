@@ -9,11 +9,14 @@ const PAGE_SIZE := 8
 const PREVIOUS_PAGE := Rect2(334, 576, 96, 28)
 const NEXT_PAGE := Rect2(850, 576, 96, 28)
 
+## 面板能画出来的东西：`run.collectibles` 里的被动藏品。一次性道具在 v8 已经搬进
+## 道具栏（`collectible_consumables` 由迁移清空），这里不再数它们——否则分页会把
+## 画不出来的条目算进去，最后多出一页空白。
 static func owned_ids(view) -> Array[String]:
 	var ids: Array[String] = []
 	for id in CollectibleCatalogScript.all_ids():
-		var held: bool = int(view.run.collectible_consumables.get(id, 0)) > 0 if CollectibleCatalogScript.is_consumable(StringName(id)) else view.run.collectibles.has(StringName(id))
-		if held: ids.append(id)
+		if view.run.collectibles.has(StringName(id)):
+			ids.append(id)
 	return ids
 
 static func visible_ids(view) -> Array[String]:
@@ -21,10 +24,6 @@ static func visible_ids(view) -> Array[String]:
 	view.collectible_page = clampi(view.collectible_page, 0, maxi(0, (ids.size() - 1) / PAGE_SIZE))
 	var start: int = view.collectible_page * PAGE_SIZE
 	return ids.slice(start, mini(start + PAGE_SIZE, ids.size()))
-
-static func use_rect(row: int) -> Rect2:
-	return Rect2(850, 204 + row * 46, 96, 30)
-
 
 static func draw_reward_choices(view) -> void:
 	var font := ThemeDB.fallback_font
@@ -96,6 +95,13 @@ static func _draw_page_button(view, font: Font, rect: Rect2, label: String) -> v
 static func handle_collectible_tap(view, point: Vector2) -> void:
 	if view.COLLECTIBLES_CLOSE.has_point(point):
 		view.collectible_open = false
+		return
+	# 翻页按钮画了就得点得动：以前只处理关闭，第 9 件之后的藏品永远翻不到。
+	var pages := maxi(1, ceili(owned_ids(view).size() / float(PAGE_SIZE)))
+	if PREVIOUS_PAGE.has_point(point) and view.collectible_page > 0:
+		view.collectible_page -= 1
+	elif NEXT_PAGE.has_point(point) and view.collectible_page + 1 < pages:
+		view.collectible_page += 1
 
 
 # --- 道具栏 ------------------------------------------------------------------

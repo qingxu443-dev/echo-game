@@ -139,8 +139,8 @@ func apply_returned_battle(view) -> bool:
 	if view.run.completed.has(StringName(result.get("place", ""))):
 		BridgeScript.consume_result()
 		return false
-	var next_scene_path := RegionProgressionScript.scene_path_for(RegionProgressionScript.REGION_SUMMER)
-	var scene_available: bool = not next_scene_path.is_empty() and ResourceLoader.exists(next_scene_path)
+	# 下一站是"本局所在区域的下一站"，不是写死的夏之境：夏→秋的交接要看秋之境的门。
+	var scene_available: bool = RegionProgressionScript.next_scene_available(view.run.region_id)
 	var outcome: Dictionary = BridgeScript.settle_result(
 		view.run, result, RegionProgressionScript.get_unlocked_region_ids(), scene_available
 	)
@@ -160,7 +160,8 @@ func apply_returned_battle(view) -> bool:
 		return false
 	if bool(transition.get("can_enter", false)):
 		RegionProgressionScript.set_pending_transition(view.run, transition)
-		var error := change_scene(view, next_scene_path)
+		# 用交接记录里那一站自己的场景路径，而不是调用方猜的。
+		var error := change_scene(view, str(transition.get("scene_path", "")))
 		if error == OK:
 			return true
 		RegionProgressionScript.clear_pending_transition()

@@ -21,6 +21,7 @@ func _run() -> void:
 	_test_save_in_the_middle_keeps_the_loop_going()
 	_test_four_season_dew_is_collectable_and_gates_the_finale()
 	_test_the_chain_runs_through_four_seasons_into_the_finale()
+	_test_the_handoff_checks_the_next_stops_own_scene()
 	_test_reaching_the_finale_needs_all_four_dew()
 	_test_resources_never_go_negative()
 
@@ -205,6 +206,27 @@ func _test_the_chain_runs_through_four_seasons_into_the_finale() -> void:
 	var cleared: Dictionary = RegionScript.resolve_next(&"winter", all_regions, true, run)
 	_check(str(cleared["status"]) != "dew_incomplete", "collecting all four clears the dew gate")
 
+
+## 交接要看"下一站"自己的场景。调用方写死夏之境时，夏→秋会去检查夏之境的门
+## （存在），于是放行，然后载入夏之境的场景——链在第二季就断了，而且不会报错。
+func _test_the_handoff_checks_the_next_stops_own_scene() -> void:
+	_check(RegionScript.next_scene_available(&"spring"), "spring's next stop is summer, whose scene exists")
+	_check(RegionScript.next_scene_available(&"summer"), "summer's next stop is autumn, whose scene exists")
+	_check(RegionScript.next_scene_available(&"autumn"), "autumn's next stop is winter, whose scene exists")
+	_check(not RegionScript.next_scene_available(&"winter"), "winter's next stop is the finale, which has no map")
+	_check(not RegionScript.next_scene_available(&"finale"), "the finale has no next stop")
+
+	var run := SpringRun.begin(5, false, &"summer")
+	var boss: SpringPlace = run.map.boss()
+	var outcome: Dictionary = BridgeScript.settle_result(
+		run, _victory(run, boss, BridgeScript.KIND_BOSS),
+		[&"spring", &"summer", &"autumn"], RegionScript.next_scene_available(&"summer")
+	)
+	var transition: Dictionary = outcome.get("region_transition", {})
+	_check(String(transition.get("next_region", "")) == "autumn", "a summer clear leads to autumn")
+	_check(str(transition.get("scene_path", "")).ends_with("autumn_map.tscn"),
+		"and the handoff carries autumn's own scene", str(transition.get("scene_path", "")))
+	_check(String(run.region_id) == "autumn", "the run really moved to autumn")
 
 ## 冬季尽头是终章。它不是一张地图，而是一个收尾状态：四味齐了就以 "finale"
 ## 收局，不齐则照常收尾并说清差什么。

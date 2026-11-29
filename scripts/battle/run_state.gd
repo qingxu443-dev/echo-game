@@ -25,9 +25,6 @@ var initialized: bool = false
 var party_loadouts: Dictionary = {}
 var party_retired: Array[String] = []
 var party_owner_id: String = ""
-## Loot RNG seed of the current run, set by the battle view when a fresh run
-## begins. 0 in headless tests (fixed default seed - reproducible rolls).
-var loot_seed: int = 0
 
 const REWARD_POOL: Array[Dictionary] = [
 	{

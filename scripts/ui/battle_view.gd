@@ -99,7 +99,6 @@ func _begin_spring_fight() -> void:
 			"place": str(payload.get("place", "")),
 			"hero_health": int(payload.get("hero_health", 1)),
 			"hero_max_health": int(payload.get("hero_max_health", 1)),
-			"seed": int(payload.get("hero_health", 1)),
 		}
 		_open_spring_settlement(fallback_result)
 		return
@@ -114,7 +113,6 @@ func _begin_spring_fight() -> void:
 	controller.battle_finished.connect(_on_battle_finished)
 	var loot_seed: int = int(Time.get_unix_time_from_system()) & 0x7FFFFFFF
 	LootCatalogScript.seed_rng(loot_seed)
-	run_state.loot_seed = loot_seed
 	_start_level(0)
 	_restore_spring_party_vitals(payload)
 
@@ -148,7 +146,6 @@ func _return_to_map() -> void:
 		"carry": SpringBattleBridgeScript.pack_carry(run_state),
 		"chests_saved": pending_rewards.size(),
 		"loot": pending_rewards.duplicate(true),
-		"seed": run_state.loot_seed,
 	}
 	if spring_mode:
 		_open_spring_settlement(result)
@@ -167,7 +164,6 @@ func _begin_fresh_run() -> void:
 	run_state.reset()
 	var loot_seed: int = int(Time.get_unix_time_from_system()) & 0x7FFFFFFF
 	LootCatalogScript.seed_rng(loot_seed)
-	run_state.loot_seed = loot_seed
 	_start_level(0)
 
 func _start_level(index: int) -> void:

@@ -62,6 +62,20 @@ static func current_seed() -> int:
 	return _rng.seed
 
 
+## Where the generator has got to inside its stream. A suspended battle has to
+## resume the same drop sequence, not restart it from the seed.
+static func current_state() -> int:
+	return _rng.state
+
+
+## Restores both halves of a suspended generator. Seed first, then state:
+## assigning `state` alone re-derives nothing, and assigning `seed` rewinds the
+## stream to its first draw, so the order is not cosmetic.
+static func restore_rng(seed_value: int, state: int) -> void:
+	_rng.seed = seed_value
+	_rng.state = state
+
+
 static func roll_random_item() -> Dictionary:
 	if _definitions.is_empty():
 		return {}

@@ -286,13 +286,15 @@ static func _draw_single_actor(canvas: CanvasItem, controller, actor_id: String,
 	var use_back: bool = bool(facing["use_back"])
 	var flip_h: bool = bool(facing["flip_h"])
 	var tex: Texture2D = _resolve_actor_texture(actor, use_back)
+	var standee_height := P.STANDEE_HEIGHT
 	if tex != null:
 		var phase: float = float(abs(actor_id.hash() % 100)) * 0.06
 		var breathe: float = 1.0 + 0.022 * sin(t * 2.6 + phase)
 		var tex_size: Vector2 = tex.get_size()
-		var aspect: float = tex_size.x / maxf(1.0, tex_size.y)
-		var draw_h: float = P.STANDEE_HEIGHT * breathe
-		var draw_w: float = P.STANDEE_HEIGHT * aspect * (2.0 - breathe)
+		var drawn := ActorArtLayout.standee_size(actor, tex_size, breathe)
+		var draw_h: float = drawn.y
+		var draw_w: float = drawn.x
+		standee_height = draw_h
 		var top_y: float = foot_pos.y - draw_h + 7.0
 		var base_tint := Color.WHITE
 		if in_danger:
@@ -312,7 +314,7 @@ static func _draw_single_actor(canvas: CanvasItem, controller, actor_id: String,
 
 	# Compact HP + shield bar under feet & overhead mark badges (aligned to token vs standee height)
 	_draw_compact_hp_bar(canvas, actor, base_pos + Vector2(0.0, 13.0))
-	var badge_y: float = (-P.STANDEE_HEIGHT + 2.0) if tex != null else -48.0
+	var badge_y: float = (-standee_height + 2.0) if tex != null else -48.0
 	_draw_overhead_badges(canvas, controller, actor_id, foot_pos + Vector2(0.0, badge_y), t)
 
 
@@ -439,12 +441,12 @@ static func _draw_compact_hp_bar(canvas: CanvasItem, actor, pos: Vector2) -> voi
 static func _compute_facing(controller, actor_id: String, actor, self_pos: Vector2, fx_state: Dictionary) -> Dictionary:
 	var target_pos: Vector2 = _find_look_target_pos(controller, actor_id, actor, fx_state)
 	var delta: Vector2 = target_pos - self_pos
-	var default_faces_right: bool = (actor.team == "player")
 
 	if delta.length_squared() < 4.0:
 		return {"use_back": false, "flip_h": false}
 
 	var want_back: bool = delta.y < -6.0
+	var default_faces_right := ActorArtLayout.source_faces_right(actor, want_back)
 	var want_right: bool = delta.x >= 0.0
 	var flip_h: bool = (want_right != default_faces_right)
 	return {"use_back": want_back, "flip_h": flip_h}

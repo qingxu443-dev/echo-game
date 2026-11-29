@@ -5,6 +5,7 @@ const SaveMigrationScript = preload("res://scripts/spring/spring_run_migration.g
 const MIGRATIONS = SaveMigrationScript.MIGRATIONS
 const CollectibleRulesScript = preload("res://scripts/spring/spring_run_collectible_rules.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
+const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const GeneratorScript = preload("res://scripts/spring/spring_map_generator.gd")
 const ContentScript = preload("res://scripts/spring/spring_map_content.gd")
 
@@ -28,7 +29,7 @@ const SAVE_PATH := "user://spring_run.json"
 ## v6 replaced the 5x5 template with the generated layered graph. A v5 file has
 ## no node ids to map its position onto, so it is discarded rather than guessed
 ## at - see spring_run_migration.gd.
-const SAVE_VERSION: int = 7
+const SAVE_VERSION: int = 8
 
 ## The hero's battle-side baseline, mirroring `data/characters/sakura.tres`.
 ## §2 makes 樱 the narrative lead of 春之境, and this mode now fights as her
@@ -80,8 +81,9 @@ var supplies: int = 0
 var dew: Dictionary = {"spring": 0, "summer": 0, "autumn": 0, "winter": 0}
 var dew_cap: int = 0
 var memory_pages: int = 0
-## Stack counts for manually activated collectibles; passive collectibles remain unique.
-var collectible_consumables: Dictionary = {}
+## 道具栏：一次性道具，按 id 存，**不堆叠**，最多 `SpringItemCatalog.MAX_CARRIED`
+## 件。带满之后再捡必须先丢一件——"带什么进场"本身是一个决定，堆叠会取消它。
+var items: Array[StringName] = []
 ## Durable battle settlement hand-off, retained until the player confirms the result.
 var pending_battle_settlement: Dictionary = {}
 ## Idempotency ledger for battle reward transactions.
@@ -128,6 +130,9 @@ var pending_hidden_reveal: bool = false
 
 ## Event id -> the option the player picked. Persisted per §16.2.
 var event_choices: Dictionary = {}
+## 满栏拾取时被挡下的道具 id。**不存档**：这是"界面还欠玩家一个决定"的临时
+## 状态，读档时道具栏本来就是空的，没有待决事项。
+var pending_item_pickup: StringName = &""
 var route_plan: SpringRoutePlan = SpringRoutePlan.create(false)
 ## Party roster is snapshotted when an expedition first enters battle.
 var party_character_ids: Array[String] = []
@@ -418,8 +423,50 @@ func apply_collectible_effect(collectible_id: StringName) -> Dictionary:
 	return CollectibleRulesScript.apply_collectible_effect(self, collectible_id)
 
 
-func use_collectible(collectible_id: StringName) -> Dictionary:
-	return CollectibleRulesScript.use_collectible(self, collectible_id)
+# --- 道具栏 ------------------------------------------------------------------
+
+func item_count() -> int:
+	return items.size()
+
+
+func can_carry_item() -> bool:
+	return items.size() < ItemCatalogScript.MAX_CARRIED
+
+
+func has_item(item_id: StringName) -> bool:
+	return items.has(item_id)
+
+
+## 收进道具栏。满了就返回 false——**不自动替换**，丢哪一件是玩家的决定，
+## 由界面在 `can_carry_item()` 为假时先问，再调用 `replace_item`。
+func add_item(item_id: StringName) -> bool:
+	# 不堆叠：同一件道具只占一个位置，带两件同名既无法区分也没意义。
+	if item_id == &"" or not ItemCatalogScript.has_item(item_id) or not can_carry_item() or items.has(item_id):
+		return false
+	items.append(item_id)
+	return true
+
+
+## 丢掉道具栏里的一件（不结算任何效果）。满栏时先丢再 `add_item`。
+func drop_item(item_id: StringName) -> bool:
+	var index: int = items.find(item_id)
+	if index < 0:
+		return false
+	items.remove_at(index)
+	return true
+
+
+## 满栏拾取：丢一件、拿一件，原子完成——中途失败不会出现"丢了没拿到"。
+func replace_item(drop_id: StringName, gain_id: StringName) -> bool:
+	if not items.has(drop_id) or gain_id == &"" or not ItemCatalogScript.has_item(gain_id):
+		return false
+	var index: int = items.find(drop_id)
+	items[index] = gain_id
+	return true
+
+
+func use_item(item_id: StringName) -> Dictionary:
+	return CollectibleRulesScript.use_item(self, item_id)
 
 
 ## What to tell the player when a collectible arrives: the applied effect's own

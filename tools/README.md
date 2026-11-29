@@ -23,3 +23,5 @@ python -m venv .godot/sprite-venv
 `generate_pause_audio.py` 使用 Python 标准库生成现有音效，不需要额外第三方包。检查、构建工具的日志和生成物放入 `.godot` 或 `build`，不混入源码提交。
 
 Godot 在 Windows 上生成的 `.import` 元数据同样使用 LF，仓库以 `.gitattributes` 显式固定，避免新检出在导入后因 CRLF/LF 转换产生假脏文件。该规则只统一行尾，不改导入参数或素材内容。
+
+本批透明图片不经过去白底流程。`prepare_generated_art.gd` 用 Godot 自带 Image 保留原 alpha，处理 `assets/actors/raw/spring-generated/` 与 `assets/items/raw/`，生成棋盘立绘、对应头像和物品图标；已存在目标默认保留。运行 `godot --headless --path . --script res://tools/prepare_generated_art.gd -- --verify` 会从源图重新计算并逐像素比对已有输出，不覆写文件。素材清单、风格参照和剩余视觉工作见 [素材补齐记录](../docs/design/art/ASSET_COMPLETION_2026-11-29.md)。

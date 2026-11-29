@@ -3,6 +3,8 @@ extends RefCounted
 
 const VIEW := Vector2(1280, 720)
 const MAP_COLLECTIBLES := Rect2(1088, 18, 72, 38)
+## 道具栏按钮：紧挨藏品按钮左侧，两者都只在春之境顶栏出现。
+const MAP_ITEMS := Rect2(1000, 18, 72, 38)
 const MAP_PAUSE := Rect2(1172, 18, 84, 38)
 const BATTLE_PAUSE := Rect2(846, 84, 102, 38)
 const MODS := Rect2(24, 272, 284, 54)

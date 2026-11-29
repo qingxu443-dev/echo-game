@@ -2,6 +2,7 @@ class_name SpringEventCatalog
 extends RefCounted
 
 const MemoryThreadScript = preload("res://scripts/spring/spring_memory_thread.gd")
+const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 
 ## The ten 春之境 events (设计汇总 2026-11-26 §10.2) and their resolution.
 ##
@@ -20,359 +21,41 @@ const MemoryThreadScript = preload("res://scripts/spring/spring_memory_thread.gd
 ## choice twice on the same run gives the same outcome. That is what lets a save
 ## record "resolved" without storing a roll history.
 
-const RISK_SAFE: String = "安全"
-const RISK_UNKNOWN: String = "未知"
-const RISK_DANGER: String = "危险"
-const RISK_HIGH: String = "高风险"
+## 常量与事件表在 `spring_event_data.gd`；这里只保留结算逻辑。别名是为了让
+## 下面的 match 分支继续用裸名字，读起来和表里一致。
+const EventDataScript = preload("res://scripts/spring/spring_event_data.gd")
 
-## Effect kinds. Anything that is not listed here is a data error and is skipped
-## with a log line, so a typo cannot silently eat a player's resources.
-const EFFECT_COINS: String = "coins"
-const EFFECT_SUPPLIES: String = "supplies"
-const EFFECT_PAGES: String = "pages"
-const EFFECT_DEW: String = "dew"
-const EFFECT_HEALTH: String = "health"
-const EFFECT_SHOP_PRICE: String = "shop_price"
-const EFFECT_COLLECTIBLE: String = "collectible"
-const EFFECT_RELIC: String = "relic"
-const EFFECT_BATTLE: String = "battle"
-const EFFECT_REVEAL_HIDDEN: String = "reveal_hidden"
-const EFFECT_RISK: String = "risk"
-const EFFECT_NOTHING: String = "nothing"
+const RISK_SAFE: String = EventDataScript.RISK_SAFE
+const RISK_UNKNOWN: String = EventDataScript.RISK_UNKNOWN
+const RISK_DANGER: String = EventDataScript.RISK_DANGER
+const RISK_HIGH: String = EventDataScript.RISK_HIGH
+const EFFECT_COINS: String = EventDataScript.EFFECT_COINS
+const EFFECT_SUPPLIES: String = EventDataScript.EFFECT_SUPPLIES
+const EFFECT_PAGES: String = EventDataScript.EFFECT_PAGES
+const EFFECT_DEW: String = EventDataScript.EFFECT_DEW
+const EFFECT_HEALTH: String = EventDataScript.EFFECT_HEALTH
+const EFFECT_SHOP_PRICE: String = EventDataScript.EFFECT_SHOP_PRICE
+const EFFECT_COLLECTIBLE: String = EventDataScript.EFFECT_COLLECTIBLE
+const EFFECT_RELIC: String = EventDataScript.EFFECT_RELIC
+const EFFECT_ITEM: String = EventDataScript.EFFECT_ITEM
+const EFFECT_BATTLE: String = EventDataScript.EFFECT_BATTLE
+const EFFECT_REVEAL_HIDDEN: String = EventDataScript.EFFECT_REVEAL_HIDDEN
+const EFFECT_RISK: String = EventDataScript.EFFECT_RISK
+const EFFECT_NOTHING: String = EventDataScript.EFFECT_NOTHING
 
-const EVENTS := {
-	"stranded_caravan": {
-		"title": "受困的商队",
-		"risk": RISK_UNKNOWN,
-		"text": "车轮陷在软土里，货箱歪斜。领队看见你，先护住了箱子。",
-		"options": [
-			{
-				"label": "帮着把车推出来",
-				"hint": "会耽误时间，但他们记得这份人情",
-				"effects": [
-					{"kind": EFFECT_SUPPLIES, "amount": 2},
-					{"kind": EFFECT_SHOP_PRICE, "multiplier": 0.85, "note": "商队替你说了话"},
-				],
-			},
-			{
-				"label": "婉拒，继续赶路",
-				"hint": "什么也不会发生",
-				"effects": [],
-			},
-			{
-				"label": "趁乱翻检散落的货箱",
-				"hint": "能拿到花钿；被撞见会很难看",
-				"effects": [
-					{"kind": EFFECT_COINS, "amount": 30},
-					{"kind": EFFECT_SHOP_PRICE, "multiplier": 1.15, "note": "商队记住了你的手"},
-					{"kind": EFFECT_RISK, "chance": 0.35, "label": "被护卫扭住", "effects": [
-						{"kind": EFFECT_SUPPLIES, "amount": -2},
-					]},
-				],
-			},
-		],
-	},
-	"unworshipped_shrine": {
-		"title": "无人祭拜的神龛",
-		"risk": RISK_DANGER,
-		"text": "石龛里积着去年的落花，供台上还摆着没人收走的东西。",
-		"options": [
-			{
-				"label": "献上一份花钿",
-				"hint": "花钿 -20，换一页记不全的旧事",
-				"requires": {EFFECT_COINS: 20},
-				"effects": [
-					{"kind": EFFECT_COINS, "amount": -20},
-					{"kind": EFFECT_PAGES, "amount": 1},
-				],
-			},
-			{
-				"label": "献上一份补给",
-				"hint": "补给 -1，换两滴春露",
-				"requires": {EFFECT_SUPPLIES: 1},
-				"effects": [
-					{"kind": EFFECT_SUPPLIES, "amount": -1},
-					{"kind": EFFECT_DEW, "dew_kind": "spring", "amount": 2},
-				],
-			},
-			{
-				"label": "取走供品",
-				"hint": "拿到花钿；神龛不一定愿意",
-				"effects": [
-					{"kind": EFFECT_COINS, "amount": 25},
-					{"kind": EFFECT_RISK, "chance": 0.45, "label": "有什么东西抓住了你的手腕", "effects": [
-						{"kind": EFFECT_HEALTH, "amount": -300},
-					]},
-				],
-			},
-		],
-	},
-	"sealed_chest": {
-		"title": "被封存的箱子",
-		"risk": RISK_HIGH,
-		"text": "箱盖被蜡封死，缝隙里透出一点不属于这里的气味。",
-		"options": [
-			{
-				"label": "按规矩开封",
-				"hint": "花钿 -30，箱里的东西归你",
-				"requires": {EFFECT_COINS: 30},
-				"effects": [
-					{"kind": EFFECT_COINS, "amount": -30},
-					{"kind": EFFECT_COLLECTIBLE, "count": 1},
-				],
-			},
-			{
-				"label": "用补给换一把撬棍硬开",
-				"hint": "补给 -2；动静可能招来东西",
-				"requires": {EFFECT_SUPPLIES: 2},
-				"effects": [
-					{"kind": EFFECT_SUPPLIES, "amount": -2},
-					{"kind": EFFECT_COLLECTIBLE, "count": 1},
-					{"kind": EFFECT_RISK, "chance": 0.30, "label": "箱子底下是空的，下面是巢", "effects": [
-						{"kind": EFFECT_BATTLE, "encounter": "B005"},
-					]},
-				],
-			},
-			{
-				"label": "砸开",
-				"hint": "不花任何东西；代价写在箱子的封蜡上",
-				"effects": [
-					{"kind": EFFECT_RISK, "chance": 0.60, "label": "封蜡是封印", "effects": [
-						{"kind": EFFECT_BATTLE, "encounter": "B005"},
-					]},
-					{"kind": EFFECT_RISK, "chance": 0.20, "label": "碎片划伤了手", "effects": [
-						{"kind": EFFECT_HEALTH, "amount": -250},
-					]},
-				],
-			},
-		],
-	},
-	"empty_camp": {
-		"title": "无人的营地",
-		"risk": RISK_UNKNOWN,
-		"text": "火堆还有余温，铺盖上落了一层花瓣，主人像是刚刚走开。",
-		"options": [
-			{
-				"label": "借火堆歇一会儿",
-				"hint": "补给 -2，回复四成生命",
-				"requires": {EFFECT_SUPPLIES: 2},
-				"effects": [
-					{"kind": EFFECT_SUPPLIES, "amount": -2},
-					{"kind": EFFECT_HEALTH, "fraction": 0.40},
-				],
-			},
-			{
-				"label": "翻找留下的物资",
-				"hint": "能补上补给和花钿；营地也许不是无人的",
-				"effects": [
-					{"kind": EFFECT_SUPPLIES, "amount": 2},
-					{"kind": EFFECT_COINS, "amount": 15},
-					{"kind": EFFECT_RISK, "chance": 0.40, "label": "铺盖底下有人醒着", "effects": [
-						{"kind": EFFECT_BATTLE, "encounter": "B002"},
-					]},
-				],
-			},
-			{
-				"label": "不打扰，离开",
-				"hint": "什么也不会发生",
-				"effects": [],
-			},
-		],
-	},
-	"forest_noise": {
-		"title": "林间的异响",
-		"risk": RISK_DANGER,
-		"text": "枝叶在没有人走过的地方分开，又慢慢合上。",
-		"options": [
-			{
-				"label": "走过去看清楚",
-				"hint": "会打起来",
-				"effects": [
-					{"kind": EFFECT_BATTLE, "encounter": "B007"},
-				],
-			},
-			{
-				"label": "先布下陷阱（补给 -2）",
-				"hint": "仍是同一批东西，但你能挑战场",
-				"requires": {EFFECT_SUPPLIES: 2},
-				"effects": [
-					{"kind": EFFECT_SUPPLIES, "amount": -2},
-					{"kind": EFFECT_BATTLE, "encounter": "B001"},
-				],
-			},
-			{
-				"label": "绕开",
-				"hint": "什么也不会发生",
-				"effects": [],
-			},
-		],
-	},
-	"beyond_stone_door": {
-		"title": "石门之后",
-		"risk": RISK_UNKNOWN,
-		"text": "门板上没有锁，只有一圈被摸得发亮的旧纹。",
-		"options": [
-			{
-				"label": "顺着旧纹找机关",
-				"hint": "也许能让门自己开",
-				"effects": [
-					{"kind": EFFECT_REVEAL_HIDDEN, "chance": 0.50, "label": "机关轻轻一响"},
-				],
-			},
-			{
-				"label": "用补给换一根撬杠（补给 -1）",
-				"hint": "门一定会开；开门的方式会疼",
-				"requires": {EFFECT_SUPPLIES: 1},
-				"effects": [
-					{"kind": EFFECT_SUPPLIES, "amount": -1},
-					{"kind": EFFECT_REVEAL_HIDDEN},
-					{"kind": EFFECT_RISK, "chance": 0.30, "label": "门后的东西先动了", "effects": [
-						{"kind": EFFECT_HEALTH, "amount": -350},
-					]},
-				],
-			},
-			{
-				"label": "放弃",
-				"hint": "什么也不会发生",
-				"effects": [],
-			},
-		],
-	},
-	"lost_traveler": {
-		"title": "失落的旅人",
-		"risk": RISK_SAFE,
-		"text": "她坐在路边，说自己的行囊丢在了来时的方向。",
-		"options": [
-			{
-				"label": "替她找回来",
-				"hint": "她会把记得的事写下来给你",
-				"effects": [
-					{"kind": EFFECT_PAGES, "amount": 1},
-				],
-			},
-			{
-				"label": "索要报酬",
-				"hint": "拿到花钿，故事就到这里",
-				"effects": [
-					{"kind": EFFECT_COINS, "amount": 25},
-				],
-			},
-			{
-				"label": "趁她不注意拿走行囊",
-				"hint": "能拿到藏品；补给会少一些",
-				"requires": {EFFECT_SUPPLIES: 2},
-				"effects": [
-					{"kind": EFFECT_COLLECTIBLE, "count": 1},
-					{"kind": EFFECT_SUPPLIES, "amount": -2},
-				],
-			},
-		],
-	},
-	"old_contract": {
-		"title": "旧时代的商契",
-		"risk": RISK_SAFE,
-		"text": "契书摊在石上，墨迹还是湿的，落款却写着很多年前。",
-		"options": [
-			{
-				"label": "签下名字",
-				"hint": "下一家店会给你面子",
-				"effects": [
-					{"kind": EFFECT_SHOP_PRICE, "multiplier": 0.80, "note": "旧契仍然有效"},
-				],
-			},
-			{
-				"label": "不签",
-				"hint": "什么也不会发生",
-				"effects": [],
-			},
-			{
-				"label": "撕了换钱",
-				"hint": "拿到花钿；有人会记得",
-				"effects": [
-					{"kind": EFFECT_COINS, "amount": 35},
-					{"kind": EFFECT_SHOP_PRICE, "multiplier": 1.20, "note": "毁契的名声走得比人快"},
-				],
-			},
-		],
-	},
-	"mysterious_collector": {
-		"title": "神秘收藏家",
-		"risk": RISK_SAFE,
-		"text": "他摊开一块绒布，上面空着，像是专门留给你的东西。",
-		"options": [
-			{
-				"label": "付他花钿",
-				"hint": "花钿 -40，换一件藏品",
-				"requires": {EFFECT_COINS: 40},
-				"effects": [
-					{"kind": EFFECT_COINS, "amount": -40},
-					{"kind": EFFECT_COLLECTIBLE, "count": 1},
-				],
-			},
-			{
-				"label": "拿一件自己的藏品交换",
-				"hint": "他会给你两件更好的",
-				"requires": {"collectible": 1},
-				"effects": [
-					{"kind": EFFECT_COLLECTIBLE, "count": 2, "consume_one": true},
-				],
-			},
-			{
-				"label": "拒绝",
-				"hint": "什么也不会发生",
-				"effects": [],
-			},
-		],
-	},
-	"hidden_hoard": {
-		"title": "隐秘之地",
-		"risk": RISK_SAFE,
-		"text": "地图上本来没有这一格。土里埋着一只没有被写进任何记录的匣子。",
-		"options": [
-			{
-				"label": "打开它",
-				"hint": "这里的东西只有你看见过",
-				"effects": [
-					{"kind": EFFECT_COINS, "amount": 40},
-					{"kind": EFFECT_COLLECTIBLE, "count": 1},
-					{"kind": EFFECT_RELIC, "random": true},
-				],
-			},
-			{
-				"label": "不动它，记住位置",
-				"hint": "什么也不会发生",
-				"effects": [],
-			},
-		],
-	},
-	"unsent_letter": {
-		"title": "没有寄出的信",
-		"risk": RISK_SAFE,
-		"text": "信纸压在石下，收信人一栏写着你的名字，笔迹是很多年前的。",
-		"options": [
-			{
-				"label": "读下去",
-				"hint": "记住它写下的东西",
-				"effects": [
-					{"kind": EFFECT_PAGES, "amount": 2},
-					{"kind": EFFECT_NOTHING, "note": "这段记忆被记下了"},
-				],
-			},
-			{
-				"label": "收进衣襟，暂时不看",
-				"hint": "什么也不会发生",
-				"effects": [],
-			},
-			{
-				"label": "烧掉",
-				"hint": "只剩一页能记住的",
-				"effects": [
-					{"kind": EFFECT_PAGES, "amount": 1},
-				],
-			},
-		],
-	},
-}
+## 表本身留一个同名转发，调用方（界面、测试）不用改。
+const EVENTS := EventDataScript.EVENTS
+
+
+const RANDOM_POOL: Array[String] = [
+	"sealed_chest",
+	"forest_noise",
+	"mysterious_collector",
+	"unworshipped_shrine",
+	"stranded_caravan",
+	"lost_traveler",
+]
+
 
 static func has_event(event_id: StringName) -> bool:
 	return EVENTS.has(String(event_id))
@@ -434,10 +117,8 @@ static func can_afford(run, event_id: StringName, index: int) -> bool:
 				if run.supplies < need:
 					return false
 			"collectible":
-				var owned_count: int = run.collectibles.size()
-				for stack_count in run.collectible_consumables.values():
-					owned_count += int(stack_count)
-				if owned_count < need:
+				# 只数被动藏品。道具是另一套东西，不能拿来顶"交出藏品"这个条件。
+				if run.collectibles.size() < need:
 					return false
 	return true
 
@@ -553,6 +234,16 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 					var fallback_coins: int = 20
 					run.add_coins(fallback_coins)
 					log.append("藏品已收集齐全，换得 %d 花钿。" % fallback_coins)
+		EFFECT_ITEM:
+			var wanted_item: String = str(effect.get("item_id", ""))
+			var gained_item: StringName = StringName(wanted_item) if not wanted_item.is_empty() else _random_item(rng)
+			if gained_item != &"":
+				if run.add_item(gained_item):
+					log.append("获得道具「%s」。" % ItemCatalogScript.name_of(gained_item))
+				else:
+					# 满栏不是"没拿到"，是"还欠一个决定"：交给地图界面问玩家丢哪件。
+					run.pending_item_pickup = gained_item
+					log.append("道具栏已满：「%s」要先丢一件才能带走。" % ItemCatalogScript.name_of(gained_item))
 		EFFECT_RELIC:
 			var relic_id: StringName = StringName(str(effect.get("relic_id", "")))
 			if bool(effect.get("random", false)):
@@ -587,3 +278,11 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 				log.append("%s。" % note)
 		_:
 			log.append("（未知效果 %s，已跳过）" % kind)
+
+
+## 随机一件道具。事件给道具时通常不指定具体哪件，让掉落有变化。
+static func _random_item(rng: RandomNumberGenerator) -> StringName:
+	var ids: Array[String] = ItemCatalogScript.all_ids()
+	if ids.is_empty():
+		return &""
+	return StringName(ids[rng.randi_range(0, ids.size() - 1)])

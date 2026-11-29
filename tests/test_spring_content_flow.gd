@@ -23,7 +23,7 @@ const ControllerScript = preload("res://scripts/battle/battle_controller.gd")
 func _run() -> void:
 	_test_prepare_refuses_unknown()
 	_test_normal_battle_drops_collectibles()
-	_test_active_collectibles_stack_and_use()
+	_test_items_are_a_capped_bag()
 	_test_acquisition_note_matches_the_effect()
 	_test_stat_collectibles_are_unique_and_raise_dew_capacity()
 	_test_trading_a_stat_collectible_lowers_the_ceiling()
@@ -77,38 +77,44 @@ func _test_normal_battle_drops_collectibles() -> void:
 	var run := _fresh_run()
 	BridgeScript.last_result = _result({"kind": BridgeScript.KIND_BATTLE, "place": "battle_1"})
 	var outcome: Dictionary = BridgeScript.settle(run)
-	var total_owned: int = run.collectibles.size()
-	for count in run.collectible_consumables.values():
-		total_owned += int(count)
-	_check(total_owned == 1, "an ordinary victory grants one random common collectible")
+	_check(run.collectibles.size() == 1, "an ordinary victory grants one random common collectible")
 	_check(str(outcome.get("message", "")).contains("藏品"), "the ordinary reward is reported to the player")
 	for collectible_id in run.collectibles:
 		_check(CollectibleCatalogScript.rarity_of(collectible_id) == CollectibleCatalogScript.RARITY_COMMON, "ordinary drops stay common")
 
 
-func _test_active_collectibles_stack_and_use() -> void:
+## 道具栏：一次性道具独立于藏品，最多三件、不堆叠，满了要先丢一件。
+func _test_items_are_a_capped_bag() -> void:
 	var run := _fresh_run()
 	var supplies_before: int = run.supplies
-	_check(run.grant_collectible(&"col_field_ration"), "an active ration can be acquired")
-	_check(run.grant_collectible(&"col_field_ration"), "active consumables may stack")
-	_check(int(run.collectible_consumables.get("col_field_ration", 0)) == 2, "the active stack records both copies")
-	_check(run.supplies == supplies_before, "an active consumable does not trigger on acquisition")
-	var used: Dictionary = run.use_collectible(&"col_field_ration")
-	_check(bool(used.get("ok", false)), "the player can actively use a ration")
+	_check(run.add_item(&"item_field_ration"), "an item can be carried")
+	_check(not run.add_item(&"item_field_ration"), "the same item cannot be carried twice - the bag does not stack")
+	_check(run.supplies == supplies_before, "carrying an item does not trigger its effect")
+	var used: Dictionary = run.use_item(&"item_field_ration")
+	_check(bool(used.get("ok", false)), "the player can use a carried item")
 	_check(run.supplies == supplies_before + 2, "using the ration grants its supplies")
-	_check(int(run.collectible_consumables.get("col_field_ration", 0)) == 1, "using consumes exactly one copy")
+	_check(run.items.is_empty(), "a used item leaves the bag")
 
 	run.hero_health = 1000
-	run.grant_collectible(&"col_medicinal_pouch")
-	var healed: Dictionary = run.use_collectible(&"col_medicinal_pouch")
-	_check(bool(healed.get("ok", false)) and run.hero_health == 1300, "the medical pouch heals when used")
-	_check(not run.collectible_consumables.has("col_medicinal_pouch"), "a used medical pouch is consumed")
-	var full_health: int = run.hero_health
-	run.grant_collectible(&"col_medicinal_pouch")
+	_check(run.add_item(&"item_medicinal_pouch"), "a pouch can be carried")
+	var healed: Dictionary = run.use_item(&"item_medicinal_pouch")
+	_check(bool(healed.get("ok", false)) and run.hero_health == 1300, "the pouch heals when used")
 	run.hero_health = run.effective_max_health()
-	var refused: Dictionary = run.use_collectible(&"col_medicinal_pouch")
+	_check(run.add_item(&"item_medicinal_pouch"), "carry a second pouch for the refused-use check")
+	var refused: Dictionary = run.use_item(&"item_medicinal_pouch")
 	_check(not bool(refused.get("ok", false)), "a full-health use is refused")
-	_check(int(run.collectible_consumables.get("col_medicinal_pouch", 0)) == 1, "a refused use does not consume the item")
+	_check(run.items.has(&"item_medicinal_pouch"), "a refused use does not consume the item")
+
+	# 三件上限：第四件进不来，除非先丢一件。
+	var bag := _fresh_run()
+	_check(bag.add_item(&"item_field_ration") and bag.add_item(&"item_spring_draught")
+		and bag.add_item(&"item_medicinal_pouch"), "three items fill the bag")
+	_check(not bag.can_carry_item(), "a full bag reports itself full")
+	_check(not bag.add_item(&"item_silk_bandage"), "a fourth item is refused while the bag is full")
+	_check(bag.replace_item(&"item_field_ration", &"item_silk_bandage"), "dropping one makes room for another")
+	_check(bag.items.has(&"item_silk_bandage") and not bag.items.has(&"item_field_ration"), "the swap is exact")
+	_check(bag.items.size() == 3, "the bag stays at three after a swap")
+	_check(not bag.replace_item(&"item_traveler_tea", &"item_field_ration"), "swapping an item you do not carry is refused")
 
 
 func _test_acquisition_note_matches_the_effect() -> void:
@@ -120,11 +126,10 @@ func _test_acquisition_note_matches_the_effect() -> void:
 	_check(run.collectible_acquisition_note(&"col_spring_vial").begins_with("获得 3 滴春露"),
 		"a passive that applies reports its own effect")
 	_check(run.dew_total() == 3, "the note and the applied effect come from the same call")
-	_check(run.collectible_acquisition_note(&"col_medicinal_pouch") == "已收纳，可在藏品栏中选择使用。",
-		"an active collectible waits in the bag instead of resolving")
-	# The eight former relics are stat collectibles: the bonus is derived from the
-	# catalogue, never applied, so the note must describe it rather than report the
-	# `_` branch's failure for every pickup.
+	_check(run.collectible_acquisition_note(&"col_petal_purse").begins_with("获得 60 花钿"),
+		"a passive collectible resolves on acquisition, not on use")
+	# 原八件遗物是 stat 类藏品：加成是派生出来的，从不"施加"，所以提示必须描述
+	# 加成本身，而不是走 `_` 分支报"未能生效"。
 	var bonus_before: int = run.stat_bonus("max_health")
 	_check(run.grant_collectible(&"relic_spring_charm"), "a stat collectible can be granted")
 	_check(run.stat_bonus("max_health") == bonus_before + 300, "granting it raises the derived bonus")
@@ -318,9 +323,9 @@ func _test_elite_offers_three() -> void:
 	for collectible_id in CollectibleCatalogScript.candidates_for("elite"):
 		loaded.grant_collectible(StringName(collectible_id))
 	var exhausted: Array = BridgeScript.roll_reward_choices(loaded, "elite", 3, 5)
-	_check(exhausted.size() == 2, "only the two repeatable active consumables remain")
-	for remaining_id in exhausted:
-		_check(CollectibleCatalogScript.is_consumable(remaining_id), "remaining repeatable reward is an active consumable")
+	# 道具拆出去之后藏品池里不再有可重复的东西，所以集齐就是真的空了——
+	# 补偿分支因此必然触发，这正是它该覆盖的晚期局面。
+	_check(exhausted.is_empty(), "a fully collected elite pool offers nothing")
 	var coins_before: int = loaded.coins
 	var supplies_before: int = loaded.supplies
 	BridgeScript.settle_result(loaded, _result({"kind": BridgeScript.KIND_ELITE, "place": "elite"}))
@@ -411,7 +416,7 @@ func _test_save_keeps_the_fight_results() -> void:
 	var run := _fresh_run()
 	run.hero_health = 1300
 	run.grant_collectible(&"col_petal_purse")
-	run.grant_collectible(&"col_field_ration")
+	_check(run.add_item(&"item_field_ration"), "carry one item for the save round trip")
 	run.grant_collectible(&"relic_homeward_bell")
 	run.battles_won = 2
 	var saved_node: StringName = run.map.places_of(SpringPlace.Kind.BATTLE)[0].id
@@ -425,7 +430,7 @@ func _test_save_keeps_the_fight_results() -> void:
 		return
 	_check(restored.hero_health == 1300, "health survives the save")
 	_check(restored.has_collectible(&"col_petal_purse"), "passive collectibles survive the save")
-	_check(int(restored.collectible_consumables.get("col_field_ration", 0)) == 1, "active consumable stacks survive the save")
+	_check(restored.items == run.items, "the item bag survives the save")
 	_check(restored.collectibles.has(&"relic_homeward_bell") and restored.effective_dew_cap() == 2, "the capacity collectible and its bonus survive the save")
 	_check(restored.battles_won == 2, "the win count survives the save")
 	_check(restored.completed.has(saved_node), "finished nodes survive the save")

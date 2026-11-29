@@ -3,7 +3,27 @@ extends RefCounted
 const P = preload("res://scripts/ui/theme_palette.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const RarityScript = preload("res://scripts/spring/spring_rarity_style.gd")
+const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
+const PAGE_SIZE := 8
+const PREVIOUS_PAGE := Rect2(334, 576, 96, 28)
+const NEXT_PAGE := Rect2(850, 576, 96, 28)
+
+static func owned_ids(view) -> Array[String]:
+	var ids: Array[String] = []
+	for id in CollectibleCatalogScript.all_ids():
+		var held: bool = int(view.run.collectible_consumables.get(id, 0)) > 0 if CollectibleCatalogScript.is_consumable(StringName(id)) else view.run.collectibles.has(StringName(id))
+		if held: ids.append(id)
+	return ids
+
+static func visible_ids(view) -> Array[String]:
+	var ids := owned_ids(view)
+	view.collectible_page = clampi(view.collectible_page, 0, maxi(0, (ids.size() - 1) / PAGE_SIZE))
+	var start: int = view.collectible_page * PAGE_SIZE
+	return ids.slice(start, mini(start + PAGE_SIZE, ids.size()))
+
+static func use_rect(row: int) -> Rect2:
+	return Rect2(850, 204 + row * 46, 96, 30)
 
 
 static func draw_reward_choices(view) -> void:
@@ -27,7 +47,8 @@ static func draw_reward_choices(view) -> void:
 			view.draw_rect(rect, border, false, 2.2)
 		view.draw_string(font, rect.position + Vector2(18.0, 30.0), CollectibleCatalogScript.name_of(collectible_id), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36.0, 18, P.GOLD_LIGHT)
 		view.draw_string(font, rect.position + Vector2(18.0, 56.0), rarity, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, RarityScript.color_of(rarity))
-		view.draw_string(font, rect.position + Vector2(18.0, 84.0), CollectibleCatalogScript.desc_of(collectible_id), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36.0, 13, P.TEXT_BODY)
+		ItemArtView.draw(view, String(collectible_id), Rect2(rect.position + Vector2(18, 73), Vector2(64, 64)))
+		view.draw_multiline_string(font, rect.position + Vector2(94.0, 90.0), CollectibleCatalogScript.desc_of(collectible_id), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 112.0, 13, 3, P.TEXT_BODY)
 
 
 static func reward_card_rect(index: int) -> Rect2:
@@ -40,54 +61,146 @@ static func draw_collectibles(view) -> void:
 	view.draw_rect(view.COLLECTIBLE_PANEL, P.GOLD, false, 2.0)
 	var font := ThemeDB.fallback_font
 	view.draw_string(font, Vector2(336.0, 150.0), "藏品", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, P.GOLD_PALE)
-	view.draw_string(font, Vector2(336.0, 178.0), "被动藏品自动生效；主动消耗品可在这里选择使用。", HORIZONTAL_ALIGNMENT_LEFT, 590.0, 13, P.TEXT_MUTED)
+	view.draw_string(font, Vector2(336.0, 178.0), "被动藏品获得即生效；一次性道具在道具栏里。", HORIZONTAL_ALIGNMENT_LEFT, 590.0, 13, P.TEXT_MUTED)
 	view.draw_rect(view.COLLECTIBLES_CLOSE, P.BUTTON_BG, true)
 	view.draw_rect(view.COLLECTIBLES_CLOSE, P.BUTTON_BORDER, false, 1.2)
 	view.draw_string(font, view.COLLECTIBLES_CLOSE.position + Vector2(18.0, 23.0), "关闭", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.BUTTON_TEXT)
 	var row: int = 0
-	for item_id in CollectibleCatalogScript.all_ids():
+	for item_id in visible_ids(view):
 		var id := StringName(item_id)
-		var consumable: bool = CollectibleCatalogScript.is_consumable(id)
-		var count: int = int(view.run.collectible_consumables.get(item_id, 0)) if consumable else (1 if view.run.collectibles.has(id) else 0)
-		if count <= 0:
+		if not view.run.collectibles.has(id):
 			continue
 		var y: float = 212.0 + float(row) * 46.0
 		var row_rarity: String = CollectibleCatalogScript.rarity_of(id)
-		RarityScript.draw_dot(view, Vector2(326.0, y + 11.0), row_rarity)
-		view.draw_string(font, Vector2(336.0, y + 16.0), CollectibleCatalogScript.name_of(id), HORIZONTAL_ALIGNMENT_LEFT, 190.0, 15, P.GOLD_LIGHT if consumable else P.TEXT_BODY)
+		ItemArtView.draw(view, item_id, Rect2(328, y - 10, 34, 34))
+		# 稀有度小圆点改贴在图标右上角，像装备界面的品质角标；名字右移让出图标位。
+		RarityScript.draw_dot(view, Vector2(357.0, y - 5.0), row_rarity)
+		view.draw_string(font, Vector2(372.0, y + 16.0), CollectibleCatalogScript.name_of(id), HORIZONTAL_ALIGNMENT_LEFT, 160.0, 15, P.TEXT_BODY)
 		view.draw_string(font, Vector2(540.0, y + 16.0), CollectibleCatalogScript.desc_of(id), HORIZONTAL_ALIGNMENT_LEFT, 290.0, 12, P.TEXT_MUTED)
-		if consumable:
-			var use_rect := Rect2(850.0, y - 8.0, 96.0, 30.0)
-			view.draw_rect(use_rect, P.BUTTON_BG, true)
-			view.draw_rect(use_rect, P.BUTTON_BORDER, false, 1.0)
-			view.draw_string(font, use_rect.position + Vector2(30.0, 20.0), "使用 ×%d" % count, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.BUTTON_TEXT)
-		else:
-			view.draw_string(font, Vector2(884.0, y + 14.0), "已生效", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.CYAN)
+		view.draw_string(font, Vector2(884.0, y + 14.0), "已生效", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.CYAN)
 		row += 1
 	if row == 0:
 		view.draw_string(font, Vector2(336.0, 250.0), "尚未获得藏品。", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, P.TEXT_MUTED)
+	var pages := maxi(1, ceili(owned_ids(view).size() / float(PAGE_SIZE)))
+	if pages > 1:
+		view.draw_string(font, Vector2(604, 596), "%d / %d" % [view.collectible_page + 1, pages], HORIZONTAL_ALIGNMENT_LEFT, 100, 12, P.TEXT_MUTED)
+		if view.collectible_page > 0: _draw_page_button(view, font, PREVIOUS_PAGE, "上一页")
+		if view.collectible_page + 1 < pages: _draw_page_button(view, font, NEXT_PAGE, "下一页")
+
+static func _draw_page_button(view, font: Font, rect: Rect2, label: String) -> void:
+	view.draw_rect(rect, P.BUTTON_BG, true)
+	view.draw_rect(rect, P.BUTTON_BORDER, false, 1.0)
+	view.draw_string(font, rect.position + Vector2(22, 20), label, HORIZONTAL_ALIGNMENT_LEFT, 70, 12, P.BUTTON_TEXT)
 
 
 static func handle_collectible_tap(view, point: Vector2) -> void:
 	if view.COLLECTIBLES_CLOSE.has_point(point):
 		view.collectible_open = false
-		return
-	var row: int = 0
-	for item_id in CollectibleCatalogScript.all_ids():
-		var id := StringName(item_id)
-		var consumable: bool = CollectibleCatalogScript.is_consumable(id)
-		var count: int = int(view.run.collectible_consumables.get(item_id, 0)) if consumable else (1 if view.run.collectibles.has(id) else 0)
-		if count <= 0:
+
+
+# --- 道具栏 ------------------------------------------------------------------
+
+static func item_row_rect(index: int) -> Rect2:
+	return Rect2(392.0, 222.0 + float(index) * 84.0, 496.0, 68.0)
+
+
+static func item_use_rect(index: int) -> Rect2:
+	var row := item_row_rect(index)
+	return Rect2(row.position.x + 300.0, row.position.y + 20.0, 88.0, 30.0)
+
+
+static func item_drop_rect(index: int) -> Rect2:
+	var row := item_row_rect(index)
+	return Rect2(row.position.x + 400.0, row.position.y + 20.0, 72.0, 30.0)
+
+
+static func draw_items(view) -> void:
+	view.draw_rect(Rect2(Vector2.ZERO, view.VIEW), P.OVERLAY_SCRIM, true)
+	view.draw_rect(view.ITEM_PANEL, P.OVERLAY_BG, true)
+	view.draw_rect(view.ITEM_PANEL, P.GOLD, false, 2.0)
+	var font := ThemeDB.fallback_font
+	view.draw_string(font, Vector2(392.0, 190.0), "道具栏", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, P.GOLD_PALE)
+	view.draw_string(font, Vector2(392.0, 212.0), "最多携带 %d 件，不堆叠。满了再捡要先丢一件。" % ItemCatalogScript.MAX_CARRIED,
+		HORIZONTAL_ALIGNMENT_LEFT, 480.0, 12, P.TEXT_MUTED)
+	view.draw_rect(view.ITEMS_CLOSE, P.BUTTON_BG, true)
+	view.draw_rect(view.ITEMS_CLOSE, P.BUTTON_BORDER, false, 1.2)
+	view.draw_string(font, view.ITEMS_CLOSE.position + Vector2(18.0, 23.0), "关闭", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.BUTTON_TEXT)
+	for index in range(ItemCatalogScript.MAX_CARRIED):
+		var row := item_row_rect(index)
+		view.draw_rect(row, P.PANEL, true)
+		view.draw_rect(row, P.BUTTON_BORDER, false, 1.0)
+		if index >= view.run.items.size():
+			view.draw_string(font, row.position + Vector2(16.0, 40.0), "空", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_DISABLED)
 			continue
-		if consumable:
-			var use_rect := Rect2(850.0, 204.0 + float(row) * 46.0, 96.0, 30.0)
-			if use_rect.has_point(point):
-				var used: Dictionary = view.run.use_collectible(id)
-				view.status_message = str(used.get("message", ""))
-				if bool(used.get("ok", false)):
-					view._save()
-				return
-		row += 1
+		var item_id: StringName = view.run.items[index]
+		var rarity: String = ItemCatalogScript.rarity_of(item_id)
+		RarityScript.draw_dot(view, row.position + Vector2(16.0, 26.0), rarity)
+		view.draw_string(font, row.position + Vector2(28.0, 26.0), ItemCatalogScript.name_of(item_id), HORIZONTAL_ALIGNMENT_LEFT, 250.0, 16, RarityScript.color_of(rarity))
+		view.draw_string(font, row.position + Vector2(28.0, 48.0), ItemCatalogScript.desc_of(item_id), HORIZONTAL_ALIGNMENT_LEFT, 250.0, 12, P.TEXT_MUTED)
+		view._draw_button(item_use_rect(index), "使用", true)
+		view._draw_button(item_drop_rect(index), "丢弃", true)
+
+
+static func handle_item_tap(view, point: Vector2) -> void:
+	if view.ITEMS_CLOSE.has_point(point):
+		view.items_open = false
+		return
+	for index in range(view.run.items.size()):
+		var item_id: StringName = view.run.items[index]
+		if item_use_rect(index).has_point(point):
+			var used: Dictionary = view.run.use_item(item_id)
+			view.status_message = str(used.get("message", ""))
+			if bool(used.get("ok", false)):
+				view._save()
+			return
+		if item_drop_rect(index).has_point(point):
+			var dropped_name: String = ItemCatalogScript.name_of(item_id)
+			if view.run.drop_item(item_id):
+				view.status_message = "丢掉了「%s」。" % dropped_name
+				view._save()
+			return
+
+
+# --- 满栏拾取 ----------------------------------------------------------------
+
+static func pickup_slot_rect(index: int) -> Rect2:
+	return Rect2(330.0 + float(index) * 210.0, 356.0, 190.0, 40.0)
+
+
+static func pickup_cancel_rect() -> Rect2:
+	return Rect2(580.0, 412.0, 120.0, 36.0)
+
+
+static func draw_item_pickup(view) -> void:
+	var font := ThemeDB.fallback_font
+	view.draw_rect(Rect2(Vector2.ZERO, view.VIEW), P.OVERLAY_SCRIM, true)
+	var panel := Rect2(300.0, 250.0, 680.0, 210.0)
+	view.draw_rect(panel, P.OVERLAY_BG, true)
+	view.draw_rect(panel, P.GOLD, false, 2.0)
+	view.draw_string(font, Vector2(340.0, 300.0), "道具栏已满", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, P.GOLD_PALE)
+	view.draw_string(font, Vector2(340.0, 330.0), "要丢掉哪一件，换成「%s」？不丢的话，这件道具就带不走。" % ItemCatalogScript.name_of(view.pending_item),
+		HORIZONTAL_ALIGNMENT_LEFT, 600.0, 13, P.TEXT_BODY)
+	for index in range(view.run.items.size()):
+		view._draw_button(pickup_slot_rect(index), ItemCatalogScript.name_of(view.run.items[index]), true)
+	view._draw_button(pickup_cancel_rect(), "不捡了", true)
+
+
+static func handle_item_pickup_tap(view, point: Vector2) -> void:
+	if pickup_cancel_rect().has_point(point):
+		view.pending_item = &""
+		view.status_message = "没有丢掉任何东西，新道具留在原地。"
+		return
+	for index in range(view.run.items.size()):
+		if not pickup_slot_rect(index).has_point(point):
+			continue
+		var dropped: StringName = view.run.items[index]
+		var dropped_name: String = ItemCatalogScript.name_of(dropped)
+		var gained_name: String = ItemCatalogScript.name_of(view.pending_item)
+		if view.run.replace_item(dropped, view.pending_item):
+			view.pending_item = &""
+			view.status_message = "丢掉「%s」，换上「%s」。" % [dropped_name, gained_name]
+			view._save()
+		return
 
 
 static func draw_revive_prompt(view) -> void:

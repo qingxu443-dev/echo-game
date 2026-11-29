@@ -108,8 +108,9 @@ static func _draw_buy(canvas: CanvasItem, font: Font, shop, run) -> void:
 		var affordable: bool = shop.can_buy(index, run)
 		canvas.draw_rect(rect, P.PANEL if remaining > 0 else P.PANEL_DISABLED, true)
 		canvas.draw_rect(rect, P.PANEL_BORDER if remaining > 0 else P.PANEL_BORDER_DISABLED, false, 1.2)
-		canvas.draw_string(font, rect.position + Vector2(18.0, 26.0), str(entry.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, 620.0, 17, P.TEXT if remaining > 0 else P.TEXT_DISABLED)
-		canvas.draw_string(font, rect.position + Vector2(18.0, 48.0), str(entry.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 620.0, 12, P.TEXT_MUTED)
+		ItemArtView.draw(canvas, str(entry.get("id", "")), Rect2(rect.position + Vector2(16, 12), Vector2(44, 44)), Color.WHITE if remaining > 0 else Color(1, 1, 1, 0.35))
+		canvas.draw_string(font, rect.position + Vector2(72.0, 26.0), str(entry.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, 566.0, 17, P.TEXT if remaining > 0 else P.TEXT_DISABLED)
+		canvas.draw_string(font, rect.position + Vector2(72.0, 48.0), str(entry.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 566.0, 12, P.TEXT_MUTED)
 		var price_label: String = "%d 花钿" % price
 		if remaining <= 0:
 			price_label = "已售完"
@@ -141,8 +142,9 @@ static func _draw_sell(canvas: CanvasItem, font: Font, run, page: int) -> void:
 		var price: int = ShopScript.sell_price(item)
 		canvas.draw_rect(rect, P.PANEL, true)
 		canvas.draw_rect(rect, P.PANEL_BORDER, false, 1.2)
-		canvas.draw_string(font, rect.position + Vector2(18.0, 26.0), str(item.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, 620.0, 17, P.TEXT)
-		canvas.draw_string(font, rect.position + Vector2(18.0, 48.0), str(item.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 620.0, 12, P.TEXT_MUTED)
+		ItemArtView.draw(canvas, str(item.get("id", "")), Rect2(rect.position + Vector2(16, 12), Vector2(44, 44)))
+		canvas.draw_string(font, rect.position + Vector2(72.0, 26.0), str(item.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, 566.0, 17, P.TEXT)
+		canvas.draw_string(font, rect.position + Vector2(72.0, 48.0), str(item.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 566.0, 12, P.TEXT_MUTED)
 		canvas.draw_string(font, rect.position + Vector2(680.0, 30.0), "%d 花钿" % price, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, P.GOLD_LIGHT)
 		var sell_rect := Rect2(rect.position.x + rect.size.x - 128.0, rect.position.y + 14.0, 108.0, 34.0)
 		canvas.draw_rect(sell_rect, P.BUTTON_BG, true)

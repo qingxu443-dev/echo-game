@@ -147,7 +147,9 @@ static func _draw_shelf_card(canvas: CanvasItem, font: Font, sz: Vector2, idx: i
 	var ic_center := Vector2(cr.get_center().x, cr.position.y + 92.0 * sy)
 	canvas.draw_circle(ic_center, 36.0 * sy, Color(acc.r, acc.g, acc.b, 0.09))
 	canvas.draw_arc(ic_center, 36.0 * sy, 0.0, TAU, 28, Color(acc.r, acc.g, acc.b, 0.35), 1.2)
-	_draw_item_icon(canvas, str(r.get("icon", "potion")), ic_center, 24.0 * sy, acc)
+	if ItemArtView.texture_for(str(r["id"])) != null:
+		ItemArtView.draw(canvas, str(r["id"]), Rect2(ic_center - Vector2.ONE * 32.0 * sy, Vector2.ONE * 64.0 * sy))
+	else: _draw_item_icon(canvas, str(r.get("icon", "potion")), ic_center, 24.0 * sy, acc)
 
 	# Name & concise effect line
 	canvas.draw_string(font, Vector2(cr.position.x + 14.0 * sx, cr.position.y + 156.0 * sy), str(r["name"]), HORIZONTAL_ALIGNMENT_CENTER, cr.size.x - 28.0 * sx, roundi(16.5 * sy), Color("#fbf3e4"))
@@ -177,7 +179,9 @@ static func _draw_sidebar(canvas: CanvasItem, font: Font, sz: Vector2, state: Di
 	var ic_box := Rect2(sb.position.x + 20.0 * sx, sb.position.y + 20.0 * sy, 76.0 * sx, 76.0 * sy)
 	canvas.draw_rect(ic_box, Color(0.08, 0.09, 0.13, 1.0), true)
 	canvas.draw_rect(ic_box, acc, false, 1.5)
-	_draw_item_icon(canvas, str(r.get("icon", "potion")), ic_box.get_center(), 26.0 * sy, acc)
+	if ItemArtView.texture_for(str(r["id"])) != null:
+		ItemArtView.draw(canvas, str(r["id"]), ic_box.grow(-6.0 * sy))
+	else: _draw_item_icon(canvas, str(r.get("icon", "potion")), ic_box.get_center(), 26.0 * sy, acc)
 
 	var tx := ic_box.end.x + 16.0 * sx
 	canvas.draw_string(font, Vector2(tx, sb.position.y + 44.0 * sy), str(r["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(20.0 * sy), Color("#fbf3e4"))

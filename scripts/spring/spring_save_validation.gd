@@ -1,6 +1,8 @@
 class_name SpringSaveValidation
 extends RefCounted
 
+const SpringItemCatalog = preload("res://scripts/spring/spring_item_catalog.gd")
+
 const SECTIONS := [
 	"map", "resources", "hero", "battle_carry",
 	"event_choices", "pending_event", "event_log", "price", "shop", "route_plan", "party_vitals", "pending_battle_settlement",
@@ -60,14 +62,22 @@ static func invalid_field(data: Dictionary) -> String:
 	var saved_relics: Array = resources.get("relics", [])
 	if not dew is Dictionary or not _list_of(saved_relics, TYPE_STRING):
 		return "resources.dew / relics"
-	var consumables: Variant = resources.get("collectible_consumables", {})
-	if not consumables is Dictionary:
+	# 道具栏：v8 起是顶层数组、不堆叠、上限三件。
+	var saved_items: Variant = resources.get("items", [])
+	if not _list_of(saved_items, TYPE_STRING):
+		return "resources.items"
+	if saved_items.size() > SpringItemCatalog.MAX_CARRIED:
+		return "resources.items"
+	var seen_items := {}
+	for raw_item in saved_items:
+		if not SpringItemCatalog.has_item(StringName(raw_item)) or seen_items.has(raw_item):
+			return "resources.items." + String(raw_item)
+		seen_items[raw_item] = true
+	# v7 及更早把道具存成"id → 堆叠数"的字典；迁移在之后才跑，所以这里仍然
+	# 接受这个键，但要求它至少是个合法字典，否则迁移会炸在半路。
+	var legacy_consumables: Variant = resources.get("collectible_consumables", {})
+	if not legacy_consumables is Dictionary:
 		return "resources.collectible_consumables"
-	for item_id in consumables:
-		if not SpringCollectibleCatalog.is_consumable(StringName(item_id)):
-			return "resources.collectible_consumables." + String(item_id)
-		if not _whole_number(consumables[item_id]) or int(consumables[item_id]) <= 0:
-			return "resources.collectible_consumables." + String(item_id)
 	var dew_total := 0.0
 	for key in ["spring", "summer", "autumn", "winter"]:
 		var amount = dew.get(key, 0)

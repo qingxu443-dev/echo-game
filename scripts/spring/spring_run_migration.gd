@@ -14,12 +14,18 @@ extends RefCounted
 ## 6 → 7 是真正的迁移：v7 把「遗物」并入「藏品」，遗物 id 与藏品 id 一一对应，
 ## 所以这一步只是把 `resources.relics` 里的 id 搬进 `collectibles` 并去重，
 ## 玩家手里的东西一件不少。
+##
+## 7 → 8 把一次性道具从藏品里拆出来，并给出「最多三件、不堆叠」的道具栏。
+## 旧档的 `collectible_consumables` 是"id → 堆叠数"的字典，这里展开成数组并
+## 截断到三件——多出来的部分会丢，但旧规则本来就允许无限堆叠，新规则下它们
+## 无处安放；宁可截断也不改上限。
 const MIGRATIONS := {
 	1: "_migrate_v1_to_v2",
 	2: "_migrate_v2_to_v3",
 	3: "_migrate_v3_to_v4",
 	4: "_migrate_v4_to_v5",
 	6: "_migrate_v6_to_v7",
+	7: "_migrate_v7_to_v8",
 }
 
 
@@ -97,4 +103,32 @@ static func _migrate_v6_to_v7(data: Dictionary, _defaults: Dictionary) -> Dictio
 			owned.append(key)
 	data["collectibles"] = owned
 	resources.erase("relics")
+	return data
+
+
+## v7 把一次性道具存成 `resources.collectible_consumables`（id → 堆叠数）。
+## v8 拆出独立道具栏：数组、不堆叠、上限三件。
+const V7_ITEM_ID_MAP := {
+	"col_field_ration": "item_field_ration",
+	"col_medicinal_pouch": "item_medicinal_pouch",
+	"col_silk_bandage": "item_silk_bandage",
+}
+const ITEM_CAP: int = 3
+
+
+static func _migrate_v7_to_v8(data: Dictionary, _defaults: Dictionary) -> Dictionary:
+	var resources: Dictionary = data.get("resources", {})
+	var legacy: Dictionary = resources.get("collectible_consumables", {})
+	var carried: Array = []
+	var legacy_ids: Array = legacy.keys()
+	legacy_ids.sort()
+	for raw_id in legacy_ids:
+		var new_id: String = str(V7_ITEM_ID_MAP.get(String(raw_id), String(raw_id)))
+		for _copy in range(maxi(0, int(legacy[raw_id]))):
+			if carried.size() >= ITEM_CAP:
+				break
+			carried.append(new_id)
+	# 道具和资源一起存在 resources 段里（与 image() 保持一致）。
+	resources["items"] = carried
+	resources.erase("collectible_consumables")
 	return data

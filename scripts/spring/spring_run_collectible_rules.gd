@@ -1,6 +1,7 @@
 extends RefCounted
 
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
+const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 
 
 ## 容量底数 + 所有藏品提供的容量加成。原遗物归乡铃/拾花篮现在是普通藏品，
@@ -16,9 +17,7 @@ static func grant_random_stat(run, rng: RandomNumberGenerator) -> StringName:
 	var candidates: Array[StringName] = []
 	for raw_id in CollectibleCatalogScript.all_ids():
 		var id := StringName(raw_id)
-		if not CollectibleCatalogScript.is_stat(id):
-			continue
-		if CollectibleCatalogScript.is_consumable(id) or run.collectibles.has(id):
+		if not CollectibleCatalogScript.is_stat(id) or run.collectibles.has(id):
 			continue
 		candidates.append(id)
 	if candidates.is_empty():
@@ -28,19 +27,17 @@ static func grant_random_stat(run, rng: RandomNumberGenerator) -> StringName:
 	return picked if grant_collectible(run, picked) else &""
 
 
+# --- 藏品：只有被动 ----------------------------------------------------------
+## 一次性道具已经拆到 `spring_item_catalog.gd`（2026-11-29）。这里只处理
+## 永久生效的被动藏品，所以不再有"这件要不要主动使用"的分支。
+
 static func has_collectible(run, collectible_id: StringName) -> bool:
-	if CollectibleCatalogScript.is_consumable(collectible_id):
-		return int(run.collectible_consumables.get(String(collectible_id), 0)) > 0
 	return run.collectibles.has(collectible_id)
 
 
 static func grant_collectible(run, collectible_id: StringName) -> bool:
 	if collectible_id == &"" or not CollectibleCatalogScript.has_collectible(collectible_id):
 		return false
-	if CollectibleCatalogScript.is_consumable(collectible_id):
-		var key := String(collectible_id)
-		run.collectible_consumables[key] = int(run.collectible_consumables.get(key, 0)) + 1
-		return true
 	if run.collectibles.has(collectible_id):
 		return false
 	run.collectibles.append(collectible_id)
@@ -56,7 +53,7 @@ static func grant_random_collectible(run, rng: RandomNumberGenerator, source: St
 	var candidates: Array[String] = []
 	for candidate_id in CollectibleCatalogScript.candidates_for(source):
 		var id := StringName(candidate_id)
-		if CollectibleCatalogScript.is_consumable(id) or not run.collectibles.has(id):
+		if not run.collectibles.has(id):
 			candidates.append(candidate_id)
 	if candidates.is_empty():
 		return &""
@@ -65,22 +62,11 @@ static func grant_random_collectible(run, rng: RandomNumberGenerator, source: St
 
 
 static func consume_collectible(run) -> StringName:
-	if not run.collectibles.is_empty():
-		var given: StringName = run.collectibles.pop_back()
-		_forget_stat_bonus(run, given)
-		return given
-	var active_ids: Array = run.collectible_consumables.keys()
-	active_ids.sort()
-	for item_id in active_ids:
-		var count: int = int(run.collectible_consumables[item_id])
-		if count <= 0:
-			continue
-		if count == 1:
-			run.collectible_consumables.erase(item_id)
-		else:
-			run.collectible_consumables[item_id] = count - 1
-		return StringName(item_id)
-	return &""
+	if run.collectibles.is_empty():
+		return &""
+	var given: StringName = run.collectibles.pop_back()
+	_forget_stat_bonus(run, given)
+	return given
 
 
 ## Losing a stat collectible has to undo what it granted. Two consequences the
@@ -117,12 +103,9 @@ static func collectible_name(collectible_id: StringName) -> String:
 	return CollectibleCatalogScript.name_of(collectible_id)
 
 
-## One line for "you got this collectible". Actives wait in the bag; passives
-## resolve now, and a passive whose effect could not apply must not borrow the
-## active-use wording ("this one was not consumed").
+## One line for "you got this collectible". A passive resolves immediately, and
+## one whose effect could not apply must say so rather than pretend it worked.
 static func collectible_acquisition_note(run, collectible_id: StringName) -> String:
-	if CollectibleCatalogScript.is_consumable(collectible_id):
-		return "已收纳，可在藏品栏中选择使用。"
 	var applied: Dictionary = apply_collectible_effect(run, collectible_id)
 	if bool(applied.get("ok", false)):
 		return str(applied.get("message", "效果已结算。"))
@@ -130,30 +113,30 @@ static func collectible_acquisition_note(run, collectible_id: StringName) -> Str
 
 
 static func apply_collectible_effect(run, collectible_id: StringName) -> Dictionary:
-	if CollectibleCatalogScript.is_consumable(collectible_id):
-		return {"ok": false, "message": "这件藏品需要主动使用。"}
-	return _apply_collectible_effect_data(run, collectible_id)
+	return apply_effect(run, CollectibleCatalogScript.effect_of(collectible_id),
+		CollectibleCatalogScript.desc_of(collectible_id))
 
 
-static func use_collectible(run, collectible_id: StringName) -> Dictionary:
-	var key := String(collectible_id)
-	var count: int = int(run.collectible_consumables.get(key, 0))
-	if count <= 0 or not CollectibleCatalogScript.is_consumable(collectible_id):
-		return {"ok": false, "message": "没有可使用的这件藏品。"}
-	var result := _apply_collectible_effect_data(run, collectible_id)
+# --- 道具：一次性，占道具栏 --------------------------------------------------
+
+## 用掉一件道具。道具栏按 id 存，不堆叠，所以消耗就是把那一个元素移掉。
+static func use_item(run, item_id: StringName) -> Dictionary:
+	if not run.items.has(item_id):
+		return {"ok": false, "message": "道具栏里没有这件道具。"}
+	var result: Dictionary = apply_effect(run, ItemCatalogScript.effect_of(item_id),
+		ItemCatalogScript.desc_of(item_id))
 	if not bool(result.get("ok", false)):
 		return result
-	count -= 1
-	if count <= 0:
-		run.collectible_consumables.erase(key)
-	else:
-		run.collectible_consumables[key] = count
-	result["message"] = "使用「%s」：%s" % [collectible_name(collectible_id), str(result.get("message", ""))]
+	run.items.erase(item_id)
+	result["message"] = "使用「%s」：%s" % [ItemCatalogScript.name_of(item_id), str(result.get("message", ""))]
 	return result
 
 
-static func _apply_collectible_effect_data(run, collectible_id: StringName) -> Dictionary:
-	var effect: Dictionary = CollectibleCatalogScript.effect_of(collectible_id)
+# --- 共用的效果结算 ----------------------------------------------------------
+
+## 藏品和道具的效果语言是同一套，所以结算也只有一处。加新效果时改这里，
+## 两边同时生效——分成两份就会慢慢长歪（比如只有道具能回血）。
+static func apply_effect(run, effect: Dictionary, fallback_message: String = "") -> Dictionary:
 	var result := {"ok": false, "message": ""}
 	if effect.is_empty():
 		return result
@@ -167,21 +150,19 @@ static func _apply_collectible_effect_data(run, collectible_id: StringName) -> D
 		"dew":
 			var dew_kind: String = str(effect.get("dew_kind", "spring"))
 			if not run.add_dew(dew_kind, int(effect.get("amount", 0))):
-				result["message"] = "四时花露容量不足，这件藏品没有消耗。"
+				result["message"] = "四时花露容量不足，这次没有消耗。"
 				return result
 		"max_health":
 			run.add_bonus_max_health(int(effect.get("amount", 0)))
 		"stat":
-			# A stat collectible (the eight former relics) is permanent and
-			# derived: `SpringRun.stat_bonus()` reads the catalogue on demand, so
-			# acquiring one applies nothing here. Without this case the `_` branch
-			# below reports "已收纳，但效果未能生效" for every relic pickup, even
-			# though the bonus is already live.
+			# 永久属性类（原八件遗物）是**派生**的：`SpringRun.stat_bonus()` 按需
+			# 读目录求和，获得时不需要在这里做任何事。少了这个分支，每次捡到它们
+			# 都会走到下面的 `_` 报「已收纳，但效果未能生效」——而加成其实已经生效。
 			pass
 		"heal":
 			var healed: int = run.heal_hero(int(effect.get("amount", 0)))
 			if healed <= 0:
-				result["message"] = "生命已满，这件藏品没有消耗。"
+				result["message"] = "生命已满，这次没有消耗。"
 				return result
 			result["message"] = "恢复 %d 点生命。" % healed
 		"reveal_hidden":
@@ -190,5 +171,5 @@ static func _apply_collectible_effect_data(run, collectible_id: StringName) -> D
 			return result
 	result["ok"] = true
 	if str(result.get("message", "")).is_empty():
-		result["message"] = CollectibleCatalogScript.desc_of(collectible_id)
+		result["message"] = fallback_message
 	return result

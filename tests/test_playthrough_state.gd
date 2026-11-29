@@ -82,8 +82,8 @@ func _test_map_vitals_enter_the_next_fight() -> void:
 				run.add_bonus_max_health(200)
 				run.add_bonus_max_health(-200)
 			"consumable":
-				run.grant_collectible(&"col_medicinal_pouch")
-				_check(run.use_collectible(&"col_medicinal_pouch").ok, "actual map healing collectible succeeds")
+				run.add_item(&"item_medicinal_pouch")
+				_check(run.use_item(&"item_medicinal_pouch").ok, "actual map healing item succeeds")
 		var expected_health := run.hero_health
 		var expected_max := run.effective_max_health()
 		run = SpringRun.from_dict(run.to_dict())

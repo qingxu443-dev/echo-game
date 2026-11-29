@@ -372,11 +372,15 @@ func _test_boss_closes_the_region() -> void:
 	var available_result := _result({"kind": BridgeScript.KIND_BOSS, "place": String(available_boss.id)})
 	var available_outcome: Dictionary = BridgeScript.settle_result(available_run, available_result, [&"spring", &"summer"], true)
 	var available_transition: Dictionary = available_outcome.get("region_transition", {})
-	_check(bool(available_transition.get("can_enter", false)), "an unlocked region with an available scene can be entered")
-	_check(str(available_transition.get("status", "")) == "available", "the transition distinguishes an enterable region")
-	_check(available_run.finished, "the spring floor closes before handoff")
-	_check(not bool(available_outcome.get("finished_run", true)), "entering the next region does not mark the whole adventure complete")
-	_check(str(available_transition.get("scene_path", "")).ends_with("summer_map.tscn"), "the transition carries the next region scene path")
+	# 「同一局接着走」之后，"解锁了 + 场景在"还不够：夏之境的内容档案没到位就交接
+	# 不过去。交接被如实降级成 content_unavailable，本局照常收尾——不留一个"换了
+	# 区域却走不下去"的局。等 `RealmContent` 补上夏之境档案，这一档才会真的 travel。
+	_check(not bool(available_transition.get("can_enter", true)), "an unlocked region still needs a content profile to hand off")
+	_check(str(available_transition.get("status", "")) == "content_unavailable", "the transition reports missing content rather than a broken scene")
+	_check(available_run.finished, "the spring floor closes when the handoff cannot happen")
+	_check(bool(available_outcome.get("finished_run", true)), "an aborted handoff ends the adventure")
+	_check(str(available_transition.get("scene_path", "")).ends_with("summer_map.tscn"), "the transition still carries the next region scene path")
+	_check(str(available_outcome.get("message", "")).contains("尚未开放"), "the player is told why the next floor did not open")
 
 	# The boss pool may include the epic, the elite pool may not.
 	var boss_candidates: Array[String] = CollectibleCatalogScript.candidates_for("boss")

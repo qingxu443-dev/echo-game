@@ -385,6 +385,14 @@ func add_memory_pages(amount: int) -> void:
 	memory_pages = maxi(0, memory_pages + amount)
 
 
+## 花掉记忆残页。原子：不够就一分不动，调用方拿返回值决定要不要继续。
+func spend_memory_pages(amount: int) -> bool:
+	if amount < 0 or memory_pages < amount:
+		return false
+	memory_pages -= amount
+	return true
+
+
 ## 永久属性加成的总和。原「遗物」并入藏品后，这里就是唯一的求和入口——
 ## 不再有独立的 relics 数组，也就不会出现"同一件东西记在两个地方"。
 func stat_bonus(stat: String) -> int:

@@ -129,7 +129,7 @@ static func _draw_buy(canvas: CanvasItem, font: Font, shop, run) -> void:
 			canvas.draw_rect(buy_rect, P.BUTTON_BORDER if affordable else P.PANEL_BORDER, false, 1.2)
 			canvas.draw_string(font, buy_rect.position + Vector2(36.0, 23.0), "买入", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.BUTTON_TEXT if affordable else P.TEXT_DISABLED)
 
-	_draw_button(canvas, font, REFRESH_BTN, "刷新货架（%d 花钿）" % shop.refresh_cost(), shop.can_refresh(run))
+	_draw_button(canvas, font, REFRESH_BTN, "刷新货架（%d 残页）" % shop.refresh_cost(), shop.can_refresh(run))
 
 
 static func _draw_sell(canvas: CanvasItem, font: Font, run, page: int) -> void:

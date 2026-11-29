@@ -28,7 +28,10 @@ const SLOT_COUNT: int = 6
 const SUPPLY_BUNDLE: int = 3
 
 ## The document's example ladder, not a confirmed price list.
-const REFRESH_FEES: Array[int] = [15, 25, 40, 60, 85]
+## 刷新货架花的是**记忆残页**，不是花钿（用户 2026-11-29 定）。残页原本只能
+## 捡不能花，这条给了它唯一且明确的出口；也让"再刷一次"变成资源决策，而不是
+## 顺手点一下。
+const REFRESH_PAGE_COSTS: Array[int] = [1, 1, 2, 3, 5]
 
 const BASE_PRICE := {
 	"supply": 18,
@@ -378,25 +381,25 @@ func sell(run, index: int) -> Dictionary:
 # --- refresh -----------------------------------------------------------------
 
 func refresh_cost() -> int:
-	var index: int = mini(refresh_count, REFRESH_FEES.size() - 1)
-	return REFRESH_FEES[index]
+	var index: int = mini(refresh_count, REFRESH_PAGE_COSTS.size() - 1)
+	return REFRESH_PAGE_COSTS[index]
 
 
 func can_refresh(run) -> bool:
-	return run.coins >= refresh_cost()
+	return run.memory_pages >= refresh_cost()
 
 
 ## Paid re-roll. Bought goods stay bought: `sold_out` is carried into the new roll.
 func refresh(run) -> Dictionary:
 	var result := {"ok": false, "message": ""}
 	var cost: int = refresh_cost()
-	if not run.spend_coins(cost):
-		result["message"] = "花钿不足：刷新需要 %d。" % cost
+	if not run.spend_memory_pages(cost):
+		result["message"] = "记忆残页不足：刷新需要 %d 页，现有 %d 页。" % [cost, run.memory_pages]
 		return result
 	refresh_count += 1
 	_roll_stock(run)
 	result["ok"] = true
-	result["message"] = "花 %d 花钿换了新货。" % cost
+	result["message"] = "花 %d 页记忆残页换了新货。" % cost
 	return result
 
 

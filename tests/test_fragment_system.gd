@@ -32,8 +32,8 @@ func _test_module_badge_mapping() -> void:
 	_check(seen_stats.size() == Catalog.STAT_KEYS.size(), "each primary stat has a distinct module icon")
 	var attack_icons := {}
 	for size in [Catalog.SIZE_SMALL, Catalog.SIZE_MEDIUM, Catalog.SIZE_LARGE]:
-		var module := {"main_stat": "attack", "size": size, "capacity": Catalog.capacity_of(size), "attributes": {"attack": 1.0}}
-		attack_icons[FragmentModuleBadgeScript.icon_text(module)] = true
+		var sized_module := {"main_stat": "attack", "size": size, "capacity": Catalog.capacity_of(size), "attributes": {"attack": 1.0}}
+		attack_icons[FragmentModuleBadgeScript.icon_text(sized_module)] = true
 	_check(attack_icons.size() == 3, "small, medium and large modules have distinct size marks")
 	var details := FragmentModuleBadgeScript.detail_text({
 		"size": Catalog.SIZE_SMALL,

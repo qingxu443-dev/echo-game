@@ -2,7 +2,6 @@ extends Control
 
 ## 春之境 map screen (设计汇总 2026-11-26 §8.4).
 const P = preload("res://scripts/ui/theme_palette.gd")
-const FactoryScript = preload("res://scripts/spring/spring_map_factory.gd")
 const EventViewScript = preload("res://scripts/spring/spring_event_view.gd")
 const ShopViewScript = preload("res://scripts/spring/spring_shop_view.gd")
 const EventCatalogScript = preload("res://scripts/spring/spring_event_catalog.gd")
@@ -495,10 +494,9 @@ func _apply_returned_battle() -> bool:
 	return flow.apply_returned_battle(self)
 
 func _reveal_hidden_place() -> void:
-	for cell in FactoryScript.LAYOUT_ORDER:
-		if run.reveal_hidden(cell):
-			status_message += " 地图上多出一处「隐秘之地」。"
-			return
+	if run.reveal_first_hidden_cell():
+		status_message += " 地图上多出一处「隐秘之地」。"
+		return
 	status_message += " 地图上已经没有能藏东西的地方了。"
 
 func reward_card_rect(index: int) -> Rect2:

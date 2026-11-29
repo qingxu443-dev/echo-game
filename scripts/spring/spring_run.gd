@@ -363,6 +363,16 @@ func reveal_hidden(cell: Vector2i) -> bool:
 	return _place_hidden(cell)
 
 
+## Reveals the first free cell in layout order. Both the map view and the battle
+## hand-off need this: `hidden_cell` is still (0, 0) until something is placed,
+## so revealing "the saved cell" there would silently drop the reveal.
+func reveal_first_hidden_cell() -> bool:
+	for cell in SpringMapFactory.LAYOUT_ORDER:
+		if reveal_hidden(cell):
+			return true
+	return false
+
+
 ## Shared by the reveal path and the save path. Split out because a restore sets
 ## `hidden_revealed` from the file before rebuilding the place, and the public
 ## entry point refuses to run once that flag is true.

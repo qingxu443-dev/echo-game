@@ -63,9 +63,7 @@ func _prepare_once() -> void:
 	if run.pending_hidden_reveal:
 		run.pending_hidden_reveal = false
 		if not bool(transition.get("can_enter", false)):
-			var hidden := run.template.place_by_id(&"hidden")
-			if hidden == null:
-				run.reveal_hidden(run.hidden_cell)
+			run.reveal_first_hidden_cell()
 	record["phase"] = "prepared"
 	record["outcome"] = {
 		"message": str(outcome.get("message", "")),

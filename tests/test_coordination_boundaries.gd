@@ -101,6 +101,22 @@ func _test_named_input() -> void:
 	_check(InputRouter.translate(action).get("index", -1) == 2, "named action can drive skill input without a hardcoded key")
 	action.pressed = false
 	_check(InputRouter.translate(action).is_empty(), "named release does not invoke an action")
+	# One physical touch must not arrive twice. Godot marks the mouse event it
+	# synthesizes from a touch with DEVICE_ID_EMULATION; that marker is the only
+	# per-event way to tell it apart from a real click, and a device-capability
+	# query cannot substitute for it.
+	var synthesized := InputEventMouseButton.new()
+	synthesized.button_index = MOUSE_BUTTON_LEFT
+	synthesized.pressed = true
+	synthesized.position = Vector2(640, 360)
+	synthesized.device = InputEvent.DEVICE_ID_EMULATION
+	_check(InputRouter.translate(synthesized).is_empty(), "the click synthesized from a touch is not a second tap")
+	synthesized.device = 0
+	_check(str(InputRouter.translate(synthesized).get("action", "")) == InputRouter.ACTION_TAP, "a real click still reaches the board on a touch-capable device")
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	touch.position = Vector2(640, 360)
+	_check(str(InputRouter.translate(touch).get("action", "")) == InputRouter.ACTION_TAP, "a touch press reaches the board as one tap")
 
 func _test_payload_boundaries() -> void:
 	var view = BattleScene.instantiate()

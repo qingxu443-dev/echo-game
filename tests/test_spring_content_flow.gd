@@ -120,6 +120,15 @@ func _test_acquisition_note_matches_the_effect() -> void:
 	_check(run.dew_total() == 3, "the note and the applied effect come from the same call")
 	_check(run.collectible_acquisition_note(&"col_medicinal_pouch") == "已收纳，可在藏品栏中选择使用。",
 		"an active collectible waits in the bag instead of resolving")
+	# The eight former relics are stat collectibles: the bonus is derived from the
+	# catalogue, never applied, so the note must describe it rather than report the
+	# `_` branch's failure for every pickup.
+	var bonus_before: int = run.stat_bonus("max_health")
+	_check(run.grant_collectible(&"relic_spring_charm"), "a stat collectible can be granted")
+	_check(run.stat_bonus("max_health") == bonus_before + 300, "granting it raises the derived bonus")
+	_check(run.collectible_acquisition_note(&"relic_spring_charm") == "本局最大生命 +300。",
+		"a stat collectible reports its permanent bonus instead of a failure")
+	_check(run.stat_bonus("max_health") == bonus_before + 300, "reporting the note does not apply the stat twice")
 
 
 func _test_stat_collectibles_are_unique_and_raise_dew_capacity() -> void:

@@ -21,7 +21,7 @@
 1. [`planning/PROJECT_STATUS.md`](planning/PROJECT_STATUS.md) — 当前阶段与已完成范围。
 2. [`planning/TASK_PLAN.md`](planning/TASK_PLAN.md) — 带 ID、依赖与验收条件的后续任务。
 3. [`engineering/architecture/ARCHITECTURE.md`](engineering/architecture/ARCHITECTURE.md) — 代码分层与逐模块职责。
-4. [`design/systems/ECHO_COMBAT_SYSTEM_AND_CHARACTER_NUMERICAL_PLAN_v0.3.2_zh-CN.md`](design/systems/ECHO_COMBAT_SYSTEM_AND_CHARACTER_NUMERICAL_PLAN_v0.3.2_zh-CN.md) — 当前完整的战斗与数值主规格。
+4. [`design/systems/ECHO_COMBAT_SYSTEM_AND_CHARACTER_NUMERICAL_PLAN_v0.3.2_zh-CN.md`](design/systems/ECHO_COMBAT_SYSTEM_AND_CHARACTER_NUMERICAL_PLAN_v0.3.2_zh-CN.md) — 历史主规格：五人队伍 / 共享 5 AP 时期的战斗与数值基准。伤害管线与状态结构仍可参考，**队伍与 AP 口径已过时**（现行见 `CORE_COMBAT_RULES_v0.1` 与 `SINGLE_ACTIVE_PARTY_2026-11-28`）。
 5. [`engineering/quality/BASELINE.md`](engineering/quality/BASELINE.md) — 逐套件断言与变更记录。
 6. [`engineering/decisions/DECISIONS_AND_OPEN_QUESTIONS.md`](engineering/decisions/DECISIONS_AND_OPEN_QUESTIONS.md) — 已确认规则与待决问题。
 
@@ -40,7 +40,7 @@
 | [`CORE_COMBAT_RULES_v0.1`](design/systems/CORE_COMBAT_RULES_v0.1_zh-CN.md) | 早期战斗规则：网格、AP、伤害、回合流程与不变量 |
 | [`BATTLE_EVENT_TIMELINE_v0.1`](design/systems/BATTLE_EVENT_TIMELINE_v0.1_zh-CN.md) | 玩家动作、移动、攻击、敌方预告与阶段边界的事件时序 |
 | [`ENEMY_AI_AND_TELEGRAPH_v0.1`](design/systems/ENEMY_AI_AND_TELEGRAPH_v0.1_zh-CN.md) | 敌方决策、意图生成、预告表现与失效规则 |
-| [`ECHO_COMBAT_SYSTEM_AND_CHARACTER_NUMERICAL_PLAN_v0.3.2`](design/systems/ECHO_COMBAT_SYSTEM_AND_CHARACTER_NUMERICAL_PLAN_v0.3.2_zh-CN.md) | **当前主规格**：队伍、共享 AP、伤害管线、状态、角色与技能结构 |
+| [`ECHO_COMBAT_SYSTEM_AND_CHARACTER_NUMERICAL_PLAN_v0.3.2`](design/systems/ECHO_COMBAT_SYSTEM_AND_CHARACTER_NUMERICAL_PLAN_v0.3.2_zh-CN.md) | **历史主规格**：五人队伍 / 共享 5 AP 时期的队伍、伤害管线、状态、角色与技能结构；队伍与 AP 已改（见 `CORE_COMBAT_RULES_v0.1`、`SINGLE_ACTIVE_PARTY_2026-11-28`） |
 | [`battle_status_system`](design/systems/battle_status_system_zh-CN.md) | 状态容器、叠层策略、生命周期与已接入状态清单 |
 | [`skill_design_principles`](design/systems/skill_design_principles_zh-CN.md) | 技能与关卡的表达原则、数据要求与验收标准 |
 | [`FRAGMENT_SYSTEM_AND_COMMUNICATIONS_TERMINAL_v0.1`](design/systems/FRAGMENT_SYSTEM_AND_COMMUNICATIONS_TERMINAL_v0.1_zh-CN.md) | 残片模块生成、角色构筑、通讯终端与本地奖励邮件规则 |

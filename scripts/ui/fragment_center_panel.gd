@@ -7,6 +7,7 @@ const CharacterCatalogScript = preload("res://scripts/battle/character_catalog.g
 const FragmentCatalogScript = preload("res://scripts/fragments/fragment_catalog.gd")
 const FragmentStoreScript = preload("res://scripts/fragments/fragment_store.gd")
 const FragmentBuildAdvisorScript = preload("res://scripts/fragments/fragment_build_advisor.gd")
+const FragmentModuleBadgeScript = preload("res://scripts/ui/fragment_module_badge.gd")
 
 var selected_character_id := "sevrin"
 var selected_module_id := ""
@@ -79,45 +80,6 @@ func _rebuild() -> void:
 	instruction.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(instruction)
 
-	var slots: Array = store.equipped_by_character.get(selected_character_id, [])
-	var slot_grid := GridContainer.new()
-	slot_grid.columns = 3
-	slot_grid.add_theme_constant_override("h_separation", 8)
-	slot_grid.add_theme_constant_override("v_separation", 8)
-	content.add_child(slot_grid)
-	for index in range(FragmentCatalogScript.SLOT_COUNT):
-		var id := str(slots[index]) if index < slots.size() else ""
-		var module := store.module_by_id(id) if not id.is_empty() else {}
-		var label := "槽位 %d · 空" % (index + 1) if module.is_empty() else "槽位 %d · %s\n%s" % [index + 1, FragmentCatalogScript.SIZE_NAMES.get(str(module.size), "模块"), FragmentCatalogScript.display_name(module)]
-		var button := _button(label, not id.is_empty())
-		button.custom_minimum_size = Vector2(240, 66)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.pressed.connect(_on_slot_pressed.bind(index))
-		slot_grid.add_child(button)
-
-	var inventory_title := Label.new()
-	inventory_title.text = "可用模块库存（同类型的不同实例可以重复装备）"
-	inventory_title.add_theme_color_override("font_color", Color("#cdb27d"))
-	content.add_child(inventory_title)
-	var inventory_grid := GridContainer.new()
-	inventory_grid.columns = 3
-	inventory_grid.add_theme_constant_override("h_separation", 8)
-	inventory_grid.add_theme_constant_override("v_separation", 6)
-	content.add_child(inventory_grid)
-	var available := store.available_modules(selected_character_id)
-	for module in available:
-		var id := str(module.instance_id)
-		var label := "%s\n容量 %d · 实例 %s" % [FragmentCatalogScript.display_name(module), int(module.capacity), id.right(10)]
-		var button := _button(label, selected_module_id == id)
-		button.custom_minimum_size = Vector2(240, 54)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.pressed.connect(_select_module.bind(id))
-		inventory_grid.add_child(button)
-	if available.is_empty():
-		var empty := Label.new()
-		empty.text = "目前没有可用模块。可通过通讯终端的补给邮件获得测试模块。"
-		content.add_child(empty)
-
 	var direction_title := Label.new()
 	direction_title.text = "智能构筑 · 先预览，再确认应用"
 	direction_title.add_theme_color_override("font_color", Color("#cdb27d"))
@@ -166,6 +128,53 @@ func _rebuild() -> void:
 	notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notice_label.add_theme_color_override("font_color", Color("#8fc7dc"))
 	content.add_child(notice_label)
+
+	var slots: Array = store.equipped_by_character.get(selected_character_id, [])
+	var slot_grid := GridContainer.new()
+	slot_grid.columns = 3
+	slot_grid.add_theme_constant_override("h_separation", 8)
+	slot_grid.add_theme_constant_override("v_separation", 8)
+	content.add_child(slot_grid)
+	for index in range(FragmentCatalogScript.SLOT_COUNT):
+		var id := str(slots[index]) if index < slots.size() else ""
+		var module := store.module_by_id(id) if not id.is_empty() else {}
+		var button: Button
+		if module.is_empty():
+			button = _button("槽位 %d · 空" % (index + 1), false)
+		else:
+			button = FragmentModuleBadgeScript.new()
+			button.configure(module)
+			button.text = "槽位 %d  ·  %s" % [index + 1, FragmentModuleBadgeScript.icon_text(module)]
+			button.button_pressed = true
+		button.custom_minimum_size = Vector2(240, 66)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(_on_slot_pressed.bind(index))
+		slot_grid.add_child(button)
+
+	var inventory_title := Label.new()
+	inventory_title.text = "可用模块库存（同类型的不同实例可以重复装备）"
+	inventory_title.add_theme_color_override("font_color", Color("#cdb27d"))
+	content.add_child(inventory_title)
+	var inventory_grid := GridContainer.new()
+	inventory_grid.columns = 3
+	inventory_grid.add_theme_constant_override("h_separation", 8)
+	inventory_grid.add_theme_constant_override("v_separation", 6)
+	content.add_child(inventory_grid)
+	var available := store.available_modules(selected_character_id)
+	for module in available:
+		var id := str(module.instance_id)
+		var button := FragmentModuleBadgeScript.new()
+		button.configure(module)
+		button.button_pressed = selected_module_id == id
+		button.custom_minimum_size = Vector2(240, 54)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(_select_module.bind(id))
+		inventory_grid.add_child(button)
+	if available.is_empty():
+		var empty := Label.new()
+		empty.text = "目前没有可用模块。可通过通讯终端的补给邮件获得测试模块。"
+		content.add_child(empty)
+
 
 
 func _on_character_selected(index: int, option: OptionButton) -> void:

@@ -213,6 +213,18 @@ func _test_legacy_scaled_snapshot_is_not_double_scaled() -> void:
 	run.party_vitals = {"sakura": {"health": 900, "max_health": 1890}}
 	run.sync_lead_vitals()
 	_check(run.hero_max_health == 1890, "a legacy scaled snapshot is not scaled a second time")
+
+	var uncarried := SpringRunScript.begin(42)
+	uncarried.party_character_ids.assign(["sakura"])
+	uncarried.hero_character_id = "sakura"
+	uncarried.hero_base_max_health = 1800
+	uncarried.hero_health = 900
+	# Old scaled cap without carry provenance: preserving it is the only safe
+	# choice, and recording the derived core keeps later syncs stable.
+	uncarried.party_vitals = {"sakura": {"health": 900, "max_health": 1890}}
+	uncarried.sync_lead_vitals()
+	_check(uncarried.hero_max_health == 1890, "a legacy scaled snapshot without carry keeps its cap")
+	_check(int(uncarried.party_vitals.sakura.get("base_max_health", 0)) == 1800, "the derived core is recorded once")
 	FragmentStore.default_path_override = ""
 	var absolute := ProjectSettings.globalize_path(path)
 	if FileAccess.file_exists(absolute):

@@ -45,6 +45,10 @@ static func sync(run, allow_revive: bool = false) -> void:
 		maximum = int(row.get("max_health", core))
 	elif int(row.get("max_health", core)) == core:
 		maximum = scaled
+	elif int(row.get("max_health", core)) > core:
+		# Old scaled snapshot without carry metadata: keep the cap and record
+		# the core it was derived from, so later syncs stay at the same value.
+		maximum = int(row.max_health)
 	var previous := maxi(1, int(row.get("max_health", core)))
 	var previous_base := int(row.get("base_max_health", core))
 	# A module-only change preserves the wounded ratio. Map max-health effects

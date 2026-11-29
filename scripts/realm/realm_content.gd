@@ -6,10 +6,9 @@ extends RefCounted
 ## the graph rules in `SpringMapGenerator`, the run loop, the battle layer - is
 ## region-agnostic and reads the profile instead of hardcoded tables.
 ##
-## Only 春之境 is implemented. `summer` deliberately resolves to an empty profile:
-## a missing implementation should fail loudly (no layers, no pools) instead of
-## silently generating a spring map under a summer label. Adding 夏之境 means
-## filling in one more branch here, not copying the generator.
+## 四季各有一份档案，每份都带自己的层表、难度带、遭遇池、事件池与 Boss 池。
+## 没有档案的区域解析出空 Dictionary——调用方必须当成"不能玩"，绝不能拿春之境
+## 的骨架冒充（`is_implemented()` 就是这道门）。
 ##
 ## The tables below were lifted out of `spring_map_generator.gd` and
 ## `spring_map_content.gd` unchanged, including the sort order of every pool:
@@ -59,6 +58,27 @@ const SPRING_LAYER_SPEC: Array = [
 	{"min": 2, "max": 3, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": [PlaceScript.Kind.ELITE]},
 	{"min": 2, "max": 3, "must": [PlaceScript.Kind.REST], "may": [PlaceScript.Kind.EVENT, PlaceScript.Kind.BATTLE]},
 	{"min": 1, "max": 1, "must": [PlaceScript.Kind.BOSS], "may": []},
+]
+
+## 夏之境：四季里最长的一程（十日），所以层数不减反增；形状也换了——两家商店
+## 换成一家，多出一个精英层。夏天不缺补给点，缺的是能喘气的地方。
+const SUMMER_LAYER_COUNT: int = 10
+const SUMMER_HIDDEN_LAYERS: Array = [2, 4, 6]
+const SUMMER_LAYER_SPEC: Array = [
+	{"min": 2, "max": 2, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": []},
+	{"min": 2, "max": 3, "must": [PlaceScript.Kind.EVENT], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
+	{"min": 3, "max": 4, "must": [PlaceScript.Kind.SHOP], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT, PlaceScript.Kind.EVENT]},
+	{"min": 2, "max": 3, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
+	{"min": 3, "max": 4, "must": [PlaceScript.Kind.ELITE], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT, PlaceScript.Kind.EVENT]},
+	{"min": 3, "max": 4, "must": [PlaceScript.Kind.REST], "may": [PlaceScript.Kind.EVENT, PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
+	{"min": 2, "max": 3, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": [PlaceScript.Kind.ELITE]},
+	{"min": 3, "max": 4, "must": [PlaceScript.Kind.ELITE], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT, PlaceScript.Kind.EVENT]},
+	{"min": 2, "max": 3, "must": [PlaceScript.Kind.REST], "may": [PlaceScript.Kind.EVENT, PlaceScript.Kind.BATTLE]},
+	{"min": 1, "max": 1, "must": [PlaceScript.Kind.BOSS], "may": []},
+]
+const SUMMER_BANDS: Array = [
+	["简单", "普通"], ["普通"], ["普通"], ["普通", "较高"], ["较高"],
+	["普通", "较高"], ["较高"], ["较高"], ["较高"], [],
 ]
 
 ## 秋之境：比春之境短一层（去掉第二家商店），难度带整体上移。
@@ -163,9 +183,8 @@ static func _winter_profile() -> Dictionary:
 	}
 
 
-## 可游玩的区域。秋/冬有自己的层数、难度带与 Boss，但遭遇与事件池仍复用
-## 春之境的（那两套内容还没写第二份）；这是"能走通四季"的最低要求，不是
-## "秋之境做完了"。
+## 可游玩的区域。四季各有一份档案（层表、难度带、遭遇池、事件池、Boss 池），
+## 所以"能走通四季"和"每一季长得不一样"是同一件事。
 ## 终章不在表里：它不是一张地图，是集齐四时花露之后的收尾（见 `settle_result`）。
 static func implemented_regions() -> Array[StringName]:
 	return [SPRING, SUMMER, AUTUMN, WINTER]
@@ -184,7 +203,7 @@ static func profile(region: StringName) -> Dictionary:
 	if region == SPRING:
 		built = _spring_profile()
 	elif region == SUMMER:
-		built = _placeholder_profile(region)
+		built = _summer_profile()
 	elif region == AUTUMN:
 		built = _autumn_profile()
 	elif region == WINTER:
@@ -204,34 +223,28 @@ static func _spring_profile() -> Dictionary:
 		"reveal_only_event": SPRING_REVEAL_ONLY_EVENT,
 		"battle_pool": _sorted(EncounterScript.ENCOUNTERS.keys()),
 		"elite_pool": _sorted(EncounterScript.ELITES.keys()),
-		"boss_pool": _sorted(EncounterScript.BOSSES.keys()),
+		"boss_pool": _sorted(EncounterScript.BOSS_ROTATION),
 		"event_pool": _event_pool(EventScript.EVENTS),
 	}
 
 
-## 夏之境的骨架还是**占位**：层数、层表、隐藏层与难度带都沿用春之境，池子也先复用
-## 春之境的遭遇与事件，Boss 池只放一个。这样做的目的不是"夏之境做完了"，而是让
-## `region` 这条链路（生成 → 装配 → 存档 → 恢复）能真的跑起来并被测试盯住：
-## 在此之前 `SpringRun.region_id` 只用于显示，存档记了 region、恢复时却按春之境重建地图。
-##
-## 换真内容时只改这一个函数：换成夏之境自己的层表、难度带、遭遇/事件池与三个 Boss 候选。
-## 夏/秋/冬目前共用春之境的表：它们各自的地图与事件还没做，但"走完四季"这条
-## 主线需要它们先存在（每一季产自己那一味露）。等各自的表到位，这个函数就退回
-## 成真正的 `_summer_profile()` / `_autumn_profile()` / `_winter_profile()`。
-static func _placeholder_profile(region: StringName) -> Dictionary:
+## 夏之境：十日最长，所以层数不减、形状换了——一家商店、两个精英。遭遇与事件
+## 各有自己的一张表（`SUMMER_ENCOUNTERS` / `SUMMER_EVENTS`），Boss 三候轮换，
+## 所以同一个夏之境的种子不会每局都以同一场终局战收尾。
+static func _summer_profile() -> Dictionary:
 	return {
-		"region": region,
-		"layer_count": SPRING_LAYER_COUNT,
-		"hidden_layers": SPRING_HIDDEN_LAYERS,
-		"layer_spec": SPRING_LAYER_SPEC,
-		"bands": SPRING_BANDS,
-		"anchor_event": SPRING_ANCHOR_EVENT,
-		"reveal_only_event": SPRING_REVEAL_ONLY_EVENT,
-		"battle_pool": _sorted(EncounterScript.ENCOUNTERS.keys()),
+		"region": SUMMER,
+		"layer_count": SUMMER_LAYER_COUNT,
+		"hidden_layers": SUMMER_HIDDEN_LAYERS,
+		"layer_spec": SUMMER_LAYER_SPEC,
+		"bands": SUMMER_BANDS,
+		# 夏之境没有"没有寄出的信"——那是春之境的锚点，塞进别的季节就是错的故事。
+		"anchor_event": "",
+		"reveal_only_event": "",
+		"battle_pool": _sorted(EncounterScript.SUMMER_ENCOUNTERS.keys()),
 		"elite_pool": _sorted(EncounterScript.ELITES.keys()),
-		# 每局只刷一个 Boss（与春之境同构）；夏之境最终要有三个候选，这里先放一个。
-		"boss_pool": ["boss_petalfall"],
-		"event_pool": _event_pool(EventScript.EVENTS),
+		"boss_pool": _sorted(EncounterScript.BOSS_ROTATION),
+		"event_pool": _event_pool(EventScript.seasonal_events("summer")),
 	}
 
 

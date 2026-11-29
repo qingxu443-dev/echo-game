@@ -27,7 +27,7 @@ func _run() -> void:
 	_test_summer_generates_a_valid_map()
 	_test_autumn_and_winter_generate_their_own_maps()
 	_test_autumn_and_winter_use_their_own_pools()
-	_test_summer_uses_its_own_boss_pool()
+	_test_summer_uses_its_own_pools()
 	_test_begin_refuses_a_region_without_a_profile()
 	_test_a_spring_run_can_travel_into_summer()
 	_test_a_summer_run_builds_from_its_own_pool()
@@ -92,17 +92,38 @@ func _test_summer_generates_a_valid_map() -> void:
 	_check(first == second, "the same summer seed fills the same way twice")
 
 
-## 夏之境现在还是占位档案（骨架与池子沿用春之境），唯一可观测的差异是 Boss 池只有一个。
-## 用这一点证明 `region` 真的传到了生成器，而不只是改了标题文字。
-func _test_summer_uses_its_own_boss_pool() -> void:
+## 夏之境不再沿用春之境的池子：遭遇是 S 开头那一组、事件是 summer_* 那一组，
+## 骨架是它自己的 10 层（一家商店、两个精英）。Boss 仍从四季轮换名册里取——
+## 新 Boss 要先有立绘（`BOSS_ROTATION` 的注释里写着为什么）。
+func _test_summer_uses_its_own_pools() -> void:
 	var summer_bosses := {}
-	var spring_bosses := {}
 	for run_seed in range(12):
+		var map = GeneratorScript.generate(run_seed, RealmScript.SUMMER)
+		ContentScript.fill(map, run_seed, RealmScript.SUMMER)
+		for place in map.all_nodes():
+			var payload := String(place.payload)
+			if place.kind == PlaceScript.Kind.BATTLE:
+				_check(EncounterScript.SUMMER_ENCOUNTERS.has(payload),
+					"seed %d: %s is a summer encounter" % [run_seed, payload])
+			elif place.kind == PlaceScript.Kind.EVENT:
+				_check(payload.begins_with("summer_"),
+					"seed %d: %s comes from the summer event table" % [run_seed, payload])
 		summer_bosses[_boss_of(run_seed, RealmScript.SUMMER)] = true
-		spring_bosses[_boss_of(run_seed, RealmScript.SPRING)] = true
-	_check(summer_bosses.size() == 1 and summer_bosses.has("boss_petalfall"),
-		"every summer run draws from the one-entry summer pool", str(summer_bosses.keys()))
-	_check(spring_bosses.size() > 1, "spring still draws several bosses from its own pool", str(spring_bosses.keys()))
+	_check(summer_bosses.size() == EncounterScript.BOSS_ROTATION.size(),
+		"the summer boss pool rotates every candidate", str(summer_bosses.keys()))
+
+	var sample = GeneratorScript.generate(3, RealmScript.SUMMER)
+	var elites := 0
+	var shops := 0
+	for place in sample.all_nodes():
+		if place.kind == PlaceScript.Kind.ELITE:
+			elites += 1
+		elif place.kind == PlaceScript.Kind.SHOP:
+			shops += 1
+	_check(elites >= 2, "a summer run has two elite layers, not one", str(elites))
+	_check(shops == 1, "a summer run trades at one shop instead of two", str(shops))
+	_check(int(RealmScript.profile(RealmScript.SUMMER).get("layer_count", 0)) == 10,
+		"summer keeps the ten-layer length")
 
 
 ## `begin()` 只允许已有档案的区域凭空开局；夏之境要走 `travel_to_region()`。
@@ -129,31 +150,39 @@ func _test_a_spring_run_can_travel_into_summer() -> void:
 ## 一个种子在春之境规则下会抽到别的 Boss —— 否则这条断言可能只是碰巧成立
 ## （seed 5 在春之境下正好也是 boss_petalfall，单看一个种子抓不到这个 bug）。
 func _test_a_summer_run_builds_from_its_own_pool() -> void:
-	var discriminating := 0
-	for run_seed in range(12):
-		var spring_boss := _boss_of(run_seed, RealmScript.SPRING)
+	for run_seed in range(6):
 		var run = SpringRun.begin(run_seed, false, RealmScript.SUMMER)
-		var boss := _boss_of_run(run)
-		_check(boss == "boss_petalfall", "seed %d: a summer run uses the summer pool" % run_seed, boss)
-		if spring_boss != "boss_petalfall":
-			discriminating += 1
-	_check(discriminating > 0, "at least one sampled seed would have drawn another boss under spring rules",
-		"discriminating=%d" % discriminating)
+		_check(run != null, "seed %d: a summer run starts" % run_seed)
+		if run == null:
+			continue
+		_check(run.map.layer_count() == RealmScript.SUMMER_LAYER_COUNT,
+			"seed %d: the run is built on the summer skeleton" % run_seed, str(run.map.layer_count()))
+		var saw_summer_fight := false
+		for layer in range(run.map.layer_count()):
+			for place in run.map.nodes_in(layer):
+				if place.kind != PlaceScript.Kind.BATTLE:
+					continue
+				_check(EncounterScript.SUMMER_ENCOUNTERS.has(String(place.payload)),
+					"seed %d: %s is a summer encounter" % [run_seed, place.payload])
+				saw_summer_fight = true
+		_check(saw_summer_fight, "seed %d: a summer run has fights to open" % run_seed)
+		_check(EncounterScript.BOSS_ROTATION.has(_boss_of_run(run)),
+			"seed %d: the boss comes from the rotation" % run_seed, _boss_of_run(run))
 
 
 func _test_a_summer_save_restores_a_summer_run() -> void:
-	# seed 0 在春之境下抽到 boss_thousand_boughs，所以"恢复后仍是 boss_petalfall"
-	# 只可能来自夏之境档案。
 	var run = SpringRun.begin(0, false, RealmScript.SUMMER)
 	_check(run.region_id == RealmScript.SUMMER, "a summer run keeps its region id")
 	_check(run.region_name() == "夏之境", "the run reports the summer name", run.region_name())
-	_check(_boss_of_run(run) == "boss_petalfall", "the summer run itself drew from the summer pool")
+	var boss_before := _boss_of_run(run)
+	_check(EncounterScript.BOSS_ROTATION.has(boss_before), "the summer run drew from the rotation", boss_before)
 	var restored = SaveScript.restore(SaveScript.image(run))
 	_check(restored != null, "the summer save reads back")
 	if restored == null:
 		return
 	_check(restored.region_id == RealmScript.SUMMER, "the restored run is still a summer run")
-	_check(_boss_of_run(restored) == "boss_petalfall", "the restored summer map was rebuilt from the summer pool",
+	# 恢复不重抽：同一 seed + 同一档案，重建出来的终局战必须还是原来那个。
+	_check(_boss_of_run(restored) == boss_before, "the restored summer map keeps the same boss",
 		_boss_of_run(restored))
 
 

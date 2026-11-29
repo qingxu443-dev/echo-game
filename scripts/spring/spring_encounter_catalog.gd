@@ -46,6 +46,20 @@ const ENCOUNTERS := {
 	"B012": {"title": "守望者的阵地", "difficulty": DIFFICULTY_NORMAL, "roster": ["withered_guard", "spring_blight", "petal_warrior", "petal_warrior", "petal_archer"]},
 }
 
+## 夏之境：日头、蝉声与骤雨。比春之境更密（十日最长），前排多是快单位，
+## 后排点射成对出现——夏天不缺人，缺的是喘气的空档。
+const SUMMER_ENCOUNTERS := {
+	"S001": {"title": "蝉声初起", "difficulty": DIFFICULTY_EASY, "roster": ["petal_archer", "petal_archer", "petal_warrior"]},
+	"S002": {"title": "旱地行者", "difficulty": DIFFICULTY_NORMAL, "roster": ["wind_ranger", "petal_warrior", "withered_guard"]},
+	"S003": {"title": "烈日哨岗", "difficulty": DIFFICULTY_NORMAL, "roster": ["hundred_bloom_sniper", "petal_archer", "petal_warrior"]},
+	"S004": {"title": "雷雨低鸣", "difficulty": DIFFICULTY_NORMAL, "roster": ["spring_blight", "spring_blight", "petal_archer"]},
+	"S005": {"title": "热风猎队", "difficulty": DIFFICULTY_NORMAL, "roster": ["gale_blade", "wind_ranger", "wind_ranger"]},
+	"S006": {"title": "焦土守卫", "difficulty": DIFFICULTY_HARD, "roster": ["sakura_beast", "withered_guard", "petal_warrior"]},
+	"S007": {"title": "正午围猎", "difficulty": DIFFICULTY_HARD, "roster": ["crimson_sword_guard", "hundred_bloom_sniper", "petal_archer"]},
+	"S008": {"title": "蝉蜕之阵", "difficulty": DIFFICULTY_HARD, "roster": ["rotten_blossom_witch", "spring_blight", "spring_blight"]},
+	"S009": {"title": "长夏无尽", "difficulty": DIFFICULTY_HARD, "roster": ["gale_blade", "sakura_beast", "wind_ranger", "petal_warrior"]},
+}
+
 ## §14 elite table. 1-2 elites plus 2-3 ordinary enemies, 3-5 total.
 ## 秋之境：用春之境只在精英战里出现的硬单位做常规敌人，所以同样的层数下
 ## 每一场都更贵。这是"秋之境自己的遭遇池"，不是春之境换个标签。
@@ -105,6 +119,17 @@ const BOSSES := {
 	},
 }
 
+
+## 每个区域自己的普通遭遇表。查询必须遍历全部——`has_encounter()` 曾经只查
+## 春之境那一张，于是秋/冬的节点能生成、`prepare()` 却一律返回 false，
+## 战斗根本开不了（`_entry()` 同样漏了这两张表）。
+const SEASONAL_ENCOUNTERS: Array = [SUMMER_ENCOUNTERS, AUTUMN_ENCOUNTERS, WINTER_ENCOUNTERS]
+
+## 四季轮换的 Boss 名册。新 Boss 要先进 `assets/actors/`（正面、背面、肖像三张），
+## 再单独成池——`test_art_assets` 会拒绝没有立绘的敌人，所以这里先只有春之境那三个。
+## 夏之境从名册里轮换，秋固定千枝、冬固定春之回声（见各自的档案）。
+const BOSS_ROTATION: Array[String] = ["boss_petalfall", "boss_thousand_boughs", "boss_spring_echo"]
+
 ## Board geometry (§13 leaves it open; one rule serves all twenty fights).
 const BOARD_SIZE: Vector2i = Vector2i(8, 8)
 const HERO_CELL: Vector2i = Vector2i(3, 6)
@@ -124,13 +149,12 @@ const RANGED_ACTIONS: Array[String] = ["light_shot", "aimed_shot", "echo_bolt"]
 
 
 static func has_encounter(encounter_id: StringName) -> bool:
-	var key := String(encounter_id)
-	return ENCOUNTERS.has(key) or ELITES.has(key) or BOSSES.has(key)
+	return not _entry(encounter_id).is_empty()
 
 
 static func status_of(encounter_id: StringName) -> String:
 	var key := String(encounter_id)
-	if ENCOUNTERS.has(key):
+	if ENCOUNTERS.has(key) or not _seasonal_entry(key).is_empty():
 		return "battle"
 	if ELITES.has(key):
 		return "elite"
@@ -162,14 +186,20 @@ static func is_elite_or_boss(encounter_id: StringName) -> bool:
 	return ELITES.has(key) or BOSSES.has(key)
 
 
+static func _seasonal_entry(key: String) -> Dictionary:
+	for table in SEASONAL_ENCOUNTERS:
+		if table.has(key):
+			return table[key]
+	return {}
+
+
 static func _entry(encounter_id: StringName) -> Dictionary:
 	var key := String(encounter_id)
 	if ENCOUNTERS.has(key):
 		return ENCOUNTERS[key]
-	if AUTUMN_ENCOUNTERS.has(key):
-		return AUTUMN_ENCOUNTERS[key]
-	if WINTER_ENCOUNTERS.has(key):
-		return WINTER_ENCOUNTERS[key]
+	var seasonal: Dictionary = _seasonal_entry(key)
+	if not seasonal.is_empty():
+		return seasonal
 	if ELITES.has(key):
 		return ELITES[key]
 	if BOSSES.has(key):

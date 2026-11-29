@@ -13,6 +13,8 @@ const CatalogScript = preload("res://scripts/spring/spring_encounter_catalog.gd"
 const EnemyCatalogScript = preload("res://scripts/battle/enemy_catalog.gd")
 const ContentScript = preload("res://scripts/spring/spring_map_content.gd")
 const GeneratorScript = preload("res://scripts/spring/spring_map_generator.gd")
+const RealmScript = preload("res://scripts/realm/realm_content.gd")
+const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 
 
 func _run() -> void:
@@ -26,6 +28,7 @@ func _run() -> void:
 	_test_ranged_stand_behind_melee()
 	_test_unknown_id_is_refused()
 	_test_a_generated_map_only_uses_known_fights()
+	_test_seasonal_battles_can_be_prepared()
 
 
 func _test_pool_sizes() -> void:
@@ -212,20 +215,47 @@ func _test_unknown_id_is_refused() -> void:
 func _test_a_generated_map_only_uses_known_fights() -> void:
 	# The templates are gone; content now comes from the pools. What must still
 	# hold is that every id a map hands the battle layer is one the catalog knows.
+	# 四季都要过：只扫春之境时，秋/冬的遭遇表可以整个"生成了但查不到"而不被发现。
 	var problems: Array[String] = []
-	for run_seed in range(40):
-		var map: SpringRunMap = GeneratorScript.generate(run_seed)
-		ContentScript.fill(map, run_seed)
-		for place in map.all_nodes():
-			if place.kind == SpringPlace.Kind.SHOP or place.kind == SpringPlace.Kind.REST:
-				continue
-			if place.kind == SpringPlace.Kind.EVENT or place.kind == SpringPlace.Kind.HIDDEN:
-				continue
-			if not CatalogScript.has_encounter(place.payload):
-				problems.append("seed %d %s -> %s" % [run_seed, place.id, place.payload])
-	_check(problems.is_empty(), "every map only assigns known fights", str(problems.slice(0, 4)))
+	for region in RealmScript.implemented_regions():
+		for run_seed in range(40):
+			var map: SpringRunMap = GeneratorScript.generate(run_seed, region)
+			ContentScript.fill(map, run_seed, region)
+			for place in map.all_nodes():
+				if place.kind == SpringPlace.Kind.SHOP or place.kind == SpringPlace.Kind.REST:
+					continue
+				if place.kind == SpringPlace.Kind.EVENT or place.kind == SpringPlace.Kind.HIDDEN:
+					continue
+				if not CatalogScript.has_encounter(place.payload):
+					problems.append("%s seed %d %s -> %s" % [region, run_seed, place.id, place.payload])
+	_check(problems.is_empty(), "every region only assigns known fights", str(problems.slice(0, 4)))
 
 	var sample: SpringRunMap = GeneratorScript.generate(20261129)
 	ContentScript.fill(sample, 20261129)
 	var boss: SpringPlace = sample.boss()
 	_check(CatalogScript.status_of(boss.payload) == "boss", "the boss node carries a boss, not an ordinary fight", String(boss.payload))
+
+
+## `has_encounter()` 曾经只查春之境那张表，于是秋/冬的节点照常生成、`prepare()`
+## 却一律返回 false——那两季走得到、打不了。这条按区域各打一场，钉住"查表要查
+## 全部季节表"，也钉住战斗层真的能接手。
+func _test_seasonal_battles_can_be_prepared() -> void:
+	for region in [RealmScript.SUMMER, RealmScript.AUTUMN, RealmScript.WINTER]:
+		var run = SpringRun.begin(4, false, region)
+		_check(run != null, "%s can start a run" % region)
+		if run == null:
+			continue
+		var fight = null
+		for layer in range(run.map.layer_count()):
+			for place in run.map.nodes_in(layer):
+				if place.kind == SpringPlace.Kind.BATTLE:
+					fight = place
+					break
+			if fight != null:
+				break
+		_check(fight != null, "%s has a battle node to open" % region)
+		if fight == null:
+			continue
+		_check(CatalogScript.has_encounter(fight.payload), "%s: %s is a known encounter" % [region, fight.payload])
+		_check(CatalogScript.status_of(fight.payload) == "battle", "%s: %s reports as an ordinary fight" % [region, fight.payload])
+		_check(BridgeScript.prepare(run, fight.payload, fight.id), "%s: the fight actually opens" % region)

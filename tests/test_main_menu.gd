@@ -98,9 +98,10 @@ func _test_lobby_scene_and_map_selector() -> void:
 
 	lobby._handle_click(lobby.close_selector_rect().get_center())
 	_check(not lobby.map_selector_open, "clicking the close button dismisses the map selector")
-	_check(nav.handle_click(lobby, nav._fragment_rect(lobby).get_center()), "the lobby fragment entry opens the fragment center")
-	_check(nav.overlay.visible and nav.overlay.current_mode == "fragments", "the fragment entry opens the integrated roster overlay in fragment mode")
-	nav.overlay.hide()
+	_check(nav.handle_click(lobby, nav._fragment_rect(lobby).get_center()), "the lobby fragment entry opens the fragment warehouse")
+	_check(nav.warehouse.visible, "the existing workshop fragment entry opens the independent warehouse overlay")
+	_check(not nav.overlay.visible, "the warehouse entry does not open the character equipment interface")
+	nav.warehouse.hide()
 
 	_check(ResourceLoader.exists(LobbyScript.BATTLE_SCENE_PATH), "tutorial battle scene exists at the lobby's path")
 	_check(ResourceLoader.exists(LobbyScript.SPRING_SCENE_PATH), "春之境 scene exists at the lobby's path")

@@ -379,9 +379,10 @@ func _test_equipped_modules_apply_to_battle() -> void:
 	var healing_result := HealingPipelineScript.apply(battle, "sevrin", 100, "sevrin", "fragment_healing_test")
 	_check(int(healing_result.get("healing", 0)) == 103 and actor.health == 1003, "equipped healing efficiency increases an actual healing-pipeline result")
 	var healing_target := BattleActorScript.new("healing_target_probe", "player", Vector2i.ZERO, 1000)
+	healing_target.health = 500
 	battle.actors["healing_target_probe"] = healing_target
 	var ally_healing_result := HealingPipelineScript.apply(battle, "healing_target_probe", 100, "sevrin", "fragment_ally_healing_test")
-	_check(int(ally_healing_result.get("healing", 0)) == 103 and healing_target.health == 1103, "healing efficiency is taken from the equipped healer when restoring an ally")
+	_check(int(ally_healing_result.get("healing", 0)) == 103 and healing_target.health == 603, "healing efficiency is taken from the equipped healer when restoring an ally")
 	actor.health = actor.max_health - 5
 	var capped_heal := HealingPipelineScript.apply(battle, "sevrin", 100, "sevrin", "fragment_healing_cap_test")
 	_check(int(capped_heal.get("healing", 0)) == 5 and actor.health == actor.max_health, "healing pipeline never restores health beyond maximum")

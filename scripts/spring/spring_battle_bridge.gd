@@ -393,23 +393,13 @@ static func roll_reward_choices(run, source: String, count: int, seed_value: int
 ## owned, so a completed collection does not turn the slot into nothing.
 const LEGENDARY_CHANCE: float = 0.06
 
-## 掉落概率，按**每个倒下的敌人**独立判定（用户 2026-11-29 定的方向）。
-## 档位 0 普通 / 1 精英 / 2 首领。按敌人而不是按节点判定，是因为地图上"打不
-## 打"这个选择应当体现为"打得多、期望拿得多"，而不是"进不进战斗节点"。
-const KILL_DROP_CHANCE := {0: 0.15, 1: 0.50, 2: 1.0}
-## 一场战斗结束后的额外一次随机判定，与上面的击杀掉落独立。
-const BATTLE_END_DROP_CHANCE: float = 0.08
+## 击杀掉落概率，按**每个倒下的敌人**独立判定。档位 0 普通 / 1 精英 / 2 首领。
+## 2026-11-29 下调过一次：主收益改为由下面那条战斗结束判定承担，击杀掉落只作为
+## "打得细"的额外回报，不再承担主要产量。
+const KILL_DROP_CHANCE := {0: 0.08, 1: 0.25, 2: 1.0}
+## 战斗结束的随机藏品判定，与击杀掉落独立。这是当前的主要产出通道。
+const BATTLE_END_DROP_CHANCE: float = 0.30
 const BOSS_CHOICE_COUNT: int = 3
-
-
-static func roll_boss_reward(run, seed_value: int) -> Array[StringName]:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("%d|boss_tier|%d" % [seed_value, run.battles_won])
-	if rng.randf() < LEGENDARY_CHANCE:
-		var legendary: Array[StringName] = roll_reward_choices(run, "legendary", 1, seed_value)
-		if not legendary.is_empty():
-			return legendary
-	return roll_reward_choices(run, "boss", 1, seed_value)
 
 
 ## 从战斗控制器里取出击杀名单。春之境按"每个敌人"判定掉落，所以需要每个倒下
@@ -444,7 +434,8 @@ static func _settle_kill_drops(run, result: Dictionary) -> String:
 	var end_rng := RandomNumberGenerator.new()
 	end_rng.seed = hash("%d|battle_end|%d" % [seed_value, run.battles_won])
 	if end_rng.randf() < BATTLE_END_DROP_CHANCE:
-		var extra: StringName = _drop_one(run, "normal", seed_value + 997)
+		# 用"普通+稀有"的通用池，而不是首领池——结束判定是常规产出，不该白送史诗。
+		var extra: StringName = _drop_one(run, "elite", seed_value + 997)
 		if extra != &"":
 			names.append(run.collectible_name(extra))
 	if names.is_empty():
@@ -469,7 +460,8 @@ static func roll_boss_choices(run, seed_value: int, count: int = BOSS_CHOICE_COU
 		var legendary: Array[StringName] = roll_reward_choices(run, "legendary", 1, seed_value)
 		if not legendary.is_empty():
 			hand.append(legendary[0])
-	var pool: Array[StringName] = roll_reward_choices(run, "boss", count, seed_value)
+	# §6.2 + 用户 2026-11-29：首领的候选**不低于史诗**，所以从 epic 起步的池子抽。
+	var pool: Array[StringName] = roll_reward_choices(run, "boss_epic", count, seed_value)
 	for candidate in pool:
 		if hand.size() >= count:
 			break

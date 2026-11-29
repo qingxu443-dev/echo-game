@@ -78,16 +78,19 @@ func _result(overrides: Dictionary) -> Dictionary:
 ## 打得越多、期望拿得越多。这里给足击杀数，让判定落在确定的一侧。
 func _test_normal_battle_drops_collectibles() -> void:
 	var kills: Array = []
-	for index in range(40):
+	for index in range(60):
 		kills.append({"id": "mob_%d" % index, "tier": 0})
 	var run := _fresh_run()
 	BridgeScript.last_result = _result({"kind": BridgeScript.KIND_BATTLE, "place": "battle_1", "kills": kills})
 	var outcome: Dictionary = BridgeScript.settle(run)
 	_check(run.collectibles.size() >= 1, "enough ordinary kills produce at least one drop")
 	_check(str(outcome.get("message", "")).contains("藏品"), "the drop is reported to the player")
+	# 击杀掉落只出普通，但战斗结束那一次用的是"普通+稀有"的通用池，所以这里
+	# 只能断言"不会冒出史诗以上"。
 	for collectible_id in run.collectibles:
-		_check(CollectibleCatalogScript.rarity_of(collectible_id) == CollectibleCatalogScript.RARITY_COMMON,
-			"ordinary enemies only drop common collectibles")
+		var rarity: String = CollectibleCatalogScript.rarity_of(collectible_id)
+		_check(rarity == CollectibleCatalogScript.RARITY_COMMON or rarity == CollectibleCatalogScript.RARITY_RARE,
+			"an ordinary fight never drops epic or better: %s" % String(collectible_id))
 
 
 func _test_no_kills_means_no_kill_drop() -> void:
@@ -319,7 +322,7 @@ func _test_continue_is_one_shot() -> void:
 ## 三选一移到了首领。
 func _test_elite_drops_without_a_choice() -> void:
 	var kills: Array = []
-	for index in range(12):
+	for index in range(30):
 		kills.append({"id": "elite_mob_%d" % index, "tier": 1})
 	var run := _fresh_run()
 	BridgeScript.last_result = _result({"kind": BridgeScript.KIND_ELITE, "place": "elite", "kills": kills})
@@ -570,13 +573,19 @@ func _test_legendary_is_boss_only_and_rare() -> void:
 			_check(CollectibleCatalogScript.rarity_of(StringName(candidate_id)) != CollectibleCatalogScript.RARITY_LEGENDARY,
 				"the %s pool never shelves a legendary" % source)
 
-	# Deterministic per seed, and never a legendary once it has been collected.
+	# 首领的候选不低于史诗，且同一颗种子重放得到同一手牌。
 	var run := _fresh_run()
-	var first: Array[StringName] = BridgeScript.roll_boss_reward(run, 4242)
-	_check(first == BridgeScript.roll_boss_reward(run, 4242), "the boss reward is stable for one seed")
+	var first: Array[StringName] = BridgeScript.roll_boss_choices(run, 4242)
+	_check(first == BridgeScript.roll_boss_choices(run, 4242), "the boss hand is stable for one seed")
+	_check(first.size() >= 2, "the boss hand has something to pick from", "got %d" % first.size())
+	for picked in first:
+		var picked_rarity: String = CollectibleCatalogScript.rarity_of(picked)
+		_check(picked_rarity == CollectibleCatalogScript.RARITY_EPIC
+			or picked_rarity == CollectibleCatalogScript.RARITY_LEGENDARY,
+			"the boss never offers below epic: %s is %s" % [String(picked), picked_rarity])
 	for candidate_id in legendary:
 		run.grant_collectible(StringName(candidate_id))
-	var after: Array[StringName] = BridgeScript.roll_boss_reward(run, 4242)
+	var after: Array[StringName] = BridgeScript.roll_boss_choices(run, 4242)
 	for picked in after:
 		_check(CollectibleCatalogScript.rarity_of(picked) != CollectibleCatalogScript.RARITY_LEGENDARY,
 			"an owned legendary is not offered again")

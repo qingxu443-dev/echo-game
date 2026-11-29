@@ -370,6 +370,11 @@ func _test_enemy_chest_buffs_follow_the_catalogue() -> void:
 	_check(enemy.shield == 1300, "the bulwark's declared enemy shield lands at 2x")
 	_check(enemy.attack == atk_before, "the bulwark adds no attack")
 
+	var potion = LootCatalogScript.get_item(&"item_dusk_potion")
+	enemy.health = 1000
+	battle.call("_grant_chest_buff_to_enemy", "vanguard_00", {"id": "chest_potion", "loot": potion})
+	_check(enemy.health == 2600, "enemy chest healing uses the unified pipeline while preserving its doubled catalogue amount")
+
 	var shock = LootCatalogScript.get_item(&"upg_shock_shield")
 	var atk_again: int = enemy.attack
 	battle.call("_grant_chest_buff_to_enemy", "vanguard_00", {"id": "chest_shock", "loot": shock})

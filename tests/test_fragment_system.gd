@@ -95,6 +95,17 @@ func _test_fragment_filter_combinations() -> void:
 	_select_fragment_filter(filter_bar, "attribute_a", "attack")
 	_select_fragment_filter(filter_bar, "attribute_b", "health")
 	_check(filter_bar.matches(medium), "filter matches a medium attack-health pair")
+	var medium_pair_count := 0
+	for first_index in range(Catalog.STAT_KEYS.size()):
+		for second_index in range(first_index + 1, Catalog.STAT_KEYS.size()):
+			var first_stat := Catalog.STAT_KEYS[first_index]
+			var second_stat := Catalog.STAT_KEYS[second_index]
+			var pair_module := {"size": Catalog.SIZE_MEDIUM, "main_stat": "", "sub_stat": "", "attributes": {first_stat: 1.0, second_stat: 1.0}}
+			_select_fragment_filter(filter_bar, "attribute_a", first_stat)
+			_select_fragment_filter(filter_bar, "attribute_b", second_stat)
+			if filter_bar.matches(pair_module):
+				medium_pair_count += 1
+	_check(medium_pair_count == 21, "filter supports every one of the 21 medium two-stat combinations")
 	_select_fragment_filter(filter_bar, "attribute_a", "health")
 	_select_fragment_filter(filter_bar, "attribute_b", "attack")
 	_check(filter_bar.matches(medium), "filter matches the same medium pair in reversed order")
@@ -112,6 +123,17 @@ func _test_fragment_filter_combinations() -> void:
 	_select_fragment_filter(filter_bar, "size", "large")
 	_select_fragment_filter(filter_bar, "attribute_a", "")
 	_select_fragment_filter(filter_bar, "attribute_b", "")
+	var large_pair_count := 0
+	for main_stat in Catalog.STAT_KEYS:
+		for sub_stat in Catalog.STAT_KEYS:
+			if main_stat == sub_stat:
+				continue
+			var large_module := {"size": Catalog.SIZE_LARGE, "main_stat": main_stat, "sub_stat": sub_stat, "attributes": {main_stat: 7.0, sub_stat: 1.0}}
+			_select_fragment_filter(filter_bar, "main_stat", main_stat)
+			_select_fragment_filter(filter_bar, "sub_stat", sub_stat)
+			if filter_bar.matches(large_module):
+				large_pair_count += 1
+	_check(large_pair_count == 42, "filter supports every one of the 42 ordered large main/sub-stat combinations")
 	_select_fragment_filter(filter_bar, "main_stat", "attack")
 	_select_fragment_filter(filter_bar, "sub_stat", "health")
 	_check(filter_bar.matches(large), "filter matches a large module by its main and sub stats")

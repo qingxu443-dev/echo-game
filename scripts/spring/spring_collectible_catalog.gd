@@ -149,6 +149,10 @@ static func candidates_for(source: String) -> Array[String]:
 				# §6.2: the elite pool opens neither epic nor legendary.
 				if boss_only or rarity in [RARITY_EPIC, RARITY_LEGENDARY]:
 					continue
+			"boss_epic":
+				# 首领候选的品质下限：只出史诗。传说不在这里，它走独立的低概率闸。
+				if rarity != RARITY_EPIC:
+					continue
 			"legendary":
 				# Rolled on its own very low chance, never mixed into the boss pool.
 				if rarity != RARITY_LEGENDARY:

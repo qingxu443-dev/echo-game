@@ -8,7 +8,6 @@ extends "res://tests/framework/test_case.gd"
 
 const RarityScript = preload("res://scripts/spring/spring_rarity_style.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
-const RelicCatalogScript = preload("res://scripts/spring/spring_relic_catalog.gd")
 
 
 func _run() -> void:
@@ -66,7 +65,6 @@ func _test_every_collectible_sits_in_a_known_rarity() -> void:
 		if not RarityScript.is_known(rarity):
 			problems.append("%s -> %s" % [collectible_id, rarity])
 	_check(problems.is_empty(), "every collectible has a rarity the style knows", str(problems.slice(0, 4)))
-	_check(not RelicCatalogScript.RELICS.is_empty(), "the relic catalogue is not empty")
 
 
 func _test_only_above_common_gets_a_border() -> void:

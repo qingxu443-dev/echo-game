@@ -33,7 +33,7 @@ const COLLECTIBLES := {
 	},
 	"col_keeper_seal": {
 		"name": "守庭印", "desc": "本局最大生命 +250。", "rarity": RARITY_EPIC,
-		"pool": "boss", "type": "passive", "effect": {"kind": "max_health", "amount": 250},
+		"pool": "boss", "type": "passive", "effect": {"kind": "stat", "stat": "max_health", "amount": 250},
 	},
 	"col_field_ration": {
 		"name": "行军口粮", "desc": "主动使用：获得 2 份补给。", "rarity": RARITY_COMMON,
@@ -64,11 +64,50 @@ const COLLECTIBLES := {
 	},
 	"col_petalfall_crown": {
 		"name": "凋樱冠冕", "desc": "本局最大生命 +400。", "rarity": RARITY_EPIC,
-		"pool": "boss", "type": "passive", "effect": {"kind": "max_health", "amount": 400},
+		"pool": "boss", "type": "passive", "effect": {"kind": "stat", "stat": "max_health", "amount": 400},
 	},
 	"col_eternal_spring": {
 		"name": "不谢之春", "desc": "本局最大生命 +600。", "rarity": RARITY_LEGENDARY,
-		"pool": "boss", "type": "passive", "effect": {"kind": "max_health", "amount": 600},
+		"pool": "boss", "type": "passive", "effect": {"kind": "stat", "stat": "max_health", "amount": 600},
+	},
+
+	# --- 原「遗物」并入藏品（2026-11-29）-------------------------------------
+	# 遗物原本是另一套并行系统：独立的目录、独立的存档字段、独立的授予入口，
+	# 效果却和藏品的 stat 类完全同构。两套并存的结果是同一个「永久强化」概念
+	# 有两个名字、两个池子、两套稀有度规则（遗物干脆没有档位）。合并后只有
+	# 一种东西：藏品。`stat` 效果按需累加，不做持久字段，所以不会和
+	# `bonus_max_health` 这种战斗回传值重复计算。
+	"relic_spring_charm": {
+		"name": "春痕护符", "desc": "本局最大生命 +300。", "rarity": RARITY_EPIC,
+		"pool": "any", "type": "passive", "effect": {"kind": "stat", "stat": "max_health", "amount": 300},
+	},
+	"relic_old_hairpin": {
+		"name": "旧日发簪", "desc": "本局攻击 +80。", "rarity": RARITY_EPIC,
+		"pool": "any", "type": "passive", "effect": {"kind": "stat", "stat": "attack", "amount": 80},
+	},
+	"relic_fallen_petal_sachet": {
+		"name": "落樱香囊", "desc": "本局防御 +60。", "rarity": RARITY_EPIC,
+		"pool": "any", "type": "passive", "effect": {"kind": "stat", "stat": "defense", "amount": 60},
+	},
+	"relic_homeward_bell": {
+		"name": "归乡铃", "desc": "四时花露容量 +2。", "rarity": RARITY_RARE,
+		"pool": "any", "type": "passive", "effect": {"kind": "stat", "stat": "dew_cap", "amount": 2},
+	},
+	"relic_vigil_lamp": {
+		"name": "守夜灯", "desc": "本局最大生命 +180。", "rarity": RARITY_RARE,
+		"pool": "any", "type": "passive", "effect": {"kind": "stat", "stat": "max_health", "amount": 180},
+	},
+	"relic_battle_wrist": {
+		"name": "旧战护腕", "desc": "本局防御 +40。", "rarity": RARITY_RARE,
+		"pool": "any", "type": "passive", "effect": {"kind": "stat", "stat": "defense", "amount": 40},
+	},
+	"relic_sakura_wand": {
+		"name": "樱枝短杖", "desc": "本局攻击 +50。", "rarity": RARITY_RARE,
+		"pool": "any", "type": "passive", "effect": {"kind": "stat", "stat": "attack", "amount": 50},
+	},
+	"relic_gathering_basket": {
+		"name": "拾花篮", "desc": "四时花露容量 +1。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "effect": {"kind": "stat", "stat": "dew_cap", "amount": 1},
 	},
 }
 
@@ -93,6 +132,19 @@ static func desc_of(collectible_id: StringName) -> String:
 
 static func rarity_of(collectible_id: StringName) -> String:
 	return str(COLLECTIBLES.get(String(collectible_id), {}).get("rarity", RARITY_COMMON))
+
+## 某件藏品提供的永久属性加成；非 stat 效果返回 0。四时花露容量走这里，
+## 所以容量不再需要一条独立的遗物求和。
+static func stat_amount(collectible_id: StringName, stat: String) -> int:
+	var effect: Dictionary = effect_of(collectible_id)
+	if str(effect.get("kind", "")) != "stat" or str(effect.get("stat", "")) != stat:
+		return 0
+	return int(effect.get("amount", 0))
+
+
+static func is_stat(collectible_id: StringName) -> bool:
+	return str(effect_of(collectible_id).get("kind", "")) == "stat"
+
 
 static func effect_of(collectible_id: StringName) -> Dictionary:
 	return COLLECTIBLES.get(String(collectible_id), {}).get("effect", {}).duplicate(true)

@@ -77,7 +77,7 @@ func _test_map_vitals_enter_the_next_fight() -> void:
 			"heal": run.heal_hero(300)
 			"damage": run.damage_hero(200)
 			"bonus": run.add_bonus_max_health(200)
-			"relic": run.add_relic(&"relic_spring_charm")
+			"relic": run.grant_collectible(&"relic_spring_charm")
 			"bonus_loss":
 				run.add_bonus_max_health(200)
 				run.add_bonus_max_health(-200)
@@ -171,7 +171,7 @@ func _test_downed_lead_keeps_downed() -> void:
 	var run := _party_run()
 	run.party_vitals.sakura.health = 0
 	run.hero_health = 1
-	run.add_relic(&"relic_spring_charm")
+	run.grant_collectible(&"relic_spring_charm")
 	run.add_bonus_max_health(200)
 	SpringBattleBridge.prepare(run, &"B001", &"battle_1")
 	var view = Scene.instantiate()

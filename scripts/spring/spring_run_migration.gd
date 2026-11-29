@@ -10,11 +10,16 @@ extends RefCounted
 ## 被扔进一场必败的战斗，或者站在一个不存在的层上。所以 v5 的春之境档一律
 ## 拒绝（`migrate_to_current` 返回 "no migration from version 5"），由
 ## `SpringRun.from_dict` 给出「地图已重做，请重新开始本局」。
+##
+## 6 → 7 是真正的迁移：v7 把「遗物」并入「藏品」，遗物 id 与藏品 id 一一对应，
+## 所以这一步只是把 `resources.relics` 里的 id 搬进 `collectibles` 并去重，
+## 玩家手里的东西一件不少。
 const MIGRATIONS := {
 	1: "_migrate_v1_to_v2",
 	2: "_migrate_v2_to_v3",
 	3: "_migrate_v3_to_v4",
 	4: "_migrate_v4_to_v5",
+	6: "_migrate_v6_to_v7",
 }
 
 
@@ -77,3 +82,19 @@ static func _migrate_v4_to_v5(data: Dictionary, _defaults: Dictionary) -> Dictio
 		resources["collectible_consumables"] = {}
 	result["resources"] = resources
 	return result
+
+
+## v6 把遗物存在 `resources.relics` 这个独立数组里；v7 取消了这个概念，遗物就是
+## 藏品。id 不变，所以搬过去即可。`resources` 是 data 内部那个字典的引用，
+## 直接 erase 就够，不需要重新赋值回去。
+static func _migrate_v6_to_v7(data: Dictionary, _defaults: Dictionary) -> Dictionary:
+	var resources: Dictionary = data.get("resources", {})
+	var legacy: Array = resources.get("relics", [])
+	var owned: Array = data.get("collectibles", [])
+	for relic_id in legacy:
+		var key := String(relic_id)
+		if not owned.has(key):
+			owned.append(key)
+	data["collectibles"] = owned
+	resources.erase("relics")
+	return data

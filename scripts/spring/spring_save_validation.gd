@@ -55,6 +55,8 @@ static func invalid_field(data: Dictionary) -> String:
 		if not _whole_number(amount) or amount < 0:
 			return "resources." + key
 	var dew = resources.get("dew", {})
+	# `relics` 只在 v6 及更早的档里存在；v7 把它们并进了 collectibles。这里仍然
+	# 接受它（迁移在之后才跑），并且算容量时一起计入，否则合法的 v6 档会被判超容。
 	var saved_relics: Array = resources.get("relics", [])
 	if not dew is Dictionary or not _list_of(saved_relics, TYPE_STRING):
 		return "resources.dew / relics"
@@ -72,7 +74,12 @@ static func invalid_field(data: Dictionary) -> String:
 		if not _whole_number(amount) or amount < 0:
 			return "resources.dew." + key
 		dew_total += amount
-	if dew_total > int(resources.get("dew_cap", 0)) + SpringRelicCatalog.total_bonus(saved_relics, "dew_cap"):
+	var dew_bonus: int = 0
+	for owned in data.get("collectibles", []):
+		dew_bonus += SpringCollectibleCatalog.stat_amount(StringName(owned), "dew_cap")
+	for legacy_relic in saved_relics:
+		dew_bonus += SpringCollectibleCatalog.stat_amount(StringName(legacy_relic), "dew_cap")
+	if dew_total > int(resources.get("dew_cap", 0)) + dew_bonus:
 		return "resources.dew_cap"
 
 	var party_ids: Array = data.get("party_character_ids", [])

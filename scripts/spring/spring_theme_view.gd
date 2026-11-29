@@ -9,7 +9,6 @@ const MAP_SCENE_PATH := "res://scenes/spring/spring_map.tscn"
 const PORTRAIT_PATH := "res://assets/actors/portraits/sakura.png"
 
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
-const RelicCatalogScript = preload("res://scripts/spring/spring_relic_catalog.gd")
 const RarityScript = preload("res://scripts/spring/spring_rarity_style.gd")
 const EntriesScript = preload("res://scripts/spring/spring_theme_entries.gd")
 const EnemyCatalogScript = preload("res://scripts/battle/enemy_catalog.gd")
@@ -27,7 +26,10 @@ const ROWS_VISIBLE: int = 8
 
 
 var page: String = PAGE_HOME
-var collectible_filter: String = "全部"
+## 筛选维度跟着稀有度走：遗物并入藏品之后，"藏品/遗物"这个切法已经没有意义
+## （全部都是藏品），而稀有度是玩家真正会用来找东西的维度。
+const FILTER_ALL: String = "全部"
+var collectible_filter: String = FILTER_ALL
 var enemy_filter: String = "普通"
 var selected_index: int = 0
 var list_scroll: int = 0
@@ -140,7 +142,7 @@ func enemy_entries() -> Array[Dictionary]:
 func filtered_collectibles() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for entry in collectible_entries():
-		if collectible_filter == "全部" or str(entry.kind) == collectible_filter:
+		if collectible_filter == FILTER_ALL or str(entry.rarity) == collectible_filter:
 			result.append(entry)
 	return result
 
@@ -216,8 +218,19 @@ func _visible_rows(entries: Array) -> int:
 	return mini(ROWS_VISIBLE, maxi(0, entries.size() - list_scroll))
 
 
+## 全部 + 四个稀有度。数量与 `_category_rect` 的布局上限一致。
+func filter_tabs() -> Array[String]:
+	var tabs: Array[String] = [FILTER_ALL]
+	for rarity in RarityScript.ORDER:
+		tabs.append(rarity)
+	return tabs
+
+
+## 藏品按稀有度分五栏（全部 + 四档），敌人仍是三栏，所以两套宽度。
 func _category_rect(index: int, enemy: bool = false) -> Rect2:
-	return _r(850 + float(index) * 124.0, 142, 112, 34)
+	if enemy:
+		return _r(850 + float(index) * 124.0, 142, 112, 34)
+	return _r(838 + float(index) * 84.0, 142, 80, 34)
 
 
 func _move_selection(direction: int) -> void:
@@ -324,9 +337,9 @@ func _handle_click(point: Vector2) -> void:
 			queue_redraw()
 		return
 	if page == PAGE_COLLECTIBLES:
-		for i in range(3):
+		for i in range(filter_tabs().size()):
 			if _category_rect(i).has_point(point):
-				collectible_filter = ["全部", "藏品", "遗物"][i]
+				collectible_filter = filter_tabs()[i]
 				selected_index = 0
 				list_scroll = 0
 				queue_redraw()
@@ -409,7 +422,7 @@ func _draw_home(font: Font, sx: float, sy: float) -> void:
 		var drawn := tex_size * scale_f
 		var pos := Vector2(770 * sx, 92 * sy) + Vector2((target.x - drawn.x) * 0.5, (target.y - drawn.y) * 0.5)
 		draw_texture_rect(portrait, Rect2(pos, drawn), false)
-	_draw_feature_card(font, feature_collectibles_rect(), "藏品图鉴", "查看已收录的藏品与遗物", "01", false, sx, sy)
+	_draw_feature_card(font, feature_collectibles_rect(), "藏品图鉴", "按稀有度查看已收录的藏品", "01", false, sx, sy)
 	_draw_feature_card(font, feature_enemies_rect(), "敌人图鉴", "认识春境中的普通敌人与首领", "02", false, sx, sy)
 	_draw_feature_card(font, feature_story_rect(), "剧情回顾", "重新拾起旅途中收集的记忆", "03", false, sx, sy)
 	var start_label := "继续当前旅程" if active_run else "开始旅行"
@@ -432,11 +445,11 @@ func _draw_feature_card(font: Font, rect: Rect2, title: String, subtitle: String
 func _draw_collectibles(font: Font, sx: float, sy: float) -> void:
 	_draw_text(font, "COLLECTIBLE ARCHIVE", 58, 124, 11, Color("#c58e9b"), 500)
 	_draw_text(font, "藏品图鉴", 58, 160, 28, Color("#fff0e7"), 500)
-	_draw_text(font, "收录当前版本已定义的藏品与遗物；未收录内容不会显示为虚构条目。", 58, 184, 11, Color("#bcaab2"), 700)
+	_draw_text(font, "收录当前版本已定义的藏品；未收录内容不会显示为虚构条目。", 58, 184, 11, Color("#bcaab2"), 700)
 	var entries := filtered_collectibles()
-	for i in range(3):
+	for i in range(filter_tabs().size()):
 		var rect := _category_rect(i)
-		_draw_button(font, rect, ["全部", "藏品", "遗物"][i], collectible_filter == ["全部", "藏品", "遗物"][i], sx, sy, 11)
+		_draw_button(font, rect, filter_tabs()[i], collectible_filter == filter_tabs()[i], sx, sy, 11)
 	_draw_panel(_r(54, 188, 432, 390), Color("#211923"), Color("#875a68"))
 	_draw_panel(_r(508, 188, 716, 390), Color("#211923"), Color("#875a68"))
 	for i in range(_visible_rows(entries)):
@@ -447,8 +460,7 @@ func _draw_collectibles(font: Font, sx: float, sy: float) -> void:
 		draw_rect(row, Color("#4a2735") if selected else Color("#2b202a"), true)
 		draw_rect(row, Color("#d59aa6", 0.9) if selected else Color("#6b4b58", 0.45), false, 1.0)
 		var row_rarity: String = str(entry.rarity)
-		# 色点只在有稀有度的条目上出现；遗物挂在"遗物"这个分类下，没有档位，
-		# 画个点反而会让人以为它也是四档之一。
+		# 合并后每一件藏品都有档位，色点不再需要"未知"分支。
 		RarityScript.draw_dot(self, row.position + Vector2(9.0 * sx, 19.0 * sy), row_rarity)
 		_draw_text(font, str(entry.name), row.position.x / sx + 20, row.position.y / sy + 25, 13, Color("#fff0e7"), 210)
 		_draw_text(font, row_rarity, row.position.x / sx + 300, row.position.y / sy + 24, 10, RarityScript.color_of(row_rarity), 90, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -465,7 +477,7 @@ func _draw_collectibles(font: Font, sx: float, sy: float) -> void:
 		_draw_text(font, str(selected_entry.desc), 554, 356, 16, Color("#f0dfe1"), 620)
 		_draw_text(font, "获取途径", 554, 412, 12, Color("#e4b8bf"), 620)
 		_draw_text(font, str(selected_entry.source), 554, 440, 13, Color("#d4c0c6"), 620)
-		_draw_text(font, "持有规则：被动藏品与遗物按唯一条目记录；主动消耗品规则以当前正式目录为准。", 554, 510, 11, Color("#a995a0"), 640)
+		_draw_text(font, "持有规则：被动藏品按唯一条目记录；主动消耗品可堆叠，规则以当前正式目录为准。", 554, 510, 11, Color("#a995a0"), 640)
 	_draw_text(font, "%d 项记录  ·  鼠标滚轮或方向键浏览" % entries.size(), 66, 604, 10, Color("#a995a0"), 400)
 
 

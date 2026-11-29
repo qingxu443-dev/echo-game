@@ -3,7 +3,6 @@ extends "res://tests/framework/test_case.gd"
 const ThemeScript = preload("res://scripts/spring/spring_theme_view.gd")
 const LobbyScript = preload("res://scripts/ui/lobby_view.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
-const RelicCatalogScript = preload("res://scripts/spring/spring_relic_catalog.gd")
 const EnemyCatalogScript = preload("res://scripts/battle/enemy_catalog.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 
@@ -31,8 +30,8 @@ func _test_compendium_uses_live_catalogs() -> void:
 	root.add_child(view)
 	await process_frame
 	var entries: Array[Dictionary] = view.collectible_entries()
-	_check(entries.size() == CollectibleCatalogScript.COLLECTIBLES.size() + RelicCatalogScript.RELICS.size(),
-		"the compendium includes every current collectible and relic catalog entry")
+	_check(entries.size() == CollectibleCatalogScript.COLLECTIBLES.size(),
+		"the compendium includes every collectible - relics are collectibles now")
 	var seen: Dictionary = {}
 	for entry in entries:
 		var id := str(entry.get("id", ""))
@@ -40,12 +39,16 @@ func _test_compendium_uses_live_catalogs() -> void:
 		seen[id] = true
 		_check(not str(entry.get("name", "")).is_empty(), "compendium entry has a display name: " + id)
 		_check(not str(entry.get("desc", "")).is_empty(), "compendium entry has an effect description: " + id)
-	view.collectible_filter = "藏品"
-	_check(view.filtered_collectibles().size() == CollectibleCatalogScript.COLLECTIBLES.size(),
-		"the collectible filter excludes relics")
-	view.collectible_filter = "遗物"
-	_check(view.filtered_collectibles().size() == RelicCatalogScript.RELICS.size(),
-		"the relic filter shows all relics")
+	var epic_count := 0
+	for raw_id in CollectibleCatalogScript.all_ids():
+		if CollectibleCatalogScript.rarity_of(StringName(raw_id)) == CollectibleCatalogScript.RARITY_EPIC:
+			epic_count += 1
+	_check(view.filter_tabs().size() == 5, "the filter offers 全部 plus four rarities", "got %d" % view.filter_tabs().size())
+	view.collectible_filter = "史诗"
+	_check(view.filtered_collectibles().size() == epic_count,
+		"the 史诗 filter narrows the list to that tier", "%d vs %d" % [view.filtered_collectibles().size(), epic_count])
+	view.collectible_filter = "传说"
+	_check(view.filtered_collectibles().size() == 1, "the 传说 filter finds the single legendary")
 	view.queue_free()
 	await process_frame
 

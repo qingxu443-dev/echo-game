@@ -566,11 +566,11 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 		EFFECT_RELIC:
 			var relic_id: StringName = StringName(str(effect.get("relic_id", "")))
 			if bool(effect.get("random", false)):
-				relic_id = run.grant_random_relic(rng)
+				relic_id = run.grant_random_stat(rng)
 			elif relic_id != &"":
-				run.add_relic(relic_id)
+				run.grant_collectible(relic_id)
 			if relic_id != &"":
-				log.append("获得遗物「%s」。" % run.relic_name(relic_id))
+				log.append("获得藏品「%s」。" % run.collectible_name(relic_id))
 			else:
 				run.add_coins(40)
 				log.append("遗物已收集齐全，换得 40 花钿。")

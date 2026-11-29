@@ -7,7 +7,6 @@ extends RefCounted
 ## 列表行"。抽出来也让这套映射可以脱离场景被测试。
 
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
-const RelicCatalogScript = preload("res://scripts/spring/spring_relic_catalog.gd")
 const EnemyCatalogScript = preload("res://scripts/battle/enemy_catalog.gd")
 
 
@@ -26,21 +25,6 @@ static func collectible_entries() -> Array[Dictionary]:
 			"rarity": str(data.get("rarity", CollectibleCatalogScript.RARITY_COMMON)),
 			"kind": "藏品",
 			"source": _collectible_source(str(data.get("pool", "any"))),
-		})
-	var relic_ids: Array = RelicCatalogScript.RELICS.keys()
-	relic_ids.sort()
-	for raw_id in relic_ids:
-		var id := String(raw_id)
-		var data: Dictionary = RelicCatalogScript.RELICS[id]
-		# 遗物没有稀有度档位，`rarity` 这一格放的是分类。界面靠
-		# SpringRarityStyle.is_known() 判断，未知就回退中性色、不画色点。
-		entries.append({
-			"id": id,
-			"name": str(data.get("name", id)),
-			"desc": str(data.get("desc", "")),
-			"rarity": "遗物",
-			"kind": "遗物",
-			"source": "首领奖励与部分事件",
 		})
 	return entries
 

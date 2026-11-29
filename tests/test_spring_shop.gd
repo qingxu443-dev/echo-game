@@ -264,9 +264,17 @@ func _test_predicates_agree_with_settlement() -> void:
 
 func _test_price_modifier_applies() -> void:
 	var run := _fresh_run()
-	run.apply_shop_price_modifier(0.5, "test")
+	run.apply_shop_price_modifier(0.5, "旧契仍然有效")
 	var shop: SpringShop = run.enter_shop()
 	_check(is_equal_approx(shop.price_multiplier, 0.5), "the modifier reaches the shop")
+	# 理由要活到店里：`enter_shop()` 会清掉 run 上的临时修正，如果理由只挂在
+	# run 上，玩家看到价变了却看不到原因。
+	_check(shop.price_notes.has("旧契仍然有效"), "the reason travels with the shop")
+	var reloaded := SpringRun.from_dict(run.to_dict())
+	_check(reloaded != null and reloaded.shop != null, "the shop survives a save")
+	if reloaded != null and reloaded.shop != null:
+		_check(reloaded.shop.price_notes.has("旧契仍然有效"), "and the reason survives with it")
+		_check(is_equal_approx(reloaded.shop.price_multiplier, 0.5), "the price survives too")
 	for entry in shop.stock:
 		var category: String = str(entry["category"])
 		if SpringShop.BASE_PRICE.has(category):

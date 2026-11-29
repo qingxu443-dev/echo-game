@@ -29,6 +29,8 @@ func _run() -> void:
 	_test_collectibles_are_a_set()
 	_test_v6_relics_become_collectibles()
 	_test_v7_consumables_become_items()
+	_test_a_content_version_bump_drops_completed_nodes()
+	_test_a_graph_version_bump_keeps_the_layer()
 	_test_old_versions_migrate_forward()
 	_test_newer_version_is_refused()
 	_test_migration_table_has_no_gaps()
@@ -380,3 +382,41 @@ func _test_v7_consumables_become_items() -> void:
 		_check(filled.items.size() == SpringItemCatalogScript.MAX_CARRIED,
 			"three kinds fill the bag exactly", "got %d" % filled.items.size())
 		_check(not filled.can_carry_item(), "and the bag reports itself full")
+
+
+## `content_seed` 把 CONTENT_VERSION 折进种子，所以改版本号会把事件与战斗重新
+## 分配到不同节点上。id 还在，含义没了——"这个节点我清过"可能已经变成另一件事。
+func _test_a_content_version_bump_drops_completed_nodes() -> void:
+	var run := SpringRun.begin(11)
+	var target: SpringPlace = run.map.nodes_in(1)[0]
+	run.current_node = target.id
+	run.completed[target.id] = true
+	# 对照组：版本一致时这条记录是留着的，所以下面清空确实是版本差异造成的。
+	var control := SpringRun.from_dict(run.to_dict())
+	_check(control != null and control.completed.has(target.id), "the same versions keep the record")
+	var image := run.to_dict()
+	image["map"]["content_version"] = int(image["map"]["content_version"]) + 1
+	var restored := SpringRun.from_dict(image)
+	_check(restored != null, "a save from another content version still loads")
+	if restored == null:
+		return
+	var landed: SpringPlace = restored.map.node(restored.current_node)
+	_check(landed != null, "it lands on a real node")
+	_check(landed.layer == target.layer, "the layer travelled is kept")
+	_check(restored.completed.is_empty(), "but the completion record is dropped - node meanings changed")
+
+
+## 图形版本变了则是另一回事：节点 id 本身可能都不存在了，只保留"走到第几层"。
+func _test_a_graph_version_bump_keeps_the_layer() -> void:
+	var run := SpringRun.begin(11)
+	var target: SpringPlace = run.map.nodes_in(2)[0]
+	run.current_node = target.id
+	var image := run.to_dict()
+	image["map"]["graph_version"] = int(image["map"]["graph_version"]) + 1
+	var restored := SpringRun.from_dict(image)
+	_check(restored != null, "a save from another graph version still loads")
+	if restored == null:
+		return
+	var landed: SpringPlace = restored.map.node(restored.current_node)
+	_check(landed != null, "it lands on a real node in the new graph")
+	_check(landed.layer == target.layer, "and on the same layer")

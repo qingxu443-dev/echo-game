@@ -68,7 +68,14 @@ static func draw(canvas: CanvasItem, shop, run, tab: int, sell_page: int, messag
 	canvas.draw_string(font, Vector2(560.0, 118.0), "花钿 %d   补给 %d   残页 %d" % [run.coins, run.supplies, run.memory_pages], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, P.GOLD_LIGHT)
 	if shop != null and not is_equal_approx(shop.price_multiplier, 1.0):
 		var tag: String = "行情：%d%%" % int(round(shop.price_multiplier * 100.0))
-		canvas.draw_string(font, Vector2(820.0, 118.0), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.CYAN)
+		# 价格是被事件改的，只报倍数等于让玩家猜。理由最多列两条，再多就挤。
+		var reasons: Array[String] = []
+		for note in shop.price_notes:
+			if not str(note).is_empty() and reasons.size() < 2:
+				reasons.append(str(note))
+		if not reasons.is_empty():
+			tag += "（" + "、".join(PackedStringArray(reasons)) + "）"
+		canvas.draw_string(font, Vector2(820.0, 118.0), tag, HORIZONTAL_ALIGNMENT_LEFT, 430.0, 14, P.CYAN)
 
 	canvas.draw_rect(CLOSE_BTN, P.BUTTON_BG, true)
 	canvas.draw_rect(CLOSE_BTN, P.BUTTON_BORDER, false, 1.4)

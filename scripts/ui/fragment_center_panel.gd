@@ -143,11 +143,12 @@ func _rebuild() -> void:
 		if module.is_empty():
 			button = _button("槽位 %d · 空" % (index + 1), false)
 		else:
-			button = FragmentModuleBadgeScript.new()
-			button.configure(module, true)
-			button.text = "槽位 %d  ·  %s" % [index + 1, FragmentModuleBadgeScript.icon_text(module)]
-			button.button_pressed = true
-			button.uninstall_requested.connect(_on_slot_pressed.bind(index))
+			var badge := FragmentModuleBadgeScript.new()
+			badge.configure(module, true)
+			badge.text = "槽位 %d  ·  %s" % [index + 1, FragmentModuleBadgeScript.icon_text(module)]
+			badge.button_pressed = true
+			badge.uninstall_requested.connect(_on_slot_pressed.bind(index))
+			button = badge
 		button.custom_minimum_size = Vector2(240, 66)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if module.is_empty():

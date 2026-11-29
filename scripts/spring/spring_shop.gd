@@ -22,6 +22,7 @@ extends RefCounted
 ## pools instead. Recorded in PROJECT_STATUS.md.
 
 const LootCatalogScript = preload("res://scripts/battle/loot_catalog.gd")
+const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 
 const SLOT_COUNT: int = 6
 const SUPPLY_BUNDLE: int = 3
@@ -36,6 +37,11 @@ const BASE_PRICE := {
 	"gear": 90,
 }
 
+## 藏品按稀有度定价（用户 2026-11-29 定）。四档价差要够大，"买史诗"才是一次
+## 真正的取舍，而不是"顺手再拿一件"。
+const CATEGORY_COLLECTIBLE: String = "collectible"
+const COLLECTIBLE_PRICE := {"普通": 60, "稀有": 110, "史诗": 190, "传说": 320}
+
 ## Sell prices are computed independently of buy prices (§7.4) so there is no
 ## buy-low / sell-high loop.
 const SELL_RATE := 0.5
@@ -45,7 +51,9 @@ const SERVICE_REST_COST: int = 30
 const SERVICE_REST_FRACTION: float = 0.25
 
 ## Slot plan: the guaranteed categories first, then two wildcard slots.
-const SLOT_PLAN: Array[String] = ["supply", "consumable", "upgrade", "gear", "random", "random"]
+## 第五格固定卖一件藏品：商店是"把钱换成永久成长"的地方，不给藏品留位置
+## 等于把这个功能藏起来。第六格仍是随机。
+const SLOT_PLAN: Array[String] = ["supply", "consumable", "upgrade", "gear", "collectible", "random"]
 
 var seed_value: int = 0
 ## Price multiplier handed down by economic events. 1.0 means "no event".
@@ -67,14 +75,16 @@ var roster: Array[String] = []
 var price_notes: Array[String] = []
 
 
-static func create(p_seed: int, p_multiplier: float = 1.0, p_roster: Array[String] = [], p_notes: Array[String] = []) -> SpringShop:
+## `p_run` 只用于筛掉已拥有的藏品（§6.1）。测试里可以不给，那样藏品格不筛重，
+## 但真实流程由 `SpringRun.enter_shop()` 传入。
+static func create(p_seed: int, p_multiplier: float = 1.0, p_roster: Array[String] = [], p_notes: Array[String] = [], p_run = null) -> SpringShop:
 	var shop := SpringShop.new()
 	shop.seed_value = p_seed
 	shop.price_multiplier = p_multiplier
 	shop.refresh_count = 0
 	shop.roster = p_roster.duplicate()
 	shop.price_notes = p_notes.duplicate()
-	shop._roll_stock()
+	shop._roll_stock(p_run)
 	return shop
 
 
@@ -119,7 +129,7 @@ func to_dict() -> Dictionary:
 
 ## Rolls the six slots. Guaranteed categories first; a category with no candidate
 ## falls back to the full pool, per §7.1.
-func _roll_stock() -> void:
+func _roll_stock(run = null) -> void:
 	stock.clear()
 	var rng := RandomNumberGenerator.new()
 	# Each refresh is a different roll but still reproducible from the save.
@@ -136,13 +146,13 @@ func _roll_stock() -> void:
 		var category: String = SLOT_PLAN[index]
 		if category == "random":
 			category = _pick_category(rng)
-		var entry := _make_entry(category, rng, used)
+		var entry := _make_entry(category, rng, used, run)
 		if entry.is_empty():
 			# The drawn category may be empty for this roster (a solo squad can
 			# have no usable upgrade at all), so walk the others before leaving
 			# the slot blank.
 			for fallback in ["gear", "consumable", "upgrade", "supply"]:
-				entry = _make_entry(fallback, rng, used)
+				entry = _make_entry(fallback, rng, used, run)
 				if not entry.is_empty():
 					break
 		if entry.is_empty():
@@ -157,7 +167,30 @@ func _pick_category(rng: RandomNumberGenerator) -> String:
 	return categories[rng.randi_range(0, categories.size() - 1)]
 
 
-func _make_entry(category: String, rng: RandomNumberGenerator, used: Array[String]) -> Dictionary:
+func _make_entry(category: String, rng: RandomNumberGenerator, used: Array[String], run = null) -> Dictionary:
+	if category == CATEGORY_COLLECTIBLE:
+		# §6.1：已拥有的藏品不再出现在商店里。生成时筛一次，购买时再筛一次
+		# （玩家可能在两次之间从别处拿到同一件）。
+		var owned: Array = run.collectibles if run != null else []
+		var candidates: Array[String] = []
+		for raw_id in CollectibleCatalogScript.all_ids():
+			if owned.has(StringName(raw_id)) or used.has(raw_id):
+				continue
+			candidates.append(raw_id)
+		if candidates.is_empty():
+			return {}
+		var picked_id: String = candidates[rng.randi_range(0, candidates.size() - 1)]
+		var picked_key := StringName(picked_id)
+		return {
+			"id": picked_id,
+			"category": CATEGORY_COLLECTIBLE,
+			"name": CollectibleCatalogScript.name_of(picked_key),
+			"desc": CollectibleCatalogScript.desc_of(picked_key),
+			"price": _price_for_rarity(CollectibleCatalogScript.rarity_of(picked_key)),
+			"remaining": 1,
+			"item": {},
+		}
+
 	if category == "supply":
 		# Bought-out supplies do not come back on a refresh (§7.2), so a shop that
 		# has already sold both bundles simply has no supply slot.
@@ -227,6 +260,11 @@ static func _catalog_ids() -> Array[StringName]:
 	return LootCatalogScript.all_ids()
 
 
+func _price_for_rarity(rarity: String) -> int:
+	var base: int = int(COLLECTIBLE_PRICE.get(rarity, COLLECTIBLE_PRICE["普通"]))
+	return maxi(1, int(round(float(base) * price_multiplier)))
+
+
 func _price(category: String) -> int:
 	var base: int = int(BASE_PRICE.get(category, 50))
 	return maxi(1, int(round(float(base) * price_multiplier)))
@@ -239,6 +277,8 @@ func can_buy(index: int, run) -> bool:
 		return false
 	var entry: Dictionary = stock[index]
 	if int(entry.get("remaining", 0)) <= 0:
+		return false
+	if str(entry.get("category", "")) == CATEGORY_COLLECTIBLE and run.collectibles.has(StringName(str(entry.get("id", "")))):
 		return false
 	return run.coins >= int(entry.get("price", 0))
 
@@ -277,6 +317,9 @@ func buy(index: int, run) -> Dictionary:
 
 
 func _deliver(entry: Dictionary, run) -> void:
+	if str(entry.get("category", "")) == CATEGORY_COLLECTIBLE:
+		run.grant_collectible(StringName(str(entry.get("id", ""))))
+		return
 	if str(entry.get("category", "")) == "supply":
 		run.add_supplies(SUPPLY_BUNDLE)
 		return
@@ -351,7 +394,7 @@ func refresh(run) -> Dictionary:
 		result["message"] = "花钿不足：刷新需要 %d。" % cost
 		return result
 	refresh_count += 1
-	_roll_stock()
+	_roll_stock(run)
 	result["ok"] = true
 	result["message"] = "花 %d 花钿换了新货。" % cost
 	return result

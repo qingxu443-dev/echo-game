@@ -51,18 +51,19 @@ static func get_unlocked_region_ids(save_path: String = UNLOCK_SAVE_PATH) -> Arr
 static func unlock_region(region_id: StringName, save_path: String = UNLOCK_SAVE_PATH) -> bool:
 	if not REGION_NAMES.has(String(region_id)):
 		return false
-	var unlocked := get_unlocked_region_ids(save_path)
-	if not unlocked.has(region_id):
-		unlocked.append(region_id)
 	var config := ConfigFile.new()
 	var load_error := config.load(save_path)
 	if load_error != OK and load_error != ERR_FILE_NOT_FOUND:
 		return false
-	var stored: Array[String] = []
-	for unlocked_id in unlocked:
-		stored.append(String(unlocked_id))
+	var saved: Variant = config.get_value("progression", "unlocked_regions", [String(REGION_SPRING)])
+	if not saved is Array: return false
+	var stored: Array[String] = [String(REGION_SPRING)]
+	for unlocked_id in saved:
+		if not (unlocked_id is String or unlocked_id is StringName): return false
+		if not stored.has(String(unlocked_id)): stored.append(String(unlocked_id))
+	if not stored.has(String(region_id)): stored.append(String(region_id))
 	config.set_value("progression", "unlocked_regions", stored)
-	return config.save(save_path) == OK
+	return SaveFile.write_config(save_path, config)
 
 
 ## The caller supplies current unlock data and the result of checking the scene.

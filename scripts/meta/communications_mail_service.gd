@@ -155,8 +155,17 @@ static func load_mailbox(path: String = SAVE_PATH) -> Dictionary:
 
 static func save_mailbox(mailbox: Dictionary, path: String = SAVE_PATH) -> bool:
 	if not MailboxValidation.valid(mailbox): return false
+	if FileAccess.file_exists(journal_path()): return false
 	if path == SAVE_PATH and DisplayServer.get_name() == "headless":
 		return true
+	if FileAccess.file_exists(path):
+		var durable := load_mailbox(path)
+		if durable.is_empty(): return false
+		for key in durable.get("claim_ledger", {}):
+			var receipt: Variant = mailbox.get("claim_ledger", {}).get(key)
+			if not receipt is Dictionary: return false
+			for field in durable.claim_ledger[key]:
+				if receipt.get(field) != durable.claim_ledger[key][field]: return false
 	return SaveFileScript.write_json(path, mailbox)
 
 
@@ -212,31 +221,47 @@ static func _is_attachment_live(mail: Dictionary, attachment: Dictionary) -> boo
 
 
 static func mark_read(mailbox: Dictionary, mail_id: String, path: String = SAVE_PATH) -> bool:
-	for mail in mailbox.get("mails", []):
-		if str(mail.get("id", "")) == mail_id:
-			mail["read"] = true
-			return save_mailbox(mailbox, path)
-	return false
+	return _set_mail_flag(mailbox, mail_id, "read", path)
 
 
 static func archive_mail(mailbox: Dictionary, mail_id: String, path: String = SAVE_PATH) -> bool:
-	for mail in mailbox.get("mails", []):
+	return _set_mail_flag(mailbox, mail_id, "archived", path)
+
+
+static func _editable_mailbox(mailbox: Dictionary, path: String) -> Dictionary:
+	if not MailboxValidation.valid(mailbox) or not recover_transaction(path): return {}
+	return load_mailbox(path) if FileAccess.file_exists(path) else mailbox.duplicate(true)
+
+
+static func _commit_mailbox(mailbox: Dictionary, image: Dictionary, path: String) -> bool:
+	if not save_mailbox(image, path): return false
+	mailbox.clear()
+	mailbox.merge(image, true)
+	return true
+
+
+static func _set_mail_flag(mailbox: Dictionary, mail_id: String, flag: String, path: String) -> bool:
+	var image := _editable_mailbox(mailbox, path)
+	for mail in image.get("mails", []):
 		if str(mail.get("id", "")) == mail_id:
-			mail["archived"] = true
-			return save_mailbox(mailbox, path)
+			mail[flag] = true
+			return _commit_mailbox(mailbox, image, path)
 	return false
 
 
 static func delete_mail(mailbox: Dictionary, mail_id: String, path: String = SAVE_PATH) -> Dictionary:
-	for index in range(mailbox.get("mails", []).size()):
-		var mail: Dictionary = mailbox.mails[index]
+	var image := _editable_mailbox(mailbox, path)
+	if image.is_empty(): return {"ok": false, "message": "邮件数据不可保存，原邮件已保留。"}
+	for index in range(image.get("mails", []).size()):
+		var mail: Dictionary = image.mails[index]
 		if str(mail.get("id", "")) != mail_id:
 			continue
 		for attachment in mail.get("attachments", []):
 			if not bool(attachment.get("claimed", false)) and _is_attachment_live(mail, attachment):
 				return {"ok": false, "message": "邮件仍有未领取奖励，不能删除。"}
-		mailbox.mails.remove_at(index)
-		return {"ok": save_mailbox(mailbox, path), "message": "邮件已删除。"}
+		image.mails.remove_at(index)
+		var saved := _commit_mailbox(mailbox, image, path)
+		return {"ok": saved, "message": "邮件已删除。" if saved else "删除未能保存，原邮件已保留。"}
 	return {"ok": false, "message": "找不到该邮件。"}
 
 
@@ -359,9 +384,11 @@ static func claim_attachment(mailbox: Dictionary, mail_id: String, attachment_id
 
 
 static func consume_new_mail_notice(mailbox: Dictionary, path: String = SAVE_PATH) -> Dictionary:
-	var announced: Array = mailbox.get("announced_ids", [])
+	var image := _editable_mailbox(mailbox, path)
+	if image.is_empty(): return {"ok": false, "count": 0, "pending": 0}
+	var announced: Array = image.get("announced_ids", [])
 	var fresh: Array[Dictionary] = []
-	for mail in mailbox.get("mails", []):
+	for mail in image.get("mails", []):
 		var mail_id := str(mail.get("id", ""))
 		if mail_id.is_empty() or announced.has(mail_id):
 			continue
@@ -372,10 +399,12 @@ static func consume_new_mail_notice(mailbox: Dictionary, path: String = SAVE_PAT
 		for attachment in mail.get("attachments", []):
 			if not bool(attachment.get("claimed", false)) and _is_attachment_live(mail, attachment):
 				pending += 1
-	mailbox["announced_ids"] = announced
-	if not fresh.is_empty():
-		save_mailbox(mailbox, path)
-	return {"count": fresh.size(), "pending": pending}
+	image["announced_ids"] = announced
+	if not fresh.is_empty() and not _commit_mailbox(mailbox, image, path): return {"ok": false, "count": 0, "pending": 0}
+	if fresh.is_empty():
+		mailbox.clear()
+		mailbox.merge(image, true)
+	return {"ok": true, "count": fresh.size(), "pending": pending}
 
 
 static func claim_all(mailbox: Dictionary, mail_id: String, target_slot_id: String = DEFAULT_SLOT_ID, ordinary_main_stats: Array[String] = [], path: String = SAVE_PATH, seed_base: int = -1) -> Dictionary:

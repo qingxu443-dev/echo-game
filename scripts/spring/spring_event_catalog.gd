@@ -260,6 +260,7 @@ const EVENTS := {
 			{
 				"label": "趁她不注意拿走行囊",
 				"hint": "能拿到藏品；补给会少一些",
+				"requires": {EFFECT_SUPPLIES: 2},
 				"effects": [
 					{"kind": EFFECT_COLLECTIBLE, "count": 1},
 					{"kind": EFFECT_SUPPLIES, "amount": -2},
@@ -501,19 +502,24 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 	match kind:
 		EFFECT_COINS:
 			var coin_delta: int = int(effect.get("amount", 0))
+			var coins_before: int = run.coins
 			run.add_coins(coin_delta)
-			log.append("花钿 %s%d。" % ["+" if coin_delta >= 0 else "", coin_delta])
+			# Report what actually moved: a purse that cannot cover the cost must
+			# not read as if the full amount left it.
+			log.append("花钿 %s%d。" % ["+" if run.coins > coins_before else "", run.coins - coins_before])
 		EFFECT_SUPPLIES:
 			var supply_delta: int = int(effect.get("amount", 0))
+			var supplies_before: int = run.supplies
 			if supply_delta >= 0:
 				run.add_supplies(supply_delta)
 			else:
 				run.spend_supplies(-supply_delta)
-			log.append("补给 %s%d。" % ["+" if supply_delta >= 0 else "", supply_delta])
+			log.append("补给 %s%d。" % ["+" if run.supplies > supplies_before else "", run.supplies - supplies_before])
 		EFFECT_PAGES:
 			var page_delta: int = int(effect.get("amount", 0))
+			var pages_before: int = run.memory_pages
 			run.add_memory_pages(page_delta)
-			log.append("记忆残页 %s%d。" % ["+" if page_delta >= 0 else "", page_delta])
+			log.append("记忆残页 %s%d。" % ["+" if run.memory_pages > pages_before else "", run.memory_pages - pages_before])
 		EFFECT_DEW:
 			var dew_kind: String = str(effect.get("dew_kind", "spring"))
 			var dew_amount: int = int(effect.get("amount", 0))
@@ -529,11 +535,11 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 			else:
 				var hp_delta: int = int(effect.get("amount", 0))
 				if hp_delta >= 0:
-					run.heal_hero(hp_delta)
-					log.append("回复 %d 点生命。" % hp_delta)
+					var healed: int = run.heal_hero(hp_delta)
+					log.append("回复 %d 点生命。" % healed)
 				else:
-					run.damage_hero(-hp_delta)
-					log.append("失去 %d 点生命。" % -hp_delta)
+					var lost: int = run.damage_hero(-hp_delta)
+					log.append("失去 %d 点生命。" % lost)
 		EFFECT_SHOP_PRICE:
 			var multiplier: float = float(effect.get("multiplier", 1.0))
 			run.apply_shop_price_modifier(multiplier, str(effect.get("note", "")))

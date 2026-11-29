@@ -155,14 +155,15 @@ static func _draw_service(canvas: CanvasItem, font: Font, shop, run) -> void:
 		return
 	var rect := row_rect(0)
 	var used: bool = shop.services_done.has(ShopScript.SERVICE_REST)
-	var full: bool = run.hero_health >= run.hero_max_health
+	var max_health: int = run.effective_max_health()
+	var full: bool = run.hero_health >= max_health
 	# used / full 只用来挑文案；能不能点由 SpringShop.can_use_service 决定，
 	# 否则界面和结算各自维护一份"已疗养 / 已满血 / 花钿够"的判断。
 	var enabled: bool = shop.can_use_service(ShopScript.SERVICE_REST, run)
 	canvas.draw_rect(rect, P.PANEL if enabled else P.PANEL_DISABLED, true)
 	canvas.draw_rect(rect, P.PANEL_BORDER, false, 1.2)
 	canvas.draw_string(font, rect.position + Vector2(18.0, 26.0), ShopScript.service_label(ShopScript.SERVICE_REST), HORIZONTAL_ALIGNMENT_LEFT, 620.0, 17, P.TEXT if enabled else P.TEXT_DISABLED)
-	var note: String = "生命 %d / %d" % [run.hero_health, run.hero_max_health]
+	var note: String = "生命 %d / %d" % [run.hero_health, max_health]
 	if used:
 		note = "这次已经疗养过了。"
 	elif full:

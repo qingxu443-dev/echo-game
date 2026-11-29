@@ -20,6 +20,7 @@ func _run() -> void:
 	await _test_party_vitals_enter_the_battle_scene()
 	await _test_fragment_health_bonus_stacks_on_saved_vitals()
 	_test_continue_uses_scaled_member_maximum()
+	_test_fresh_run_uses_the_scaled_ceiling()
 	_test_legacy_scaled_snapshot_is_not_double_scaled()
 	_cleanup()
 
@@ -186,6 +187,42 @@ func _test_continue_uses_scaled_member_maximum() -> void:
 	_check(bool(outcome.get("ok", false)), "a lost legacy run can spend supplies to continue")
 	_check(run.hero_health == 662, "continue heals 30% of the module-scaled maximum, not the unscaled one")
 	_check(str(outcome.get("message", "")).contains("662 / 2205"), "continue reports the same scaled maximum the map will use")
+
+
+func _test_fresh_run_uses_the_scaled_ceiling() -> void:
+	var path := "user://fresh_run_vitals_test.json"
+	FragmentStore.default_path_override = path
+	var store := FragmentStore.load_store(path)
+	_check(store.add_modules([{
+		"instance_id": "fresh_hp_probe",
+		"size": "small",
+		"capacity": 1,
+		"main_stat": "health",
+		"sub_stat": "",
+		"attributes": {"health": 5.0},
+		"created_seed": 0,
+	}]) and store.install("sakura", 0, "fresh_hp_probe").get("ok", false) and store.save(),
+		"the fresh-run probe installs a 5% health module")
+	var run := SpringRunScript.begin(39)
+	var base_max: int = CharacterCatalogScript.get_definition("sakura").max_health
+	var expected: int = roundi(float(base_max) * 1.05)
+	_check(run.party_vitals.is_empty(), "a fresh run has no vitality snapshot yet")
+	_check(run.effective_max_health() == expected, "a fresh run already counts the equipped health module")
+	var shop := SpringShop.create(99)
+	run.coins = SpringShop.SERVICE_REST_COST
+	_check(shop.can_use_service(SpringShop.SERVICE_REST, run), "the shop offers a rest while the lead is short of the scaled ceiling")
+	run.sync_lead_vitals()
+	_check(run.hero_max_health == expected and run.hero_health == expected, "the first sync lifts a full-health lead to the scaled ceiling")
+	run.hero_health = 100
+	_check(run.heal_fraction(0.5) == roundi(float(expected) * 0.5), "map healing before the first battle reaches the scaled ceiling")
+	var relic_run := SpringRunScript.begin(40)
+	relic_run.add_relic(&"relic_spring_charm")
+	_check(relic_run.hero_health == base_max, "a relic on a fresh run raises the ceiling without healing")
+	_check(relic_run.hero_max_health == relic_run.effective_max_health(), "the cached ceiling follows the effective one after a relic")
+	FragmentStore.default_path_override = ""
+	var absolute := ProjectSettings.globalize_path(path)
+	if FileAccess.file_exists(absolute):
+		DirAccess.remove_absolute(absolute)
 
 
 func _test_legacy_scaled_snapshot_is_not_double_scaled() -> void:

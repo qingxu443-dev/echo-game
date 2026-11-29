@@ -6,6 +6,9 @@ signal filters_changed
 const Catalog = preload("res://scripts/fragments/fragment_catalog.gd")
 
 var controls: Dictionary = {}
+var collapsed_by_default: bool = false
+var filter_body: VBoxContainer
+var toggle_button: Button
 
 const FILTERS := [
 	{"key": "size", "label": "尺寸", "options": [["不限", ""], ["小型", "small"], ["中型", "medium"], ["大型", "large"]]},
@@ -22,15 +25,26 @@ func _ready() -> void:
 
 func _build() -> void:
 	add_theme_constant_override("separation", 6)
+	var header := HBoxContainer.new()
+	add_child(header)
 	var title := Label.new()
 	title.text = "筛选残片"
-	add_child(title)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	toggle_button = Button.new()
+	toggle_button.custom_minimum_size = Vector2(104, 36)
+	toggle_button.pressed.connect(_toggle_filter_body)
+	header.add_child(toggle_button)
+	filter_body = VBoxContainer.new()
+	filter_body.add_theme_constant_override("separation", 6)
+	filter_body.visible = not collapsed_by_default
+	add_child(filter_body)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 6)
-	add_child(grid)
+	filter_body.add_child(grid)
 	for definition in FILTERS:
 		var cell := VBoxContainer.new()
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -52,7 +66,17 @@ func _build() -> void:
 	reset.text = "清除筛选"
 	reset.custom_minimum_size.y = 38
 	reset.pressed.connect(clear_filters)
-	add_child(reset)
+	filter_body.add_child(reset)
+	_update_toggle_label()
+
+
+func _toggle_filter_body() -> void:
+	filter_body.visible = not filter_body.visible
+	_update_toggle_label()
+
+
+func _update_toggle_label() -> void:
+	toggle_button.text = "收起筛选" if filter_body.visible else "展开筛选"
 
 
 func _on_filter_changed(_index: int, _key: String) -> void:

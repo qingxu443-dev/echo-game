@@ -491,8 +491,8 @@ func _event_id_for(place: SpringPlace) -> StringName:
 func _open_shop() -> void:
 	flow.open_shop(self)
 
-func _apply_returned_battle() -> void:
-	flow.apply_returned_battle(self)
+func _apply_returned_battle() -> bool:
+	return flow.apply_returned_battle(self)
 
 func _reveal_hidden_place() -> void:
 	for cell in FactoryScript.LAYOUT_ORDER:

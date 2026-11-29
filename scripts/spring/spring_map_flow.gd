@@ -35,7 +35,7 @@ func initialize(view) -> void:
 				view.start_new_run(int(Time.get_unix_time_from_system()) % 100000, req_mode == "hard")
 		else:
 			var restored := SpringRun.load_from_file(view.save_path)
-			if restored != null and (BridgeScript.has_result() or not restored.pending_battle_settlement.is_empty() or not restored.exploration.finished):
+			if restored != null:
 				view.run = restored
 				view.status_message = "已恢复本局：模板 %d · 剩余体力 %d。" % [view.run.template_id, view.run.exploration.stamina]
 			elif not BridgeScript.has_result():
@@ -43,17 +43,39 @@ func initialize(view) -> void:
 			else:
 				view.status_message = "战前存档无法读取，保留待结算结果。"
 	if view.run != null and not view.run.pending_battle_settlement.is_empty():
-		var settlement_error := change_scene(view, "res://scenes/spring/spring_battle_settlement.tscn", "战斗结算")
-		if settlement_error != OK:
-			view.status_message = "待结算战果已保留，但结算界面载入失败。Error: %s" % settlement_error
+		_redirect_after_entry(view, "res://scenes/spring/spring_battle_settlement.tscn", "战斗结算")
 		return
-	view._apply_returned_battle()
+	if view._apply_returned_battle(): return
 	if view.run == null:
+		return
+	if SpringOutro.is_complete(view.run):
+		_redirect_after_entry(view, SpringOutro.SCENE_PATH, "春之境 · 此程暂歇")
 		return
 	if not view.run.pending_event.is_empty():
 		view.event_place = view.run.template.place_by_id(StringName(view.run.pending_event["place"]))
 		view.event_result = view.run.pending_event["result"]
 		view.event_open = view.event_place != null
+
+
+func _redirect_after_entry(view, path: String, label: String) -> void:
+	if scene_change.is_valid():
+		if change_scene(view, path, label) != OK: view.status_message = "记录已保留，但返回界面未能载入，请返回后重试。"
+	else:
+		# The map can be entering through GameShell's opening animation. Wait for
+		# that handoff rather than trying to start a second transition in _ready.
+		_redirect_when_idle.call_deferred(weakref(view), path, label)
+
+
+func _redirect_when_idle(view_ref: WeakRef, path: String, label: String) -> void:
+	var view = view_ref.get_ref()
+	while is_instance_valid(view) and view.is_inside_tree():
+		var shell = view.get_node_or_null("/root/GameShell")
+		if shell == null or shell.stage.is_empty():
+			if change_scene(view, path, label) != OK:
+				view.status_message = "记录已保留，但返回界面未能载入，请返回后重试。"
+			return
+		await view.get_tree().process_frame
+		view = view_ref.get_ref()
 
 func start_new_run(view, seed_value: int, hard_mode: bool = false) -> void:
 	view.run = SpringRunStorage.start(seed_value, hard_mode, view.save_path, view.atelier_save_path)
@@ -90,13 +112,13 @@ func launch(view, battle_id: StringName, place_id: StringName, kind: String) -> 
 func start_battle(view, place: SpringPlace, kind: String) -> void:
 	launch(view, place.payload, place.id, kind)
 
-func apply_returned_battle(view) -> void:
+func apply_returned_battle(view) -> bool:
 	if view.run == null or not BridgeScript.has_result():
-		return
+		return false
 	var result: Dictionary = BridgeScript.last_result
 	if view.run.exploration.completed.has(StringName(result.get("place", ""))):
 		BridgeScript.consume_result()
-		return
+		return false
 	var next_scene_path := RegionProgressionScript.scene_path_for(RegionProgressionScript.REGION_SUMMER)
 	var scene_available: bool = not next_scene_path.is_empty() and ResourceLoader.exists(next_scene_path)
 	var outcome: Dictionary = BridgeScript.settle_result(
@@ -116,12 +138,12 @@ func apply_returned_battle(view) -> void:
 	if not saved:
 		view.status_message = "战后结算存档未完成，请返回大厅后重试。"
 		view.run = null
-		return
+		return false
 	if bool(transition.get("can_enter", false)):
 		RegionProgressionScript.set_pending_transition(view.run, transition)
 		var error := change_scene(view, next_scene_path)
 		if error == OK:
-			return
+			return true
 		RegionProgressionScript.clear_pending_transition()
 		transition["status"] = "load_failed"
 		transition["can_enter"] = false
@@ -130,6 +152,7 @@ func apply_returned_battle(view) -> void:
 		outcome["message"] = "下一层已解锁，但区域场景载入失败；本次探索已结束。"
 		BridgeScript.last_transition_message = str(outcome["message"])
 		view.status_message = str(outcome["message"])
+	return false
 
 func choose_event_option(view, event_id: StringName, index: int) -> void:
 	var result: Dictionary = EventCatalogScript.resolve(view.run, event_id, index)

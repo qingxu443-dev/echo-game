@@ -75,6 +75,7 @@
 | 文档 | 核心内容 |
 |---|---|
 | [`BASELINE`](engineering/quality/BASELINE.md) | 逐套件断言数、CI 口径、覆盖下限与历次变更记录 |
+| [`SPRING_OUTRO_2026-11-29`](engineering/quality/SPRING_OUTRO_2026-11-29.md) | Boss 通关误重开原因、设计依据、收尾过场/夏未制作提示、奖励及补给保护与原生截图 |
 | [`HUD_LAYOUT_2026-11-29`](engineering/quality/HUD_LAYOUT_2026-11-29.md) | 暂停/藏品分栏、缩放命中、侧栏与弹层遮挡检查，含原生截图与回归边界 |
 | [`SAVE_AUDIT_2026-11-29`](engineering/quality/SAVE_AUDIT_2026-11-29.md) | 暂停保存复现、全持久化边界、邮件事务与重试修复、验证和剩余限制 |
 | [`IMPLEMENTATION_DEBT_v1.0`](engineering/quality/IMPLEMENTATION_DEBT_v1.0_zh-CN.md) | 法则落地欠账：D-01 至 D-04 的现状与核对方式 |

@@ -260,9 +260,10 @@ static func _run_city_burn(battle,skill,_target:String="")->bool:
 				if String(center.actor_id)==String(enemy.actor_id):
 					direct=true
 		if direct or splash:
+			var can_trigger_recovery:bool=direct and enemy.is_alive()
 			var mult=CITY_BURN_DIRECT if direct else SPLASH
 			battle._apply_damage(enemy.actor_id,M.calculate_raw_damage(caster.attack,mult),caster.actor_id,String(skill.skill_id),"magical")
-			if direct:
+			if can_trigger_recovery:
 				_try_ignition_recovery(battle,"active")
 	for center in centers:
 		for cell in battle.beacons.keys():

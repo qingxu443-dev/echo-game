@@ -326,7 +326,9 @@ func _test_equipped_modules_apply_to_battle() -> void:
 	var no_obstacles: Array[Vector2i] = []
 	var no_enemy_archetypes: Array[String] = []
 	var no_deployment_cells: Array[Vector2i] = []
-	battle.start_encounter(Vector2i(1, 1), [Vector2i(2, 1)], no_obstacles, no_enemy_archetypes, ["sevrin"], no_deployment_cells)
+	var no_ally_cells: Array[Vector2i] = []
+	var no_chest_items: Array[StringName] = []
+	battle.start_encounter(Vector2i(1, 1), [Vector2i(2, 1)], no_obstacles, no_enemy_archetypes, ["sevrin"], no_ally_cells, no_chest_items, 0, no_deployment_cells)
 	var actor = battle.get_actor("sevrin")
 	_check(actor.attack == roundi(650.0 * (1.0 + float(attack_module.attributes.attack) / 100.0)), "equipped attack percentage modifies the spawned character")
 	_check(is_equal_approx(actor.crit_rate, float(crit_module.attributes.crit_rate)), "equipped critical-rate modules reach combat runtime")
@@ -423,7 +425,7 @@ func _test_equipped_modules_apply_to_battle() -> void:
 	_check(cleared_status_count == 1, "battle status cleanup removes only the temporary status")
 	_check(actor.attack == 676 and actor.defense == roundi(float(CharacterCatalogScript.get_definition("sevrin").defense) * 1.02) and actor.fragment_bonuses.attack == 4.0, "clearing battle statuses preserves fragment-derived attack, defense, and source bonuses", "attack=%d defense=%d bonuses=%s" % [actor.attack, actor.defense, str(actor.fragment_bonuses)])
 	_check(is_equal_approx(actor.crit_rate, 2.5) and is_equal_approx(actor.crit_damage, 154.0) and is_equal_approx(actor.healing_efficiency, 3.0), "clearing battle statuses preserves fragment-derived critical and healing stats")
-	_check(battle.start_encounter(Vector2i(1, 1), [Vector2i(2, 1)], no_obstacles, no_enemy_archetypes, ["sevrin"], no_deployment_cells), "a second encounter can start with the same saved fragment loadout")
+	_check(battle.start_encounter(Vector2i(1, 1), [Vector2i(2, 1)], no_obstacles, no_enemy_archetypes, ["sevrin"], no_ally_cells, no_chest_items, 0, no_deployment_cells), "a second encounter can start with the same saved fragment loadout")
 	var second_encounter_actor = battle.get_actor("sevrin")
 	_check(second_encounter_actor.attack == 676 and second_encounter_actor.crit_damage == 154.0, "starting a second encounter reapplies fragments once instead of accumulating old combat bonuses", "attack=%d crit_damage=%.1f" % [second_encounter_actor.attack, second_encounter_actor.crit_damage])
 	_check(second_encounter_actor.defense == roundi(float(CharacterCatalogScript.get_definition("sevrin").defense) * 1.02) and second_encounter_actor.magic_resistance == roundi(float(CharacterCatalogScript.get_definition("sevrin").magic_resistance) * 1.02), "second encounter reconstructs defensive fragment bonuses from the base character sheet")
@@ -437,7 +439,7 @@ func _test_equipped_modules_apply_to_battle() -> void:
 		"created_seed": 6010,
 	}
 	_check(store.add_modules([sakura_attack_module]) and store.install("sakura", 0, "battle_sakura_attack_5").ok and store.save(), "a second character receives an independent fragment loadout")
-	_check(battle.start_encounter(Vector2i(1, 1), [Vector2i(2, 1)], no_obstacles, no_enemy_archetypes, ["sevrin", "sakura"], [Vector2i(1, 2)], no_deployment_cells), "a multi-character encounter can spawn two independently configured fragment loadouts")
+	_check(battle.start_encounter(Vector2i(1, 1), [Vector2i(2, 1)], no_obstacles, no_enemy_archetypes, ["sevrin", "sakura"], [Vector2i(1, 2)], no_chest_items, 0, no_deployment_cells), "a multi-character encounter can spawn two independently configured fragment loadouts")
 	var squad_sevrin = battle.get_actor("sevrin")
 	var squad_sakura = battle.get_actor("sakura")
 	_check(squad_sevrin.attack == roundi(650.0 * 1.04) and squad_sakura.attack == roundi(600.0 * 1.05), "each deployed character receives only their own saved fragment bonuses")

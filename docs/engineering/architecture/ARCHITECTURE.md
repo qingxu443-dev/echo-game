@@ -1,5 +1,7 @@
 # ECHO 工程架构与全量审计报告
 
+后续持久化接缝：邮箱编辑先恢复并读取当前镜像，再以副本提交；`save_mailbox` 保护已有领取凭证，避免非领奖操作覆盖历史。`SaveFile.write_text` 提供共同原子写入，JSON 与 ConfigFile 各自编码，音频开关和区域解锁复用替换与失败清理；单文件原子性不等于跨进程互斥。详见 [ECHO-213](../quality/SAVE_AUDIT_2026-11-29.md)。
+
 2026-11-29 持久化边界补充：地图 JSON 的当前穿戴、背包和队员槽位由 `PartyLoadout` 统一规范化；`FragmentStore.from_dict` 共用于读档和事务镜像，`MailboxValidation` 检查邮箱嵌套数据，邮件恢复在两份镜像与目标/凭证通过后才写入。暂停区分校验与 IO 失败，远征读写共用预检；模块关系、缺陷及剩余限制见 [SAVE_AUDIT](../quality/SAVE_AUDIT_2026-11-29.md)。
 
 装备存档规则补充：物品的 attack/defense/magic_resistance/max_health 是有符号修正量，合法负代价与角色最终属性的非负约束分开。`PartyLoadout.carry_error()` 与 `LootItemDefinition`/`RunState` 一致；目录全部武器/护甲自动进入真实 JSON/结算回归，负属性替补的暂停/恢复亦覆盖。原因见 [ECHO-211](../quality/PLAYTEST_FIXES_2026-11-27.md)。

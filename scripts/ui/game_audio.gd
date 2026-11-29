@@ -53,9 +53,13 @@ func _apply() -> void:
 func set_enabled(channel: String, enabled: bool) -> bool:
 	if channel not in ["music", "effects"]: return false
 	var config := ConfigFile.new()
+	if FileAccess.file_exists(settings_path):
+		if config.load(settings_path) != OK: return false
+		for field in ["music", "effects"]:
+			if not config.get_value("audio", field, true) is bool: return false
 	config.set_value("audio", "music", enabled if channel == "music" else music_enabled)
 	config.set_value("audio", "effects", enabled if channel == "effects" else effects_enabled)
-	if config.save(settings_path) != OK: return false
+	if not SaveFile.write_config(settings_path, config): return false
 	if channel == "music": music_enabled = enabled
 	else: effects_enabled = enabled
 	_apply()

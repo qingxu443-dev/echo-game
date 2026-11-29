@@ -246,7 +246,7 @@ func _test_hidden_place_round_trip() -> void:
 ## 夏之境现在有了占位档案，所以这里举的例子改成还没排期的秋之境：要验证的是
 ## "没有档案就开不了局"，不是"某个特定区域开不了局"。
 func _test_the_region_travels_with_the_run() -> void:
-	_check(SpringRun.begin(3, false, &"autumn") == null,
+	_check(SpringRun.begin(3, false, &"no_such_region") == null,
 		"a region with no content profile cannot start a run")
 	var run := SpringRun.begin(3)
 	_check(run.region_id == SpringRun.DEFAULT_REGION and run.region_name() == "春之境",
@@ -261,13 +261,13 @@ func _test_the_region_travels_with_the_run() -> void:
 	_check(from_legacy != null and from_legacy.region_id == SpringRun.DEFAULT_REGION,
 		"a save without the key restores as 春之境")
 	var bogus := run.to_dict()
-	bogus["region"] = "autumn"
+	bogus["region"] = "nowhere"
 	_check(SpringSaveValidation.invalid_field(bogus) == "region", "an unknown region is refused")
 	_check(SpringRun.begin(3, false, &"nowhere") == null, "an unknown region cannot start a run")
 
 
 ## 「同一局接着走」：区域换掉、地图重掷、区域内进度清零，跨区域的东西留下。
-## 夏之境还没有内容档案，所以今天能证明的是「拒绝得干净」+「换区域后该清的清了」。
+## 未知区域必须拒绝得干净；已实装的区域则要真的换图并清掉区域内的进度。
 func _test_travelling_to_the_next_region_keeps_the_run() -> void:
 	var run := SpringRun.begin(9)
 	run.add_coins(120)
@@ -282,7 +282,7 @@ func _test_travelling_to_the_next_region_keeps_the_run() -> void:
 	var supplies: int = run.supplies
 	var items: int = run.items.size()
 	var collectibles: int = run.collectibles.size()
-	_check(not run.travel_to_region(&"autumn"), "an unimplemented region refuses the handoff")
+	_check(not run.travel_to_region(&"nowhere"), "an unknown region refuses the handoff")
 	_check(run.region_id == SpringRun.DEFAULT_REGION and run.current_node == first_node,
 		"a refused handoff leaves the run exactly where it was")
 	_check(run.travel_to_region(&"spring"), "travelling to an implemented region rebuilds the map")

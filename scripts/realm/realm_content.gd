@@ -61,6 +61,45 @@ const SPRING_LAYER_SPEC: Array = [
 	{"min": 1, "max": 1, "must": [PlaceScript.Kind.BOSS], "may": []},
 ]
 
+## 秋之境：比春之境短一层（去掉第二家商店），难度带整体上移。
+## 骨架仍取自春之境——秋之境自己的事件与遭遇还没写，所以池子复用；但层数、
+## 隐藏层、难度带和 Boss 都是它自己的。
+const AUTUMN_LAYER_COUNT: int = 9
+const AUTUMN_HIDDEN_LAYERS: Array = [2, 3, 5]
+const AUTUMN_LAYER_SPEC: Array = [
+	{"min": 2, "max": 2, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": []},
+	{"min": 2, "max": 3, "must": [PlaceScript.Kind.EVENT], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
+	{"min": 3, "max": 4, "must": [PlaceScript.Kind.SHOP], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT, PlaceScript.Kind.EVENT]},
+	{"min": 3, "max": 4, "must": [PlaceScript.Kind.REST], "may": [PlaceScript.Kind.EVENT, PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
+	{"min": 2, "max": 3, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": [PlaceScript.Kind.BATTLE]},
+	{"min": 3, "max": 4, "must": [PlaceScript.Kind.ELITE], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT, PlaceScript.Kind.EVENT]},
+	{"min": 2, "max": 3, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": [PlaceScript.Kind.ELITE]},
+	{"min": 2, "max": 3, "must": [PlaceScript.Kind.REST], "may": [PlaceScript.Kind.EVENT, PlaceScript.Kind.BATTLE]},
+	{"min": 1, "max": 1, "must": [PlaceScript.Kind.BOSS], "may": []},
+]
+const AUTUMN_BANDS: Array = [
+	["简单", "普通"], ["普通"], ["普通"], ["普通", "较高"], ["普通", "较高"],
+	["较高"], ["较高"], ["较高"], [],
+]
+
+## 冬之境：再短一层（也去掉一层战斗），是四季里最紧的一程。
+const WINTER_LAYER_COUNT: int = 8
+const WINTER_HIDDEN_LAYERS: Array = [1, 3, 5]
+const WINTER_LAYER_SPEC: Array = [
+	{"min": 2, "max": 2, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": []},
+	{"min": 2, "max": 3, "must": [PlaceScript.Kind.EVENT], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
+	{"min": 3, "max": 4, "must": [PlaceScript.Kind.SHOP], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT, PlaceScript.Kind.EVENT]},
+	{"min": 3, "max": 4, "must": [PlaceScript.Kind.REST], "may": [PlaceScript.Kind.EVENT, PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
+	{"min": 3, "max": 4, "must": [PlaceScript.Kind.ELITE], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT, PlaceScript.Kind.EVENT]},
+	{"min": 2, "max": 3, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": [PlaceScript.Kind.ELITE]},
+	{"min": 2, "max": 3, "must": [PlaceScript.Kind.REST], "may": [PlaceScript.Kind.EVENT, PlaceScript.Kind.BATTLE]},
+	{"min": 1, "max": 1, "must": [PlaceScript.Kind.BOSS], "may": []},
+]
+const WINTER_BANDS: Array = [
+	["普通"], ["普通", "较高"], ["普通", "较高"], ["较高"], ["较高"],
+	["较高"], ["较高"], [],
+]
+
 ## Difficulty band per layer, read by `spring_map_content.fill`.
 const SPRING_BANDS: Array = [
 	["简单"], ["简单", "普通"], ["简单", "普通"], ["普通"], ["普通"],
@@ -88,8 +127,47 @@ static func dew_name_of(kind: String) -> String:
 ## 但还没有自己的地图与事件表——让它们"可游玩"等于拿春之境的骨架冒充，
 ## 交接会一路走到一张标着秋之境的春之境地图。等各自的表到位再加进来。
 ## 终章同样不在表里：它不是普通区域，入口由四时花露判定。
+## 秋之境：层数与难度带是自己的，池子仍复用春之境的遭遇与事件（内容未写），
+## Boss 轮换到「千枝」。
+static func _autumn_profile() -> Dictionary:
+	return {
+		"region": AUTUMN,
+		"layer_count": AUTUMN_LAYER_COUNT,
+		"hidden_layers": AUTUMN_HIDDEN_LAYERS,
+		"layer_spec": AUTUMN_LAYER_SPEC,
+		"bands": AUTUMN_BANDS,
+		"anchor_event": SPRING_ANCHOR_EVENT,
+		"reveal_only_event": SPRING_REVEAL_ONLY_EVENT,
+		"battle_pool": _sorted(EncounterScript.ENCOUNTERS.keys()),
+		"elite_pool": _sorted(EncounterScript.ELITES.keys()),
+		"boss_pool": ["boss_thousand_boughs"],
+		"event_pool": _event_pool(),
+	}
+
+
+## 冬之境：四季里最短最紧，Boss 轮换到「春之回声」。
+static func _winter_profile() -> Dictionary:
+	return {
+		"region": WINTER,
+		"layer_count": WINTER_LAYER_COUNT,
+		"hidden_layers": WINTER_HIDDEN_LAYERS,
+		"layer_spec": WINTER_LAYER_SPEC,
+		"bands": WINTER_BANDS,
+		"anchor_event": SPRING_ANCHOR_EVENT,
+		"reveal_only_event": SPRING_REVEAL_ONLY_EVENT,
+		"battle_pool": _sorted(EncounterScript.ENCOUNTERS.keys()),
+		"elite_pool": _sorted(EncounterScript.ELITES.keys()),
+		"boss_pool": ["boss_spring_echo"],
+		"event_pool": _event_pool(),
+	}
+
+
+## 可游玩的区域。秋/冬有自己的层数、难度带与 Boss，但遭遇与事件池仍复用
+## 春之境的（那两套内容还没写第二份）；这是"能走通四季"的最低要求，不是
+## "秋之境做完了"。
+## 终章不在表里：它不是一张地图，是集齐四时花露之后的收尾（见 `settle_result`）。
 static func implemented_regions() -> Array[StringName]:
-	return [SPRING, SUMMER]
+	return [SPRING, SUMMER, AUTUMN, WINTER]
 
 
 static func is_implemented(region: StringName) -> bool:
@@ -106,6 +184,10 @@ static func profile(region: StringName) -> Dictionary:
 		built = _spring_profile()
 	elif region == SUMMER:
 		built = _placeholder_profile(region)
+	elif region == AUTUMN:
+		built = _autumn_profile()
+	elif region == WINTER:
+		built = _winter_profile()
 	_cache[region] = built
 	return built
 

@@ -21,6 +21,7 @@ func _run() -> void:
 	_test_save_in_the_middle_keeps_the_loop_going()
 	_test_four_season_dew_is_collectable_and_gates_the_finale()
 	_test_the_chain_runs_through_four_seasons_into_the_finale()
+	_test_reaching_the_finale_needs_all_four_dew()
 	_test_resources_never_go_negative()
 
 
@@ -203,3 +204,32 @@ func _test_the_chain_runs_through_four_seasons_into_the_finale() -> void:
 		run.add_dew(dew_kind, 1)
 	var cleared: Dictionary = RegionScript.resolve_next(&"winter", all_regions, true, run)
 	_check(str(cleared["status"]) != "dew_incomplete", "collecting all four clears the dew gate")
+
+
+## 冬季尽头是终章。它不是一张地图，而是一个收尾状态：四味齐了就以 "finale"
+## 收局，不齐则照常收尾并说清差什么。
+func _test_reaching_the_finale_needs_all_four_dew() -> void:
+	var unlocked: Array = [&"spring", &"summer", &"autumn", &"winter", &"finale"]
+
+	var bare := SpringRun.begin(41, false, RealmContent.WINTER)
+	_check(bare != null, "a winter run can start")
+	var bare_boss: SpringPlace = bare.map.boss()
+	var bare_result: Dictionary = {"result": "victory", "kind": BridgeScript.KIND_BOSS,
+		"place": String(bare_boss.id), "seed": 1234, "loot": []}
+	var bare_outcome: Dictionary = BridgeScript.settle_result(bare, bare_result, unlocked, true)
+	var bare_transition: Dictionary = bare_outcome.get("region_transition", {})
+	_check(str(bare_transition.get("status", "")) == "dew_incomplete",
+		"an empty run is stopped at the finale gate")
+	_check(str(bare.finish_reason) != "finale", "and does not get the finale ending")
+	_check(str(bare_outcome.get("message", "")).contains("四时花露"), "the player is told why")
+
+	var ready := SpringRun.begin(41, false, RealmContent.WINTER)
+	for dew_kind in ["spring", "summer", "autumn", "winter"]:
+		ready.add_dew(dew_kind, 1)
+	var ready_boss: SpringPlace = ready.map.boss()
+	var ready_result: Dictionary = {"result": "victory", "kind": BridgeScript.KIND_BOSS,
+		"place": String(ready_boss.id), "seed": 1234, "loot": []}
+	var ready_outcome: Dictionary = BridgeScript.settle_result(ready, ready_result, unlocked, true)
+	_check(str(ready.finish_reason) == "finale", "all four drops open the finale ending")
+	_check(bool(ready_outcome.get("finished_run", false)), "and the run closes there")
+	_check(str(ready_outcome.get("message", "")).contains("终章"), "the player is told the finale opened")

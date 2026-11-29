@@ -22,6 +22,7 @@ func _run() -> void:
 	_test_pools_cover_every_catalogue_entry()
 	_test_region_without_a_profile_refuses_to_generate()
 	_test_summer_generates_a_valid_map()
+	_test_autumn_and_winter_generate_their_own_maps()
 	_test_summer_uses_its_own_boss_pool()
 	_test_begin_refuses_a_region_without_a_profile()
 	_test_a_spring_run_can_travel_into_summer()
@@ -34,7 +35,7 @@ func _run() -> void:
 func _test_implemented_regions() -> void:
 	_check(RealmScript.is_implemented(RealmScript.SPRING), "春之境 has a content profile")
 	_check(RealmScript.is_implemented(RealmScript.SUMMER), "夏之境 has a content profile")
-	_check(RealmScript.implemented_regions() == [RealmScript.SPRING, RealmScript.SUMMER],
+	_check(RealmScript.implemented_regions() == [RealmScript.SPRING, RealmScript.SUMMER, RealmScript.AUTUMN, RealmScript.WINTER],
 		"both shipped regions are listed as playable")
 
 
@@ -66,9 +67,11 @@ func _test_pools_cover_every_catalogue_entry() -> void:
 		_check(pool == sorted_pool, "pools stay sorted so insertion order cannot leak into a draw")
 
 
+## 秋/冬现在有自己的档案（层数、难度带、Boss 都是自己的），所以"未实装"的例子
+## 换成一个真正不存在的区域 id——这条守的是"没有档案就绝不生成"，不是"只有春之境"。
 func _test_region_without_a_profile_refuses_to_generate() -> void:
-	_check(RealmScript.profile(&"autumn").is_empty(), "an unshipped region has no profile")
-	var map = GeneratorScript.generate(0, &"autumn")
+	_check(RealmScript.profile(&"no_such_region").is_empty(), "an unknown region has no profile")
+	var map = GeneratorScript.generate(0, &"no_such_region")
 	_check(map == null, "generating a region without a profile returns nothing instead of an empty map")
 
 
@@ -100,7 +103,7 @@ func _test_summer_uses_its_own_boss_pool() -> void:
 
 ## `begin()` 只允许已有档案的区域凭空开局；夏之境要走 `travel_to_region()`。
 func _test_begin_refuses_a_region_without_a_profile() -> void:
-	_check(SpringRun.begin(0, false, &"autumn") == null, "a run cannot start in a region with no content profile")
+	_check(SpringRun.begin(0, false, &"no_such_region") == null, "a run cannot start in a region with no content profile")
 	_check(SpringRun.begin(0, false, RealmScript.SUMMER) != null, "a run can start in 夏之境 now that it has a profile")
 
 
@@ -113,7 +116,7 @@ func _test_a_spring_run_can_travel_into_summer() -> void:
 	_check(run.map != null, "the summer map exists")
 	if run.map != null:
 		_check(_boss_of_run(run) == "boss_petalfall", "the summer map came from the summer pool", _boss_of_run(run))
-	_check(not run.travel_to_region(&"autumn"), "an unshipped region is refused")
+	_check(not run.travel_to_region(&"no_such_region"), "an unknown region is refused")
 	_check(run.region_id == RealmScript.SUMMER, "a refused travel leaves the run where it was")
 
 
@@ -192,3 +195,28 @@ func _filled_signature(run_seed: int, region: StringName) -> String:
 		for place in map.nodes_in(layer):
 			parts.append("%s:%s:%s" % [place.id, String(place.payload), place.title_zh])
 	return "|".join(parts)
+
+
+## 秋/冬不是春之境的拷贝：层数、难度带、Boss 都不同，生成器要能出图。
+func _test_autumn_and_winter_generate_their_own_maps() -> void:
+	for region in [RealmScript.AUTUMN, RealmScript.WINTER]:
+		var map = GeneratorScript.generate(11, region)
+		_check(map != null, "%s generates a map" % region)
+		if map == null:
+			continue
+		var profile: Dictionary = RealmScript.profile(region)
+		_check(map.layer_count() == int(profile["layer_count"]),
+			"%s has its own layer count" % region,
+			"%d vs %d" % [map.layer_count(), int(profile["layer_count"])])
+		_check(map.boss() != null, "%s still ends on a boss" % region)
+		# 生成器只搭骨架，Boss 的 payload 要等内容装配才填；这里断言池子本身是
+		# 各自的一份，而不是等图填完再比对。
+		_check((profile["boss_pool"] as Array).size() >= 1, "%s has a boss pool" % region)
+	_check(RealmScript.AUTUMN_LAYER_COUNT < RealmScript.SPRING_LAYER_COUNT, "autumn is shorter than spring")
+	_check(RealmScript.WINTER_LAYER_COUNT < RealmScript.AUTUMN_LAYER_COUNT, "winter is the shortest")
+	# 三个区域各自指向不同的 Boss，不是同一份池子换标签。
+	var spring_boss: Array = RealmScript.profile(RealmScript.SPRING)["boss_pool"]
+	var autumn_boss: Array = RealmScript.profile(RealmScript.AUTUMN)["boss_pool"]
+	var winter_boss: Array = RealmScript.profile(RealmScript.WINTER)["boss_pool"]
+	_check(autumn_boss != spring_boss, "autumn rotates the boss")
+	_check(winter_boss != spring_boss and winter_boss != autumn_boss, "winter rotates it again")

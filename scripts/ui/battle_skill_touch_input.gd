@@ -4,7 +4,7 @@ extends RefCounted
 ## The battle view owns gesture state and scrolling geometry; this helper keeps
 ## the event handling out of the scene orchestrator.
 
-static func handle(view: Node2D, event: InputEvent) -> bool:
+static func handle(view, event: InputEvent) -> bool:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed and view._is_skill_dock_point(touch.position):

@@ -342,13 +342,13 @@ func _test_equipped_modules_apply_to_battle() -> void:
 	battle.run_state.unequip_slot("armor", actor)
 	_check(actor.attack == 676, "unequipping returns to fragment-scaled attack instead of removing the module")
 	_check(actor.max_health == 3232 and actor.health == 1000, "unequipping scaled HP is symmetric")
-	var physical_before := actor.health
+	var physical_before: int = actor.health
 	var physical_expected := CombatMathScript.calculate_damage(100, actor.defense, battle.attenuation_k)
-	var physical_result := actor.apply_damage_with_result(100, "physical")
+	var physical_result: Dictionary = actor.apply_damage_with_result(100, "physical")
 	_check(int(physical_result.health_damage) == physical_expected and physical_before - actor.health == physical_expected, "fragment defense reduces real physical damage received")
-	var magic_before := actor.health
+	var magic_before: int = actor.health
 	var magic_expected := CombatMathScript.calculate_damage(100, actor.magic_resistance, battle.attenuation_k)
-	var magic_result := actor.apply_damage_with_result(100, "magical")
+	var magic_result: Dictionary = actor.apply_damage_with_result(100, "magical")
 	_check(int(magic_result.health_damage) == magic_expected and magic_before - actor.health == magic_expected, "fragment magic resistance reduces real magical damage received")
 	actor.health = 1000
 	var fields: Dictionary = SessionCodec.decode(JSON.parse_string(JSON.stringify(SessionCodec.encode(SessionCodec.fields(actor)))))

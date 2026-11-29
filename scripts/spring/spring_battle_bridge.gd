@@ -327,6 +327,17 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 				next_region_scene_available
 			)
 			outcome["region_transition"] = transition
+			# 「同一局接着走」：能进下一层就把这一局带过去，而不是结束它。`can_enter`
+			# 只说明"解锁了且场景存在"，内容档案有没有到位由 `travel_to_region` 再判一次。
+			var travelled: bool = false
+			if bool(transition.get("can_enter", false)):
+				travelled = run.travel_to_region(StringName(str(transition.get("next_region", ""))))
+				if not travelled:
+					# 场景在、解锁了，但这一层还没有地图与内容：如实收尾，别留一个
+					# 已经换过区域却走不下去的局。
+					transition["status"] = "content_unavailable"
+					transition["can_enter"] = false
+					outcome["region_transition"] = transition
 			match str(transition.get("status", "locked")):
 				"available":
 					outcome["message"] += " 下一层：%s，正在前往。" % str(transition.get("next_region_name", ""))
@@ -334,8 +345,9 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 					outcome["message"] += " %s已解锁，但区域内容尚未开放，本次探索结束。" % str(transition.get("next_region_name", "下一层"))
 				_:
 					outcome["message"] += " 下一层：%s尚未解锁，当前探索结束。" % str(transition.get("next_region_name", "后续区域"))
-			run.finish_run("cleared")
-			outcome["finished_run"] = not bool(transition.get("can_enter", false))
+			if not travelled:
+				run.finish_run("cleared")
+				outcome["finished_run"] = not bool(transition.get("can_enter", false))
 		_:
 			pass
 

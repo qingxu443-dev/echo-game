@@ -22,7 +22,9 @@ extends RefCounted
 ##     other targets back over the cap.
 
 const GRAPH_VERSION: int = 1
-const LAYER_COUNT: int = 10
+## 春之境的骨架与隐藏层现在由 `RealmContent` 持有；这两个常量保留给外部引用，
+## 生成器内部一律走 `RealmContent.profile(region)`，这样夏之境只需加一份档案。
+const LAYER_COUNT: int = RealmContent.SPRING_LAYER_COUNT
 const OUT_CAP: int = 2
 const IN_CAP: int = 3
 const BRANCH_CHANCE: float = 0.80
@@ -39,25 +41,14 @@ static var last_attempts: int = 0
 ## arrive too late). L4 and L7 are combat anchors and are excluded on top of
 ## that, because a hidden node there would break the "every option is a fight"
 ## promise the anchor exists to make.
-const HIDDEN_LAYERS: Array = [2, 3, 5, 6]
+const HIDDEN_LAYERS: Array = RealmContent.SPRING_HIDDEN_LAYERS
 
 
 ## Layer skeleton (§2.2 + §2.3): node-count range, mandatory kinds, optional
 ## pool. Read as data so `validate` can derive every quota from the same table
 ## instead of repeating the numbers.
-static func layer_spec() -> Array:
-	return [
-		{"min": 2, "max": 2, "must": [SpringPlace.Kind.BATTLE, SpringPlace.Kind.BATTLE], "may": []},
-		{"min": 2, "max": 3, "must": [SpringPlace.Kind.EVENT], "may": [SpringPlace.Kind.BATTLE, SpringPlace.Kind.EVENT]},
-		{"min": 3, "max": 4, "must": [SpringPlace.Kind.SHOP], "may": [SpringPlace.Kind.BATTLE, SpringPlace.Kind.EVENT, SpringPlace.Kind.EVENT]},
-		{"min": 3, "max": 4, "must": [SpringPlace.Kind.REST], "may": [SpringPlace.Kind.EVENT, SpringPlace.Kind.BATTLE, SpringPlace.Kind.EVENT]},
-		{"min": 2, "max": 3, "must": [SpringPlace.Kind.BATTLE, SpringPlace.Kind.BATTLE], "may": [SpringPlace.Kind.BATTLE]},
-		{"min": 3, "max": 4, "must": [SpringPlace.Kind.ELITE], "may": [SpringPlace.Kind.BATTLE, SpringPlace.Kind.EVENT, SpringPlace.Kind.EVENT]},
-		{"min": 3, "max": 4, "must": [SpringPlace.Kind.SHOP], "may": [SpringPlace.Kind.BATTLE, SpringPlace.Kind.EVENT, SpringPlace.Kind.EVENT]},
-		{"min": 2, "max": 3, "must": [SpringPlace.Kind.BATTLE, SpringPlace.Kind.BATTLE], "may": [SpringPlace.Kind.ELITE]},
-		{"min": 2, "max": 3, "must": [SpringPlace.Kind.REST], "may": [SpringPlace.Kind.EVENT, SpringPlace.Kind.BATTLE]},
-		{"min": 1, "max": 1, "must": [SpringPlace.Kind.BOSS], "may": []},
-	]
+static func layer_spec(region: StringName = RealmContent.SPRING) -> Array:
+	return RealmContent.profile(region).get("layer_spec", [])
 
 
 ## Seeded mixer. `hash()` on a String would be shorter but its result is an
@@ -72,23 +63,28 @@ static func graph_seed(run_seed: int, attempt: int) -> int:
 	return value
 
 
-static func generate(run_seed: int) -> SpringRunMap:
+static func generate(run_seed: int, region: StringName = RealmContent.SPRING) -> SpringRunMap:
+	# 未实现的区域必须响亮地失败：空档案会生成零层地图，`_degraded` 再撞空数组，
+	# 表现成"能开局但地图是空的"，比直接返回 null 难查得多。
+	if RealmContent.profile(region).is_empty():
+		push_error("%s has no content profile; refusing to generate a map" % region)
+		return null
 	last_attempts = 0
 	for attempt in range(MAX_ATTEMPTS):
 		last_attempts = attempt + 1
 		var rng := RandomNumberGenerator.new()
 		rng.seed = graph_seed(run_seed, attempt)
-		var map := _build(rng)
-		if validate(map).is_empty():
+		var map := _build(rng, region)
+		if validate(map, region).is_empty():
 			return map
-	push_warning("spring map: %d attempts failed for seed %d, using the degraded graph" % [MAX_ATTEMPTS, run_seed])
-	return _degraded()
+	push_warning("%s map: %d attempts failed for seed %d, using the degraded graph" % [region, MAX_ATTEMPTS, run_seed])
+	return _degraded(region)
 
 
-static func _build(rng: RandomNumberGenerator) -> SpringRunMap:
+static func _build(rng: RandomNumberGenerator, region: StringName = RealmContent.SPRING) -> SpringRunMap:
 	var map := SpringRunMap.new()
-	var spec := layer_spec()
-	for layer in range(LAYER_COUNT):
+	var spec := layer_spec(region)
+	for layer in range(int(RealmContent.profile(region).get("layer_count", 0))):
 		map.add_layer()
 		var row: Dictionary = spec[layer]
 		var count: int = int(row["min"])
@@ -98,7 +94,7 @@ static func _build(rng: RandomNumberGenerator) -> SpringRunMap:
 		for slot in range(count):
 			map.add_node(SpringPlace.create_in_layer(
 				StringName("n_%d_%d" % [layer, slot]), kinds[slot], layer, slot))
-	_add_hidden_node(map, rng)
+	_add_hidden_node(map, rng, region)
 	_connect(map, rng)
 	return map
 
@@ -116,9 +112,9 @@ static func _build(rng: RandomNumberGenerator) -> SpringRunMap:
 ## hidden node when its predecessor can still cover the wider row inside
 ## OUT_CAP - otherwise the map would need a third exit to satisfy step 1 and
 ## `validate` would reject every attempt.
-static func _add_hidden_node(map: SpringRunMap, rng: RandomNumberGenerator) -> void:
+static func _add_hidden_node(map: SpringRunMap, rng: RandomNumberGenerator, region: StringName = RealmContent.SPRING) -> void:
 	var eligible: Array = []
-	for layer in HIDDEN_LAYERS:
+	for layer in RealmContent.profile(region).get("hidden_layers", []):
 		var above: int = map.nodes_in(layer - 1).size()
 		var here: int = map.nodes_in(layer).size() + 1
 		if above * OUT_CAP >= here:
@@ -200,9 +196,9 @@ static func _connect(map: SpringRunMap, rng: RandomNumberGenerator) -> void:
 ## Layers where every kind on offer is combat, derived from the skeleton rather
 ## than listed a second time. A run can never reach the boss without fighting
 ## through each of them (§2.5).
-static func anchor_layers() -> Array:
+static func anchor_layers(region: StringName = RealmContent.SPRING) -> Array:
 	var anchors: Array = []
-	var spec := layer_spec()
+	var spec := layer_spec(region)
 	for layer in range(spec.size() - 1):
 		var row: Dictionary = spec[layer]
 		var all_combat: bool = true
@@ -222,10 +218,10 @@ static func is_combat_kind(kind: int) -> bool:
 ## Smallest and largest node total the skeleton can produce, plus the hidden
 ## node every map carries. Used by `validate` so the bound follows the table
 ## instead of being restated.
-static func node_bounds() -> Vector2i:
+static func node_bounds(region: StringName = RealmContent.SPRING) -> Vector2i:
 	var lowest: int = 1
 	var highest: int = 1
-	for row in layer_spec():
+	for row in layer_spec(region):
 		lowest += int(row["min"])
 		highest += int(row["max"])
 	return Vector2i(lowest, highest)
@@ -233,10 +229,10 @@ static func node_bounds() -> Vector2i:
 
 ## The kind quota each layer table implies: a kind appears at least once per
 ## mandatory slot and at most once per mandatory-or-optional slot.
-static func kind_bounds(kind: int) -> Vector2i:
+static func kind_bounds(kind: int, region: StringName = RealmContent.SPRING) -> Vector2i:
 	var lowest: int = 0
 	var highest: int = 0
-	for row in layer_spec():
+	for row in layer_spec(region):
 		for entry in row["must"]:
 			if entry == kind:
 				lowest += 1
@@ -248,13 +244,15 @@ static func kind_bounds(kind: int) -> Vector2i:
 
 
 ## The ten invariants of §2.5. Returns an empty array when the graph is sound.
-static func validate(map: SpringRunMap) -> Array[String]:
+static func validate(map: SpringRunMap, region: StringName = RealmContent.SPRING) -> Array[String]:
 	var problems: Array[String] = []
+	var profile := RealmContent.profile(region)
 	if map == null:
 		problems.append("map is null")
 		return problems
-	if map.layer_count() != LAYER_COUNT:
-		problems.append("layer count %d, expected %d" % [map.layer_count(), LAYER_COUNT])
+	var expected_layers: int = int(profile.get("layer_count", 0))
+	if map.layer_count() != expected_layers:
+		problems.append("layer count %d, expected %d" % [map.layer_count(), expected_layers])
 	var total: int = map.node_count()
 	if total != map.all_nodes().size():
 		problems.append("node index holds %d, layers hold %d" % [total, map.all_nodes().size()])
@@ -265,7 +263,7 @@ static func validate(map: SpringRunMap) -> Array[String]:
 	if backward.size() != total:
 		problems.append("%d of %d nodes cannot reach the boss" % [total - backward.size(), total])
 
-	var bounds := node_bounds()
+	var bounds := node_bounds(region)
 	if total < bounds.x or total > bounds.y:
 		problems.append("node total %d outside %d..%d" % [total, bounds.x, bounds.y])
 
@@ -286,12 +284,12 @@ static func validate(map: SpringRunMap) -> Array[String]:
 	var counts := map.kind_counts()
 	for kind in [SpringPlace.Kind.BATTLE, SpringPlace.Kind.ELITE, SpringPlace.Kind.EVENT,
 			SpringPlace.Kind.SHOP, SpringPlace.Kind.REST, SpringPlace.Kind.BOSS]:
-		var quota := kind_bounds(kind)
+		var quota := kind_bounds(kind, region)
 		var seen: int = int(counts.get(kind, 0))
 		if seen < quota.x or seen > quota.y:
 			problems.append("kind %d appears %d times, expected %d..%d" % [kind, seen, quota.x, quota.y])
 
-	for layer in anchor_layers():
+	for layer in anchor_layers(region):
 		for place in map.nodes_in(layer):
 			if not is_combat_kind(place.kind):
 				problems.append("anchor layer %d holds a non-combat node %s" % [layer, place.id])
@@ -300,7 +298,7 @@ static func validate(map: SpringRunMap) -> Array[String]:
 	if hidden.size() != 1:
 		problems.append("%d hidden nodes, expected exactly one" % hidden.size())
 	for place in hidden:
-		if not HIDDEN_LAYERS.has(place.layer):
+		if not (profile.get("hidden_layers", []) as Array).has(place.layer):
 			problems.append("hidden node sits on layer %d, which is not allowed" % place.layer)
 
 	var paths: int = map.path_count()
@@ -314,10 +312,10 @@ static func validate(map: SpringRunMap) -> Array[String]:
 ## ever shown after a WARNING, and a reachable boss matters more than a pretty
 ## one. Deliberately does not consume the seed, so the shape is the same for
 ## every run that lands here and is recognisable in a bug report.
-static func _degraded() -> SpringRunMap:
+static func _degraded(region: StringName = RealmContent.SPRING) -> SpringRunMap:
 	var map := SpringRunMap.new()
-	var spec := layer_spec()
-	for layer in range(LAYER_COUNT):
+	var spec := layer_spec(region)
+	for layer in range(int(RealmContent.profile(region).get("layer_count", 0))):
 		map.add_layer()
 		var row: Dictionary = spec[layer]
 		var rng := RandomNumberGenerator.new()
@@ -326,7 +324,7 @@ static func _degraded() -> SpringRunMap:
 		for slot in range(kinds.size()):
 			map.add_node(SpringPlace.create_in_layer(
 				StringName("n_%d_%d" % [layer, slot]), kinds[slot], layer, slot))
-	var hidden_layer: int = int(HIDDEN_LAYERS[0])
+	var hidden_layer: int = int((RealmContent.profile(region).get("hidden_layers", [0]) as Array)[0])
 	var hidden_slot: int = map.nodes_in(hidden_layer).size()
 	map.add_node(SpringPlace.create_in_layer(
 		StringName("n_%d_%d" % [hidden_layer, hidden_slot]), SpringPlace.Kind.HIDDEN,

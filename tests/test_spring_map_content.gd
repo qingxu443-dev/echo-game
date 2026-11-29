@@ -7,6 +7,7 @@ extends "res://tests/framework/test_case.gd"
 ## assignment must be reproducible from the seed alone - otherwise a resumed run
 ## would face a different set of battles on the same map.
 
+const RealmScript = preload("res://scripts/realm/realm_content.gd")
 const GeneratorScript = preload("res://scripts/spring/spring_map_generator.gd")
 const ContentScript = preload("res://scripts/spring/spring_map_content.gd")
 const EncounterScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
@@ -67,7 +68,7 @@ func _test_the_story_anchor_appears_once() -> void:
 	for run_seed in range(SAMPLE_SEEDS):
 		var count: int = 0
 		for place in _filled(run_seed).places_of(SpringPlace.Kind.EVENT):
-			if String(place.payload) == ContentScript.ANCHOR_EVENT:
+			if String(place.payload) == _anchor_event():
 				count += 1
 		if count != 1:
 			problems.append("seed %d has the anchor %d times" % [run_seed, count])
@@ -78,7 +79,7 @@ func _test_the_reveal_only_event_is_never_placed() -> void:
 	var problems: Array[String] = []
 	for run_seed in range(SAMPLE_SEEDS):
 		for place in _filled(run_seed).places_of(SpringPlace.Kind.EVENT):
-			if String(place.payload) == ContentScript.REVEAL_ONLY_EVENT:
+			if String(place.payload) == _reveal_only_event():
 				problems.append("seed %d put the hoard on %s" % [run_seed, place.id])
 	_check(problems.is_empty(), "the reveal-only event never lands on an ordinary event node", str(problems.slice(0, 4)))
 
@@ -87,7 +88,7 @@ func _test_events_do_not_repeat_while_the_pool_lasts() -> void:
 	## Nine ordinary events plus the anchor. A map can hold eleven event nodes,
 	## so a repeat is legitimate once the pool is dry - what is never legitimate
 	## is a repeat while an unused event is still on the table.
-	var pool_size: int = ContentScript._event_pool().size() + 1
+	var pool_size: int = _event_pool().size() + 1
 	var problems: Array[String] = []
 	for run_seed in range(SAMPLE_SEEDS):
 		var seen: Dictionary = {}
@@ -172,3 +173,19 @@ func _content_fingerprint(map: SpringRunMap) -> String:
 		for place in map.nodes_in(layer):
 			parts.append("%s=%s" % [place.id, place.payload])
 	return "|".join(parts)
+
+
+func _profile() -> Dictionary:
+	return RealmScript.profile(RealmScript.SPRING)
+
+
+func _anchor_event() -> String:
+	return str(_profile().get("anchor_event", ""))
+
+
+func _reveal_only_event() -> String:
+	return str(_profile().get("reveal_only_event", ""))
+
+
+func _event_pool() -> Array:
+	return _profile().get("event_pool", [])

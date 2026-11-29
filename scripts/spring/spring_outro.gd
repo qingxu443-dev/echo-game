@@ -6,7 +6,9 @@ const TITLE_PATH := "res://scenes/menu/main_menu.tscn"
 const VIEW := Vector2(1280, 720)
 const EXIT_BUTTON := Rect2(480, 620, 320, 52)
 const DURATION := 3.2
-const NOTICE := "夏之境尚未制作，后续内容暂未开放。"
+## 夏之境已经有内容与场景了，只是这一版不开放。写"尚未制作"会让玩家以为还没做，
+## 而真实原因是版本边界——用"尚未开放"。
+const NOTICE := "夏之境尚未开放，后续内容敬请期待。"
 const EXIT_NOTICE := "本次旅程到此结束，请先返回标题。"
 
 var run_path := SpringRun.SAVE_PATH

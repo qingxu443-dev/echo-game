@@ -158,7 +158,9 @@ func _test_outro_animation_and_exit() -> void:
 	var shell = root.get_node("GameShell")
 	shell._scene_changed()
 	_check(view.status_message.is_empty() and not view.ready_to_exit(), "closing scene starts its reveal animation from the confirmed Boss clear")
-	_check(view.NOTICE.contains("夏之境") and view.NOTICE.contains("尚未制作") and view.EXIT_NOTICE.contains("返回标题"), "current content boundary and explicit exit are stated to the player")
+	_check(view.NOTICE.contains("夏之境") and view.NOTICE.contains("尚未开放") and not view.NOTICE.contains("尚未制作"),
+		"the notice says the region is closed, not unbuilt", view.NOTICE)
+	_check(view.EXIT_NOTICE.contains("返回标题"), "the exit is stated explicitly")
 	view._process(view.DURATION + 1)
 	_check(view.ready_to_exit() and view.destination.is_empty() and not view.leaving, "finished animation waits for player acknowledgement instead of starting another run")
 	view.elapsed = 0.1

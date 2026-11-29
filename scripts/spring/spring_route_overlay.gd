@@ -35,6 +35,11 @@ static func is_available() -> bool:
 static func handle_gui_event(view, run, event: InputEvent) -> bool:
 	if run == null or run.route_plan == null or not run.route_plan.is_planning():
 		return false
+	# A modal owns the screen. Planning must not answer clicks made through the
+	# collectible panel, and the same guard keeps a hint-bar click from falling
+	# through to the buttons painted underneath it.
+	if view.event_open or view.shop_open or view.collectible_open or view.confirm_end:
+		return false
 	if not (event is InputEventMouseButton):
 		return false
 	var mouse := event as InputEventMouseButton

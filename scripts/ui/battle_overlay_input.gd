@@ -20,10 +20,12 @@ static func handle(view, position: Vector2) -> bool:
 		view.queue_redraw()
 		return true
 	if view.controller.phase != BattleController.BattlePhase.PLAYER: return false
-	var current: int = view.controller.party_order.find(view.controller.active_character_id)
-	if current >= 0 and PartyPortraitView.card_rect(current).has_point(position):
-		select_movement(view)
-		return true
+	if view.controller.single_active_party and view.controller.party_order.size() > 1:
+		var current: int = view.controller.party_order.find(view.controller.active_character_id)
+		var vp_size: Vector2 = view.get_viewport_rect().size
+		if current >= 0 and PartyPortraitView.card_rect(current, vp_size, view.controller.party_order.size()).has_point(position):
+			select_movement(view)
+			return true
 	if view.selected_skill >= 0: return false
 	var hero = view.controller.get_active_character()
 	if hero == null or not hero.is_alive(): return false

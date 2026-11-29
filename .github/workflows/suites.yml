@@ -10,6 +10,12 @@ name: suites
 # missing the SCRIPT ERROR guard and the documentation check that run_all.sh had,
 # so a Windows run could report all-green after a suite had aborted. Both now call
 # tests/run_suites.gd, and this job is what keeps them honest.
+#
+# Actions are pinned to commit SHAs, not moving tags: `@v4` can be re-pointed by
+# the action's owner at any time, which would change what runs here without a
+# commit in this repository. Update by resolving the tag and editing both places
+# in the same commit:
+#   gh api repos/actions/checkout/git/ref/tags/v4 --jq .object.sha
 
 on:
   push:
@@ -35,7 +41,7 @@ jobs:
 
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # Godot's Linux build is dynamically linked against X11 and ALSA even in
       # headless mode. The asound package was renamed on 24.04, so try both.
@@ -51,7 +57,7 @@ jobs:
 
       - name: Cache the engine
         id: engine
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: /opt/godot
           key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
@@ -96,11 +102,11 @@ jobs:
 
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Cache the engine
         id: engine
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: C:\godot
           key: godot-${{ env.GODOT_VERSION }}-windows-x86_64

@@ -59,6 +59,23 @@ static func draw(canvas: CanvasItem, controller, level, has_next: bool, claimed_
 			_button(canvas, font, P.NEXT_BTN, "开启新一局")
 
 
+## Chest beacons and boss ward nodes share `controller.beacons`, so counting the
+## dictionary inflates the denominator, and counting loot items inflates the
+## numerator. Returns (kept, total) over relic chests only: a chest is kept while
+## it still has health, regardless of whether its loot was collected.
+static func chest_counts(controller) -> Vector2i:
+	var total: int = 0
+	var kept: int = 0
+	for beacon in controller.beacons.values():
+		var entry: Dictionary = beacon
+		if str(entry.get("kind", "")) == "ward_node":
+			continue
+		total += 1
+		if int(entry.get("health", 0)) > 0:
+			kept += 1
+	return Vector2i(kept, total)
+
+
 static func _draw_chest_settlement(canvas: CanvasItem, font: Font, controller, level, claimed_loot: Array[Dictionary]) -> void:
 	var rect := CHEST_PANEL_RECT
 	canvas.draw_rect(rect, P.OVERLAY_BG, true)
@@ -71,10 +88,12 @@ static func _draw_chest_settlement(canvas: CanvasItem, font: Font, controller, l
 	var hp_str: String = "" if hero == null else "剩余生命 %d / %d（跨关继承）" % [hero.health, hero.max_health]
 	canvas.draw_string(font, rect.position + Vector2(36.0, 82.0), "回合 %d   |   造成伤害 %d   |   %s" % [controller.turn_number, controller.damage_dealt, hp_str], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_MUTED)
 
-	var total_chests: int = controller.beacons.size()
-	var kept_count: int = claimed_loot.size()
-	var chest_header: String = "保住遗迹宝箱：%d / %d（战利品已自动收入背包）" % [kept_count, total_chests]
-	canvas.draw_string(font, rect.position + Vector2(36.0, 128.0), chest_header, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, P.GOLD_LIGHT if kept_count > 0 else P.WARN)
+	# `beacons` holds both relic chests and boss ward nodes, and `claimed_loot`
+	# holds loot items (chest contents plus ground drops). Neither is a chest
+	# count, so the old pair could print "保住遗迹宝箱：4 / 2".
+	var tally: Vector2i = chest_counts(controller)
+	var chest_header: String = "保住遗迹宝箱：%d / %d（战利品已自动收入背包）" % [tally.x, tally.y]
+	canvas.draw_string(font, rect.position + Vector2(36.0, 128.0), chest_header, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, P.GOLD_LIGHT if tally.x > 0 else P.WARN)
 
 	if claimed_loot.is_empty():
 		var empty_rect := Rect2(rect.position.x + 36.0, rect.position.y + 162.0, rect.size.x - 72.0, 160.0)
@@ -82,6 +101,7 @@ static func _draw_chest_settlement(canvas: CanvasItem, font: Font, controller, l
 		canvas.draw_rect(empty_rect, P.PANEL_BORDER, false, 1.2)
 		canvas.draw_string(font, empty_rect.position + Vector2(210.0, 86.0), "本关宝箱均已被怪物拆毁，未获得战利品。", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, P.WARN)
 	else:
+		var kept_count: int = claimed_loot.size()
 		var card_h: float = 178.0
 		var gap: float = 28.0
 		# The panel is 840 wide (768 usable). Cards shrink to share one row instead

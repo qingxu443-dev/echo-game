@@ -165,22 +165,38 @@ static func check_table_shape() -> Array[String]:
 	var header_columns := 0
 	for index in range(lines.size()):
 		var line: String = lines[index]
-		if line.begins_with("| 模块 |"):
-			header_columns = line.split("|").size()
-			continue
+		var is_row := line.begins_with("|")
 		if header_columns == 0:
+			# Any row followed by a `|---|` separator is a header. Matching the
+			# literal "| 模块 |" stopped checking the whole table the moment the
+			# column was renamed, which is the false-green this guard exists for.
+			if is_row and index + 1 < lines.size() and _is_table_separator(lines[index + 1]):
+				header_columns = line.split("|").size()
 			continue
-		if not line.begins_with("|"):
+		if not is_row:
 			# Blank or prose line ends the table.
 			header_columns = 0
 			continue
-		if line.begins_with("|---") or line.begins_with("| ---"):
+		if _is_table_separator(line):
 			continue
 		var columns := line.split("|").size()
 		if columns != header_columns:
 			# split() keeps the empty first and last field, so subtract two.
 			problems.append("line %d has %d cells, its header has %d" % [index + 1, columns - 2, header_columns - 2])
 	return problems
+
+
+static func _is_table_separator(line: String) -> bool:
+	var trimmed := line.strip_edges()
+	if not trimmed.begins_with("|"):
+		return false
+	for cell in trimmed.split("|"):
+		var piece := cell.strip_edges()
+		if piece.is_empty():
+			continue
+		if not piece.contains("-") or not piece.replace("-", "").replace(":", "").is_empty():
+			return false
+	return true
 
 
 ## `--fix` is passed after `--`, so OS.get_cmdline_user_args() reports it as a

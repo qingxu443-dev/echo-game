@@ -14,6 +14,7 @@ extends RefCounted
 ## 契约读取，零改动；本类只负责状态的持有与推进，不绘制任何东西。
 
 const ControllerScript = preload("res://scripts/battle/battle_controller.gd")
+const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
 const Palette = preload("res://scripts/ui/theme_palette.gd")
 const BoardThreatViewScript = preload("res://scripts/ui/board_threat_view.gd")
 
@@ -135,7 +136,7 @@ func step_enemy_phase(delta: float, controller) -> String:
 	else:
 		acting_enemy_id = ""
 		for it in controller.intents:
-			if it.state == 0:
+			if it.state == BattleIntentScript.IntentState.ACTIVE:
 				acting_enemy_id = it.source_actor_id
 				break
 		var ran: bool = controller.resolve_next_enemy_intent()

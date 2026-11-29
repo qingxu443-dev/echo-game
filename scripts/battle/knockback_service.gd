@@ -2,6 +2,7 @@ class_name KnockbackService
 extends RefCounted
 
 const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
+const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
 
 static func apply(battle, caster, target, direction: Vector2i, collision_damage: int, collision_events: bool = true) -> int:
 	if direction == Vector2i.ZERO:
@@ -65,7 +66,7 @@ static func apply(battle, caster, target, direction: Vector2i, collision_damage:
 static func shift_intents(battle, actor_id: String, delta: Vector2i) -> void:
 	var source = battle.get_actor(actor_id)
 	for intent in battle.intents:
-		if intent.source_actor_id != actor_id or intent.state != 0:
+		if intent.source_actor_id != actor_id or intent.state != BattleIntentScript.IntentState.ACTIVE:
 			continue
 		if intent.action_id not in ["charged_strike", "aimed_shot", "light_shot", "ground_pulse", "echo_bolt", "basic_melee"]:
 			continue

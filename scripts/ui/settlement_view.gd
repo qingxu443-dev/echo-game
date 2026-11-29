@@ -134,7 +134,7 @@ static func _draw_loot_card(canvas: CanvasItem, font: Font, card: Rect2, item: D
 	canvas.draw_rect(Rect2(card.position, Vector2(card.size.x, 6.0)), accent, true)
 	canvas.draw_string(font, card.position + Vector2(18.0, 36.0), str(item.get("kind_zh", "战利品")), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, accent)
 	canvas.draw_string(font, card.position + Vector2(18.0, 72.0), str(item.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, P.TEXT)
-	_draw_wrapped(canvas, font, str(item.get("desc", "")), card.position + Vector2(18.0, 108.0), card.size.x - 36.0, 14, P.TEXT_BODY, 3)
+	WrappedText.draw(canvas, font, str(item.get("desc", "")), card.position + Vector2(18.0, 108.0), card.size.x - 36.0, 14, P.TEXT_BODY, 3)
 
 
 static func hit(position: Vector2, won: bool, has_next: bool = false, spring: bool = false) -> String:
@@ -169,21 +169,3 @@ static func _button(canvas: CanvasItem, font: Font, rect: Rect2, label: String) 
 	var text_width: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
 	canvas.draw_string(font, rect.position + Vector2((rect.size.x - text_width) * 0.5, 32.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, P.BUTTON_TEXT)
 
-
-static func _draw_wrapped(canvas: CanvasItem, font: Font, text: String, pos: Vector2, max_width: float, size: int, color: Color, max_lines: int) -> void:
-	var lines: Array[String] = []
-	var current := ""
-	for i in range(text.length()):
-		var ch := text.substr(i, 1)
-		var trial := current + ch
-		if current != "" and font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > max_width:
-			lines.append(current)
-			current = ch
-		else:
-			current = trial
-	if current != "":
-		lines.append(current)
-	var y := pos.y
-	for i in range(mini(lines.size(), max_lines)):
-		canvas.draw_string(font, Vector2(pos.x, y), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
-		y += float(size) + 6.0

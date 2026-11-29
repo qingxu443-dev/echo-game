@@ -121,8 +121,9 @@ func _selected_mail() -> Dictionary:
 func _open_selected_mail() -> void:
 	if selected_mail_id.is_empty():
 		return
-	MailServiceScript.mark_read(mailbox, selected_mail_id)
-	mailbox = MailServiceScript.load_mailbox()
+	if not MailServiceScript.mark_read(mailbox, selected_mail_id):
+		notice = "已读状态未能保存，原邮件已保留，请稍后重试。"
+		return
 	notice = ""
 
 
@@ -379,16 +380,16 @@ func _handle_click(position: Vector2) -> void:
 		return
 	if _rect(540, 615, 130, 42).has_point(position) and not mail.is_empty():
 		if MailServiceScript.archive_mail(mailbox, selected_mail_id):
-			mailbox = MailServiceScript.load_mailbox()
 			category = "archive"
 			notice = "邮件已归档。"
+		else:
+			notice = "归档未能保存，原邮件已保留，请稍后重试。"
 		queue_redraw()
 		return
 	if _rect(690, 615, 130, 42).has_point(position) and not mail.is_empty():
 		var delete_result := MailServiceScript.delete_mail(mailbox, selected_mail_id)
 		notice = str(delete_result.get("message", "删除失败。"))
 		if bool(delete_result.get("ok", false)):
-			mailbox = MailServiceScript.load_mailbox()
 			var remaining := _mails()
 			selected_mail_id = str(remaining[0].get("id", "")) if not remaining.is_empty() else ""
 		queue_redraw()

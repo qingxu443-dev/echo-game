@@ -8,6 +8,7 @@ const FragmentCatalogScript = preload("res://scripts/fragments/fragment_catalog.
 const FragmentStoreScript = preload("res://scripts/fragments/fragment_store.gd")
 const FragmentBuildAdvisorScript = preload("res://scripts/fragments/fragment_build_advisor.gd")
 const FragmentModuleBadgeScript = preload("res://scripts/ui/fragment_module_badge.gd")
+const FragmentFilterBarScript = preload("res://scripts/ui/fragment_filter_bar.gd")
 
 var selected_character_id := "sevrin"
 var selected_module_id := ""
@@ -16,6 +17,9 @@ var recommendation: Dictionary = {}
 var notice := ""
 var store: FragmentStore
 var module_detail_label: Label
+var inventory_filter: FragmentFilterBar
+var inventory_grid: GridContainer
+var inventory_empty_label: Label
 
 
 func configure(character_id: String) -> void:
@@ -169,29 +173,45 @@ func _rebuild() -> void:
 	module_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	module_detail_label.add_theme_color_override("font_color", Color("#8fc7dc"))
 	content.add_child(module_detail_label)
-	var inventory_grid := GridContainer.new()
+	inventory_filter = FragmentFilterBarScript.new()
+	inventory_filter.filters_changed.connect(_refresh_inventory_grid)
+	content.add_child(inventory_filter)
+	inventory_grid = GridContainer.new()
 	inventory_grid.name = "ModuleInventoryGrid"
-	inventory_grid.columns = 3
+	inventory_grid.columns = 2
 	inventory_grid.add_theme_constant_override("h_separation", 8)
 	inventory_grid.add_theme_constant_override("v_separation", 6)
 	content.add_child(inventory_grid)
-	var available := store.available_modules(selected_character_id)
-	for module in available:
+	inventory_empty_label = Label.new()
+	inventory_empty_label.text = "目前没有符合筛选条件的可用模块。"
+	content.add_child(inventory_empty_label)
+	_refresh_inventory_grid()
+
+
+
+func _refresh_inventory_grid() -> void:
+	if inventory_grid == null or not is_instance_valid(inventory_grid) or store == null or inventory_filter == null:
+		return
+	for child in inventory_grid.get_children():
+		inventory_grid.remove_child(child)
+		child.queue_free()
+	var available_count := 0
+	for module in store.available_modules(selected_character_id):
+		if not inventory_filter.matches(module):
+			continue
+		available_count += 1
 		var id := str(module.instance_id)
 		var button := FragmentModuleBadgeScript.new()
 		button.configure(module)
 		button.set_meta("module_instance_id", id)
 		button.button_pressed = selected_module_id == id
-		button.custom_minimum_size = Vector2(240, 54)
+		button.custom_minimum_size = Vector2(0, 54)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.pressed.connect(_select_module.bind(id))
 		button.details_requested.connect(_show_module_details)
 		inventory_grid.add_child(button)
-	if available.is_empty():
-		var empty := Label.new()
-		empty.text = "目前没有可用模块。可通过通讯终端的补给邮件获得测试模块。"
-		content.add_child(empty)
-
+	if inventory_empty_label != null:
+		inventory_empty_label.visible = available_count == 0
 
 
 func _show_module_details(module: Dictionary, _can_uninstall: bool) -> void:

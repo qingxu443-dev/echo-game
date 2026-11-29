@@ -29,7 +29,11 @@ func _run() -> void:
 		if front != null:
 			_check(_is_cutout(front), id + " standee has real transparent margins and opaque subject")
 			var size := ActorArtLayout.standee_size(actor, front.get_size())
-			_check(size.x <= (148.0 if actor.tier == 2 else 118.0) if actor.tier > 0 else size.y <= 96.0, id + " fits rank-specific board bounds")
+			var width_cap := 160.0 if actor.tier == 0 else 148.0
+			var height_cap := 96.0 if actor.tier == 0 else (114.0 if actor.tier == 1 else 148.0)
+			_check(size.x <= width_cap and size.y <= height_cap, id + " fits its board bounds", "%.0fx%.0f vs cap %.0fx%.0f" % [size.x, size.y, width_cap, height_cap])
+			if actor.tier > 0:
+				_check(size.y > 96.0, id + " outranks a common soldier in height", "%.1f" % size.y)
 		_check(actor.cell == Vector2i(2, 3) and actor.health == 100, id + " art lookup leaves combat state untouched")
 	for definition in CharacterCatalog.all_definitions():
 		for path in [definition.portrait_path, definition.battlefield_sprite_path, definition.battlefield_sprite_back_path]:
@@ -74,6 +78,11 @@ func _test_rank_scale() -> void:
 	_check(boss.y > elite.y and elite.y > ordinary.y, "ordinary, elite and boss retain a clear height hierarchy")
 	var wide := ActorArtLayout.standee_size(actor, Vector2(512, 256))
 	_check(wide.x <= 148 and is_equal_approx(wide.x / wide.y, 2), "wide boss keeps proportions within board width cap")
+	# The real wide elites (guardian beast 365x256, bulwark 315x256) used to be
+	# squeezed below the common soldier by a 1.5-tile cap, inverting the hierarchy.
+	actor.tier = 1
+	var wide_elite := ActorArtLayout.standee_size(actor, Vector2(365, 256))
+	_check(wide_elite.y > ordinary.y, "a wide elite silhouette still stands taller than a common soldier", "%.1f vs %.1f" % [wide_elite.y, ordinary.y])
 	actor.team = "player"
 	_check(ActorArtLayout.standee_size(actor, Vector2(128, 256)) == ordinary, "enemy rank never resizes player art")
 

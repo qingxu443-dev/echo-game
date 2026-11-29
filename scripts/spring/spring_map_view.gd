@@ -36,6 +36,9 @@ const COLLECTIBLES_CLOSE := Rect2(884.0, 126.0, 76.0, 34.0)
 const COLLECTIBLE_PANEL := Rect2(300.0, 100.0, 680.0, 520.0)
 const REVIVE_YES := Rect2(520.0, 392.0, 180.0, 46.0)
 const REVIVE_NO := Rect2(724.0, 392.0, 180.0, 46.0)
+const REST_PANEL := Rect2(380.0, 280.0, 520.0, 220.0)
+const REST_HEAL_BTN := Rect2(400.0, 410.0, 230.0, 46.0)
+const REST_SUPPLY_BTN := Rect2(650.0, 410.0, 230.0, 46.0)
 
 var flow: SpringMapFlow = SpringMapFlow.new()
 var run: SpringRun
@@ -55,6 +58,10 @@ var shop_tab: int = 0
 var shop_sell_page: int = 0
 var shop_message: String = ""
 var collectible_open: bool = false
+## The rest node is a choice (§1.3), so it needs a panel rather than resolving
+## on arrival. Transient: quitting mid-choice leaves the node unfinished, and
+## the player is offered the same choice when they come back.
+var rest_open: bool = false
 var save_path := SpringRun.SAVE_PATH
 var atelier_save_path := AtelierStash.SAVE_PATH
 
@@ -146,6 +153,8 @@ func _draw() -> void:
 		ShopViewScript.draw(self, run.shop, run, shop_tab, shop_sell_page, shop_message)
 	elif not run.reward_choices.is_empty():
 		CollectibleOverlayViewScript.draw_reward_choices(self)
+	elif rest_open:
+		_draw_rest()
 	elif collectible_open:
 		CollectibleOverlayViewScript.draw_collectibles(self)
 	elif run.revive_prompt:
@@ -310,6 +319,11 @@ func _gui_input(event: InputEvent) -> void:
 		queue_redraw()
 		accept_event()
 		return
+	if rest_open:
+		_handle_rest_tap(point)
+		queue_redraw()
+		accept_event()
+		return
 	if confirm_end:
 		if CONFIRM_YES.has_point(point):
 			confirm_end = false
@@ -405,18 +419,42 @@ func _enter_here() -> void:
 		SpringPlace.Kind.HIDDEN:
 			_open_event(place)
 		SpringPlace.Kind.REST:
-			_rest_here()
+			_open_rest()
 
-## §1.3: a rest node is resolved on the spot. It heals half the missing health,
-## and falls back to supplies when the party is already whole - a node that does
-## nothing is worse than one that gives something small.
-func _rest_here() -> void:
-	var healed: int = run.heal_fraction(0.5)
-	if healed > 0:
-		status_message = "在此休整，恢复了 %d 点生命。" % healed
-	else:
+## §1.3: a rest node is a two-way choice - half the party's health back, or three
+## supplies. Resolving it automatically would take the decision away from the
+## player, and the two options are worth very different amounts depending on how
+## the run is going.
+func _open_rest() -> void:
+	rest_open = true
+	status_message = "在此休整：恢复全队生命，或换取补给。"
+
+func _draw_rest() -> void:
+	draw_rect(Rect2(Vector2.ZERO, VIEW), P.OVERLAY_SCRIM, true)
+	draw_rect(REST_PANEL, P.OVERLAY_BG, true)
+	draw_rect(REST_PANEL, P.GOLD, false, 2.0)
+	var font := ThemeDB.fallback_font
+	draw_string(font, REST_PANEL.position + Vector2(28.0, 44.0), "在此休整", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.GOLD_PALE)
+	draw_string(font, REST_PANEL.position + Vector2(28.0, 78.0), "只够做一件事。", HORIZONTAL_ALIGNMENT_LEFT, REST_PANEL.size.x - 56.0, 13, P.TEXT_BODY)
+	draw_string(font, REST_PANEL.position + Vector2(28.0, 102.0), "恢复按各自上限计算，已经完好的成员不会浪费这一份。", HORIZONTAL_ALIGNMENT_LEFT, REST_PANEL.size.x - 56.0, 12, P.TEXT_MUTED)
+	_draw_button(REST_HEAL_BTN, "恢复全队 50% 生命", true)
+	_draw_button(REST_SUPPLY_BTN, "获得 3 份补给", true)
+
+func _handle_rest_tap(point: Vector2) -> void:
+	if REST_HEAL_BTN.has_point(point):
+		var healed: int = run.heal_fraction(0.5)
+		if healed > 0:
+			status_message = "在此休整，全队恢复了 %d 点生命。" % healed
+		else:
+			status_message = "在此休整，队伍本就完好，没耗掉什么。"
+		_finish_rest()
+	elif REST_SUPPLY_BTN.has_point(point):
 		run.add_supplies(3)
 		status_message = "在此休整，补给了 3 份补给。"
+		_finish_rest()
+
+func _finish_rest() -> void:
+	rest_open = false
 	run.complete_node(run.current_node)
 	_save()
 
@@ -537,6 +575,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			return
 		if shop_open:
 			_close_shop()
+			queue_redraw()
+			accept_event()
+			return
+		if rest_open:
+			rest_open = false
 			queue_redraw()
 			accept_event()
 			return

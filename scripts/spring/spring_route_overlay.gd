@@ -115,7 +115,7 @@ static func tick_auto_march(view, run, delta: float) -> void:
 ## True while an overlay or a pending decision owns the screen. Marching through
 ## an open event would resolve it without the player.
 static func _waiting_on_player(view, run) -> bool:
-	if view.event_open or view.shop_open or view.collectible_open or view.confirm_end:
+	if view.event_open or view.shop_open or view.collectible_open or view.confirm_end or view.rest_open:
 		return true
 	if run.revive_prompt or not run.reward_choices.is_empty():
 		return true

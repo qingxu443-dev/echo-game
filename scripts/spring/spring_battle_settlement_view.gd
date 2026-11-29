@@ -4,6 +4,7 @@ const SpringRunScript = preload("res://scripts/spring/spring_run.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const StorageScript = preload("res://scripts/spring/spring_run_storage.gd")
 const RegionProgressionScript = preload("res://scripts/spring/spring_region_progression.gd")
+const SpringOutroScript = preload("res://scripts/spring/spring_outro.gd")
 
 const VIEW := Vector2(1280.0, 720.0)
 const RETURN_BUTTON := Rect2(1000.0, 632.0, 232.0, 54.0)
@@ -26,7 +27,7 @@ static func terminal_region_notice(result: Dictionary) -> String:
 
 
 static func post_settlement_scene_path(result: Dictionary) -> String:
-	return SpringOutro.SCENE_PATH if is_terminal_region_outcome(result) else MAP_SCENE_PATH
+	return SpringOutroScript.SCENE_PATH if is_terminal_region_outcome(result) else MAP_SCENE_PATH
 
 
 static func return_button_label(result: Dictionary) -> String:
@@ -153,7 +154,7 @@ func _confirm_and_return() -> void:
 
 
 func _navigate_back() -> void:
-	var target := SpringOutro.SCENE_PATH if SpringOutro.is_complete(run) else MAP_SCENE_PATH
+	var target := SpringOutroScript.SCENE_PATH if SpringOutroScript.is_complete(run) else MAP_SCENE_PATH
 	if _change_scene(target) == OK: leaving = true
 	else:
 		status_message = "结算已保留，但返回界面未能载入，请再次点击重试。"
@@ -218,5 +219,5 @@ func _draw() -> void:
 	draw_rect(RETURN_BUTTON, Color("#8c7150"), true)
 	draw_rect(RETURN_BUTTON, Color("#d9bd82"), false, 2.0)
 	var button_label := return_button_label(outcome) if prepared and status_message.is_empty() else ("重试保存并返回" if prepared else "返回")
-	if prepared and status_message.is_empty() and not is_terminal_region_outcome(outcome) and SpringOutro.is_complete(run): button_label = "观看春之境收尾"
+	if prepared and status_message.is_empty() and not is_terminal_region_outcome(outcome) and SpringOutroScript.is_complete(run): button_label = "观看春之境收尾"
 	draw_string(font, Vector2(RETURN_BUTTON.position.x + 32.0, RETURN_BUTTON.position.y + 34.0), button_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#fff7e7"))

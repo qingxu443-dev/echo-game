@@ -118,6 +118,17 @@ static func item_count() -> int:
 	return _definitions.size()
 
 
+## Every id the roster carries, in declaration order. Callers that need "all the
+## loot" (the shop's shelves, for one) must ask here instead of re-listing the
+## ids: a second hand-written copy silently goes stale the moment an item is
+## added, and nothing fails - the new item just never shows up in that pool.
+static func all_ids() -> Array[StringName]:
+	var result: Array[StringName] = []
+	for definition in _definitions:
+		result.append(definition.id)
+	return result
+
+
 ## Every sheet must stay valid, or a typo in one .tres silently ships a broken
 ## roll. Exposed for tests.
 static func all_definitions_valid() -> bool:

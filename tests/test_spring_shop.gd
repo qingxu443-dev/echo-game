@@ -23,6 +23,7 @@ func _run() -> void:
 	_test_price_modifier_applies()
 	_test_save_round_trip()
 	_test_deterministic_stock()
+	_test_shelves_cover_the_whole_roster()
 
 
 func _fresh_run(seed_value: int = 21) -> SpringRun:
@@ -309,3 +310,28 @@ func _test_deterministic_stock() -> void:
 		second_ids.append(str(entry["id"]))
 	_check(first_ids == second_ids, "the same seed rolls the same stock")
 	_check(first.price_multiplier == second.price_multiplier, "the same seed carries the same multiplier")
+
+
+## The shop used to keep a hand-written copy of the loot ids, and it went stale:
+## `upg_deep_judgment` shipped as a chest drop but never appeared on a shelf.
+## The shelves now ask the roster directly, so this guards the wiring rather
+## than a list - but it still catches "the pool silently ignores a category".
+func _test_shelves_cover_the_whole_roster() -> void:
+	var ids: Array[StringName] = LootCatalogScript.all_ids()
+	_check(ids.size() == LootCatalogScript.item_count(), "the roster reports one id per sheet")
+	var reachable := {}
+	# Roll enough shops that every category is drawn many times over.
+	for seed_value in range(1, 25):
+		var shop := SpringShop.create(seed_value)
+		for entry in shop.stock:
+			reachable[str(entry["id"])] = true
+	var missing: Array[String] = []
+	for item_id in ids:
+		var item: Dictionary = LootCatalogScript.get_item(item_id)
+		var kind := str(item.get("kind", ""))
+		# Supplies come from a bundle id, not a sheet, so sheets must all appear.
+		if kind == LootCatalog.KIND_WEAPON or kind == LootCatalog.KIND_ARMOR \
+				or kind == LootCatalog.KIND_CONSUMABLE or kind == LootCatalog.KIND_SKILL_UPGRADE:
+			if not reachable.has(str(item_id)):
+				missing.append(str(item_id))
+	_check(missing.is_empty(), "every sellable sheet can reach a shelf (missing: %s)" % str(missing))

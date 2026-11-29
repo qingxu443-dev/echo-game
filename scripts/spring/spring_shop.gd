@@ -61,14 +61,19 @@ var refresh_count: int = 0
 ## the party can use are filtered out of the shelves (see `_pool_for`), and the
 ## roster travels with the save so a reloaded shop keeps the same shelves.
 var roster: Array[String] = []
+## 这家店的价为什么和标价不一样（事件写下的理由）。挂在店上而不是 run 上：
+## `enter_shop()` 会在开店那一刻把 run 上的临时修正清掉，理由必须活得比它久，
+## 否则玩家只会看到价格变了、不知道为什么。
+var price_notes: Array[String] = []
 
 
-static func create(p_seed: int, p_multiplier: float = 1.0, p_roster: Array[String] = []) -> SpringShop:
+static func create(p_seed: int, p_multiplier: float = 1.0, p_roster: Array[String] = [], p_notes: Array[String] = []) -> SpringShop:
 	var shop := SpringShop.new()
 	shop.seed_value = p_seed
 	shop.price_multiplier = p_multiplier
 	shop.refresh_count = 0
 	shop.roster = p_roster.duplicate()
+	shop.price_notes = p_notes.duplicate()
 	shop._roll_stock()
 	return shop
 
@@ -80,6 +85,8 @@ static func from_dict(data: Dictionary) -> SpringShop:
 	shop.refresh_count = int(data.get("refresh_count", 0))
 	for cid in data.get("roster", []):
 		shop.roster.append(str(cid))
+	for note in data.get("price_notes", []):
+		shop.price_notes.append(str(note))
 	for entry in data.get("stock", []):
 		shop.stock.append((entry as Dictionary).duplicate(true))
 	for item_id in data.get("sold_out", []):
@@ -99,6 +106,7 @@ func to_dict() -> Dictionary:
 		"price_multiplier": price_multiplier,
 		"refresh_count": refresh_count,
 		"roster": roster.duplicate(),
+		"price_notes": price_notes.duplicate(),
 		"stock": stock.duplicate(true),
 		"sold_out": sold_out.duplicate(),
 		"purchases": purchases.duplicate(true),

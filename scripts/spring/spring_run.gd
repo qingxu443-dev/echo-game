@@ -539,7 +539,8 @@ func apply_shop_price_modifier(multiplier: float, note: String = "") -> void:
 ## not stock the same shelf (4.2 asks for independent stock).
 func enter_shop() -> SpringShop:
 	if shop == null:
-		shop = SpringShop.create(seed_value + _node_salt(), shop_price_multiplier, SpringVitality.active_roster(self))
+		shop = SpringShop.create(seed_value + _node_salt(), shop_price_multiplier,
+			SpringVitality.active_roster(self), shop_price_notes)
 		shop_price_multiplier = 1.0
 		shop_price_notes.clear()
 	return shop

@@ -202,7 +202,17 @@ static func _restore_progress(run: SpringRun, data: Dictionary) -> void:
 	if current == &"":
 		return
 	var same_graph: bool = int(data.get("graph_version", GeneratorScript.GRAPH_VERSION)) == GeneratorScript.GRAPH_VERSION
-	if same_graph and run.map.node(current) != null:
+	# `content_seed` folds CONTENT_VERSION in, so bumping it reassigns events and
+	# encounters to different nodes. The ids survive; what they *mean* does not -
+	# a node recorded as "cleared" may now hold a different event, or a fight the
+	# player never had. Until now this version was written and never compared.
+	var same_content: bool = int(data.get("content_version", ContentScript.CONTENT_VERSION)) == ContentScript.CONTENT_VERSION
+	if same_graph and not same_content:
+		# Graph intact, meaning changed: the ids still resolve, so the usual
+		# existence filter below would keep a completion record that no longer
+		# describes anything. Drop it rather than skip content the player never saw.
+		run.completed.clear()
+	if same_graph and same_content and run.map.node(current) != null:
 		run.current_node = current
 		for node_id in data.get("visited", []):
 			var key := StringName(node_id)

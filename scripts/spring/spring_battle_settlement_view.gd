@@ -34,6 +34,10 @@ static func terminal_region_notice(result: Dictionary) -> String:
 	return "%s暂时无法进入，请稍后再试。" % region_name
 
 
+static func post_settlement_scene_path(result: Dictionary) -> String:
+	return LOBBY_SCENE_PATH if is_terminal_region_outcome(result) else MAP_SCENE_PATH
+
+
 static func return_button_label(result: Dictionary) -> String:
 	return "返回大厅" if is_terminal_region_outcome(result) else "返回春之境"
 
@@ -128,7 +132,7 @@ func _confirm_and_return() -> void:
 	SessionSave.clear()
 	var transition: Dictionary = outcome.get("region_transition", {})
 	if is_terminal_region_outcome(outcome):
-		_change_scene(LOBBY_SCENE_PATH)
+		_change_scene(post_settlement_scene_path(outcome))
 		return
 	if bool(transition.get("can_enter", false)):
 		RegionProgressionScript.set_pending_transition(run, transition)

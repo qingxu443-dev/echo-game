@@ -22,6 +22,10 @@ const BOTTOM_BAR_Y: float = 636.0
 
 const END_BTN := Rect2(1040.0, 648.0, 196.0, 44.0)
 const GO_BTN := Rect2(824.0, 648.0, 196.0, 44.0)
+## "Enter this place" shares the bottom bar with the go button. The route overlay
+## used to draw it from its own literal while this file hit-tested the same literal,
+## which is how a drawn button and its click target drift apart.
+const ENTER_BTN := Rect2(612.0, 648.0, 196.0, 44.0)
 const CONFIRM_YES := Rect2(520.0, 408.0, 116.0, 40.0)
 const CONFIRM_NO := Rect2(648.0, 408.0, 116.0, 40.0)
 const RETURN_BTN := Rect2(566.0, 540.0, 148.0, 44.0)
@@ -406,7 +410,7 @@ func _gui_input(event: InputEvent) -> void:
 		queue_redraw()
 		accept_event()
 		return
-	if run.exploration.can_interact() and Rect2(612.0, 648.0, 196.0, 44.0).has_point(point):
+	if run.exploration.can_interact() and ENTER_BTN.has_point(point):
 		_enter_here()
 		queue_redraw()
 		accept_event()

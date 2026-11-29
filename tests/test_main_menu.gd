@@ -86,10 +86,16 @@ func _test_lobby_scene_and_map_selector() -> void:
 	var card2: Rect2 = lobby.map_card_rect(2)
 	_check(not card0.intersects(card1) and not card1.intersects(card2), "map selector cards do not overlap")
 	_check(card2.end.x <= lobby.selector_panel_rect().end.x, "all map cards fit inside the selector panel")
-	var normal_btn: Rect2 = lobby.spring_normal_button_rect()
-	var hard_btn: Rect2 = lobby.spring_hard_button_rect()
-	_check(not normal_btn.intersects(hard_btn), "春之境 normal and hard buttons do not overlap")
-	_check(card1.encloses(normal_btn) and card1.encloses(hard_btn), "春之境 normal and hard buttons fit inside the card")
+	# The spring card no longer splits into normal / hard buttons - it opens the
+	# chapter hub, which owns that decision. What it draws is one call-to-action
+	# band, and the click handler activates whichever card contains the pointer.
+	var cta: Rect2 = lobby.map_card_cta_rect(1)
+	_check(card1.encloses(cta), "the spring card's call-to-action fits inside the card")
+	_check(not cta.intersects(lobby.map_card_cta_rect(0)) and not cta.intersects(lobby.map_card_cta_rect(2)),
+		"each card's call-to-action stays inside its own card")
+	for index in range(lobby.MAP_ENTRIES.size()):
+		_check(lobby.map_card_rect(index).encloses(lobby.map_card_cta_rect(index)),
+			"clicking card %d's call-to-action lands inside the card that activates it" % index)
 
 	lobby.move_map_selection(1)
 	_check(lobby.selected_map_index == 1, "right navigation advances to 春之境")

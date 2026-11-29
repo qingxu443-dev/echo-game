@@ -10,7 +10,6 @@ extends RefCounted
 
 const P = preload("res://scripts/ui/theme_palette.gd")
 
-const ADVANCE_BTN := Rect2(824.0, 648.0, 206.0, 44.0)
 
 const HARD_ACCENT := Color("#e46d68")
 const HARD_GLOW := Color("#f2c172")
@@ -200,11 +199,11 @@ static func draw_bottom_controls(view, run) -> bool:
 
 	# Locked execution phase
 	var can_step: bool = plan.has_next_stop()
-	view._draw_button(ADVANCE_BTN, "立即前往下一站", can_step)
+	view._draw_button(view.GO_BTN, "立即前往下一站", can_step)
 	view._draw_button(view.END_BTN, "结束探索", true)
 	if run.exploration.can_interact():
 		var place: SpringPlace = run.exploration.place_here()
-		view._draw_button(Rect2(612.0, 648.0, 196.0, 44.0), "进入 · %s" % run.title_of(place), true)
+		view._draw_button(view.ENTER_BTN, "进入 · %s" % run.title_of(place), true)
 	return true
 
 
@@ -257,7 +256,7 @@ static func handle_gui_event(view, run, event: InputEvent) -> bool:
 		var pt: Vector2 = view._to_view(mb.position)
 		if view.END_BTN.has_point(pt):
 			return false
-		if ADVANCE_BTN.has_point(pt):
+		if view.GO_BTN.has_point(pt):
 			_step_next(view, run)
 			return true
 		var cell: Vector2i = view.cell_at(pt)

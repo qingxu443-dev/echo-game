@@ -12,7 +12,6 @@ static func texture_for(item_id: String) -> Texture2D:
 		for id in LootCatalog.all_ids(): _known_ids[String(id)] = true
 		for recipe in AtelierStash.RECIPES: _known_ids[str(recipe.id)] = true
 		for id in SpringCollectibleCatalog.all_ids(): _known_ids[id] = true
-		for id in SpringRelicCatalog.all_ids(): _known_ids[id] = true
 	if not _known_ids.has(item_id): return null
 	return TextureCache.get_texture(DIRECTORY + item_id + ".png")
 

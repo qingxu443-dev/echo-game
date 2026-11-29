@@ -42,7 +42,6 @@ func _run() -> void:
 	for id in LootCatalog.all_ids(): ids[String(id)] = true
 	for recipe in AtelierStash.RECIPES: ids[str(recipe.id)] = true
 	for id in SpringCollectibleCatalog.all_ids(): ids[id] = true
-	for id in SpringRelicCatalog.all_ids(): ids[id] = true
 	for id in ids:
 		var icon := ItemArtView.texture_for(id)
 		_check(icon != null, id + " inventory icon loads")
@@ -95,14 +94,31 @@ func _test_collectible_pages() -> void:
 	var all := Collections.owned_ids(view)
 	var first := Collections.visible_ids(view)
 	_check(all.size() == SpringCollectibleCatalog.all_ids().size() and first.size() == Collections.PAGE_SIZE, "a full collection is paged rather than drawn beyond the panel")
-	Collections.handle_collectible_tap(view, Collections.NEXT_PAGE.get_center())
-	var second := Collections.visible_ids(view)
-	_check(view.collectible_page == 1 and first + second == all, "next page reaches every remaining held collectible in catalog order")
+	# Walk every page once: the catalogue order is data, so the test must not assume
+	# how many pages exist or which one holds the bandage. Merging the relics into
+	# the catalogue moved both.
+	var collected: Array = first.duplicate()
+	var bandage_page := -1
+	var guard := 0
+	while guard < 32:
+		var page_before: int = view.collectible_page
+		Collections.handle_collectible_tap(view, Collections.NEXT_PAGE.get_center())
+		if view.collectible_page == page_before:
+			break
+		var page := Collections.visible_ids(view)
+		collected.append_array(page)
+		if bandage_page < 0 and page.find("col_silk_bandage") >= 0:
+			bandage_page = view.collectible_page
+		guard += 1
+	_check(collected == all, "paging reaches every held collectible in catalog order")
 	for row in range(Collections.PAGE_SIZE):
 		var button := Collections.use_rect(row)
 		_check(view.COLLECTIBLE_PANEL.encloses(button) and not button.intersects(Collections.NEXT_PAGE) and not button.intersects(Collections.PREVIOUS_PAGE), "collection action row %d stays inside its panel and above page controls" % row)
-	var index := second.find("col_silk_bandage")
-	_check(index >= 0, "the expanded catalog's active silk bandage is reachable on the second page")
+	# Back to the bandage's page through the buttons, then act on its row.
+	while view.collectible_page > bandage_page:
+		Collections.handle_collectible_tap(view, Collections.PREVIOUS_PAGE.get_center())
+	var index := Collections.visible_ids(view).find("col_silk_bandage")
+	_check(bandage_page > 0 and index >= 0, "the expanded catalog's active silk bandage is reachable on a later page")
 	if index >= 0:
 		view.run.hero_health = 1000
 		Collections.handle_collectible_tap(view, Collections.use_rect(index).get_center())

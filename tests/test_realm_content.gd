@@ -12,6 +12,7 @@ const RealmScript = preload("res://scripts/realm/realm_content.gd")
 const GeneratorScript = preload("res://scripts/spring/spring_map_generator.gd")
 const ContentScript = preload("res://scripts/spring/spring_map_content.gd")
 const SaveScript = preload("res://scripts/spring/spring_run_save.gd")
+const ProgressionScript = preload("res://scripts/spring/spring_region_progression.gd")
 const EncounterScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
 const EventScript = preload("res://scripts/spring/spring_event_catalog.gd")
 
@@ -21,6 +22,8 @@ const PlaceScript = preload("res://scripts/spring/spring_place.gd")
 
 func _run() -> void:
 	_test_implemented_regions()
+	_test_every_declared_region_scene_exists()
+	_test_spring_can_hand_off_to_summer()
 	_test_spring_profile_matches_the_old_tables()
 	_test_pools_cover_every_catalogue_entry()
 	_test_region_without_a_profile_refuses_to_generate()
@@ -41,6 +44,24 @@ func _test_implemented_regions() -> void:
 	_check(RealmScript.is_implemented(RealmScript.SUMMER), "夏之境 has a content profile")
 	_check(RealmScript.implemented_regions() == [RealmScript.SPRING, RealmScript.SUMMER, RealmScript.AUTUMN, RealmScript.WINTER],
 		"both shipped regions are listed as playable")
+
+
+## `REGION_SCENE_PATHS` 声明了四个区域各自的地图场景。少一个文件，那一格在推进时会被
+## 判定成 `content_unavailable`，而它后面还排着三个区域——夏之境就曾因此把整条链卡死在
+## 第一步：夏之境有内容、秋/冬/终章都做好了，但 `scenes/summer/summer_map.tscn` 不存在。
+func _test_every_declared_region_scene_exists() -> void:
+	for region in ProgressionScript.REGION_SCENE_PATHS.keys():
+		var path: String = ProgressionScript.scene_path_for(StringName(region))
+		_check(ResourceLoader.exists(path), "%s 的地图场景存在" % region, path)
+
+
+## 用真实存在性喂 `resolve_next`，走的是 `spring_map_flow` 的同一套判定。
+func _test_spring_can_hand_off_to_summer() -> void:
+	var next_path: String = ProgressionScript.scene_path_for(RealmScript.SUMMER)
+	var outcome: Dictionary = ProgressionScript.resolve_next(
+		RealmScript.SPRING, [RealmScript.SPRING, RealmScript.SUMMER], ResourceLoader.exists(next_path))
+	_check(bool(outcome.get("can_enter", false)), "解锁后的春之境能交接到夏之境", str(outcome.get("status")))
+	_check(str(outcome.get("next_region_name", "")) == "夏之境", "交接目标报的是夏之境")
 
 
 func _test_spring_profile_matches_the_old_tables() -> void:

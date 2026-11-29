@@ -142,7 +142,7 @@ static func _draw_side_panel(canvas: CanvasItem, font: Font, run) -> void:
 		canvas.draw_string(font, panel.position + Vector2(18.0, 188.0), "终点状态：%s" % ("已到首领（松手发车！）" if tail_ok else "请按住连向「王」"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12.5, Color("#74d99f") if tail_ok else HARD_ACCENT)
 	else:
 		canvas.draw_string(font, panel.position + Vector2(18.0, 30.0), "困难模式 · 自动强制推进", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, HARD_GLOW)
-		canvas.draw_string(font, panel.position + Vector2(18.0, 60.0), "路线已锁定，正沿预定轨迹逐站打通。", HORIZONTAL_ALIGNMENT_LEFT, 286.0, 12.5, P.TEXT_BODY)
+		canvas.draw_string(font, panel.position + Vector2(18.0, 60.0), "路线已锁定 · 剩余体力 %d / %d" % [run.exploration.stamina, ExplorationState.STAMINA_MAX], HORIZONTAL_ALIGNMENT_LEFT, 286.0, 12.5, P.TEXT_BODY)
 		canvas.draw_string(font, panel.position + Vector2(18.0, 94.0), "推进进度：%d / %d 站" % [mini(plan.cursor, plan.waypoints.size()), plan.waypoints.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_STRONG)
 		var next_cell := plan.next_stop()
 		if next_cell != Vector2i(-1, -1):

@@ -192,7 +192,17 @@ func available_next() -> Array[StringName]:
 	return found
 
 
+## Legal steps. Hard mode overrides everything else here: a run that is still
+## picking its route refuses every step (you commit first), and a locked run
+## accepts only the next stop on the chain. Enforcing it in the model is what
+## makes the lock real - a stale button, a stray click or a future auto-march
+## rewrite cannot walk off the route.
 func can_enter(node_id: StringName) -> bool:
+	if route_plan != null:
+		if route_plan.is_planning():
+			return false
+		if route_plan.is_locked_active():
+			return node_id == route_plan.next_waypoint()
 	return available_next().has(node_id)
 
 

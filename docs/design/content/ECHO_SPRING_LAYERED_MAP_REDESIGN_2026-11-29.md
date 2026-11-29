@@ -135,12 +135,19 @@ L0      L1      L2      L3      L4      L5      L6      L7      L8      L9
 
 | 模式 | 差异 |
 | --- | --- |
-| 普通 | 逐层选择，每层看到选项后再决定。**当前只有这一种模式可用。** |
-| 困难 | **开局一次性锁定整条路线**：点击节点串成一条从 L0 到 Boss 的完整路径，确认后自动逐层推进，中途不可更改。节点内的选择（战斗打法、事件选项、商店购买）仍然自由。**尚未实现，见下。** |
+| 普通 | 逐层选择，每层看到选项后再决定 |
+| 困难 | **开局一次性锁定整条路线**：点击节点串成一条从 L0 到 Boss 的完整链，确认后自动逐层推进，中途不可更改。节点内的选择（战斗打法、事件选项、商店购买）仍然自由。 |
 
-困难模式的"定轨"概念从"在网格上画一笔"改为"在图上点一条链"，`SpringRoutePlan.waypoints` 的类型已改为 `Array[StringName]`（节点 id），`total_cost` 与 `manhattan` 删除，`ends_at_boss` 改为"链尾节点的 kind 是 BOSS"。
+困难模式的"定轨"概念从"在网格上画一笔"改为"在图上点一条链"：`SpringRoutePlan.waypoints` 是 `Array[StringName]`（节点 id），`total_cost` 与 `manhattan` 删除，`ends_at_boss(map)` 改为"链尾节点的 kind 是 BOSS"。
 
-> **困难模式目前是停用状态，不是半成品。** `spring_route_overlay.gd` 里那套 312 行的网格拖拽笔画在节点图上没有对应物，硬套只会得到一个错的交互。所以 P2 落地时把它收缩成一个空壳（`is_available()` 恒为 false），`SpringMapFlow.start_new_run` 收到 hard 请求会按普通模式开局并在状态栏说明原因，而不是假装支持。数据形状（节点链）已经按目标形态写好并存进存档，P5 只需要补选择器与自动行军，不用再改存档格式。
+**两个阶段**
+
+1. **选路**：`is_planning()` 为真。点节点即追加一站，规则与走路完全一致——第一站必须在 L0，之后每一站必须是上一站的出边邻居，且不能重复。所以**画得出来的链一定走得通**，不存在"锁定时才发现接不上"。底部是「撤回一站 / 锁定路线 / 结束探索」，锁定按钮只在链尾是 Boss 时可用。
+2. **行军**：`is_locked_active()` 为真。每 `AUTO_STEP_DELAY`（0.55 秒）前进一站，进入节点后自动处理它（战斗切场景、事件弹窗、商店开界面、休整立即结算）。遇到任何"欠玩家一个决定"的状态就暂停：事件/商店/藏品/奖励/续行/结束确认任一打开，或上一个节点还没结算完。
+
+**锁定在模型层，不在界面层**：`SpringRun.can_enter()` 直接回答"这一站是不是链上的下一站"，规划期一律返回 false。所以过期按钮、误点、将来重写自动行军，都不可能走出路线。
+
+**商店站不会卡住行军**：商店是唯一可重复进入的节点，`_close_shop()` 会把它标记为已完成——"离开"就是这一站的结算，否则自动行军会停在一个永远不会自己结束的节点上。
 
 ### 1.9 存档
 
@@ -517,9 +524,9 @@ C  战#0 → 战#0 → 战#1 → 战#1 → 战#0 → 战#1 → 商#2 → 战#1 �
 | `scripts/spring/spring_map_factory.gd` | **已删除**（P2），由 `spring_map_generator.gd` + `spring_map_content.gd` 取代 |
 | `scripts/spring/exploration_state.gd` | **已删除**（P2）。体力、逐格移动、`awaiting_finish` 全部作废，移动规则移到 `SpringRun.enter_node()` |
 | `scripts/spring/spring_place.gd` | **P1 已改**：`Kind` 增加 `REST`；新增 `layer: int` / `slot: int` 与 `create_in_layer()`。`cell: Vector2i` 暂时保留（旧视图还在用），P6 删除 |
-| `scripts/spring/spring_route_plan.gd` | **已改**（P2）：`waypoints: Array[StringName]`、`total_cost` 删除、`ends_at_boss(map)` 改为查链尾 kind |
+| `scripts/spring/spring_route_plan.gd` | **已完成**（P5）：节点链 + `can_append`/`append`/`pop`/`lock`/`next_waypoint`/`advance` + 自动行军计时 |
 | `scripts/spring/spring_map_view.gd` | 渲染从"5×5 网格"改为"分层节点图"；点击格子 → 点击节点；删除体力条与移动动画 |
-| `scripts/spring/spring_route_overlay.gd` | 拖拽笔画 → 点击串联（困难模式） |
+| `scripts/spring/spring_route_overlay.gd` | **已完成**（P5）：点节点建链、撤回/锁定按钮、链的绘制、锁定后的自动行军与暂停判定 |
 | `scripts/spring/spring_run.gd` | `exploration: ExplorationState` → `map_state`；`shop: SpringShop` → `shops: Dictionary[node_id → SpringShop]`；`hidden_cell` → `hidden_node_id` |
 | `scripts/spring/spring_save_validation.gd` | `exploration.*` 校验整段重写为 `map.*`；`shop` 校验改为 `shops` 字典 |
 | `scripts/spring/spring_battle_bridge.gd` | "保留剩余体力"的表述与字段删除；续行后的位置改为"当前节点" |
@@ -590,7 +597,7 @@ P1 与 P2 可以并行（P1 只依赖数据结构），P3 必须在 P2 之后。
 | P4 内容 | **部分完成** | `scripts/spring/spring_map_content.gd`、`tests/test_spring_map_content.gd`——生成图的内容分配（战斗按层难度带抽取、精英与 Boss 不重复、剧情锚点每局必出、隐藏节点只放 `hidden_hoard`）。与生成器分开的理由：内容池的调整不该改变图的形状 |
 | P2 数据层 | **已完成** | `SpringRun` 换成 `map` + `current_node`/`visited`/`completed`；存档升到 v6（只存 seed + 两个版本号）；`SpringSaveValidation` 的 `exploration`/`hidden` 段换成 `map` 段；`spring_map_template.gd`、`spring_map_factory.gd`、`exploration_state.gd` 删除 |
 | P3 地图视图 | **已完成** | `spring_map_view.gd` 改画分层图（节点点击、边分三种亮度、锚定层可见）；几何与配色拆到 `spring_map_canvas.gd`；`spring_run_save.gd` 承接存档读写以压住行数 |
-| P5 困难模式 | 未开始 | `spring_route_overlay.gd` 收缩为空壳并明确报"改版中"；`SpringRoutePlan` 已改为节点链数据结构，P5 只补选择器与自动行军 |
+| P5 困难模式 | **已完成** | `SpringRoutePlan` 改为节点链（建链规则与走路规则同源）；`spring_route_overlay.gd` 做选路、绘制、自动行军与暂停；`SpringRun.can_enter()` 在模型层执行锁定；新增 `tests/test_spring_route_plan.gd` |
 | P6 清理 | **部分完成** | 三个旧模块与其测试已删；`SpringPlace.cell` 仍在（仅存档兼容用），待视图完全脱离后可删 |
 
 P2 落地时补了一处文档没定的规则：**`finish_run()` 不设"已完成就不再改"的闸**，后到的原因覆盖先到的（清关之后又判负，面板要能说"失败"）。这与旧 `ExplorationState.finish()` 的语义一致，也是终局面板测试要求的。

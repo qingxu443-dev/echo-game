@@ -2,6 +2,7 @@ extends RefCounted
 
 const P = preload("res://scripts/ui/theme_palette.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
+const RarityScript = preload("res://scripts/spring/spring_rarity_style.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 
 
@@ -16,10 +17,16 @@ static func draw_reward_choices(view) -> void:
 	for index in range(view.run.reward_choices.size()):
 		var rect := reward_card_rect(index)
 		var collectible_id: StringName = view.run.reward_choices[index]
+		var rarity: String = CollectibleCatalogScript.rarity_of(collectible_id)
 		view.draw_rect(rect, P.PANEL, true)
-		view.draw_rect(rect, P.BUTTON_BORDER, false, 1.4)
+		# 稀有度以上给卡片描边：不用读字，扫一眼就知道哪张更值钱。
+		var border: Variant = RarityScript.border_of(rarity)
+		if border == null:
+			view.draw_rect(rect, P.BUTTON_BORDER, false, 1.4)
+		else:
+			view.draw_rect(rect, border, false, 2.2)
 		view.draw_string(font, rect.position + Vector2(18.0, 30.0), CollectibleCatalogScript.name_of(collectible_id), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36.0, 18, P.GOLD_LIGHT)
-		view.draw_string(font, rect.position + Vector2(18.0, 56.0), CollectibleCatalogScript.rarity_of(collectible_id), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.CYAN)
+		view.draw_string(font, rect.position + Vector2(18.0, 56.0), rarity, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, RarityScript.color_of(rarity))
 		view.draw_string(font, rect.position + Vector2(18.0, 84.0), CollectibleCatalogScript.desc_of(collectible_id), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36.0, 13, P.TEXT_BODY)
 
 
@@ -45,6 +52,8 @@ static func draw_collectibles(view) -> void:
 		if count <= 0:
 			continue
 		var y: float = 212.0 + float(row) * 46.0
+		var row_rarity: String = CollectibleCatalogScript.rarity_of(id)
+		RarityScript.draw_dot(view, Vector2(326.0, y + 11.0), row_rarity)
 		view.draw_string(font, Vector2(336.0, y + 16.0), CollectibleCatalogScript.name_of(id), HORIZONTAL_ALIGNMENT_LEFT, 190.0, 15, P.GOLD_LIGHT if consumable else P.TEXT_BODY)
 		view.draw_string(font, Vector2(540.0, y + 16.0), CollectibleCatalogScript.desc_of(id), HORIZONTAL_ALIGNMENT_LEFT, 290.0, 12, P.TEXT_MUTED)
 		if consumable:

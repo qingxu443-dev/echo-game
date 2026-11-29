@@ -116,6 +116,15 @@ func _test_boss_confirmation_route() -> void:
 	pending_map.queue_free()
 	await process_frame
 	var shards: int = int(view.outcome.get("atelier_shards", 0))
+	# 首领的三选一只能在结算页上挑：打赢首领的同时本局已经 `cleared`，返回目标是
+	# 收尾演出而不是地图。不挑就走，等于把终局奖励丢掉。
+	_check(not view.run.reward_choices.is_empty(), "a Boss win hands the player a choice to take first")
+	var card_click := InputEventMouseButton.new()
+	card_click.button_index = MOUSE_BUTTON_LEFT
+	card_click.pressed = true
+	card_click.position = view.OverlayViewScript.reward_card_rect(0).get_center()
+	view._gui_input(card_click)
+	_check(view.run.reward_choices.is_empty(), "taking a card clears the hand before the player may leave")
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true

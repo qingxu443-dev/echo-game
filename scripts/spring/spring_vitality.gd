@@ -77,7 +77,11 @@ static func change_bonus(run, amount: int) -> void:
 		var pct := 0.0
 		var store = FragmentStore.load_store()
 		if store != null: pct = store.total_bonus(run.hero_character_id, "health")
-		var derived := maxi(1, roundi(float(run.carry_max_health) / (1.0 + pct / 100.0)))
+		var derived: int = run.carry_max_health
+		# Only a carry equal to the displayed cap is the scaled value; a carry
+		# below it is already the raw base and must not be divided again.
+		if derived == int(row.get("max_health", derived)):
+			derived = maxi(1, roundi(float(derived) / (1.0 + pct / 100.0)))
 		row["base_max_health"] = derived
 		run.carry_max_health = derived
 	run.bonus_max_health = maxi(0, run.bonus_max_health + amount)

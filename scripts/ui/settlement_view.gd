@@ -71,7 +71,7 @@ static func chest_counts(controller) -> Vector2i:
 		if str(entry.get("kind", "")) == "ward_node":
 			continue
 		total += 1
-		if int(entry.get("health", 0)) > 0:
+		if int(entry.get("health", 0)) > 0 or bool(entry.get("opened", false)):
 			kept += 1
 	return Vector2i(kept, total)
 

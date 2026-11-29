@@ -301,6 +301,7 @@ func _skill_panel(skill: SkillDefinition, character_id: String) -> Control:
 	match skill.shape:
 		SkillDefinition.SHAPE_CROSS: shape_text = "十字范围"
 		SkillDefinition.SHAPE_FAN: shape_text = "%d×%d 前方区域" % [skill.shape_width, skill.shape_depth]
+		SkillDefinition.SHAPE_DIAMOND: shape_text = "菱形范围（半径 %d 格）" % skill.shape_radius
 	meta.text = "%s    目标：%s    范围：%s    形状：%s    %s" % [cost, target, range_text, shape_text, damage]
 	meta.add_theme_color_override("font_color", BLUE)
 	meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

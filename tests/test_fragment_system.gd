@@ -427,6 +427,21 @@ func _test_equipped_modules_apply_to_battle() -> void:
 	var second_encounter_actor = battle.get_actor("sevrin")
 	_check(second_encounter_actor.attack == 676 and second_encounter_actor.crit_damage == 154.0, "starting a second encounter reapplies fragments once instead of accumulating old combat bonuses", "attack=%d crit_damage=%.1f" % [second_encounter_actor.attack, second_encounter_actor.crit_damage])
 	_check(second_encounter_actor.defense == roundi(float(CharacterCatalogScript.get_definition("sevrin").defense) * 1.02) and second_encounter_actor.magic_resistance == roundi(float(CharacterCatalogScript.get_definition("sevrin").magic_resistance) * 1.02), "second encounter reconstructs defensive fragment bonuses from the base character sheet")
+	var sakura_attack_module := {
+		"instance_id": "battle_sakura_attack_5",
+		"size": Catalog.SIZE_SMALL,
+		"capacity": 1,
+		"main_stat": "attack",
+		"sub_stat": "",
+		"attributes": {"attack": 5.0},
+		"created_seed": 6010,
+	}
+	_check(store.add_modules([sakura_attack_module]) and store.install("sakura", 0, "battle_sakura_attack_5").ok and store.save(), "a second character receives an independent fragment loadout")
+	_check(battle.start_encounter(Vector2i(1, 1), [Vector2i(2, 1)], no_obstacles, no_enemy_archetypes, ["sevrin", "sakura"], [Vector2i(1, 2)], no_deployment_cells), "a multi-character encounter can spawn two independently configured fragment loadouts")
+	var squad_sevrin = battle.get_actor("sevrin")
+	var squad_sakura = battle.get_actor("sakura")
+	_check(squad_sevrin.attack == roundi(650.0 * 1.04) and squad_sakura.attack == roundi(600.0 * 1.05), "each deployed character receives only their own saved fragment bonuses")
+	_check(squad_sevrin.fragment_bonuses.attack == 4.0 and squad_sakura.fragment_bonuses.attack == 5.0, "multi-character encounter snapshots preserve distinct per-character fragment sources")
 	battle.queue_free()
 	Store.default_path_override = ""
 	DirAccess.remove_absolute(path)

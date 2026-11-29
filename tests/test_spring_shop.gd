@@ -18,7 +18,7 @@ func _run() -> void:
 	_test_stock_is_locked()
 	_test_buy_is_atomic()
 	_test_bought_goods_never_return()
-	_test_refresh_fee_climbs()
+	_test_refresh_costs_memory_pages()
 	_test_sell_pays_and_removes()
 	_test_sell_refuses_progress()
 	_test_service_is_one_shot()
@@ -118,6 +118,7 @@ func _test_bought_goods_never_return() -> void:
 		shop.buy(1, run)
 		guard += 1
 	_check(shop.sold_out.has(bought_id), "a sold-out item is remembered")
+	run.add_memory_pages(10)
 	shop.refresh(run)
 	var reappeared: bool = false
 	for entry in shop.stock:
@@ -137,6 +138,7 @@ func _test_bought_goods_never_return() -> void:
 	_check(bundle_index >= 0, "a supply bundle is on the shelf")
 	partial_shop.buy(bundle_index, partial)
 	_check(int(partial_shop.stock[bundle_index]["remaining"]) == 1, "one bundle of two was bought")
+	partial.add_memory_pages(10)
 	partial_shop.refresh(partial)
 	var bundle_back: bool = false
 	var bundle_remaining: int = 0
@@ -148,23 +150,28 @@ func _test_bought_goods_never_return() -> void:
 	_check(bundle_remaining == 0, "no supply slot is re-created after a purchase")
 
 
-func _test_refresh_fee_climbs() -> void:
+## 刷新花的是记忆残页（2026-11-29 定），不是花钿——残页原本只能捡不能花。
+func _test_refresh_costs_memory_pages() -> void:
 	var run := _fresh_run()
-	run.add_coins(5000)
+	run.add_memory_pages(20)
 	var shop: SpringShop = run.enter_shop()
-	_check(shop.refresh_cost() == SpringShop.REFRESH_FEES[0], "the first refresh costs the first fee")
+	_check(shop.refresh_cost() == SpringShop.REFRESH_PAGE_COSTS[0], "the first refresh costs the first fee")
+	var pages_before: int = run.memory_pages
 	var coins_before: int = run.coins
 	var result: Dictionary = shop.refresh(run)
 	_check(bool(result["ok"]), "a paid refresh goes through")
-	_check(run.coins == coins_before - SpringShop.REFRESH_FEES[0], "the refresh charges the first fee")
-	_check(shop.refresh_cost() == SpringShop.REFRESH_FEES[1], "the second refresh costs more")
+	_check(run.memory_pages == pages_before - SpringShop.REFRESH_PAGE_COSTS[0], "the refresh charges pages")
+	_check(run.coins == coins_before, "and leaves 花钿 alone")
+	_check(shop.refresh_cost() == SpringShop.REFRESH_PAGE_COSTS[1], "the next refresh asks for its own fee")
 	_check(shop.refresh_count == 1, "the refresh is counted")
 
+	# 残页不够就整笔不动，连计数都不该加。
 	var poor := _fresh_run()
-	poor.coins = 1
+	poor.memory_pages = 0
 	var poor_shop: SpringShop = poor.enter_shop()
-	_check(not bool(poor_shop.refresh(poor)["ok"]), "a refresh without coins is refused")
+	_check(not bool(poor_shop.refresh(poor)["ok"]), "a refresh without pages is refused")
 	_check(poor_shop.refresh_count == 0, "a refused refresh is not counted")
+	_check(poor.memory_pages == 0, "a refused refresh charges nothing")
 
 
 func _test_sell_pays_and_removes() -> void:
@@ -235,17 +242,19 @@ func _test_predicates_agree_with_settlement() -> void:
 	_check(not shop.can_buy(shop.stock.size(), run), "an out-of-range index is never buyable")
 	_check(not bool(shop.buy(shop.stock.size(), run)["ok"]), "and settlement refuses it as well")
 
-	_check(shop.can_refresh(run), "a solvent run may refresh")
+	run.add_memory_pages(10)
+	_check(shop.can_refresh(run), "a run with pages may refresh")
 	_check(bool(shop.refresh(run)["ok"]), "and the refresh goes through")
 
 	# 穷：三个预判全假，三个结算全拒。
 	run.coins = 0
+	run.memory_pages = 0
 	for index in range(shop.stock.size()):
 		_check(not shop.can_buy(index, run), "slot %d is not buyable with no coins" % index)
-	_check(not shop.can_refresh(run), "refresh is blocked with no coins")
+	_check(not shop.can_refresh(run), "refresh is blocked with no pages")
 	_check(not shop.can_use_service(SpringShop.SERVICE_REST, run), "rest is blocked with no coins")
 	_check(not bool(shop.buy(0, run)["ok"]), "buying is refused with no coins")
-	_check(not bool(shop.refresh(run)["ok"]), "refreshing is refused with no coins")
+	_check(not bool(shop.refresh(run)["ok"]), "refreshing is refused with no pages")
 	_check(not bool(shop.use_service(SpringShop.SERVICE_REST, run)["ok"]), "resting is refused with no coins")
 
 	# 满血：疗养预判为假，结算也拒绝。
@@ -289,6 +298,7 @@ func _test_price_modifier_applies() -> void:
 func _test_save_round_trip() -> void:
 	var run := _fresh_run()
 	run.add_coins(1000)
+	run.add_memory_pages(10)
 	var shop: SpringShop = run.enter_shop()
 	shop.buy(0, run)
 	shop.refresh(run)
@@ -308,6 +318,7 @@ func _test_save_round_trip() -> void:
 
 	# A restored shop still refuses to re-offer what was bought.
 	var sold_ids: Array[String] = shop.sold_out.duplicate()
+	restored.add_memory_pages(10)
 	restored.shop.refresh(restored)
 	for entry in restored.shop.stock:
 		_check(not sold_ids.has(str(entry["id"])), "a restored shop does not re-offer %s" % str(entry["id"]))

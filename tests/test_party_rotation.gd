@@ -11,6 +11,7 @@ func _run() -> void:
 	SessionSave.clear()
 	_check(int(ProjectSettings.get_setting("display/window/handheld/orientation")) == 0, "Android orientation matches the landscape battle HUD")
 	_test_party_portrait_layout()
+	await _test_standard_battle_uses_shared_roster()
 	_test_single_presence_and_cost()
 	_test_independent_combat_state()
 	_test_locked_attack_after_switch()
@@ -208,6 +209,28 @@ func _test_party_portrait_layout() -> void:
 	_check(PartyPortraitView.hit(battle, PartyPortraitView.card_rect(0).get_center()) == "", "single-character battles do not show or capture a redundant rotation strip")
 	battle.party_order.assign(roster)
 	battle.queue_free()
+
+
+func _test_standard_battle_uses_shared_roster() -> void:
+	var definition := EncounterDefinition.new()
+	definition.level_id = &"test_shared_party_ui"
+	definition.display_name_zh = "共享队伍栏测试"
+	definition.tactical_hint_zh = "验证普通战斗入口复用公共队伍栏。"
+	definition.player_cell = Vector2i(1, 5)
+	definition.character_ids.assign(["sevrin", "sakura", "dest_lee"])
+	definition.ally_cells.assign([Vector2i(2, 6), Vector2i(3, 6)])
+	definition.enemy_cells.assign([Vector2i(3, 5)])
+	definition.enemy_archetypes.assign(["vanguard"])
+	var view = Scene.instantiate()
+	view.encounter_override = definition
+	root.add_child(view)
+	_check(not view.spring_mode, "standard encounter uses the non-spring BattleView path")
+	_check(view.controller.party_order == ["sevrin", "sakura", "dest_lee"], "standard encounter passes its full roster to the shared controller")
+	var viewport_size: Vector2 = view.get_viewport_rect().size
+	var teammate_rect := PartyPortraitView.card_rect(1, viewport_size, view.controller.party_order.size())
+	_check(PartyPortraitView.hit(view.controller, teammate_rect.get_center(), viewport_size) == "sakura", "standard encounter uses the same visible and tappable party portrait component")
+	view.queue_free()
+	await process_frame
 
 
 func _test_portraits_and_checkpoint() -> void:

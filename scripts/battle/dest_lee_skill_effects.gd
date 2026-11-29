@@ -10,7 +10,8 @@ const ONE_DOT=0.25
 const TWO_DOT=0.40
 const ORTHO=0.80
 const DIAGONAL=0.40
-const SPLASH=0.50
+const CITY_BURN_DIRECT=1.60
+const SPLASH=0.65
 static func _ray_clear(a:Vector2i,b:Vector2i,blockers:Dictionary,ignore_end:bool)->bool:
 	var x=a.x
 	var y=a.y
@@ -224,7 +225,7 @@ static func _run_city_burn(battle,skill,_target:String="")->bool:
 				if String(center.actor_id)==String(enemy.actor_id):
 					direct=true
 		if direct or splash:
-			var mult=1.5 if direct else SPLASH
+			var mult=CITY_BURN_DIRECT if direct else SPLASH
 			battle._apply_damage(enemy.actor_id,M.calculate_raw_damage(caster.attack,mult),caster.actor_id,String(skill.skill_id),"magical")
 	for center in centers:
 		for cell in battle.beacons.keys():

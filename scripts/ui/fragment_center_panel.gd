@@ -77,7 +77,7 @@ func _rebuild() -> void:
 	character_row.add_child(capacity_label)
 
 	var instruction := Label.new()
-	instruction.text = "每名角色拥有 6 个槽位和 12 点容量。选择库存模块后点击槽位安装；未选择模块时点击已装备槽位可卸下。"
+	instruction.text = "每名角色拥有 6 个槽位和 12 点容量。选择库存模块后点击空槽位安装；点击已装备模块可查看词条，并在详情中确认卸下。"
 	instruction.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(instruction)
 

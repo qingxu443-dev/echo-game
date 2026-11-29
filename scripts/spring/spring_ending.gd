@@ -13,7 +13,8 @@ extends RefCounted
 const MemoryThreadScript = preload("res://scripts/spring/spring_memory_thread.gd")
 
 ## finish_reason → 收束文案。三种结束各有不同语气：平定是成就、失守是失败、
-## 体力耗尽是软性止步；主动结束由调用方用通用文案。
+## 主动收起脚步是平静。体力系统在分层图重设计里已经取消，所以没有"耗尽"这一档——
+## 留一条永不触发的分支只会让人以为还有别的结束方式。
 const ENDINGS := {
 	"cleared": {
 		"title": "未尽之春 · 归乡",
@@ -34,15 +35,7 @@ const ENDINGS := {
 		],
 		"footer": "夏之境及其后尚未解锁",
 	},
-	"exhausted": {
-		"title": "本局结束 · 体力耗尽",
-		"lines": [
-			"体力走完了，脚步停在花影里。",
-			"路还在，只是这一程先到这里。",
-		],
-		"footer": "夏之境及其后尚未解锁",
-	},
-	"abandoned": {
+	"ended_by_player": {
 		"title": "本局结束 · 主动结束",
 		"lines": [
 			"你收起脚步，把这一程留在了春天里。",
@@ -51,7 +44,7 @@ const ENDINGS := {
 	},
 }
 
-const DEFAULT_REASON: String = "abandoned"
+const DEFAULT_REASON: String = "ended_by_player"
 
 
 static func has_ending(reason: String) -> bool:

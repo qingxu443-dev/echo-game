@@ -139,6 +139,13 @@ static func _apply_collectible_effect_data(run, collectible_id: StringName) -> D
 				return result
 		"max_health":
 			run.add_bonus_max_health(int(effect.get("amount", 0)))
+		"stat":
+			# A stat collectible (the eight former relics) is permanent and
+			# derived: `SpringRun.stat_bonus()` reads the catalogue on demand, so
+			# acquiring one applies nothing here. Without this case the `_` branch
+			# below reports "已收纳，但效果未能生效" for every relic pickup, even
+			# though the bonus is already live.
+			pass
 		"heal":
 			var healed: int = run.heal_hero(int(effect.get("amount", 0)))
 			if healed <= 0:

@@ -23,6 +23,7 @@ func _run() -> void:
 	_test_the_cursor_walks_the_chain()
 	_test_the_plan_survives_a_round_trip()
 	_test_a_locked_route_can_be_walked_to_the_boss()
+	_test_planning_does_not_swallow_modals()
 
 
 func _test_a_hard_run_starts_planning() -> void:
@@ -189,3 +190,55 @@ func _can_reach(map: SpringRunMap, target: StringName) -> Dictionary:
 		for source_id in map.prev_of(current):
 			stack.append(source_id)
 	return seen
+
+
+## A bare view stub: the guard under test must bail out before touching any of
+## this, so it stays empty on purpose. If a future edit starts reading the view
+## before the modal check, this class will raise and the test will notice.
+class _StubView:
+	extends RefCounted
+	var collectible_open := false
+	var event_open := false
+	var shop_open := false
+	var confirm_end := false
+	var status_message := ""
+	const COLLECTIBLES_BTN := Rect2(1000.0, 0.0, 120.0, 40.0)
+	func _to_view(point: Vector2) -> Vector2: return point
+	func node_at(_point: Vector2) -> SpringPlace: return null
+
+
+## `handle_gui_event` runs before every modal branch of the map screen's input
+## handler, so planning used to eat the clicks of whatever was drawn on top of
+## the board: END opened the end-of-run confirmation and then swallowed both of
+## its buttons, and the bag button never opened the bag.
+func _test_planning_does_not_swallow_modals() -> void:
+	var run := SpringRun.begin(SEED, true)
+	_check(run.route_plan.is_planning(), "the fixture is in the planning phase")
+	var view := _StubView.new()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	view.confirm_end = true
+	_check(not SpringRouteOverlay.handle_gui_event(view, run, click),
+		"the end-of-run confirmation keeps its clicks while planning")
+	view.confirm_end = false
+	view.collectible_open = true
+	_check(not SpringRouteOverlay.handle_gui_event(view, run, click),
+		"the collectible bag keeps its clicks while planning")
+	view.collectible_open = false
+	view.shop_open = true
+	_check(not SpringRouteOverlay.handle_gui_event(view, run, click),
+		"the shop keeps its clicks while planning")
+	view.shop_open = false
+	_check(SpringRouteOverlay.handle_gui_event(view, run, click),
+		"a plain planning click still belongs to the route")
+	var bag_click := InputEventMouseButton.new()
+	bag_click.button_index = MOUSE_BUTTON_LEFT
+	bag_click.pressed = true
+	bag_click.position = _StubView.COLLECTIBLES_BTN.get_center()
+	_check(not SpringRouteOverlay.handle_gui_event(view, run, bag_click),
+		"the bag button stays clickable while planning")
+	run.route_plan.locked = true
+	view.confirm_end = true
+	_check(not SpringRouteOverlay.handle_gui_event(view, run, click),
+		"a locked route leaves every click to the map screen")

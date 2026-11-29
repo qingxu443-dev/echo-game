@@ -23,6 +23,7 @@ func _run() -> void:
 	_test_progress_round_trip()
 	_test_hidden_place_round_trip()
 	_test_bad_payloads_are_refused()
+	_test_the_region_travels_with_the_run()
 	_test_invalid_nested_payloads_and_preserve_file()
 	_test_json_file_round_trip()
 	_test_the_map_rebuilds_identically()
@@ -234,6 +235,26 @@ func _test_hidden_place_round_trip() -> void:
 	_check(from_legacy != null and not from_legacy.pending_hidden_reveal,
 		"a save without the key restores as 'nothing pending'")
 
+
+## 夏之境接进来之前，先把「这一局属于哪个区域」变成数据：存档带着它走，界面读
+## 它显示名字，而不是各自写死「春之境」。区域表之外的值一律回落到春之境，旧档
+## 没有这个键也一样。
+func _test_the_region_travels_with_the_run() -> void:
+	var run := SpringRun.begin(3, false, &"summer")
+	_check(run.region_id == &"summer", "begin() records the region it was asked for")
+	_check(run.region_name() == "夏之境", "the display name comes from the region table")
+	var restored := SpringRun.from_dict(run.to_dict())
+	_check(restored != null and restored.region_id == &"summer", "the region survives save/load")
+	var legacy := run.to_dict()
+	legacy.erase("region")
+	var from_legacy := SpringRun.from_dict(legacy)
+	_check(from_legacy != null and from_legacy.region_id == SpringRun.DEFAULT_REGION,
+		"a save without the key restores as 春之境")
+	var bogus := run.to_dict()
+	bogus["region"] = "autumn"
+	_check(SpringSaveValidation.invalid_field(bogus) == "region", "an unknown region is refused")
+	_check(SpringRun.begin(3, false, &"nowhere").region_id == SpringRun.DEFAULT_REGION,
+		"begin() falls back to 春之境 for an unknown region")
 
 func _test_bad_payloads_are_refused() -> void:
 	_check(SpringRun.from_dict({}) == null, "an empty dictionary restores nothing")

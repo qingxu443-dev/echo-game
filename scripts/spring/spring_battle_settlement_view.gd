@@ -211,7 +211,7 @@ func _draw() -> void:
 	var won := str(battle_result.get("result", "")) == "victory"
 	var title := "战斗胜利" if won else "战斗失败"
 	draw_string(font, Vector2(120.0, 122.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color("#f0dfb8"))
-	draw_string(font, Vector2(120.0, 148.0), "春之境 · 战后结算", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#a9c1c7"))
+	draw_string(font, Vector2(120.0, 148.0), "%s · 战后结算" % run.region_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#a9c1c7"))
 	if prepared:
 		draw_multiline_string(font, Vector2(124.0, 220.0), str(outcome.get("message", "")), HORIZONTAL_ALIGNMENT_LEFT, 980.0, 21, 4, Color("#e5e9e4"))
 		var shards := int(outcome.get("atelier_shards", 0))

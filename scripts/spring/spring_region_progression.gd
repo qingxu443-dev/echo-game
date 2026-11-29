@@ -30,6 +30,16 @@ static func scene_path_for(region_id: StringName) -> String:
 	return str(REGION_SCENE_PATHS.get(String(region_id), ""))
 
 
+static func has_region(region_id: StringName) -> bool:
+	return REGION_NAMES.has(String(region_id))
+
+
+## 界面显示用的区域名。未知 id 回落到 id 本身，而不是空字符串——空标签会让
+## 顶栏和结算页看起来"缺了一块"。
+static func display_name_for(region_id: StringName) -> String:
+	return str(REGION_NAMES.get(String(region_id), String(region_id)))
+
+
 ## 春之境 is available in a fresh profile. Further unlocks persist separately
 ## from the per-run spring save and therefore survive ending or deleting a run.
 static func get_unlocked_region_ids(save_path: String = UNLOCK_SAVE_PATH) -> Array[StringName]:

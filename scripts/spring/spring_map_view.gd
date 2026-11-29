@@ -223,7 +223,7 @@ func _draw_confirm() -> void:
 	draw_rect(panel, P.OVERLAY_BG, true)
 	draw_rect(panel, P.GOLD, false, 2.0)
 	var font := ThemeDB.fallback_font
-	draw_string(font, panel.position + Vector2(28.0, 46.0), "结束春之境探索？", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.GOLD_PALE)
+	draw_string(font, panel.position + Vector2(28.0, 46.0), "结束%s探索？" % run.region_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.GOLD_PALE)
 	draw_string(font, panel.position + Vector2(28.0, 82.0), "本局的进度将作废，不转移至下一区域。", HORIZONTAL_ALIGNMENT_LEFT, panel.size.x - 56.0, 13, P.TEXT_BODY)
 	_draw_button(CONFIRM_YES, "确认结束", true)
 	_draw_button(CONFIRM_NO, "取消", true)

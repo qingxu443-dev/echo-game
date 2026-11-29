@@ -61,7 +61,7 @@ static func draw(canvas: CanvasItem, controller) -> void:
 		var portrait_width: float = minf(36.0, maxf(24.0, rect.size.x * 0.40))
 		var image_rect := Rect2(rect.position + Vector2(5, 5), Vector2(portrait_width, 45))
 		var portrait_path: String = actor.portrait_path if not actor.portrait_path.is_empty() else "res://assets/actors/portraits/%s.png" % actor.character_id
-		var texture := BoardObjectsView._load_cached_texture(portrait_path)
+		var texture := TextureCache.get_texture(portrait_path)
 		if texture != null:
 			canvas.draw_texture_rect(texture, image_rect, false, tint)
 		else:

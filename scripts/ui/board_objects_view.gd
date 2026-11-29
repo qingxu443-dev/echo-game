@@ -15,7 +15,6 @@ const BoardThreatViewScript = preload("res://scripts/ui/board_threat_view.gd")
 
 const ACTOR_SPRITE_DIR: String = "res://assets/actors/"
 
-static var _sprite_cache: Dictionary = {}
 
 
 # --- composition ----------------------------------------------------------------
@@ -494,7 +493,7 @@ static func _resolve_actor_texture(actor, prefer_back: bool = false) -> Texture2
 	if actor.team == "player":
 		var explicit_path: String = actor.battlefield_sprite_back_path if prefer_back else actor.battlefield_sprite_path
 		if not explicit_path.is_empty():
-			var explicit_texture := _load_cached_texture(explicit_path)
+			var explicit_texture := TextureCache.get_texture(explicit_path)
 			if explicit_texture != null:
 				return explicit_texture
 	var keys: Array[String] = []
@@ -515,25 +514,7 @@ static func _resolve_actor_texture(actor, prefer_back: bool = false) -> Texture2
 			lookup_keys.append(k)
 
 	for key in lookup_keys:
-		var tex := _load_cached_texture(ACTOR_SPRITE_DIR + key + ".png")
+		var tex := TextureCache.get_texture(ACTOR_SPRITE_DIR + key + ".png")
 		if tex != null:
 			return tex
 	return null
-
-
-static func _load_cached_texture(path: String) -> Texture2D:
-	if _sprite_cache.has(path):
-		return _sprite_cache[path]
-	var loaded: Texture2D = null
-	if ResourceLoader.exists(path, "Texture2D"):
-		var res := ResourceLoader.load(path)
-		if res is Texture2D:
-			loaded = res
-	if loaded == null:
-		var abs_path := ProjectSettings.globalize_path(path)
-		if FileAccess.file_exists(abs_path):
-			var img := Image.load_from_file(abs_path)
-			if img != null and not img.is_empty():
-				loaded = ImageTexture.create_from_image(img)
-	_sprite_cache[path] = loaded
-	return loaded

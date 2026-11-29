@@ -65,8 +65,6 @@ var shop_message: String = ""
 var collectible_open: bool = false
 ## 道具栏面板。和藏品分开：两者是两套规则（被动永久 vs 一次性带三件）。
 var items_open: bool = false
-## 满栏拾取时正在等待玩家决定的那件道具；空表示没有待决拾取。
-var pending_item: StringName = &""
 ## The rest node is a choice (§1.3), so it needs a panel rather than resolving
 ## on arrival. Transient: quitting mid-choice leaves the node unfinished, and
 ## the player is offered the same choice when they come back.
@@ -162,7 +160,7 @@ func _draw() -> void:
 		ShopViewScript.draw(self, run.shop, run, shop_tab, shop_sell_page, shop_message)
 	elif not run.reward_choices.is_empty():
 		CollectibleOverlayViewScript.draw_reward_choices(self)
-	elif pending_item != &"":
+	elif run != null and run.pending_item_pickup != &"":
 		CollectibleOverlayViewScript.draw_item_pickup(self)
 	elif items_open:
 		CollectibleOverlayViewScript.draw_items(self)
@@ -271,7 +269,7 @@ func _gui_input(event: InputEvent) -> void:
 		if RETURN_BTN.has_point(point):
 			SceneTravel.change(get_tree(), MENU_SCENE_PATH)
 		return
-	if pending_item != &"":
+	if run != null and run.pending_item_pickup != &"":
 		CollectibleOverlayViewScript.handle_item_pickup_tap(self, point)
 		queue_redraw()
 		accept_event()
@@ -570,9 +568,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			queue_redraw()
 			accept_event()
 			return
-		if pending_item != &"":
-			pending_item = &""
+		if run != null and run.pending_item_pickup != &"":
+			run.pending_item_pickup = &""
 			status_message = "没有丢掉任何东西，新道具留在原地。"
+			_save()
 			queue_redraw()
 			accept_event()
 			return

@@ -238,7 +238,12 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 			var wanted_item: String = str(effect.get("item_id", ""))
 			var gained_item: StringName = StringName(wanted_item) if not wanted_item.is_empty() else _random_item(rng)
 			if gained_item != &"":
-				if run.add_item(gained_item):
+				# 顺序很重要：`add_item` 对"已带着同一件"和"栏位满"都返回 false，
+				# 但只有后者需要玩家做决定。先判重复，否则会弹窗让玩家丢掉一件、
+				# 换进一件自己本来就有的，把"不堆叠"直接破坏掉。
+				if run.items.has(gained_item):
+					log.append("已经带着一件「%s」了。" % ItemCatalogScript.name_of(gained_item))
+				elif run.add_item(gained_item):
 					log.append("获得道具「%s」。" % ItemCatalogScript.name_of(gained_item))
 				else:
 					# 满栏不是"没拿到"，是"还欠一个决定"：交给地图界面问玩家丢哪件。

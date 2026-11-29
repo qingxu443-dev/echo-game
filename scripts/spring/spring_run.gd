@@ -458,7 +458,10 @@ func drop_item(item_id: StringName) -> bool:
 
 ## 满栏拾取：丢一件、拿一件，原子完成——中途失败不会出现"丢了没拿到"。
 func replace_item(drop_id: StringName, gain_id: StringName) -> bool:
+	# 换进一件已经带着的东西会造出重复，而道具栏的"不堆叠"是硬约束。
 	if not items.has(drop_id) or gain_id == &"" or not ItemCatalogScript.has_item(gain_id):
+		return false
+	if items.has(gain_id):
 		return false
 	var index: int = items.find(drop_id)
 	items[index] = gain_id

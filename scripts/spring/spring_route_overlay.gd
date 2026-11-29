@@ -137,7 +137,7 @@ static func _draw_side_panel(canvas: CanvasItem, font: Font, run) -> void:
 		canvas.draw_string(font, panel.position + Vector2(18.0, 80.0), "2. 不限制连接节点数量（往回划可退格）", HORIZONTAL_ALIGNMENT_LEFT, 286.0, 12.5, P.CYAN)
 		canvas.draw_string(font, panel.position + Vector2(18.0, 102.0), "3. 结尾必须落在「王」，松手即自动启程", HORIZONTAL_ALIGNMENT_LEFT, 286.0, 12.5, HARD_GLOW)
 		canvas.draw_string(font, panel.position + Vector2(18.0, 124.0), "4. 若未连到「王」松手将自动清空重画", HORIZONTAL_ALIGNMENT_LEFT, 286.0, 12.5, HARD_ACCENT)
-		canvas.draw_string(font, panel.position + Vector2(18.0, 160.0), "当前已连：%d 站（不限数量）" % plan.waypoints.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13.5, P.TEXT_STRONG)
+		canvas.draw_string(font, panel.position + Vector2(18.0, 160.0), "已连 %d 站 · 预计消耗 %d / 剩余 %d" % [plan.waypoints.size(), plan.total_cost(run.template.start_cell), run.exploration.stamina], HORIZONTAL_ALIGNMENT_LEFT, 286.0, 12.5, P.TEXT_STRONG)
 		var tail_ok := plan.ends_at_boss(run.template)
 		canvas.draw_string(font, panel.position + Vector2(18.0, 188.0), "终点状态：%s" % ("已到首领（松手发车！）" if tail_ok else "请按住连向「王」"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12.5, Color("#74d99f") if tail_ok else HARD_ACCENT)
 	else:
@@ -294,12 +294,11 @@ static func _step_next(view, run) -> void:
 		return
 	var target: Vector2i = plan.next_stop()
 	var needed: int = run.exploration.cost_to(target)
-	var has_more_after: bool = (plan.cursor + 1) < plan.waypoints.size()
-	# Hard mode imposes no waypoint count cap, so never exhaust stamina mid-route
-	# before reaching the mandatory Boss tail.
-	var min_stamina: int = needed + (1 if has_more_after else 0)
-	if run.exploration.stamina < min_stamina:
-		run.exploration.stamina = min_stamina
+	if run.exploration.stamina < needed:
+		view.status_message = "困难模式路线暂停：下一站需要 %d 点体力，当前剩余 %d 点。请在当前地点恢复体力，或结束本次探索。" % [needed, run.exploration.stamina]
+		return
+	# Hard mode uses the same fixed stamina economy as normal mode. A route
+	# never creates stamina to keep marching; each segment is paid in full.
 	if not run.exploration.move_to(target):
 		view.status_message = "无法推进至下一站。"
 		return

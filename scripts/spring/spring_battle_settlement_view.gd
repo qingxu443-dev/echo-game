@@ -26,11 +26,11 @@ static func terminal_region_notice(result: Dictionary) -> String:
 
 
 static func post_settlement_scene_path(result: Dictionary) -> String:
-	return LOBBY_SCENE_PATH if is_terminal_region_outcome(result) else MAP_SCENE_PATH
+	return SpringOutro.SCENE_PATH if is_terminal_region_outcome(result) else MAP_SCENE_PATH
 
 
 static func return_button_label(result: Dictionary) -> String:
-	return "返回大厅" if is_terminal_region_outcome(result) else "返回春之境"
+	return "观看春之境收尾" if is_terminal_region_outcome(result) else "返回春之境"
 
 
 var run_path: String = SpringRunScript.SAVE_PATH

@@ -19,10 +19,17 @@ func _run() -> void:
 
 func _test_fragment_vitality_full_flow() -> void:
 	var store := FragmentStore.load_store(path)
-	_check(store.add_modules([{"instance_id": "hp5", "size": "small", "capacity": 1, "main_stat": "health", "sub_stat": "", "attributes": {"health": 5.0}, "created_seed": 0}]), "create isolated vitality module")
-	_check(store.install("sakura", 0, "hp5").ok and store.save(), "install the module before the first encounter")
+	_check(store.add_modules([
+		{"instance_id": "hp5", "size": "small", "capacity": 1, "main_stat": "health", "sub_stat": "", "attributes": {"health": 5.0}, "created_seed": 0},
+		{"instance_id": "atk4", "size": "small", "capacity": 1, "main_stat": "attack", "sub_stat": "", "attributes": {"attack": 4.0}, "created_seed": 1},
+		{"instance_id": "def3", "size": "small", "capacity": 1, "main_stat": "defense", "sub_stat": "", "attributes": {"defense": 3.0}, "created_seed": 2},
+	]), "create isolated vitality and combat-stat modules")
+	_check(store.install("sakura", 0, "hp5").ok, "install the vitality module")
+	_check(store.install("sakura", 1, "atk4").ok, "install the attack module")
+	_check(store.install("sakura", 2, "def3").ok and store.save(), "install the defense module and save the loadout")
 	var run := SpringRun.begin(3)
 	run.party_character_ids.assign(["sakura"])
+	run.relics.assign([&"relic_old_hairpin", &"relic_fallen_petal_sachet"])
 	run.hero_health = 1050
 	run.party_vitals = {"sakura": {"health": 1050, "max_health": 2100}}
 	for cycle in range(3):
@@ -31,6 +38,9 @@ func _test_fragment_vitality_full_flow() -> void:
 		root.add_child(view)
 		var hero = view.controller.actors.sakura
 		_check(hero.health == 1103 and hero.max_health == 2205, "module composition remains stable on actual battle entry")
+		var sakura_sheet = CharacterCatalog.get_definition("sakura")
+		_check(hero.attack == roundi(float(sakura_sheet.attack + 80) * 1.04), "attack relic and attack fragment stack in the documented order without overwriting each other")
+		_check(hero.defense == roundi(float(sakura_sheet.defense + 60) * 1.03), "defense relic and defense fragment stack in the documented order without overwriting each other")
 		var result := {"result": "victory", "kind": "elite", "place": "battle_1", "hero_health": hero.health, "hero_max_health": hero.max_health, "party_vitals": {"sakura": {"health": hero.health, "max_health": hero.max_health, "base_max_health": PartyLoadout.unscaled_max_health(hero)}}, "carry": SpringBattleBridge.pack_carry(view.run_state)}
 		SpringBattleBridge.settle_result(run, result)
 		_check(run.carry_max_health == 2100, "settlement stores the unscaled carry maximum")

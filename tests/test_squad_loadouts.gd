@@ -213,6 +213,8 @@ func _test_legacy_scaled_snapshot_is_not_double_scaled() -> void:
 	run.party_vitals = {"sakura": {"health": 900, "max_health": 1890}}
 	run.sync_lead_vitals()
 	_check(run.hero_max_health == 1890, "a legacy scaled snapshot is not scaled a second time")
+	run.add_bonus_max_health(200)
+	_check(run.hero_max_health == 2100, "a legacy snapshot still accepts an explicit max-health gain")
 
 	var uncarried := SpringRunScript.begin(42)
 	uncarried.party_character_ids.assign(["sakura"])

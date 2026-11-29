@@ -69,6 +69,17 @@ static func sync(run, allow_revive: bool = false) -> void:
 static func change_bonus(run, amount: int) -> void:
 	if amount == 0: return
 	sync(run)
+	var row: Dictionary = run.party_vitals.get(run.hero_character_id, {})
+	# A legacy snapshot with a scaled carry but no recorded base would otherwise
+	# treat the new bonus as "already included" and swallow it. Derive the base
+	# from the current module percentage once, then let the normal path scale it.
+	if not row.is_empty() and int(row.get("base_max_health", 0)) <= 0 and run.carry_max_health > 0:
+		var pct := 0.0
+		var store = FragmentStore.load_store()
+		if store != null: pct = store.total_bonus(run.hero_character_id, "health")
+		var derived := maxi(1, roundi(float(run.carry_max_health) / (1.0 + pct / 100.0)))
+		row["base_max_health"] = derived
+		run.carry_max_health = derived
 	run.bonus_max_health = maxi(0, run.bonus_max_health + amount)
 	if amount > 0: run.hero_health += amount
 	run.hero_health = clampi(run.hero_health, 1 if run.hero_health > 0 else 0, effective_maximum(run))

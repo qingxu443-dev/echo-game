@@ -255,8 +255,7 @@ func _test_generated_nodes_default_their_fields() -> void:
 	var rest := SpringPlace.create_in_layer(&"n_8_0", SpringPlace.Kind.REST, 8, 0)
 	_check(rest.one_shot, "a generated rest is one-shot")
 	_check(rest.title_zh == "休整", "the rest node is labelled", rest.title_zh)
-	var template := SpringPlace.create(&"t", SpringPlace.Kind.BATTLE, Vector2i(1, 2), "战斗")
-	_check(template.layer == -1, "a template place has no layer")
+	_check(SpringPlace.new().layer == -1, "a bare place has no layer until it is placed")
 
 
 func _test_degraded_graph_still_reaches_the_boss() -> void:

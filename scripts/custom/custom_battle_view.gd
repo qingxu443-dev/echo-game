@@ -1,5 +1,6 @@
 extends "res://scripts/ui/battle_view.gd"
 
+var toolbar: Control
 
 func _ready() -> void:
 	if SessionSave.pending.get("custom_level") is Dictionary:
@@ -12,14 +13,23 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
+	toolbar = Control.new()
+	toolbar.position = Vector2(336, 84)
+	toolbar.size = Vector2(298, 34)
+	toolbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(toolbar)
 	for index in range(2):
 		var button := Button.new()
 		button.text = "返回编辑  [F2]" if index == 0 else "重新试玩"
-		button.position = Vector2(336 + index * 154, 84)
+		button.position = Vector2(index * 154, 0)
 		button.size = Vector2(144, 34)
 		CustomEditorTheme.button(button)
 		button.pressed.connect(_edit if index == 0 else _begin_fresh_run)
-		layer.add_child(button)
+		toolbar.add_child(button)
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	if toolbar != null: toolbar.visible = not inventory_open and controller.phase != controller.BattlePhase.FINISHED
 
 
 func custom_definition() -> Dictionary:
@@ -41,6 +51,7 @@ func _start_level(_index: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if SceneTravel.intercept(self, event): return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F2:
 		get_viewport().set_input_as_handled()
 		_edit()

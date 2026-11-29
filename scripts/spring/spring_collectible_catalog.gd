@@ -7,6 +7,8 @@ extends RefCounted
 const RARITY_COMMON: String = "普通"
 const RARITY_RARE: String = "稀有"
 const RARITY_EPIC: String = "史诗"
+## §6.2 允许 Boss 池极低概率开出传说；精英与普通池永远不碰它。
+const RARITY_LEGENDARY: String = "传说"
 
 const COLLECTIBLES := {
 	"col_petal_purse": {
@@ -40,6 +42,33 @@ const COLLECTIBLES := {
 	"col_medicinal_pouch": {
 		"name": "草药急救包", "desc": "主动使用：恢复 300 点生命。", "rarity": RARITY_RARE,
 		"pool": "any", "type": "consumable", "effect": {"kind": "heal", "amount": 300},
+	},
+	"col_traveler_coin": {
+		"name": "旅人铜板", "desc": "获得 40 花钿。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "effect": {"kind": "coins", "amount": 40},
+	},
+	"col_herb_bundle": {
+		"name": "成束药草", "desc": "恢复 200 点生命。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "effect": {"kind": "heal", "amount": 200},
+	},
+	"col_ink_stone": {
+		"name": "残砚", "desc": "获得 3 页记忆残页。", "rarity": RARITY_RARE,
+		"pool": "any", "type": "passive", "effect": {"kind": "pages", "amount": 3},
+	},
+	"col_silk_bandage": {
+		"name": "丝帛绷带", "desc": "主动使用：恢复 500 点生命。", "rarity": RARITY_RARE,
+		# Boss pool on purpose: the elite hand needs three distinct candidates, and
+		# a third repeatable consumable would make the "too few left, compensate"
+		# branch unreachable - which is exactly the state §14 asks the code to handle.
+		"pool": "boss", "type": "consumable", "effect": {"kind": "heal", "amount": 500},
+	},
+	"col_petalfall_crown": {
+		"name": "凋樱冠冕", "desc": "本局最大生命 +400。", "rarity": RARITY_EPIC,
+		"pool": "boss", "type": "passive", "effect": {"kind": "max_health", "amount": 400},
+	},
+	"col_eternal_spring": {
+		"name": "不谢之春", "desc": "本局最大生命 +600。", "rarity": RARITY_LEGENDARY,
+		"pool": "boss", "type": "passive", "effect": {"kind": "max_health", "amount": 600},
 	},
 }
 
@@ -80,10 +109,17 @@ static func candidates_for(source: String) -> Array[String]:
 				if boss_only or rarity != RARITY_COMMON:
 					continue
 			"elite":
-				if boss_only or rarity == RARITY_EPIC:
+				# §6.2: the elite pool opens neither epic nor legendary.
+				if boss_only or rarity in [RARITY_EPIC, RARITY_LEGENDARY]:
+					continue
+			"legendary":
+				# Rolled on its own very low chance, never mixed into the boss pool.
+				if rarity != RARITY_LEGENDARY:
 					continue
 			_:
-				if source != "boss" and boss_only:
+				# Boss pool: common through epic. Legendary is a separate draw so
+				# its rarity is a real probability instead of a shelf ratio.
+				if rarity == RARITY_LEGENDARY or (source != "boss" and boss_only):
 					continue
 		result.append(String(key))
 	result.sort()

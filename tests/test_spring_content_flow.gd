@@ -39,6 +39,7 @@ func _run() -> void:
 	_test_baseline_matches_the_hero_sheet()
 	_test_reward_hand_follows_the_fight_seed()
 	_test_the_spring_hero_fights_as_herself()
+	_test_legendary_is_boss_only_and_rare()
 	_test_multi_hero_relics_reach_the_reserve()
 
 
@@ -255,8 +256,9 @@ func _test_elite_offers_three() -> void:
 		_check(not seen.has(String(choice)), "candidate %s appears once" % String(choice))
 		seen[String(choice)] = true
 		_check(CollectibleCatalogScript.has_collectible(choice), "candidate %s is a real collectible" % String(choice))
-		_check(CollectibleCatalogScript.rarity_of(choice) != CollectibleCatalogScript.RARITY_EPIC,
-			"candidate %s is not epic (§14)" % String(choice))
+		_check(not [CollectibleCatalogScript.RARITY_EPIC, CollectibleCatalogScript.RARITY_LEGENDARY].has(
+			CollectibleCatalogScript.rarity_of(choice)),
+			"candidate %s is neither epic nor legendary (§14)" % String(choice))
 	_check(run.collectibles.is_empty(), "the choice is not granted until the player picks")
 	var restored := SpringRun.from_dict(run.to_dict())
 	_check(restored.reward_choices == choices, "reloading preserves the exact unclaimed elite choices")
@@ -491,3 +493,28 @@ func _test_multi_hero_relics_reach_the_reserve() -> void:
 	_check(squad_run.bonus_max_health == 400, "switching to a teammate before settlement preserves run.bonus_max_health")
 	battle.queue_free()
 	BridgeScript.clear_pending()
+
+
+## §6.2: 普通池只开普通，精英池不开史诗与传说，Boss 池能到史诗，传说单独按
+## 极低概率抽。把"传说混进 Boss 货架"当成实现会让它变成八分之一，而不是稀有。
+func _test_legendary_is_boss_only_and_rare() -> void:
+	var legendary: Array[String] = CollectibleCatalogScript.candidates_for("legendary")
+	_check(not legendary.is_empty(), "the catalog carries at least one legendary")
+	for candidate_id in legendary:
+		_check(CollectibleCatalogScript.rarity_of(StringName(candidate_id)) == CollectibleCatalogScript.RARITY_LEGENDARY,
+			"%s is legendary" % candidate_id)
+	for source in ["normal", "elite", "boss"]:
+		for candidate_id in CollectibleCatalogScript.candidates_for(source):
+			_check(CollectibleCatalogScript.rarity_of(StringName(candidate_id)) != CollectibleCatalogScript.RARITY_LEGENDARY,
+				"the %s pool never shelves a legendary" % source)
+
+	# Deterministic per seed, and never a legendary once it has been collected.
+	var run := _fresh_run()
+	var first: Array[StringName] = BridgeScript.roll_boss_reward(run, 4242)
+	_check(first == BridgeScript.roll_boss_reward(run, 4242), "the boss reward is stable for one seed")
+	for candidate_id in legendary:
+		run.grant_collectible(StringName(candidate_id))
+	var after: Array[StringName] = BridgeScript.roll_boss_reward(run, 4242)
+	for picked in after:
+		_check(CollectibleCatalogScript.rarity_of(picked) != CollectibleCatalogScript.RARITY_LEGENDARY,
+			"an owned legendary is not offered again")

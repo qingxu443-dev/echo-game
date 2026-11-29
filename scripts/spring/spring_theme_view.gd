@@ -152,7 +152,7 @@ func collectible_entries() -> Array[Dictionary]:
 			"desc": str(data.get("desc", "")),
 			"rarity": "遗物",
 			"kind": "遗物",
-			"source": "已登记效果；当前 main 尚未配置具体获取途径",
+			"source": "首领奖励与部分事件",
 		})
 	return entries
 

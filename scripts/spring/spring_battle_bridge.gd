@@ -317,7 +317,7 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 		KIND_BOSS:
 			# §15.4: one random exclusive reward. Drawn once - calling the roll
 			# twice would hand out two different answers to the same question.
-			var boss_pool: Array[StringName] = roll_reward_choices(run, "boss", 1, int(result.get("seed", run.seed_value)))
+			var boss_pool: Array[StringName] = roll_boss_reward(run, int(result.get("seed", run.seed_value)))
 			if not boss_pool.is_empty():
 				var boss_reward: StringName = boss_pool[0]
 				if run.grant_collectible(boss_reward):
@@ -398,6 +398,24 @@ static func roll_reward_choices(run, source: String, count: int, seed_value: int
 		pool[swap] = held
 		result.append(StringName(pool[index]))
 	return result
+
+
+## §6.2: the boss pool may reach a legendary, but only rarely. Rolled as its own
+## gate rather than by shelf ratio - with one legendary among a dozen candidates
+## the "very low probability" the document asks for would be an eighth, not a
+## rarity. Falls back to the ordinary boss pool when the legendary is already
+## owned, so a completed collection does not turn the slot into nothing.
+const LEGENDARY_CHANCE: float = 0.06
+
+
+static func roll_boss_reward(run, seed_value: int) -> Array[StringName]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%d|boss_tier|%d" % [seed_value, run.battles_won])
+	if rng.randf() < LEGENDARY_CHANCE:
+		var legendary: Array[StringName] = roll_reward_choices(run, "legendary", 1, seed_value)
+		if not legendary.is_empty():
+			return legendary
+	return roll_reward_choices(run, "boss", 1, seed_value)
 
 
 ## §11.3: one continuation per area, paid in supplies, health restored to 30%.

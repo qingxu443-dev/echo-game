@@ -24,6 +24,7 @@ func _run() -> void:
 	_test_hidden_place_round_trip()
 	_test_bad_payloads_are_refused()
 	_test_the_region_travels_with_the_run()
+	_test_travelling_to_the_next_region_keeps_the_run()
 	_test_invalid_nested_payloads_and_preserve_file()
 	_test_json_file_round_trip()
 	_test_the_map_rebuilds_identically()
@@ -239,14 +240,18 @@ func _test_hidden_place_round_trip() -> void:
 
 
 ## 夏之境接进来之前，先把「这一局属于哪个区域」变成数据：存档带着它走，界面读
-## 它显示名字，而不是各自写死「春之境」。区域表之外的值一律回落到春之境，旧档
-## 没有这个键也一样。
+## 它显示名字，而不是各自写死「春之境」。没有内容档案的区域不能开局——那会得到
+## 一张"标着夏之境的春之境"。
 func _test_the_region_travels_with_the_run() -> void:
-	var run := SpringRun.begin(3, false, &"summer")
-	_check(run.region_id == &"summer", "begin() records the region it was asked for")
-	_check(run.region_name() == "夏之境", "the display name comes from the region table")
+	_check(SpringRun.begin(3, false, &"summer") == null,
+		"a region with no content profile cannot start a run")
+	var run := SpringRun.begin(3)
+	_check(run.region_id == SpringRun.DEFAULT_REGION and run.region_name() == "春之境",
+		"a new run defaults to 春之境 and names it from the region table")
+	_check(SpringRegionProgression.display_name_for(&"summer") == "夏之境",
+		"the region table already knows 夏之境's name")
 	var restored := SpringRun.from_dict(run.to_dict())
-	_check(restored != null and restored.region_id == &"summer", "the region survives save/load")
+	_check(restored != null and restored.region_id == run.region_id, "the region survives save/load")
 	var legacy := run.to_dict()
 	legacy.erase("region")
 	var from_legacy := SpringRun.from_dict(legacy)
@@ -255,8 +260,35 @@ func _test_the_region_travels_with_the_run() -> void:
 	var bogus := run.to_dict()
 	bogus["region"] = "autumn"
 	_check(SpringSaveValidation.invalid_field(bogus) == "region", "an unknown region is refused")
-	_check(SpringRun.begin(3, false, &"nowhere").region_id == SpringRun.DEFAULT_REGION,
-		"begin() falls back to 春之境 for an unknown region")
+	_check(SpringRun.begin(3, false, &"nowhere") == null, "an unknown region cannot start a run")
+
+
+## 「同一局接着走」：区域换掉、地图重掷、区域内进度清零，跨区域的东西留下。
+## 夏之境还没有内容档案，所以今天能证明的是「拒绝得干净」+「换区域后该清的清了」。
+func _test_travelling_to_the_next_region_keeps_the_run() -> void:
+	var run := SpringRun.begin(9)
+	run.add_coins(120)
+	run.add_supplies(4)
+	_check(run.grant_collectible(&"relic_spring_charm"), "the fixture owns a permanent collectible")
+	_check(run.add_item(&"item_field_ration"), "the fixture carries an item")
+	var first_node: StringName = run.map.nodes_in(0)[0].id
+	_check(run.enter_node(first_node), "the fixture walks onto the first layer")
+	run.complete_node(first_node)
+	run.pending_event = {"place": String(first_node), "result": {}}
+	var coins: int = run.coins
+	var supplies: int = run.supplies
+	var items: int = run.items.size()
+	var collectibles: int = run.collectibles.size()
+	_check(not run.travel_to_region(&"summer"), "an unimplemented region refuses the handoff")
+	_check(run.region_id == SpringRun.DEFAULT_REGION and run.current_node == first_node,
+		"a refused handoff leaves the run exactly where it was")
+	_check(run.travel_to_region(&"spring"), "travelling to an implemented region rebuilds the map")
+	_check(run.current_node == &"" and run.completed.is_empty() and run.visited.is_empty(),
+		"in-region progress is cleared")
+	_check(run.pending_event.is_empty(), "a pending event that named an old node is dropped")
+	_check(run.coins == coins and run.supplies == supplies and run.items.size() == items
+		and run.collectibles.size() == collectibles, "cross-region resources are kept")
+
 
 func _test_bad_payloads_are_refused() -> void:
 	_check(SpringRun.from_dict({}) == null, "an empty dictionary restores nothing")

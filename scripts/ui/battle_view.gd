@@ -99,6 +99,8 @@ func _begin_spring_fight() -> void:
 			"place": str(payload.get("place", "")),
 			"hero_health": int(payload.get("hero_health", 1)),
 			"hero_max_health": int(payload.get("hero_max_health", 1)),
+			# Reward rolls derive from this fight's seed, not the map seed.
+			"seed": LootCatalogScript.current_seed(),
 		}
 		_open_spring_settlement(fallback_result)
 		return
@@ -146,6 +148,8 @@ func _return_to_map() -> void:
 		"carry": SpringBattleBridgeScript.pack_carry(run_state),
 		"chests_saved": pending_rewards.size(),
 		"loot": pending_rewards.duplicate(true),
+		# Four settlement readers roll their rewards from this seed.
+		"seed": LootCatalogScript.current_seed(),
 	}
 	if spring_mode:
 		_open_spring_settlement(result)

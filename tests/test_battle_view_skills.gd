@@ -140,6 +140,19 @@ func _test_hotkeys_cover_the_bar() -> void:
 	b_evt.keycode = KEY_B
 	_check(str(InputRouterScript.translate(b_evt).get("action", "")) == InputRouterScript.ACTION_TOGGLE_BAG, "B key toggles inventory")
 
+	# Real mouse left/right clicks always route even on touch-capable desktops.
+	var lclick := InputEventMouseButton.new()
+	lclick.pressed = true
+	lclick.button_index = MOUSE_BUTTON_LEFT
+	lclick.device = 0
+	lclick.position = Vector2(240, 320)
+	_check(str(InputRouterScript.translate(lclick).get("action", "")) == InputRouterScript.ACTION_TAP, "real mouse left click produces tap")
+	var rclick := InputEventMouseButton.new()
+	rclick.pressed = true
+	rclick.button_index = MOUSE_BUTTON_RIGHT
+	rclick.device = 0
+	_check(str(InputRouterScript.translate(rclick).get("action", "")) == InputRouterScript.ACTION_CANCEL, "real mouse right click produces cancel")
+
 	view.queue_free()
 	await process_frame
 

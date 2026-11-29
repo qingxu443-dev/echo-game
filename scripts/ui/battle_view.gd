@@ -406,7 +406,7 @@ func _handle_tap(position: Vector2) -> void:
 		_handle_settlement_tap(position)
 		return
 	if BattleOverlayInput.handle(self, position): return
-	var party_id := PartyPortraitView.hit(controller, position)
+	var party_id := PartyPortraitView.hit(controller, position, get_viewport_rect().size)
 	if not party_id.is_empty():
 		_request_party_switch(party_id)
 		return

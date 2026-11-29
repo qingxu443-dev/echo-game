@@ -41,9 +41,6 @@ const COLLECTIBLES_CLOSE := Rect2(884.0, 126.0, 76.0, 34.0)
 const COLLECTIBLE_PANEL := Rect2(300.0, 100.0, 680.0, 520.0)
 const REVIVE_YES := Rect2(520.0, 392.0, 180.0, 46.0)
 const REVIVE_NO := Rect2(724.0, 392.0, 180.0, 46.0)
-const REST_PANEL := Rect2(380.0, 280.0, 520.0, 220.0)
-const REST_HEAL_BTN := Rect2(400.0, 410.0, 230.0, 46.0)
-const REST_SUPPLY_BTN := Rect2(650.0, 410.0, 230.0, 46.0)
 
 var flow: SpringMapFlow = SpringMapFlow.new()
 var run: SpringRun
@@ -165,7 +162,7 @@ func _draw() -> void:
 	elif items_open:
 		CollectibleOverlayViewScript.draw_items(self)
 	elif rest_open:
-		_draw_rest()
+		HudScript.draw_rest(self)
 	elif collectible_open:
 		CollectibleOverlayViewScript.draw_collectibles(self)
 	elif run.revive_prompt:
@@ -305,7 +302,7 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 		return
 	if rest_open:
-		_handle_rest_tap(point)
+		HudScript.handle_rest_tap(self, point)
 		queue_redraw()
 		accept_event()
 		return
@@ -418,30 +415,6 @@ func _enter_here() -> void:
 func _open_rest() -> void:
 	rest_open = true
 	status_message = "在此休整：恢复全队生命，或换取补给。"
-
-func _draw_rest() -> void:
-	draw_rect(Rect2(Vector2.ZERO, VIEW), P.OVERLAY_SCRIM, true)
-	draw_rect(REST_PANEL, P.OVERLAY_BG, true)
-	draw_rect(REST_PANEL, P.GOLD, false, 2.0)
-	var font := ThemeDB.fallback_font
-	draw_string(font, REST_PANEL.position + Vector2(28.0, 44.0), "在此休整", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.GOLD_PALE)
-	draw_string(font, REST_PANEL.position + Vector2(28.0, 78.0), "只够做一件事。", HORIZONTAL_ALIGNMENT_LEFT, REST_PANEL.size.x - 56.0, 13, P.TEXT_BODY)
-	draw_string(font, REST_PANEL.position + Vector2(28.0, 102.0), "恢复按各自上限计算，已经完好的成员不会浪费这一份。", HORIZONTAL_ALIGNMENT_LEFT, REST_PANEL.size.x - 56.0, 12, P.TEXT_MUTED)
-	_draw_button(REST_HEAL_BTN, "恢复全队 50% 生命", true)
-	_draw_button(REST_SUPPLY_BTN, "获得 3 份补给", true)
-
-func _handle_rest_tap(point: Vector2) -> void:
-	if REST_HEAL_BTN.has_point(point):
-		var healed: int = run.heal_fraction(0.5)
-		if healed > 0:
-			status_message = "在此休整，全队恢复了 %d 点生命。" % healed
-		else:
-			status_message = "在此休整，队伍本就完好，没耗掉什么。"
-		_finish_rest()
-	elif REST_SUPPLY_BTN.has_point(point):
-		run.add_supplies(3)
-		status_message = "在此休整，补给了 3 份补给。"
-		_finish_rest()
 
 func _finish_rest() -> void:
 	rest_open = false

@@ -205,6 +205,9 @@ func _test_stat_collectibles_are_unique_and_raise_dew_capacity() -> void:
 	var health_run := _fresh_run()
 	_check(health_run.grant_collectible(&"relic_spring_charm"), "the spring charm can be acquired")
 	_check(health_run.effective_max_health() == SpringRun.HERO_BASE_MAX_HEALTH + 300, "the spring charm raises map-side maximum health")
+	# 把基础容量清零，这样这里量的是"藏品加成 + 容量上限"这条边界本身，
+	# 而不是基础容量的大小。
+	run.dew_cap = 0
 	_check(run.add_dew("spring", 2), "the added capacity can be filled")
 	_check(not run.add_dew("winter", 1), "dew cannot exceed the collectible-adjusted shared cap")
 
@@ -443,7 +446,7 @@ func _test_save_keeps_the_fight_results() -> void:
 	_check(restored.hero_health == 1300, "health survives the save")
 	_check(restored.has_collectible(&"col_petal_purse"), "passive collectibles survive the save")
 	_check(restored.items == run.items, "the item bag survives the save")
-	_check(restored.collectibles.has(&"relic_homeward_bell") and restored.effective_dew_cap() == 2, "the capacity collectible and its bonus survive the save")
+	_check(restored.collectibles.has(&"relic_homeward_bell") and restored.effective_dew_cap() == SpringRun.DEW_BASE_CAP + 2, "the capacity collectible and its bonus survive the save")
 	_check(restored.battles_won == 2, "the win count survives the save")
 	_check(restored.completed.has(saved_node), "finished nodes survive the save")
 	_check(restored.battle_carry["mods"] == ["heavy_push"], "the battle carry survives the save")

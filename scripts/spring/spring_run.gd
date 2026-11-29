@@ -5,6 +5,7 @@ const SaveMigrationScript = preload("res://scripts/spring/spring_run_migration.g
 const MIGRATIONS = SaveMigrationScript.MIGRATIONS
 const CollectibleRulesScript = preload("res://scripts/spring/spring_run_collectible_rules.gd")
 const ItemRulesScript = preload("res://scripts/spring/spring_item_rules.gd")
+const DewRulesScript = preload("res://scripts/spring/spring_run_dew.gd")
 const CarryScript = preload("res://scripts/spring/spring_run_carry.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
@@ -91,7 +92,11 @@ var coins: int = 0
 var supplies: int = 0
 ## spring / summer / autumn / winter, sharing one cap (§5.4).
 var dew: Dictionary = {"spring": 0, "summer": 0, "autumn": 0, "winter": 0}
-var dew_cap: int = 0
+## 基础容量。设计说"基础容量固定"，但代码里一直是 0——那等于任何一滴露都装
+## 不下，「凝春小瓶」和换露事件全是废牌。四种露各留一滴（集齐的最低要求）再
+## 加两滴余量，所以是 6。
+const DEW_BASE_CAP: int = 6
+var dew_cap: int = DEW_BASE_CAP
 var memory_pages: int = 0
 ## 道具栏：一次性道具，按 id 存，**不堆叠**，最多 `SpringItemCatalog.MAX_CARRIED`
 ## 件。带满之后再捡必须先丢一件——"带什么进场"本身是一个决定，堆叠会取消它。
@@ -337,26 +342,17 @@ func reveal_hidden() -> bool:
 
 # --- resources (§5) ----------------------------------------------------------
 
-func dew_total() -> int:
-	var total: int = 0
-	for key in dew:
-		total += int(dew[key])
-	return total
+## 四时花露的规则在 spring_run_dew.gd：四种共享上限、集齐四味才能进终章。
+func dew_total() -> int: return DewRulesScript.total(self)
+func add_dew(kind: String, amount: int) -> bool: return DewRulesScript.add(self, kind, amount)
+func has_all_four_dew() -> bool: return DewRulesScript.has_all_four(self)
+func missing_dew_kinds() -> Array[String]: return DewRulesScript.missing_kinds(self)
 
 
 ## §5.4: when the storage is full the player must be told, never silently
 ## dropped. Returning false is that signal.
 func effective_dew_cap() -> int:
 	return CollectibleRulesScript.effective_dew_cap(self)
-
-
-func add_dew(kind: String, amount: int) -> bool:
-	if amount <= 0 or not dew.has(kind):
-		return false
-	if dew_total() + amount > effective_dew_cap():
-		return false
-	dew[kind] = int(dew[kind]) + amount
-	return true
 
 
 func add_coins(amount: int) -> void:

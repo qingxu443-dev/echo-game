@@ -44,6 +44,10 @@ const BASE_PRICE := {
 ## 真正的取舍，而不是"顺手再拿一件"。
 const CATEGORY_COLLECTIBLE: String = "collectible"
 const COLLECTIBLE_PRICE := {"普通": 60, "稀有": 110, "史诗": 190, "传说": 320}
+## 本区域那一味四时花露。它是进终章的门槛，所以商店也得卖——休息处能拿，
+## 但"拿露就治不了伤"，商店是第二条路（用户 2026-11-29 定）。
+const CATEGORY_DEW: String = "dew"
+const DEW_PRICE: int = 45
 
 ## Sell prices are computed independently of buy prices (§7.4) so there is no
 ## buy-low / sell-high loop.
@@ -166,11 +170,25 @@ func _roll_stock(run = null) -> void:
 
 
 func _pick_category(rng: RandomNumberGenerator) -> String:
-	var categories: Array[String] = ["consumable", "upgrade", "gear", "supply"]
+	var categories: Array[String] = ["consumable", "upgrade", "gear", "supply", "dew"]
 	return categories[rng.randi_range(0, categories.size() - 1)]
 
 
 func _make_entry(category: String, rng: RandomNumberGenerator, used: Array[String], run = null) -> Dictionary:
+	if category == CATEGORY_DEW:
+		var dew_kind: String = RealmContent.dew_kind_of(run.region_id) if run != null else ""
+		if dew_kind.is_empty() or used.has("dew_" + dew_kind):
+			return {}
+		return {
+			"id": "dew_" + dew_kind,
+			"category": CATEGORY_DEW,
+			"name": RealmContent.dew_name_of(dew_kind),
+			"desc": "四时花露之一，集齐四味才能进终章。",
+			"price": maxi(1, int(round(float(DEW_PRICE) * price_multiplier))),
+			# 卖两滴：刷新之后还能再上一滴，符合"商店可能会刷新"。
+			"remaining": 2,
+			"item": {},
+		}
 	if category == CATEGORY_COLLECTIBLE:
 		# §6.1：已拥有的藏品不再出现在商店里。生成时筛一次，购买时再筛一次
 		# （玩家可能在两次之间从别处拿到同一件）。
@@ -283,6 +301,9 @@ func can_buy(index: int, run) -> bool:
 		return false
 	if str(entry.get("category", "")) == CATEGORY_COLLECTIBLE and run.collectibles.has(StringName(str(entry.get("id", "")))):
 		return false
+	# 露满了就别让玩家花钱买一滴装不下的东西。
+	if str(entry.get("category", "")) == CATEGORY_DEW and run.dew_total() >= run.effective_dew_cap():
+		return false
 	return run.coins >= int(entry.get("price", 0))
 
 
@@ -320,6 +341,9 @@ func buy(index: int, run) -> Dictionary:
 
 
 func _deliver(entry: Dictionary, run) -> void:
+	if str(entry.get("category", "")) == CATEGORY_DEW:
+		run.add_dew(RealmContent.dew_kind_of(run.region_id), 1)
+		return
 	if str(entry.get("category", "")) == CATEGORY_COLLECTIBLE:
 		run.grant_collectible(StringName(str(entry.get("id", ""))))
 		return

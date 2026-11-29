@@ -71,4 +71,4 @@ func _show_details() -> void:
 	add_child(dialog)
 	dialog.popup_centered(Vector2i(340, 220))
 	dialog.confirmed.connect(dialog.queue_free)
-	dialog.canceled.connect(dialog.queue_free)
+	dialog.close_requested.connect(dialog.queue_free)

@@ -179,6 +179,7 @@ func _start_level(index: int) -> void:
 		queue_redraw()
 		return
 	selected_skill = -1
+	skill_scroll_offset = 0.0
 	pending_rewards.clear()
 	# A rejected setup leaves the previous encounter untouched, so say so instead
 	# of showing a fresh-looking screen that will not accept any action.
@@ -592,6 +593,7 @@ func _on_battle_event(event: Dictionary) -> void:
 	# 技能栏重建仍由 view 负责（需要 controller 的当前角色数据）
 	if event_type in ["player_turn_started", "party_switched"]:
 		skill_bar = SkillBarViewScript.build_entries(controller)
+		skill_scroll_offset = clampf(skill_scroll_offset, 0.0, _skill_scroll_max())
 
 	queue_redraw()
 

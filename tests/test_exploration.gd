@@ -223,6 +223,9 @@ func _test_hard_mode_route_planning_and_forced_execution() -> void:
 	mock_view.event_open = true
 	_check(not SpringRouteOverlay.tick_auto_march(mock_view, run, 1.0), "auto-march pauses while an overlay is open")
 	mock_view.event_open = false
+	mock_view.collectible_open = true
+	_check(not SpringRouteOverlay.tick_auto_march(mock_view, run, 1.0), "auto-march pauses while the collectible inventory is open")
+	mock_view.collectible_open = false
 	SpringRouteOverlay.tick_auto_march(mock_view, run, 0.01)
 	_check(SpringRouteOverlay.tick_auto_march(mock_view, run, 1.0) and run.exploration.position == stops[0], "auto-march automatically steps to stop 1")
 	_check(not run.exploration.finished, "mid-route stop never prematurely exhausts the run")
@@ -282,6 +285,7 @@ func _test_hard_mode_route_never_refills_stamina() -> void:
 class _MockMapView:
 	var event_open: bool = false
 	var shop_open: bool = false
+	var collectible_open: bool = false
 	var reward_choices: Array = []
 	var revive_prompt: bool = false
 	var confirm_end: bool = false

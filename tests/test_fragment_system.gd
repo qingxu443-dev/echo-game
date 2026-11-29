@@ -383,6 +383,10 @@ func _test_equipped_modules_apply_to_battle() -> void:
 	battle.actors["healing_target_probe"] = healing_target
 	var ally_healing_result := HealingPipelineScript.apply(battle, "healing_target_probe", 100, "sevrin", "fragment_ally_healing_test")
 	_check(int(ally_healing_result.get("healing", 0)) == 103 and healing_target.health == 603, "healing efficiency is taken from the equipped healer when restoring an ally")
+	actor.health = 1000
+	battle.run_state.add_to_backpack({"kind": "consumable", "name": "fragment healing test potion", "heal": 100})
+	_check(not battle.run_state.use_backpack_item(0, battle, actor).is_empty(), "healing consumable can be used through the battle inventory")
+	_check(actor.health == 1103 and battle.run_state.backpack.is_empty(), "healing efficiency also affects actual consumable recovery")
 	actor.health = actor.max_health - 5
 	var capped_heal := HealingPipelineScript.apply(battle, "sevrin", 100, "sevrin", "fragment_healing_cap_test")
 	_check(int(capped_heal.get("healing", 0)) == 5 and actor.health == actor.max_health, "healing pipeline never restores health beyond maximum")

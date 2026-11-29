@@ -202,7 +202,11 @@ func can_enter(node_id: StringName) -> bool:
 		if route_plan.is_planning():
 			return false
 		if route_plan.is_locked_active():
-			return node_id == route_plan.next_waypoint()
+			# The chain says where, `available_next()` says whether the step is
+			# legal at all. Comparing ids alone let a chain name a node the graph
+			# has no edge to, and walked an unrevealed hidden node if one ever got
+			# into a chain - both are refused here instead of by the screen.
+			return node_id == route_plan.next_waypoint() and available_next().has(node_id)
 	return available_next().has(node_id)
 
 

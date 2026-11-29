@@ -24,6 +24,7 @@ func _run() -> void:
 	_test_the_plan_survives_a_round_trip()
 	_test_a_locked_route_can_be_walked_to_the_boss()
 	_test_planning_does_not_swallow_modals()
+	_test_the_lock_also_checks_the_graph()
 
 
 func _test_a_hard_run_starts_planning() -> void:
@@ -242,3 +243,33 @@ func _test_planning_does_not_swallow_modals() -> void:
 	view.confirm_end = true
 	_check(not SpringRouteOverlay.handle_gui_event(view, run, click),
 		"a locked route leaves every click to the map screen")
+
+
+## The lock is enforced in the model, so it has to refuse more than "an id that
+## is not the next stop": a chain that names a node the graph has no edge to, and
+## a chain that names an unrevealed hidden node, must both be unwalkable. The
+## check used to compare ids only and never asked `available_next()`.
+func _test_the_lock_also_checks_the_graph() -> void:
+	var hidden_run := SpringRun.begin(SEED, true)
+	_check(hidden_run.hidden_node_id != &"", "the fixture map has a hidden node")
+	_check(not hidden_run.hidden_revealed, "and it starts unrevealed")
+	# White-box on purpose: the public builder refuses a hidden node as a first
+	# stop, so the chain is written directly to exercise the model's own guard.
+	hidden_run.route_plan.waypoints.assign([hidden_run.hidden_node_id])
+	hidden_run.route_plan.locked = true
+	_check(hidden_run.route_plan.next_waypoint() == hidden_run.hidden_node_id, "the forced chain points at the hidden node")
+	_check(not hidden_run.can_enter(hidden_run.hidden_node_id), "an unrevealed hidden node is not walkable even when a chain names it")
+	_check(not hidden_run.enter_node(hidden_run.hidden_node_id), "and the run refuses to move")
+	_check(hidden_run.current_node == &"", "the run stays at the entrance")
+
+	var far_run := SpringRun.begin(SEED, true)
+	_build_chain(far_run)
+	_check(far_run.route_plan.lock(far_run.map), "the second fixture locks a full chain")
+	var far: StringName = &""
+	for place in far_run.map.nodes_in(1):
+		if place.kind != SpringPlace.Kind.HIDDEN:
+			far = place.id
+			break
+	_check(far != &"", "the fixture has a layer-1 node")
+	far_run.route_plan.waypoints[0] = far
+	_check(not far_run.can_enter(far), "a stop the entrance has no edge to is not walkable")

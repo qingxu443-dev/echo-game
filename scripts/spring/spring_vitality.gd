@@ -16,6 +16,9 @@ static func unscaled_maximum(run) -> int:
 static func effective_maximum(run) -> int:
 	var core := unscaled_maximum(run)
 	var row: Dictionary = run.party_vitals.get(run.hero_character_id, {})
+	# No snapshot row means the run has not met its first battle yet, so nothing
+	# has recorded a base: the equipped modules still scale the visible ceiling.
+	if row.is_empty(): return _scaled(run, core)
 	if int(row.get("base_max_health", 0)) <= 0: return core
 	if int(row.base_max_health) == core: return maxi(1, int(row.max_health))
 	return _scaled(run, core)
@@ -27,7 +30,22 @@ static func _scaled(run, core: int) -> int:
 
 ## CONTRACT: _test_fragment_vitality_full_flow
 static func sync(run, allow_revive: bool = false) -> void:
-	if not run.party_vitals.has(run.hero_character_id): return
+	# A brand-new run has no snapshot row until its first battle. Refresh the
+	# cached ceiling (keeping the wounded ratio) instead of leaving the map on
+	# the unscaled base while the battle layer already applies the modules.
+	if not run.party_vitals.has(run.hero_character_id):
+		var fresh_core := unscaled_maximum(run)
+		var fresh_max := _scaled(run, fresh_core)
+		var previous_fresh: int = maxi(1, run.hero_max_health)
+		# No snapshot means no recorded base. A cached ceiling still equal to the
+		# core has never had the modules applied, so their share follows the same
+		# "full stays full" rule the battle layer uses. Any other ceiling means a
+		# map effect already moved the core; keep health and only raise the cap.
+		if previous_fresh == fresh_core and fresh_max != previous_fresh:
+			run.hero_health = roundi(float(run.hero_health) * float(fresh_max) / float(previous_fresh))
+		run.hero_max_health = fresh_max
+		run.hero_health = clampi(run.hero_health, 0, fresh_max)
+		return
 	var row: Dictionary = run.party_vitals[run.hero_character_id]
 	if int(row.get("base_max_health", 0)) > 0 and run.carry_max_health == int(row.get("max_health", -1)):
 		run.carry_max_health = int(row.base_max_health)

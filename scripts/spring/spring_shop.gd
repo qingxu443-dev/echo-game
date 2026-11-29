@@ -343,7 +343,7 @@ func can_use_service(service_id: String, run) -> bool:
 		return false
 	if services_done.has(service_id):
 		return false
-	if run.hero_health >= run.hero_max_health:
+	if run.hero_health >= run.effective_max_health():
 		return false
 	return run.coins >= SERVICE_REST_COST
 
@@ -358,7 +358,7 @@ func use_service(service_id: String, run) -> Dictionary:
 	if services_done.has(service_id):
 		result["message"] = "这项服务已经用过了。"
 		return result
-	if run.hero_health >= run.hero_max_health:
+	if run.hero_health >= run.effective_max_health():
 		result["message"] = "生命已满，不需要疗养。"
 		return result
 	if not run.spend_coins(SERVICE_REST_COST):

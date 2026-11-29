@@ -414,7 +414,7 @@ func _draw_home(font: Font, sx: float, sy: float) -> void:
 		var drawn := tex_size * scale_f
 		var pos := Vector2(770 * sx, 92 * sy) + Vector2((target.x - drawn.x) * 0.5, (target.y - drawn.y) * 0.5)
 		draw_texture_rect(portrait, Rect2(pos, drawn), false)
-	_draw_feature_card(font, feature_collectibles_rect(), "藏品图鉴", "按稀有度查看已收录的藏品", "01", false, sx, sy)
+	_draw_feature_card(font, feature_collectibles_rect(), "藏品与道具", "按稀有度查看已收录的藏品与道具", "01", false, sx, sy)
 	_draw_feature_card(font, feature_enemies_rect(), "敌人图鉴", "认识春境中的普通敌人与首领", "02", false, sx, sy)
 	_draw_feature_card(font, feature_story_rect(), "剧情回顾", "重新拾起旅途中收集的记忆", "03", false, sx, sy)
 	var start_label := "继续当前旅程" if active_run else "开始旅行"
@@ -436,8 +436,8 @@ func _draw_feature_card(font: Font, rect: Rect2, title: String, subtitle: String
 
 func _draw_collectibles(font: Font, sx: float, sy: float) -> void:
 	_draw_text(font, "COLLECTIBLE ARCHIVE", 58, 124, 11, Color("#c58e9b"), 500)
-	_draw_text(font, "藏品图鉴", 58, 160, 28, Color("#fff0e7"), 500)
-	_draw_text(font, "收录当前版本已定义的藏品；未收录内容不会显示为虚构条目。", 58, 184, 11, Color("#bcaab2"), 700)
+	_draw_text(font, "藏品与道具", 58, 160, 28, Color("#fff0e7"), 500)
+	_draw_text(font, "收录当前版本已定义的藏品与道具；未收录内容不会显示为虚构条目。", 58, 184, 11, Color("#bcaab2"), 700)
 	var entries := filtered_collectibles()
 	for i in range(filter_tabs().size()):
 		var rect := _category_rect(i)
@@ -471,7 +471,7 @@ func _draw_collectibles(font: Font, sx: float, sy: float) -> void:
 		_draw_text(font, str(selected_entry.desc), 554, 356, 16, Color("#f0dfe1"), 620)
 		_draw_text(font, "获取途径", 554, 412, 12, Color("#e4b8bf"), 620)
 		_draw_text(font, str(selected_entry.source), 554, 440, 13, Color("#d4c0c6"), 620)
-		_draw_text(font, "持有规则：被动藏品按唯一条目记录；主动消耗品可堆叠，规则以当前正式目录为准。", 554, 510, 11, Color("#a995a0"), 640)
+		_draw_text(font, "持有规则：藏品获得即生效、不重复；道具进道具栏，最多三件、不堆叠。", 554, 510, 11, Color("#a995a0"), 640)
 	_draw_text(font, "%d 项记录  ·  鼠标滚轮或方向键浏览" % entries.size(), 66, 604, 10, Color("#a995a0"), 400)
 
 

@@ -13,12 +13,14 @@ extends "res://tests/framework/test_case.gd"
 ## to the bridge is caught here rather than on a playtest.
 
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
+const RegionScript = preload("res://scripts/spring/spring_region_progression.gd")
 
 
 func _run() -> void:
 	_test_a_whole_run_reaches_the_boss()
 	_test_save_in_the_middle_keeps_the_loop_going()
 	_test_four_season_dew_is_collectable_and_gates_the_finale()
+	_test_the_chain_runs_through_four_seasons_into_the_finale()
 	_test_resources_never_go_negative()
 
 
@@ -167,3 +169,37 @@ func _test_four_season_dew_is_collectable_and_gates_the_finale() -> void:
 	_check(RealmContent.dew_kind_of(&"winter") == "winter", "冬之境 yields 冬霜")
 	_check(RealmContent.dew_kind_of(RealmContent.FINALE).is_empty(), "the finale yields no dew of its own")
 	_check(RealmContent.dew_name_of("autumn") == "秋实", "dew kinds have display names")
+
+
+## 四季的顺序固定，冬季之后是终章；终章的闸排在"场景在不在"之前，否则玩家会
+## 被告知"内容尚未开放"，而真正的原因是差两滴露。
+func _test_the_chain_runs_through_four_seasons_into_the_finale() -> void:
+	var chain: Array[StringName] = [&"spring", &"summer", &"autumn", &"winter"]
+	var all_regions: Array = [&"spring", &"summer", &"autumn", &"winter", &"finale"]
+	for index in range(chain.size()):
+		var expected: StringName = chain[index + 1] if index + 1 < chain.size() else RealmContent.FINALE
+		var step: Dictionary = RegionScript.resolve_next(chain[index], all_regions, true)
+		_check(String(step["next_region"]) == String(expected),
+			"%s leads to %s" % [chain[index], expected])
+
+	# 每一季产自己那一味，四种不重样。
+	var seen: Dictionary = {}
+	for region in chain:
+		var dew_kind: String = RealmContent.dew_kind_of(region)
+		_check(not dew_kind.is_empty(), "%s yields a dew kind" % region)
+		_check(not seen.has(dew_kind), "each season yields its own dew: " + dew_kind)
+		seen[dew_kind] = true
+	_check(seen.size() == 4, "four seasons, four kinds")
+
+	# 空手走到冬季：终章被拦下，并且说得出缺哪几味。
+	var run := SpringRun.begin(31)
+	var blocked: Dictionary = RegionScript.resolve_next(&"winter", all_regions, true, run)
+	_check(str(blocked["status"]) == "dew_incomplete", "the finale is gated on the four seasons")
+	_check(not bool(blocked["can_enter"]), "and cannot be entered without them")
+	_check((blocked["missing_dew"] as Array).size() == 4, "all four are reported missing")
+
+	# 集齐之后闸让开：剩下的是"终章还没做"，那是另一回事。
+	for dew_kind in ["spring", "summer", "autumn", "winter"]:
+		run.add_dew(dew_kind, 1)
+	var cleared: Dictionary = RegionScript.resolve_next(&"winter", all_regions, true, run)
+	_check(str(cleared["status"]) != "dew_incomplete", "collecting all four clears the dew gate")

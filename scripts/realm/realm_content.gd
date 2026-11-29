@@ -84,6 +84,10 @@ static func dew_name_of(kind: String) -> String:
 	return str(DEW_NAMES.get(kind, kind))
 
 
+## 只有真做了内容的区域才在这里。秋/冬虽然已经在季节链上（`NEXT_REGION`），
+## 但还没有自己的地图与事件表——让它们"可游玩"等于拿春之境的骨架冒充，
+## 交接会一路走到一张标着秋之境的春之境地图。等各自的表到位再加进来。
+## 终章同样不在表里：它不是普通区域，入口由四时花露判定。
 static func implemented_regions() -> Array[StringName]:
 	return [SPRING, SUMMER]
 
@@ -101,7 +105,7 @@ static func profile(region: StringName) -> Dictionary:
 	if region == SPRING:
 		built = _spring_profile()
 	elif region == SUMMER:
-		built = _summer_profile()
+		built = _placeholder_profile(region)
 	_cache[region] = built
 	return built
 
@@ -128,9 +132,12 @@ static func _spring_profile() -> Dictionary:
 ## 在此之前 `SpringRun.region_id` 只用于显示，存档记了 region、恢复时却按春之境重建地图。
 ##
 ## 换真内容时只改这一个函数：换成夏之境自己的层表、难度带、遭遇/事件池与三个 Boss 候选。
-static func _summer_profile() -> Dictionary:
+## 夏/秋/冬目前共用春之境的表：它们各自的地图与事件还没做，但"走完四季"这条
+## 主线需要它们先存在（每一季产自己那一味露）。等各自的表到位，这个函数就退回
+## 成真正的 `_summer_profile()` / `_autumn_profile()` / `_winter_profile()`。
+static func _placeholder_profile(region: StringName) -> Dictionary:
 	return {
-		"region": SUMMER,
+		"region": region,
 		"layer_count": SPRING_LAYER_COUNT,
 		"hidden_layers": SPRING_HIDDEN_LAYERS,
 		"layer_spec": SPRING_LAYER_SPEC,

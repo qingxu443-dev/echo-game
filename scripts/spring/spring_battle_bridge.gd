@@ -324,7 +324,8 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 			var transition: Dictionary = RegionProgressionScript.resolve_next(
 				RegionProgressionScript.REGION_SPRING,
 				unlocked_region_ids,
-				next_region_scene_available
+				next_region_scene_available,
+				run
 			)
 			outcome["region_transition"] = transition
 			# 「同一局接着走」：能进下一层就把这一局带过去，而不是结束它。`can_enter`
@@ -343,6 +344,12 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 					outcome["message"] += " 下一层：%s，正在前往。" % str(transition.get("next_region_name", ""))
 				"content_unavailable":
 					outcome["message"] += " %s已解锁，但区域内容尚未开放，本次探索结束。" % str(transition.get("next_region_name", "下一层"))
+				"dew_incomplete":
+					var missing: Array = transition.get("missing_dew", [])
+					var names: Array[String] = []
+					for dew_kind in missing:
+						names.append(RealmContent.dew_name_of(str(dew_kind)))
+					outcome["message"] += " 终章需要集齐四时花露，还差：%s。" % "、".join(PackedStringArray(names))
 				_:
 					outcome["message"] += " 下一层：%s尚未解锁，当前探索结束。" % str(transition.get("next_region_name", "后续区域"))
 			if not travelled:

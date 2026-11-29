@@ -11,6 +11,7 @@ const BoardThreatViewScript = preload("res://scripts/ui/board_threat_view.gd")
 const HudViewScript = preload("res://scripts/ui/hud_view.gd")
 const SkillBarViewScript = preload("res://scripts/ui/skill_bar_view.gd")
 const SkillInput = preload("res://scripts/ui/battle_skill_input.gd")
+const SkillTouchInputScript = preload("res://scripts/ui/battle_skill_touch_input.gd")
 const SettlementViewScript = preload("res://scripts/ui/settlement_view.gd")
 const InputRouterScript = preload("res://scripts/ui/input_router.gd")
 const RunStateScript = preload("res://scripts/battle/run_state.gd")
@@ -40,6 +41,10 @@ var selected_skill: int = -1
 var fx: BattleFxState = BattleFxState.new()
 var hover_cell: Vector2i = Vector2i(-1, -1)
 var hovered_skill: int = -1
+var skill_scroll_offset: float = 0.0
+var skill_touch_start := Vector2(-1.0, -1.0)
+var skill_touch_last := Vector2(-1.0, -1.0)
+var skill_touch_dragging: bool = false
 var inventory_open: bool = false
 var inventory_page: int = 0
 ## True when this scene was opened by the 春之境 map for a single fight. The
@@ -175,6 +180,7 @@ func _start_level(index: int) -> void:
 		queue_redraw()
 		return
 	selected_skill = -1
+	skill_scroll_offset = 0.0
 	pending_rewards.clear()
 	# A rejected setup leaves the previous encounter untouched, so say so instead
 	# of showing a fresh-looking screen that will not accept any action.
@@ -223,7 +229,7 @@ func _draw() -> void:
 	BoardViewScript.draw(self, controller, selected_skill, skill_bar, fx_state)
 	HudViewScript.draw_status(self, controller, _effective_banner_message(), fx_state)
 	HudViewScript.draw_party(self, controller)
-	SkillBarViewScript.draw(self, controller, skill_bar, selected_skill, hovered_skill)
+	SkillBarViewScript.draw(self, controller, skill_bar, selected_skill, hovered_skill, skill_scroll_offset)
 	if inventory_open:
 		InventoryViewScript.draw(self, run_state, InventoryInput.lead_actor(self), inventory_page)
 	elif controller.phase == ControllerScript.BattlePhase.FINISHED:
@@ -254,7 +260,7 @@ func _can_target_actor(skill_id: String, actor_id: String) -> bool:
 ## helpers rather than hard-coded coordinates, so these must stay reachable even
 ## though the geometry itself lives in SkillBarView and the palette.
 func _skill_rect(index: int) -> Rect2:
-	return SkillBarViewScript.skill_rect(index)
+	return SkillBarViewScript.skill_rect(index, skill_scroll_offset)
 
 func _cell_rect(cell: Vector2i) -> Rect2:
 	return Palette.cell_rect(cell)
@@ -266,11 +272,12 @@ func _cell_center(cell: Vector2i) -> Vector2:
 
 func _input(event: InputEvent) -> void:
 	if SceneTravel.intercept(self, event): return
+	if SkillTouchInputScript.handle(self, event): return
 	if event is InputEventMouseMotion:
 		var motion := event as InputEventMouseMotion
 		hovered_skill = -1
 		for idx in range(skill_bar.size()):
-			if SkillBarViewScript.skill_rect(idx).has_point(motion.position):
+			if SkillBarViewScript.skill_rect(idx, skill_scroll_offset).has_point(motion.position):
 				hovered_skill = idx
 				break
 		var cell := Palette.cell_at(motion.position)
@@ -306,6 +313,14 @@ func _input(event: InputEvent) -> void:
 				if inventory_open:
 					inventory_page = 0
 				queue_redraw()
+
+func _is_skill_dock_point(position: Vector2) -> bool:
+	return Rect2(Palette.SKILL_FIRST_X, Palette.SKILL_BAR_Y - 8.0, Palette.END_TURN_RECT.position.x - Palette.SKILL_FIRST_X - 8.0, Palette.SKILL_BTN_H + 16.0).has_point(position)
+
+func _skill_scroll_max() -> float:
+	var visible_width: float = Palette.END_TURN_RECT.position.x - Palette.SKILL_FIRST_X - 8.0
+	var content_width: float = float(skill_bar.size()) * (Palette.SKILL_BTN_W + Palette.SKILL_BTN_GAP) - Palette.SKILL_BTN_GAP
+	return maxf(0.0, content_width - visible_width)
 
 func _rotate_camera(step: int) -> void:
 	Palette.board_grid_size = controller.grid_size
@@ -406,10 +421,12 @@ func _handle_tap(position: Vector2) -> void:
 		queue_redraw()
 		return
 
-	for index in range(skill_bar.size()):
-		if SkillBarViewScript.skill_rect(index).has_point(position):
-			_on_skill_pressed(index)
-			return
+	if _is_skill_dock_point(position):
+		for index in range(skill_bar.size()):
+			var skill_rect := SkillBarViewScript.skill_rect(index, skill_scroll_offset)
+			if skill_rect.position.x >= Palette.SKILL_FIRST_X and skill_rect.end.x <= Palette.END_TURN_RECT.position.x - 8.0 and skill_rect.has_point(position):
+				_on_skill_pressed(index)
+				return
 
 	if Palette.END_TURN_RECT.has_point(position):
 		_end_player_turn()
@@ -555,6 +572,7 @@ func _on_battle_event(event: Dictionary) -> void:
 	# 技能栏重建仍由 view 负责（需要 controller 的当前角色数据）
 	if event_type in ["player_turn_started", "party_switched"]:
 		skill_bar = SkillBarViewScript.build_entries(controller)
+		skill_scroll_offset = clampf(skill_scroll_offset, 0.0, _skill_scroll_max())
 
 	queue_redraw()
 

@@ -9,9 +9,11 @@ const CombatMathScript = preload("res://scripts/battle/combat_math.gd")
 const BattleActorScript = preload("res://scripts/actors/battle_actor.gd")
 const RosterOverlayScript = preload("res://scripts/ui/roster_manager_overlay.gd")
 const FragmentCenterPanelScript = preload("res://scripts/ui/fragment_center_panel.gd")
+const FragmentModuleBadgeScript = preload("res://scripts/ui/fragment_module_badge.gd")
 
 
 func _run() -> void:
+	_test_module_badge_mapping()
 	_test_fixed_module_generation()
 	_test_medium_pool_contains_all_pairs()
 	_test_fixed_large_distribution()
@@ -19,6 +21,26 @@ func _run() -> void:
 	_test_advisor_uses_character_capabilities()
 	_test_equipped_modules_apply_to_battle()
 	_test_roster_overlay_fragment_center()
+
+
+func _test_module_badge_mapping() -> void:
+	var seen_stats := {}
+	for stat in Catalog.STAT_KEYS:
+		var module := {"main_stat": stat, "size": Catalog.SIZE_LARGE, "capacity": 3, "attributes": {stat: 1.0}}
+		var icon := FragmentModuleBadgeScript.icon_text(module)
+		seen_stats[icon] = true
+	_check(seen_stats.size() == Catalog.STAT_KEYS.size(), "each primary stat has a distinct module icon")
+	var attack_icons := {}
+	for size in [Catalog.SIZE_SMALL, Catalog.SIZE_MEDIUM, Catalog.SIZE_LARGE]:
+		var sized_module := {"main_stat": "attack", "size": size, "capacity": Catalog.capacity_of(size), "attributes": {"attack": 1.0}}
+		attack_icons[FragmentModuleBadgeScript.icon_text(sized_module)] = true
+	_check(attack_icons.size() == 3, "small, medium and large modules have distinct size marks")
+	var details := FragmentModuleBadgeScript.detail_text({
+		"size": Catalog.SIZE_SMALL,
+		"capacity": 1,
+		"attributes": {"attack": 4.0},
+	})
+	_check(details.contains("攻击力") and details.contains("+4.0%"), "module detail text exposes the actual stat and value")
 
 
 func _rng(seed_value: int) -> RandomNumberGenerator:

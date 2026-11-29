@@ -25,6 +25,7 @@ func _run() -> void:
 	_test_bad_payloads_are_refused()
 	_test_the_region_travels_with_the_run()
 	_test_travelling_to_the_next_region_keeps_the_run()
+	_test_every_playable_region_is_named_and_saves()
 	_test_invalid_nested_payloads_and_preserve_file()
 	_test_json_file_round_trip()
 	_test_the_map_rebuilds_identically()
@@ -265,6 +266,33 @@ func _test_the_region_travels_with_the_run() -> void:
 	_check(SpringSaveValidation.invalid_field(bogus) == "region", "an unknown region is refused")
 	_check(SpringRun.begin(3, false, &"nowhere") == null, "an unknown region cannot start a run")
 
+
+## `SpringRegionProgression.REGION_NAMES` 不只是显示名表：`has_region()`、存档校验
+## 和解锁读写都问它。秋/冬落地时只加了档案与场景、忘了加名字，于是进了秋之境
+## `invalid_field()` 直接返回 "region"，这一局再也存不了档；顶栏还会把区域名读成
+## "autumn"。这条按"每个可玩区域"逐项盯住，加新区域时漏一步就会红。
+func _test_every_playable_region_is_named_and_saves() -> void:
+	var expected := {
+		&"spring": "春之境",
+		&"summer": "夏之境",
+		&"autumn": "秋之境",
+		&"winter": "冬之境",
+	}
+	for region_id in expected:
+		var run := SpringRun.begin(11, false, region_id)
+		_check(run != null, "%s can start a run" % region_id)
+		if run == null:
+			continue
+		_check(run.region_name() == expected[region_id], "%s is named %s" % [region_id, expected[region_id]])
+		_check(SpringSaveValidation.invalid_field(run.to_dict()).is_empty(),
+			"a run in %s passes save validation" % region_id)
+		var restored := SpringRun.from_dict(run.to_dict())
+		_check(restored != null and restored.region_id == region_id,
+			"a %s save restores as %s" % [region_id, region_id])
+	# 终章不是区域：不能开局、不进存档，但交接消息要能读出它的名字。
+	_check(SpringRun.begin(11, false, &"finale") == null, "the finale is not a region a run can start in")
+	_check(SpringRegionProgression.has_region(&"finale") == false, "the finale is not in the region registry")
+	_check(SpringRegionProgression.display_name_for(&"finale") == "终章", "the finale still has a display name")
 
 ## 「同一局接着走」：区域换掉、地图重掷、区域内进度清零，跨区域的东西留下。
 ## 未知区域必须拒绝得干净；已实装的区域则要真的换图并清掉区域内的进度。

@@ -31,6 +31,7 @@ func _run() -> void:
 	_test_shelves_cover_the_whole_roster()
 	_test_roster_filters_cross_character_upgrades()
 	_test_rest_service_heals_wounded_reserve()
+	_test_full_dew_is_refused_instead_of_charged()
 
 
 func _fresh_run(seed_value: int = 21) -> SpringRun:
@@ -454,3 +455,35 @@ func _test_collectibles_are_sold_by_rarity() -> void:
 			"nothing left to sell once the collection is complete")
 	_check(full_shop.stock.size() == SpringShop.SLOT_COUNT,
 		"the slot is filled by something else instead of left empty", "got %d" % full_shop.stock.size())
+
+
+## 露满了还点"买下"，旧代码会先扣 45 花钿、再在 `_deliver` 里静默丢掉那一滴，
+## 提示还写着"买下了「春露」"。`can_buy()` 早就挡住了，但点击命中只判 `remaining`
+## （灰显不是闸门），所以 `buy()` 必须自己再判一次，而且交付失败要退款。
+func _test_full_dew_is_refused_instead_of_charged() -> void:
+	var run := _fresh_run()
+	var shop: SpringShop = run.enter_shop()
+	shop.stock.insert(0, {
+		"id": "dew_spring", "category": SpringShop.CATEGORY_DEW, "name": "春露",
+		"desc": "", "price": 45, "remaining": 2, "slot": 0, "item": {},
+	})
+	var cap: int = run.effective_dew_cap()
+	run.dew["spring"] = cap
+	var coins_before: int = run.coins
+	var denied: Dictionary = shop.buy(0, run)
+	_check(not bool(denied["ok"]), "a full dew store refuses the purchase")
+	_check(run.coins == coins_before, "a refused dew purchase charges nothing")
+	_check(int(shop.stock[0]["remaining"]) == 2, "a refused dew purchase leaves the shelf untouched")
+	_check(shop.purchases.is_empty(), "a refused dew purchase is not recorded")
+	_check(str(denied["message"]).contains("花露已满"), "the player is told why")
+	_check(not shop.can_buy(0, run), "the greyed-out row agrees with the refusal")
+
+	# 差一滴的位置上买得动：钱照扣，露真的进桶。
+	run.dew["spring"] = cap - 1
+	var price: int = int(shop.stock[0]["price"])
+	coins_before = run.coins
+	var bought: Dictionary = shop.buy(0, run)
+	_check(bool(bought["ok"]), "a dew with room is sold")
+	_check(run.coins == coins_before - price, "the dew costs its price")
+	_check(int(run.dew["spring"]) == cap, "the drop lands in the region's own kind")
+	_check(int(shop.stock[0]["remaining"]) == 1, "the shelf loses one unit")

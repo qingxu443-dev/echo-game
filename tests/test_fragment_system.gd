@@ -386,7 +386,7 @@ func _test_equipped_modules_apply_to_battle() -> void:
 	actor.health = 1000
 	battle.run_state.add_to_backpack({"kind": "consumable", "name": "fragment healing test potion", "heal": 100})
 	_check(not battle.run_state.use_backpack_item(0, battle, actor).is_empty(), "healing consumable can be used through the battle inventory")
-	_check(actor.health == 1103 and battle.run_state.backpack.is_empty(), "healing efficiency also affects actual consumable recovery")
+	_check(actor.health == 1103 and battle.run_state.backpack.is_empty(), "healing efficiency also affects actual consumable recovery", "health=%d efficiency=%.1f backpack=%d" % [actor.health, actor.healing_efficiency, battle.run_state.backpack.size()])
 	actor.health = actor.max_health - 5
 	var capped_heal := HealingPipelineScript.apply(battle, "sevrin", 100, "sevrin", "fragment_healing_cap_test")
 	_check(int(capped_heal.get("healing", 0)) == 5 and actor.health == actor.max_health, "healing pipeline never restores health beyond maximum")
@@ -395,11 +395,11 @@ func _test_equipped_modules_apply_to_battle() -> void:
 	_check(battle.statuses.apply_status(&"fragment_integrity_probe", "vanguard_00", "sevrin"), "temporary status can coexist with fragment-derived stats")
 	var cleared_status_count: int = battle.statuses.clear_all()
 	_check(cleared_status_count == 1, "battle status cleanup removes only the temporary status")
-	_check(actor.attack == 676 and actor.defense == roundi(float(CharacterCatalogScript.get_definition("sevrin").defense) * 1.02) and actor.fragment_bonuses.attack == 4.0, "clearing battle statuses preserves fragment-derived attack, defense, and source bonuses")
+	_check(actor.attack == 676 and actor.defense == roundi(float(CharacterCatalogScript.get_definition("sevrin").defense) * 1.02) and actor.fragment_bonuses.attack == 4.0, "clearing battle statuses preserves fragment-derived attack, defense, and source bonuses", "attack=%d defense=%d bonuses=%s" % [actor.attack, actor.defense, str(actor.fragment_bonuses)])
 	_check(is_equal_approx(actor.crit_rate, 2.5) and is_equal_approx(actor.crit_damage, 154.0) and is_equal_approx(actor.healing_efficiency, 3.0), "clearing battle statuses preserves fragment-derived critical and healing stats")
 	_check(battle.start_encounter(Vector2i(1, 1), [Vector2i(2, 1)], no_obstacles, no_enemy_archetypes, ["sevrin"], no_deployment_cells), "a second encounter can start with the same saved fragment loadout")
 	var second_encounter_actor = battle.get_actor("sevrin")
-	_check(second_encounter_actor.attack == 676 and second_encounter_actor.crit_damage == 154.0, "starting a second encounter reapplies fragments once instead of accumulating old combat bonuses")
+	_check(second_encounter_actor.attack == 676 and second_encounter_actor.crit_damage == 154.0, "starting a second encounter reapplies fragments once instead of accumulating old combat bonuses", "attack=%d crit_damage=%.1f" % [second_encounter_actor.attack, second_encounter_actor.crit_damage])
 	_check(second_encounter_actor.defense == roundi(float(CharacterCatalogScript.get_definition("sevrin").defense) * 1.02) and second_encounter_actor.magic_resistance == roundi(float(CharacterCatalogScript.get_definition("sevrin").magic_resistance) * 1.02), "second encounter reconstructs defensive fragment bonuses from the base character sheet")
 	battle.queue_free()
 	Store.default_path_override = ""

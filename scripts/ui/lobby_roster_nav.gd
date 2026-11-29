@@ -50,7 +50,7 @@ func announce_new_mail(view) -> void:
 
 
 func update_hover(view, point: Vector2) -> void:
-	if overlay != null and overlay.visible:
+	if (overlay != null and overlay.visible) or (warehouse != null and warehouse.visible):
 		return
 	var next_roster := _roster_rect(view).has_point(point)
 	var next_fragments := _fragment_rect(view).has_point(point)
@@ -65,7 +65,13 @@ func update_hover(view, point: Vector2) -> void:
 
 
 func handle_key(event: InputEvent) -> bool:
-	if overlay == null or not overlay.visible or not event is InputEventKey or not event.pressed or event.echo:
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return false
+	if warehouse != null and warehouse.visible:
+		if event.keycode == KEY_ESCAPE:
+			warehouse.hide()
+		return true
+	if overlay == null or not overlay.visible:
 		return false
 	if event.keycode == KEY_ESCAPE:
 		overlay.hide()

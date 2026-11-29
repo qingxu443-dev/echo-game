@@ -31,9 +31,9 @@ static func bag_card_rect(index: int) -> Rect2:
 	var col: int = index % 2
 	var row: int = index / 2
 	var w: float = 276.0
-	var h: float = 92.0
+	var h: float = 96.0
 	var gap_x: float = 16.0
-	var gap_y: float = 12.0
+	var gap_y: float = 8.0
 	return Rect2(
 		492.0 + float(col) * (w + gap_x),
 		178.0 + float(row) * (h + gap_y),
@@ -113,9 +113,10 @@ static func _draw_equip_slot(canvas: CanvasItem, font: Font, rect: Rect2, title:
 	if item.is_empty():
 		canvas.draw_string(font, rect.position + Vector2(12.0, 56.0), "空槽位", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, P.TEXT_DISABLED)
 		return
-	canvas.draw_string(font, rect.position + Vector2(12.0, 48.0), str(item.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, P.TEXT)
-	canvas.draw_string(font, rect.position + Vector2(12.0, 72.0), str(item.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 24.0, 12, P.TEXT_BODY)
-	canvas.draw_string(font, rect.position + Vector2(12.0, 93.0), "[点击卸下回背包]", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, P.TEXT_DIM)
+	ItemArtView.draw(canvas, str(item.get("id", "")), Rect2(rect.position + Vector2(12, 29), Vector2(34, 34)))
+	canvas.draw_string(font, rect.position + Vector2(62.0, 48.0), str(item.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 74.0, 16, P.TEXT)
+	canvas.draw_string(font, rect.position + Vector2(12.0, 78.0), str(item.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 24.0, 11, P.TEXT_BODY)
+	canvas.draw_string(font, rect.position + Vector2(12.0, 96.0), "[点击卸下回背包]", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, P.TEXT_DIM)
 
 
 static func _draw_bag_card(canvas: CanvasItem, font: Font, rect: Rect2, item: Dictionary) -> void:
@@ -137,8 +138,9 @@ static func _draw_bag_card(canvas: CanvasItem, font: Font, rect: Rect2, item: Di
 	canvas.draw_rect(Rect2(rect.position, Vector2(5.0, rect.size.y)), accent, true)
 	canvas.draw_string(font, rect.position + Vector2(14.0, 22.0), str(item.get("kind_zh", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, accent)
 	canvas.draw_string(font, rect.position + Vector2(rect.size.x - 62.0, 22.0), action_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, P.TEXT_DIM)
-	canvas.draw_string(font, rect.position + Vector2(14.0, 46.0), str(item.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, P.TEXT)
-	canvas.draw_string(font, rect.position + Vector2(14.0, 72.0), str(item.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 24.0, 12, P.TEXT_BODY)
+	ItemArtView.draw(canvas, str(item.get("id", "")), Rect2(rect.position + Vector2(14, 29), Vector2(36, 36)))
+	canvas.draw_string(font, rect.position + Vector2(64.0, 49.0), str(item.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 78.0, 15, P.TEXT)
+	canvas.draw_multiline_string(font, rect.position + Vector2(14.0, 76.0), str(item.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 28.0, 11, 2, P.TEXT_BODY)
 
 
 static func hit(position: Vector2, bag_count: int, page: int = 0) -> String:

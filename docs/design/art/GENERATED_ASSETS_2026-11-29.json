@@ -1,0 +1,907 @@
+{
+  "date": "2026-11-29",
+  "base_commit": "275f595776c4b75d8689655a0a8de578574c987a",
+  "generation_mode": "built-in imagegen",
+  "note": "Generation prompts are provenance, not a guarantee of identical AI output. Committed transparent sources reproduce runtime images through tools/prepare_generated_art.gd. Original assets remain; Dest Lee rear v2 was explicitly selected by the user.",
+  "sources": [
+    {
+      "id": "petal_warrior",
+      "kind": "actor",
+      "source": "assets/actors/raw/spring-generated/petal_warrior.png",
+      "outputs": [
+        "assets/actors/petal_warrior.png",
+        "assets/actors/portraits/petal_warrior.png"
+      ],
+      "references": [
+        "assets/actors/vanguard.png",
+        "assets/actors/marksman.png"
+      ],
+      "prompt": "Use case: stylized-concept. Production asset for ECHO tactical RPG. Generate ONE full-body enemy standee. Supplied images are STYLE REFERENCES ONLY, matching their restrained dark-fantasy semi-realistic hand-painted game illustration, fine crisp outlines, believable worn steel, cloth, leather, natural adult proportions, cool highlights. Front three-quarter view looking image-left with slight top-down camera. Compact distinctive silhouette, entire weapon and feet visible, idle ready pose. Generous transparent margins. Genuinely transparent alpha background, isolated subject only; no ground, no base, no cast shadow, no border, no letters, no watermark. Not anime, not chibi, not photographic. Subject: 落樱武士：铁面具、暗钢札甲、褪樱布层、太刀"
+    },
+    {
+      "id": "petal_archer",
+      "kind": "actor",
+      "source": "assets/actors/raw/spring-generated/petal_archer.png",
+      "outputs": [
+        "assets/actors/petal_archer.png",
+        "assets/actors/portraits/petal_archer.png"
+      ],
+      "references": [
+        "assets/actors/marksman.png",
+        "assets/actors/raw/spring-generated/petal_warrior.png"
+      ],
+      "prompt": "Use case: stylized-concept. Production asset for ECHO tactical RPG. Generate ONE full-body enemy standee. Supplied images are STYLE REFERENCES ONLY, matching their restrained dark-fantasy semi-realistic hand-painted game illustration, fine crisp outlines, believable worn steel, cloth, leather, natural adult proportions, cool highlights. Front three-quarter view looking image-left with slight top-down camera. Compact distinctive silhouette, entire weapon and feet visible, idle ready pose. Generous transparent margins. Genuinely transparent alpha background, isolated subject only; no ground, no base, no cast shadow, no border, no letters, no watermark. Not anime, not chibi, not photographic. Subject: 花林射手：花纹兜帽、轻皮甲、木弓"
+    },
+    {
+      "id": "withered_guard",
+      "kind": "actor",
+      "source": "assets/actors/raw/spring-generated/withered_guard.png",
+      "outputs": [
+        "assets/actors/withered_guard.png",
+        "assets/actors/portraits/withered_guard.png"
+      ],
+      "references": [
+        "assets/actors/vanguard.png",
+        "assets/actors/raw/spring-generated/petal_warrior.png"
+      ],
+      "prompt": "Use case: stylized-concept. Production asset for ECHO tactical RPG. Generate ONE full-body enemy standee. Supplied images are STYLE REFERENCES ONLY, matching their restrained dark-fantasy semi-realistic hand-painted game illustration, fine crisp outlines, believable worn steel, cloth, leather, natural adult proportions, cool highlights. Front three-quarter view looking image-left with slight top-down camera. Compact distinctive silhouette, entire weapon and feet visible, idle ready pose. Generous transparent margins. Genuinely transparent alpha background, isolated subject only; no ground, no base, no cast shadow, no border, no letters, no watermark. Not anime, not chibi, not photographic. Subject: Withered Guard, 枯木卫兵. A broad slow wooden sentinel of weathered dark oak and old iron, humanoid proportions; face a closed carved wooden mask with a narrow amber slit. Bark plates over chain and faded charcoal cloth, large plain rectangular oak shield in left hand, short heavy iron mace held low in right. Bare branch crest, no leafy canopy, very few faded pink petals trapped in crevices. Broader and heavier than the samurai reference but ordinary low-rank soldier; clearly readable shield silhouette. Stand upright, entire shield, mace and feet inside canvas."
+    },
+    {
+      "id": "wind_ranger",
+      "kind": "actor",
+      "source": "assets/actors/raw/spring-generated/wind_ranger.png",
+      "outputs": [
+        "assets/actors/wind_ranger.png",
+        "assets/actors/portraits/wind_ranger.png"
+      ],
+      "references": [
+        "assets/actors/marksman.png",
+        "assets/actors/raw/spring-generated/petal_warrior.png"
+      ],
+      "prompt": "Use case: stylized-concept. Production asset for ECHO tactical RPG. Generate ONE full-body enemy standee. Supplied images are STYLE REFERENCES ONLY, matching their restrained dark-fantasy semi-realistic hand-painted game illustration, fine crisp outlines, believable worn steel, cloth, leather, natural adult proportions, cool highlights. Front three-quarter view looking image-left with slight top-down camera. Compact distinctive silhouette, entire weapon and feet visible, idle ready pose. Generous transparent margins. Genuinely transparent alpha background, isolated subject only; no ground, no base, no cast shadow, no border, no letters, no watermark. Not anime, not chibi, not photographic. Subject: Wind Ranger, 逐风游侠. A mobile light-armored woodland skirmisher, slim masked adult, hood lowered so short ash-gray hair is visible above a dark half-mask. Muted sage-gray short traveling cloak with wind-swept split tails, leather harness, fitted dark boots; two short recurved blades held low, one on each side. Small dusty pink cherry knot at belt links the spring faction. A sideways balanced ready stance with legs separated; no bow, no big shoulder armor, no floating wind swirl. Quicker and lighter than the samurai. Entire blades, cloak and feet visible.",
+      "cleanup_prompt": "Use case: background-extraction. Edit the supplied Wind Ranger standee only to remove ALL gray smoke, fog, soft outer glow, ground and background surrounding the person and between limbs and blades. Produce a clean precise isolated cutout with genuinely transparent alpha. Preserve the character, pose, face, blades, colors, painted material detail and full silhouette exactly. Keep the hair, hands, clothing and weapons intact. No new objects, no aura, no shadow, no checkerboard drawn into pixels. Empty transparent surroundings right up to the crisp painted subject edges."
+    },
+    {
+      "id": "spring_blight",
+      "kind": "actor",
+      "source": "assets/actors/raw/spring-generated/spring_blight.png",
+      "outputs": [
+        "assets/actors/spring_blight.png",
+        "assets/actors/portraits/spring_blight.png"
+      ],
+      "references": [
+        "assets/actors/area_controller.png",
+        "assets/actors/raw/spring-generated/petal_warrior.png"
+      ],
+      "prompt": "Use case: stylized-concept. Production asset for ECHO tactical RPG. Generate ONE full-body enemy standee. Supplied images are STYLE REFERENCES ONLY, matching their restrained dark-fantasy semi-realistic hand-painted game illustration, fine crisp outlines, believable worn steel, cloth, leather, natural adult proportions, cool highlights. Front three-quarter view looking image-left with slight top-down camera. Compact distinctive silhouette, entire weapon and feet visible, idle ready pose. Generous transparent margins. Genuinely transparent alpha background, isolated subject only; no ground, no base, no cast shadow, no border, no letters, no watermark. Not anime, not chibi, not photographic. Subject: Spring Blight, 春蚀花灵. A human-height eerie botanical spirit, no human face: a drooping five-petal desaturated ivory-pink blossom encases a dark hollow head with one tiny dim violet core. Slender twisted charcoal roots form two arms and TWO clearly grounded feet, layered dead leaves and faded gray-rose shrine cloth form a narrow ragged robe. One clawed hand raised for a quiet spell, the other holds a crooked twig staff. Low-rank caster, not a huge tree, no canopy or wing, no floating petals or magical aura around it. The flower-head must be a strong distinct silhouette at small scale. The subject alone with completely empty transparent surroundings: no haze, no glow outside silhouette."
+    },
+    {
+      "id": "crimson_sword_guard",
+      "kind": "actor",
+      "source": "assets/actors/raw/spring-generated/crimson_sword_guard.png",
+      "outputs": [
+        "assets/actors/crimson_sword_guard.png",
+        "assets/actors/portraits/crimson_sword_guard.png"
+      ],
+      "references": [
+        "assets/actors/vanguard.png",
+        "assets/actors/raw/spring-generated/petal_warrior.png"
+      ],
+      "prompt": "Use case: stylized-concept. Production asset for ECHO tactical RPG. Generate ONE full-body enemy standee. Supplied images are STYLE REFERENCES ONLY, matching their restrained dark-fantasy semi-realistic hand-painted game illustration, fine crisp outlines, believable worn steel, cloth, leather, natural adult proportions, cool highlights. Front three-quarter view looking image-left with slight top-down camera. Compact distinctive silhouette, entire weapon and feet visible, idle ready pose. Generous transparent margins. Genuinely transparent alpha background, isolated subject only; no ground, no base, no cast shadow, no border, no letters, no watermark. Not anime, not chibi, not photographic. Subject: Crimson Sword Guard, 绯樱剑卫. REDESIGN for unmistakable ELITE rank, not a reskinned Petal Warrior. A broad armored shrine executioner, huge asymmetrical left shoulder with three overlapping blade-shaped crimson plates, bare right shoulder armored by black chain. Distinctive tall SINGLE vertical red fan crest rises from fully closed ivory demon mask. Worn deep crimson lacquer dominates torso and large long battle skirt, weathered dark silver edges, much stronger crimson than ordinary dusty pink soldiers. One massive cleaver-like katana rests upright against the shoulder; one empty iron hand held forward. Two long rigid rectangular back sash plates frame upper body, giving a squared angular silhouette. Elite 1.5x soldier mass, fewer large forms, not fine floral embroidery everywhere. No branch crown or halo, no shield, no bow; reserve enormous crowns and shrine-roof shoulders for bosses. Entire imposing figure and weapon fully visible with transparent padding. No smoke or background. Keep reference's worn painterly materials.",
+      "revision": "user elite readability feedback"
+    },
+    {
+      "id": "hundred_bloom_sniper",
+      "kind": "actor",
+      "source": "assets/actors/raw/spring-generated/hundred_bloom_sniper.png",
+      "outputs": [
+        "assets/actors/hundred_bloom_sniper.png",
+        "assets/actors/portraits/hundred_bloom_sniper.png"
+      ],
+      "references": [
+        "assets/actors/marksman.png",
+        "assets/actors/raw/spring-generated/petal_archer.png"
+      ],
+      "prompt": "Use case: stylized-concept. Production asset for ECHO tactical RPG. Generate ONE full-body enemy standee. Supplied images are STYLE REFERENCES ONLY, matching their restrained dark-fantasy semi-realistic hand-painted game illustration, fine crisp outlines, believable worn steel, cloth, leather, natural adult proportions, cool highlights. Front three-quarter view looking image-left with slight top-down camera. Compact distinctive silhouette, entire weapon and feet visible, idle ready pose. Generous transparent margins. Genuinely transparent alpha background, isolated subject only; no ground, no base, no cast shadow, no border, no letters, no watermark. Not anime, not chibi, not photographic. Subject: Hundred Bloom Sniper, 百花狙击手. REDESIGN to unmistakably ELITE sniper, NOT a hooded archer. Tall lean adult with short bone-white hair, lower face hidden by an ivory narrow-beaked iron half-mask, head uncovered; a rigid asymmetrical fan of three black arrow-feathers pinned behind head. Long pale gray/off-white sleeveless hunter coat over dark riveted leather, contrasting charcoal boots. Carries a HUGE precision crossbow with wide crescent bow arms and black iron mechanical stock, angled across upper body; two tall black-and-ivory pennant-shaped bolt cases rise behind shoulders, clear distinctive V outline. Old silver fittings and muted burgundy cord accents. Poised level aiming posture, both feet planted. Barely any flower decoration, just one small cherry crest. Silhouette should be recognizable as elite even entirely black, unlike the ordinary hooded Petal Archer. Whole crossbow, pennants and boots within generous transparent margin. No fog or background. Same worn hand-painted finish as references.",
+      "revision": "user elite readability feedback"
+    },
+    {
+      "id": "ancient_bulwark",
+      "kind": "actor",
+      "source": "assets/actors/raw/spring-generated/ancient_bulwark.png",
+      "outputs": [
+        "assets/actors/ancient_bulwark.png",
+        "assets/actors/portraits/ancient_bulwark.png"
+      ],
+      "references": [
+        "assets/actors/vanguard.png",
+        "assets/actors/raw/spring-generated/withered_guard.png"
+      ],
+      "prompt": "Use case: stylized-concept. Production asset for ECHO tactical RPG. Generate ONE full-body enemy standee. Supplied images are STYLE REFERENCES ONLY, matching their restrained dark-fantasy semi-realistic hand-painted game illustration, fine crisp outlines, believable worn steel, cloth, leather, natural adult proportions, cool highlights. Front three-quarter view looking image-left with slight top-down camera. Compact distinctive silhouette, entire weapon and feet visible, idle ready pose. Generous transparent margins. Genuinely transparent alpha background, isolated subject only; no ground, no base, no cast shadow, no border, no letters, no watermark. Not anime, not chibi, not photographic. Subject: Ancient Bulwark, 古木重装卫士. REDESIGN as clearly ELITE walking wooden fortress, NOT another masked armored soldier. A squat extremely broad oak-and-iron GOLEM, torso is a huge battered rectangular fortress wall of vertical dark timber beams bound in thick riveted black steel bands. Tiny recessed square head with a thin amber eye slit sits low between two blocky shoulder buttresses; NO branch crown, NO samurai helmet. One arm carries an enormous ROUND laminated wood ward shield with concentric rings and a dull pale gold central boss; other arm is a massive articulated wooden fist, no hand weapon. Thick rootlike short legs and giant square iron-shod feet. A short moss-gray heavy cloth tabard beneath wall chest, a single faded pink charm tied to band. Body width almost its height, visually an immovable barricade; dominant shield and block silhouette distinct from all humanoid guards. Clearly old weathered wood, oxidized iron, worn hand-painted shading matching references. No shrine roof shoulders, no deity halo, reserve those for the boss. Entire body inside transparent canvas, no fog, no floor.",
+      "revision": "user elite readability feedback"
+    },
+    {
+      "id": "gale_blade",
+      "kind": "actor",
+      "source": "assets/actors/raw/spring-generated/gale_blade.png",
+      "outputs": [
+        "assets/actors/gale_blade.png",
+        "assets/actors/portraits/gale_blade.png"
+      ],
+      "references": [
+        "assets/actors/vanguard.png",
+        "assets/actors/raw/spring-generated/wind_ranger.png"
+      ],
+      "prompt": "Use case: stylized-concept. Production asset for ECHO tactical RPG. Generate ONE full-body enemy standee. Supplied images are STYLE REFERENCES ONLY, matching their restrained dark-fantasy semi-realistic hand-painted game illustration, fine crisp outlines, believable worn steel, cloth, leather, natural adult proportions, cool highlights. Front three-quarter view looking image-left with slight top-down camera. Compact distinctive silhouette, entire weapon and feet visible, idle ready pose. Generous transparent margins. Genuinely transparent alpha background, isolated subject only; no ground, no base, no cast shadow, no border, no letters, no watermark. Not anime, not chibi, not photographic. Subject: Gale Blade, 逐风刃客. REDESIGN for unmistakable elite duelist silhouette. Lean muscular adult, long silver-gray hair tied into a very high swept ponytail, narrow dark lower-face mask with eyes visible, NO helmet and NO hood. Asymmetrical dark lightweight scale cuirass; two large curved crescent blades, one held reverse-grip forward and one low behind; a deep faded teal waist sash splits into two long rigid tapering coat tails. Large pale-steel circular guard on ONE shoulder, other upper arm exposed with dark wraps. Low forward stalking stance on two grounded boots, broad diagonal action silhouette but compact enough for a board standee. Few large readable shapes, blade crescents, high ponytail and teal split sash provide clear identity versus ordinary Wind Ranger with small knives and short hair. Old steel, leather, battle-worn hand-painted finish from reference. Not bulky boss, no large crown/halo/roof shoulders. Whole figure and blades inside generous transparent padding. No fog, no wind swirls or background.",
+      "revision": "user elite readability feedback"
+    },
+    {
+      "id": "rotten_blossom_witch",
+      "kind": "actor",
+      "source": "assets/actors/raw/spring-generated/rotten_blossom_witch.png",
+      "outputs": [
+        "assets/actors/rotten_blossom_witch.png",
+        "assets/actors/portraits/rotten_blossom_witch.png"
+      ],
+      "references": [
+        "assets/actors/area_controller.png",
+        "assets/actors/raw/spring-generated/spring_blight.png"
+      ],
+      "prompt": "Use case: stylized-concept. Production asset for ECHO tactical RPG. Generate ONE full-body enemy standee. Supplied images are STYLE REFERENCES ONLY, matching their restrained dark-fantasy semi-realistic hand-painted game illustration, fine crisp outlines, believable worn steel, cloth, leather, natural adult proportions, cool highlights. Front three-quarter view looking image-left with slight top-down camera. Compact distinctive silhouette, entire weapon and feet visible, idle ready pose. Generous transparent margins. Genuinely transparent alpha background, isolated subject only; no ground, no base, no cast shadow, no border, no letters, no watermark. Not anime, not chibi, not photographic. Subject: Rotten Blossom Witch, 腐樱巫灵. REDESIGN for unmistakable ELITE ritual hexer. Extremely tall thin root-bodied spirit, head is a long narrow cracked ivory wooden birdlike mask, NO hood. Behind head rises a tall forked black branch MITRE, two vertical crooked black spires rather than a full circular halo. A broad rigid black-and-plum ritual shoulder yoke with several long UNLETTERED pale paper talisman strips hanging from each side, creating a clear trapezoid silhouette. Long faded violet pleated robes, exposed rootlike hands, one grasps an elaborate double-forked staff with a tiny violet gem at its fork, the other cradles a sealed round cursed vessel. TWO visible root feet. Mostly charcoal black, muted plum and sparse ivory paper, no pink flower head. Unlike ordinary Spring Blight's flower face and unlike Boss's enormous petal corona. Severe austere silhouette identifiable at small size, no ornamental clutter. No bloom, smoke, floating effects or floor; completely empty transparent surroundings.",
+      "revision": "user elite readability feedback"
+    },
+    {
+      "id": "boss_thousand_boughs",
+      "kind": "actor",
+      "source": "assets/actors/raw/spring-generated/boss_thousand_boughs.png",
+      "outputs": [
+        "assets/actors/boss_thousand_boughs.png",
+        "assets/actors/portraits/boss_thousand_boughs.png"
+      ],
+      "references": [
+        "assets/actors/vanguard.png",
+        "assets/actors/raw/spring-generated/withered_guard.png"
+      ],
+      "prompt": "Use case: stylized-concept. Production asset for ECHO tactical RPG. Generate ONE full-body enemy standee. Supplied images are STYLE REFERENCES ONLY, matching their restrained dark-fantasy semi-realistic hand-painted game illustration, fine crisp outlines, believable worn steel, cloth, leather, natural adult proportions, cool highlights. Front three-quarter view looking image-left with slight top-down camera. Compact distinctive silhouette, entire weapon and feet visible, idle ready pose. Generous transparent margins. Genuinely transparent alpha background, isolated subject only; no ground, no base, no cast shadow, no border, no letters, no watermark. Not anime, not chibi, not photographic. Subject: Thousand-Boughs Divine General, 千枝神将, intimidating final encounter BOSS. This must read as a towering ancient shrine WAR-GOD, not another humanoid guard. Massive hulking proportions, head small relative to huge layered shoulders and thick armored torso, brutal rooted stone-and-iron legs. Stern fully enclosed carved iron deity mask with dim amber slit. A broad dead-branch crown forms an imposing broken semicircular halo behind head, a pair of heavy shrine-roof-shaped pauldrons, thick sacred rope around waist, immense dark-bronze tower shield on left, heavy blunt ritual mace on right. Ancient charcoal stone, black iron, weathered bronze edge trim, sparse dead pink blossom tufts. Armor intricately carved but strong large shapes dominate. Menacing immovable stance, head slightly bowed looking down at the opponent. Entire broad silhouette fits canvas; no environment or throne, no lettering, no extra creatures. The visual presence of a monumental boss, 2.5 times a soldier's apparent mass; not cute, not ordinary samurai armor. All exterior fully transparent alpha, no fog or bloom."
+    },
+    {
+      "id": "boss_petalfall",
+      "kind": "actor",
+      "source": "assets/actors/raw/spring-generated/boss_petalfall.png",
+      "outputs": [
+        "assets/actors/boss_petalfall.png",
+        "assets/actors/portraits/boss_petalfall.png"
+      ],
+      "references": [
+        "assets/actors/vanguard.png",
+        "assets/actors/raw/spring-generated/boss_thousand_boughs.png"
+      ],
+      "prompt": "Use case: stylized-concept. Production asset for ECHO tactical RPG. Generate ONE full-body enemy standee. Supplied images are STYLE REFERENCES ONLY, matching their restrained dark-fantasy semi-realistic hand-painted game illustration, fine crisp outlines, believable worn steel, cloth, leather, natural adult proportions, cool highlights. Front three-quarter view looking image-left with slight top-down camera. Compact distinctive silhouette, entire weapon and feet visible, idle ready pose. Generous transparent margins. Genuinely transparent alpha background, isolated subject only; no ground, no base, no cast shadow, no border, no letters, no watermark. Not anime, not chibi, not photographic. Subject: Petalfall Sword Sovereign, 凋樱剑主, intimidating BOSS. A towering fallen shrine sword-lord with powerful muscular armored proportions and a small terrifying closed ivory-iron oni mask; huge swept broken crescent crest, exaggerated angular wing-like armored shoulder plates, deep desaturated oxblood ceremonial cloak split into long pointed tails. Dark worn steel armor with restrained old gold and dried cherry-flower etching. Holds ONE gigantic long two-handed nodachi across the front at a downward diagonal, blade thick and broad, hands together; no shield or hammer. A rigid dominant posture, head tilted down at the smaller opponent, heavy armored boots planted wide. A broken fan of narrow dark ceremonial back plates creates a high spiked silhouette behind shoulders. Authoritative and menacing, NOT a regular samurai or a skinny soldier, mass and blade feel overwhelming. Entire weapon, feet, crest and cloak inside canvas, extra transparent breathing space. No haze, glow, backdrop or floating loose petals. Single coherent character."
+    },
+    {
+      "id": "boss_spring_echo",
+      "kind": "actor",
+      "source": "assets/actors/raw/spring-generated/boss_spring_echo.png",
+      "outputs": [
+        "assets/actors/boss_spring_echo.png",
+        "assets/actors/portraits/boss_spring_echo.png"
+      ],
+      "references": [
+        "assets/actors/area_controller.png",
+        "assets/actors/raw/spring-generated/spring_blight.png"
+      ],
+      "prompt": "Use case: stylized-concept. Production asset for ECHO tactical RPG. Generate ONE full-body enemy standee. Supplied images are STYLE REFERENCES ONLY, matching their restrained dark-fantasy semi-realistic hand-painted game illustration, fine crisp outlines, believable worn steel, cloth, leather, natural adult proportions, cool highlights. Front three-quarter view looking image-left with slight top-down camera. Compact distinctive silhouette, entire weapon and feet visible, idle ready pose. Generous transparent margins. Genuinely transparent alpha background, isolated subject only; no ground, no base, no cast shadow, no border, no letters, no watermark. Not anime, not chibi, not photographic. Subject: Spring-Scar Echo, 春痕回响, terrifying supernatural BOSS. NOT an armored man, NOT a small hooded mage. A towering ancient botanical revenant with a single elongated cracked porcelain funerary mask suspended inside a HUGE asymmetrical corona of five rigid withered pink-ivory petals and black thorn branches, like a ruined sacred flower. Broad high collar and heavy layered charcoal ceremonial vestments drape over an unnaturally long torso; empty dark hollow in chest contains a small cold lavender core. TWO long rootlike arms reach down with large clawed hands open in a controlled commanding pose, tattered robe ends in heavy visible root feet, entire silhouette upright and imposing. Broken dark wooden petal ribs arc behind shoulders, forming one coherent skeletal floral frame, not detached objects. Dusty ivory-pink, bone gray, blackened wood, tiny deep violet accent only. Wide upper silhouette, menacing stillness and oppressive scale; clearly more monumental than a common flower spirit or witch. NO armor, sword, shield, staff or helmet. All subject fully inside generous transparent margin. No ambient fog, no smoke, no halo bloom, no environment, no floor."
+    },
+    {
+      "id": "sakura_beast",
+      "kind": "actor",
+      "source": "assets/actors/raw/spring-generated/sakura_beast.png",
+      "outputs": [
+        "assets/actors/sakura_beast.png",
+        "assets/actors/portraits/sakura_beast.png"
+      ],
+      "references": [
+        "assets/actors/vanguard.png",
+        "assets/actors/raw/spring-generated/withered_guard.png"
+      ],
+      "prompt": "Use case: stylized-concept. Production asset for ECHO tactical RPG. Generate ONE full-body enemy standee. Supplied images are STYLE REFERENCES ONLY, matching their restrained dark-fantasy semi-realistic hand-painted game illustration, fine crisp outlines, believable worn steel, cloth, leather, natural adult proportions, cool highlights. Front three-quarter view looking image-left with slight top-down camera. Compact distinctive silhouette, entire weapon and feet visible, idle ready pose. Generous transparent margins. Genuinely transparent alpha background, isolated subject only; no ground, no base, no cast shadow, no border, no letters, no watermark. Not anime, not chibi, not photographic. Subject: Sakura Garden Sentinel Beast, 樱庭镇守兽, unmistakable ELITE shrine guardian beast. NOT human, NOT a rider. A massive crouching FOUR-LEGGED lion-dog komainu made of weathered dark stone and charcoal bark, broad powerful shoulders, big armored paws, heavy curled tail. Cracked ivory guardian-lion face mask with short blunt tusks and dull amber eyes, mane is a dense sculptural collar of overlapping rigid root curls and dark slate stone plates, with a few faded pink blossoms caught within. Ancient iron chest harness with worn bronze central ring and a thick gray ceremonial rope, otherwise no clothes or human armor. Head facing image-left in three-quarter FRONT view, body stretches diagonally back to right, all four paws visible and tail contained, low menacing stance. Large chest and angular mane distinguish it instantly from all biped enemies; intimidating elite but not the monumental boss. Hand-painted restrained dark fantasy detail and materials of the reference. Completely empty genuine transparent exterior; no ground, fog, halo or smoke."
+    },
+    {
+      "id": "weapon_oath_greatsword",
+      "kind": "item",
+      "source": "assets/items/raw/weapon_oath_greatsword.png",
+      "outputs": [
+        "assets/items/weapon_oath_greatsword.png"
+      ],
+      "references": [
+        "assets/actors/vanguard.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Oath Greatsword, 誓约重剑. ONE heavy straight silver-steel two-handed sword, broad double-edged blade with subtle fuller and blunt angular crossguard, old dark leather grip, small restrained antique gold oath-shaped geometric engraving near hilt. Diagonal from lower-left to upper-right. Weighty and worn, no magic aura, no scabbard, no additional weapons."
+    },
+    {
+      "id": "weapon_echo_halberd",
+      "kind": "item",
+      "source": "assets/items/raw/weapon_echo_halberd.png",
+      "outputs": [
+        "assets/items/weapon_echo_halberd.png"
+      ],
+      "references": [
+        "assets/actors/vanguard.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Echo Halberd, 回声战戟. ONE compact heavy medieval halberd with long dark wood shaft, a broad steel crescent axe-head, thick blunt hammer counterweight and short spear tip. Dull silver aged metal, very subtle cold blue inset at collar, dark leather wraps. Diagonal lower-left to upper-right, whole shaft and head fit. Readable as poleaxe, not a sword. No aura or extra objects."
+    },
+    {
+      "id": "weapon_dusk_blade",
+      "kind": "item",
+      "source": "assets/items/raw/weapon_dusk_blade.png",
+      "outputs": [
+        "assets/items/weapon_dusk_blade.png"
+      ],
+      "references": [
+        "assets/actors/vanguard.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Dusk Armor-Piercing Blade, 黄昏破甲刃. ONE sinister long narrow single-edged blade with a reinforced angular tip, darkened worn steel, muted burnt-copper cutting edge and small old gold angular guard. Dark oxblood leather grip with a split charcoal cloth tassel. Diagonal lower-left to upper-right. A practical hard-hitting weapon, not glowing lava, no particles or magic smoke."
+    },
+    {
+      "id": "armor_iron_bulwark",
+      "kind": "item",
+      "source": "assets/items/raw/armor_iron_bulwark.png",
+      "outputs": [
+        "assets/items/armor_iron_bulwark.png"
+      ],
+      "references": [
+        "assets/actors/vanguard.png",
+        "assets/items/raw/weapon_oath_greatsword.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Ruins Iron Bulwark Armor, 遗迹铁壁甲. ONE heavy practical torso cuirass with broad riveted dark iron plates, short blocky shoulder guards attached, old brown leather fastening straps and restrained worn silver edging. Three-quarter front view, empty armor only, no head, person, legs or mannequin. Squat broad silhouette and plain rectangular reinforcement, clearly sturdy defensive gear. No glowing rune, no decorative backdrop."
+    },
+    {
+      "id": "armor_warden_plate",
+      "kind": "item",
+      "source": "assets/items/raw/armor_warden_plate.png",
+      "outputs": [
+        "assets/items/armor_warden_plate.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Warden Breastplate, 守望者胸铠. ONE empty antique silver-gray plate cuirass with distinct tapered waist, high protective gorget and rounded pauldrons, a restrained old gold shield-shaped emblem at center, small dark charcoal undercloth. Lighter brighter and more rounded than the rectangular black Iron Bulwark. No person, head, limbs or mannequin."
+    },
+    {
+      "id": "armor_echo_mantle",
+      "kind": "item",
+      "source": "assets/items/raw/armor_echo_mantle.png",
+      "outputs": [
+        "assets/items/armor_echo_mantle.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Echo Magic-Resistant Mantle, 回声抗魔披风. ONE empty hooded dark slate-blue traveling cloak, worn heavy fabric draping in an elegant triangular silhouette, soft gray lining, subtle silver embroidered concentric oath lines at hem and a small cold blue glass clasp at collar. No person, hands or head, no mannequin. Completely visible, transparent exterior, no aura."
+    },
+    {
+      "id": "item_dusk_potion",
+      "kind": "item",
+      "source": "assets/items/raw/item_dusk_potion.png",
+      "outputs": [
+        "assets/items/item_dusk_potion.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Dusk Healing Potion, 黄昏疗伤药. ONE squat rounded handblown smoky glass potion bottle filled with muted moss-green herbal liquid, short neck, old cork, weathered brass ring and brown leather protective bands. A tiny tied dried herb sprig, no label or writing. Compact readable flask silhouette. No liquid outside, no particles."
+    },
+    {
+      "id": "item_sakura_charm",
+      "kind": "item",
+      "source": "assets/items/raw/item_sakura_charm.png",
+      "outputs": [
+        "assets/items/item_sakura_charm.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Swift Sakura Charm, 瞬影樱符. ONE folded ivory prayer-paper charm enclosed in a dusty rose cloth sleeve, tied with dark red braided cord, a small carved five-petal pink cherry blossom seal at center and one narrow tassel. Slightly worn edges. A few abstract geometric lines, no legible characters or text, no glow or particles."
+    },
+    {
+      "id": "item_vow_talisman",
+      "kind": "item",
+      "source": "assets/items/raw/item_vow_talisman.png",
+      "outputs": [
+        "assets/items/item_vow_talisman.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Vow Talisman, 誓约护符. ONE worn antique brass shield-shaped pendant, dark leather cord folded behind, a simple deeply engraved geometric oath motif and a small pale gold inset at center. Thick beveled edge, tiny hairline cracks and patina, compact strong shield silhouette. No writing, no aura."
+    },
+    {
+      "id": "item_echo_hourglass",
+      "kind": "item",
+      "source": "assets/items/raw/item_echo_hourglass.png",
+      "outputs": [
+        "assets/items/item_echo_hourglass.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Echo Hourglass, 回声沙漏. ONE small ancient upright hourglass with dark iron frame, old brass top and base, clearly pinched twin glass bulbs filled with pale icy-blue sand, thin stream falling between chambers. Clear symmetrical hourglass silhouette, soft cool interior highlight only, no external glow, no text."
+    },
+    {
+      "id": "item_calm_sachet",
+      "kind": "item",
+      "source": "assets/items/raw/item_calm_sachet.png",
+      "outputs": [
+        "assets/items/item_calm_sachet.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Calming Sachet, 镇定香囊. ONE small soft deep sage-green linen herb pouch, gathered neck tied with antique gold cord, short tassel, a few dry gray-green herb leaves tucked under knot. Restrained stitched silver leaf pattern. Obvious fabric texture and round pouch silhouette. No label, no magic glow, no scattered props."
+    },
+    {
+      "id": "item_armor_bomb",
+      "kind": "item",
+      "source": "assets/items/raw/item_armor_bomb.png",
+      "outputs": [
+        "assets/items/item_armor_bomb.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Armor-breaking consumable for a fictional dark-fantasy VIDEO GAME. A sealed stylized black-glass alchemist orb containing one large dull red fantasy crystal, thick antique brass decorative collar and simple cork stopper. Purely magical inventory collectible. Compact round silhouette; no fuse, wires, functional mechanisms, construction details, diagrams, labels, smoke, fire or explosion."
+    },
+    {
+      "id": "upg_heavy_push",
+      "kind": "item",
+      "source": "assets/items/raw/upg_heavy_push.png",
+      "outputs": [
+        "assets/items/upg_heavy_push.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Heavy Shield Impact Inscription, 铭文·重盾冲击. ONE chunky square gray stone rune tablet bound with antique silver corner brackets. Deeply engraved central emblem of a large SHIELD and TWO SHORT PARALLEL CHEVRONS suggesting forceful push, carved muted gold lines, dark recessed grooves. Big simple shapes visible at tiny size, no alphabet, no writing, no background."
+    },
+    {
+      "id": "upg_wide_verdict",
+      "kind": "item",
+      "source": "assets/items/raw/upg_wide_verdict.png",
+      "outputs": [
+        "assets/items/upg_wide_verdict.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Great Verdict Field Inscription, 铭文·大裁决域. ONE chunky square gray stone rune tablet bound with antique silver corner brackets. Central relief is a LARGE CIRCULAR JUDGMENT SEAL with FOUR BROAD OUTWARD POINTS, warm muted gold engraving; a tiny upright sword at circle center. Dominant broad circular emblem clearly different from shield tablet. No text, letters, numbers or bright external aura."
+    },
+    {
+      "id": "col_dried_ration",
+      "kind": "item",
+      "source": "assets/items/raw/col_dried_ration.png",
+      "outputs": [
+        "assets/items/col_dried_ration.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Dried Rations, 风干干粮. ONE coherent compact travel-food bundle: two rough brown hardtack biscuits and a short wrapped strip of dried food tied together with worn linen cord on a small folded brown cloth. Ancient travel provisions, muted wheat and earth browns, no plates, cutlery, package labels or modern wrapping. Keep the bundle compact and legible."
+    },
+    {
+      "id": "upg_shatter_slam",
+      "kind": "item",
+      "source": "assets/items/raw/upg_shatter_slam.png",
+      "outputs": [
+        "assets/items/upg_shatter_slam.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Stone-Shattering Inscription, 铭文·碎石震荡. ONE chunky square gray stone rune tablet bound with antique silver corner brackets, same family as magical inscriptions. Central relief of a blunt HAMMER STRIKING A CRACKED STONE, three large clear fissures in worn dull gold inlay. Strong asymmetric diagonal hammer silhouette. No floating rubble outside tablet, no text or letters."
+    },
+    {
+      "id": "col_spring_vial",
+      "kind": "item",
+      "source": "assets/items/raw/col_spring_vial.png",
+      "outputs": [
+        "assets/items/col_spring_vial.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Condensed Spring Vial, 凝春小瓶. ONE tall slender ancient pale green-glass vial, narrow teardrop body with a tiny amount of translucent jade spring dew at bottom, long neck, old silver collar and a small cork tied with faded pink cord. Much narrower and more delicate than a healing flask. Small cherry-petal charm at neck, no aura or floating droplets."
+    },
+    {
+      "id": "col_old_map",
+      "kind": "item",
+      "source": "assets/items/raw/col_old_map.png",
+      "outputs": [
+        "assets/items/col_old_map.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Faded Old Map, 褪色旧图. ONE worn unfurled parchment map with partly curled corners, tied loose dark leather strap, faint faded sepia river line and a simple red route cross. Clear broad landscape parchment silhouette. Abstract fictional terrain lines only, no letters, coordinates, labels or modern interface."
+    },
+    {
+      "id": "upg_deep_judgment",
+      "kind": "item",
+      "source": "assets/items/raw/upg_deep_judgment.png",
+      "outputs": [
+        "assets/items/upg_deep_judgment.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Piercing Judgment Inscription, 铭文·贯通裁决. ONE chunky square gray stone rune tablet bound with antique silver corner brackets. Central relief is a LONG VERTICAL SWORD PIERCING A SINGLE DARK DIAMOND SEAL, muted violet inset and worn silver-gold blade. Strong long vertical shape, unlike a wide circular inscription. No alphabet, text or exterior light effects."
+    },
+    {
+      "id": "col_memory_scrap",
+      "kind": "item",
+      "source": "assets/items/raw/col_memory_scrap.png",
+      "outputs": [
+        "assets/items/col_memory_scrap.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Memory Scrap Transcript, 残页抄本. ONE small stack of three torn old ivory parchment pages, one dark leather corner clip and one thin faded blue bookmark thread. Faint abstract nonlinguistic lines suggesting old recorded memories, no readable text or letters. Dominant irregular overlapping paper silhouette, worn soft edges, no quill or inkpot."
+    },
+    {
+      "id": "upg_shock_shield",
+      "kind": "item",
+      "source": "assets/items/raw/upg_shock_shield.png",
+      "outputs": [
+        "assets/items/upg_shock_shield.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Resonating Oath Shield Inscription, 铭文·震荡誓盾. ONE chunky square gray stone rune tablet bound with antique silver corner brackets. Central relief is an UPRIGHT SHIELD SURROUNDED BY TWO CONCENTRIC RIPPLES, pale cold blue inlay and worn silver shield face. Keep symbols broad simple and readable, minimal details. No text, alphabet or external glow."
+    },
+    {
+      "id": "col_petal_purse",
+      "kind": "item",
+      "source": "assets/items/raw/col_petal_purse.png",
+      "outputs": [
+        "assets/items/col_petal_purse.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Petal Purse, 落樱钱袋. ONE small old dusty rose leather drawstring coin purse, gathered top tied with a dark cord and one flat cherry-blossom-shaped bronze charm. Three worn bronze coin edges just visible at opening, small compact bag silhouette. Leather grain and old brass, no text or symbols on coins, no scattered coins outside."
+    },
+    {
+      "id": "col_field_ration",
+      "kind": "item",
+      "source": "assets/items/raw/col_field_ration.png",
+      "outputs": [
+        "assets/items/col_field_ration.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Field Ration, 行军口粮. ONE compact reusable slate-gray cloth travel parcel secured by two crosswise brown leather straps; folded open slightly to show a short piece of coarse bread and a small dry herb sprig inside. A substantial bundled meal clearly different from loose brown hardtack. No modern tin, packaging, text, plates or extra props."
+    },
+    {
+      "id": "col_medicinal_pouch",
+      "kind": "item",
+      "source": "assets/items/raw/col_medicinal_pouch.png",
+      "outputs": [
+        "assets/items/col_medicinal_pouch.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Herbal First Aid Pouch, 草药急救包. ONE compact old brown leather medical roll opened just enough to show a rolled ivory linen bandage and two muted sage herb leaves, tied with a wide faded cream strap and a tiny green glass vial at side secured by same strap. Clear coherent kit silhouette, no red cross logo, no lettering or extra background."
+    },
+    {
+      "id": "col_keeper_seal",
+      "kind": "item",
+      "source": "assets/items/raw/col_keeper_seal.png",
+      "outputs": [
+        "assets/items/col_keeper_seal.png"
+      ],
+      "references": [
+        "assets/items/raw/weapon_oath_greatsword.png",
+        "assets/items/raw/armor_iron_bulwark.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Garden Keeper Seal, 守庭印. ONE heavy ancient square bronze signet stamp with a short upright dark stone handle shaped like a closed cherry blossom bud, worn gold-brown patina and a simple carved five-petal seal on its beveled front face. Valuable weighty relic, three-quarter view, no characters, text or glowing background."
+    },
+    {
+      "id": "relic_spring_charm",
+      "kind": "item",
+      "source": "assets/items/raw/relic_spring_charm.png",
+      "outputs": [
+        "assets/items/relic_spring_charm.png"
+      ],
+      "references": [
+        "assets/items/raw/item_vow_talisman.png",
+        "assets/items/raw/item_sakura_charm.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Spring-Scar Relic Charm, 春痕护符. ONE ancient round jade-and-antique-brass amulet with a deep carved five-petal cherry blossom recess, tiny pale jade core, old dark red braided cord folded behind. Weighty round relic distinct from a shield-shaped oath talisman, restrained colors and weathered edges, no writing or glow."
+    },
+    {
+      "id": "relic_old_hairpin",
+      "kind": "item",
+      "source": "assets/items/raw/relic_old_hairpin.png",
+      "outputs": [
+        "assets/items/relic_old_hairpin.png"
+      ],
+      "references": [
+        "assets/items/raw/item_vow_talisman.png",
+        "assets/items/raw/item_sakura_charm.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Old-Day Hairpin, 旧日发簪. ONE elegant worn silver hairpin, long single narrow shaft with a small carved pale pink five-petal blossom and two tiny dull pearl dangles at top. Diagonal composition, entire delicate pin visible, understated old personal relic, no head, hair or person."
+    },
+    {
+      "id": "relic_homeward_bell",
+      "kind": "item",
+      "source": "assets/items/raw/relic_homeward_bell.png",
+      "outputs": [
+        "assets/items/relic_homeward_bell.png"
+      ],
+      "references": [
+        "assets/items/raw/item_vow_talisman.png",
+        "assets/items/raw/item_sakura_charm.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Homeward Bell, 归乡铃. ONE small weathered antique bronze shrine handbell, rounded hollow bell body with a visible dark bottom opening and thick petal-shaped top loop, tied to a short frayed ivory rope with a small dusty rose ribbon. Three-quarter view, warm aged metal, no characters, sound waves or glow."
+    },
+    {
+      "id": "relic_fallen_petal_sachet",
+      "kind": "item",
+      "source": "assets/items/raw/relic_fallen_petal_sachet.png",
+      "outputs": [
+        "assets/items/relic_fallen_petal_sachet.png"
+      ],
+      "references": [
+        "assets/items/raw/item_vow_talisman.png",
+        "assets/items/raw/item_sakura_charm.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Fallen Petal Sachet Relic, 落樱香囊. ONE old dusty plum brocade sachet with a narrow tapered pouch shape, antique silver petal clasp, faded pink cord knot and two short burgundy tassels. A small cherry-petal embroidery, no writing. Clear plum-and-silver identity distinct from green herb pouch."
+    },
+    {
+      "id": "col_traveler_coin",
+      "kind": "item",
+      "source": "assets/items/raw/col_traveler_coin.png",
+      "outputs": [
+        "assets/items/col_traveler_coin.png"
+      ],
+      "references": [
+        "assets/items/raw/item_vow_talisman.png",
+        "assets/items/raw/col_old_map.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Traveler Copper Coin, 旅人铜板. ONE thick ancient worn copper coin tilted in three-quarter view, uneven hammered edges, simple abstract path-and-sun relief, green-brown patina, no legible characters or numbers. Clearly a single valuable coin, not a purse or pile."
+    },
+    {
+      "id": "col_herb_bundle",
+      "kind": "item",
+      "source": "assets/items/raw/col_herb_bundle.png",
+      "outputs": [
+        "assets/items/col_herb_bundle.png"
+      ],
+      "references": [
+        "assets/items/raw/item_vow_talisman.png",
+        "assets/items/raw/col_old_map.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Bundle of Medicinal Herbs, 成束药草. ONE tied bundle of dried sage-green leaves and pale tiny flower heads, rough brown stems bound with old linen twine and a small cream cloth strip. No pouch, bottle or modern wrapping. Bold leaf silhouette readable at small scale."
+    },
+    {
+      "id": "col_ink_stone",
+      "kind": "item",
+      "source": "assets/items/raw/col_ink_stone.png",
+      "outputs": [
+        "assets/items/col_ink_stone.png"
+      ],
+      "references": [
+        "assets/items/raw/item_vow_talisman.png",
+        "assets/items/raw/col_old_map.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Remnant Inkstone, 残砚. ONE small ancient rectangular dark slate inkstone with rounded worn corners, shallow carved ink well containing a little black ink, one old short ink stick laid diagonally across its edge. Simple coherent scholar's relic, matte stone, restrained silver-gray edges, no writing or brush."
+    },
+    {
+      "id": "col_silk_bandage",
+      "kind": "item",
+      "source": "assets/items/raw/col_silk_bandage.png",
+      "outputs": [
+        "assets/items/col_silk_bandage.png"
+      ],
+      "references": [
+        "assets/items/raw/item_vow_talisman.png",
+        "assets/items/raw/col_old_map.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Silken Bandage, 丝帛绷带. ONE ivory silk bandage roll with a short loose strip curling around it, small muted gold clasp holding the fabric, subtle woven sheen and frayed old edge. Clean fictional healing item, no blood, person, medical logo, text or modern packaging."
+    },
+    {
+      "id": "col_petalfall_crown",
+      "kind": "item",
+      "source": "assets/items/raw/col_petalfall_crown.png",
+      "outputs": [
+        "assets/items/col_petalfall_crown.png"
+      ],
+      "references": [
+        "assets/items/raw/item_vow_talisman.png",
+        "assets/items/raw/col_old_map.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Petalfall Crown Relic, 凋樱冠冕. ONE ancient heavy blackened iron crown with a large BROKEN CRESCENT crest rising in front, restrained old gold trim and small faded cherry-petal insets, deep burgundy tie cord. Wide low crown base, no head, face, helmet shell or wearer. Intimidating boss trophy with clear crescent silhouette. All edges fit inside canvas."
+    },
+    {
+      "id": "col_eternal_spring",
+      "kind": "item",
+      "source": "assets/items/raw/col_eternal_spring.png",
+      "outputs": [
+        "assets/items/col_eternal_spring.png"
+      ],
+      "references": [
+        "assets/items/raw/item_vow_talisman.png",
+        "assets/items/raw/col_old_map.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Unfading Spring, 不谢之春, legendary game relic. ONE pale ivory-pink cherry blossom preserved inside a small translucent jade-amber seed-shaped crystal, held in a worn antique gold branch-shaped cradle. Delicate luminous interior highlight but no exterior glow or particles. Distinct precious upright seed-orb silhouette, no bottle, writing or environment."
+    },
+    {
+      "id": "relic_vigil_lamp",
+      "kind": "item",
+      "source": "assets/items/raw/relic_vigil_lamp.png",
+      "outputs": [
+        "assets/items/relic_vigil_lamp.png"
+      ],
+      "references": [
+        "assets/items/raw/item_vow_talisman.png",
+        "assets/items/raw/col_old_map.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Vigil Lamp, 守夜灯. ONE old small squat iron shrine lantern with thick black frame, weathered brass cap and loop handle, smoky glass panes containing a tiny warm amber magical light. Entire lantern visible, no rays, smoke, environmental shadow or text. Restrained warm center, heavy practical antique shape."
+    },
+    {
+      "id": "relic_battle_wrist",
+      "kind": "item",
+      "source": "assets/items/raw/relic_battle_wrist.png",
+      "outputs": [
+        "assets/items/relic_battle_wrist.png"
+      ],
+      "references": [
+        "assets/items/raw/item_vow_talisman.png",
+        "assets/items/raw/col_old_map.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Old Battle Bracer, 旧战护腕. ONE curved dark iron forearm bracer with two broad worn brown leather buckled straps, restrained antique silver edge and a simple old crest stamped into metal. Empty armor piece only, no arm, hand or mannequin. Strong compact tapered cylinder silhouette."
+    },
+    {
+      "id": "relic_gathering_basket",
+      "kind": "item",
+      "source": "assets/items/raw/relic_gathering_basket.png",
+      "outputs": [
+        "assets/items/relic_gathering_basket.png"
+      ],
+      "references": [
+        "assets/items/raw/item_vow_talisman.png",
+        "assets/items/raw/col_old_map.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Flower-Gathering Basket, 拾花篮. ONE small worn brown wicker basket with a single curved handle, faded ivory linen lining and a few pale pink picked cherry blossoms nestled inside. Simple compact harvest relic, realistic old wicker texture, no human, landscape, lettering or extra props."
+    },
+    {
+      "id": "relic_sakura_wand",
+      "kind": "item",
+      "source": "assets/items/raw/relic_sakura_wand.png",
+      "outputs": [
+        "assets/items/relic_sakura_wand.png"
+      ],
+      "references": [
+        "assets/items/raw/item_vow_talisman.png",
+        "assets/items/raw/col_old_map.png"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE transparent inventory item icon for ECHO dark-fantasy tactical RPG. Match the reference's restrained semi-realistic hand-painted style, fine crisp edges, worn believable materials, cool silver highlights with muted antique gold details. Square composition, large clear silhouette occupying about 75% of image, simple enough to recognize at 40 pixels. Isolated single item or coherent small kit, entire subject visible with generous margins. Genuinely transparent alpha, no ground, no cast shadow, no smoke, no outer halo, no vignette, no frame, no text, no letters, no watermark, no UI. No modern sticker/vector look. Subject: Cherry-Branch Wand, 樱枝短杖. ONE short gnarled dark cherry-wood wand with a single pale dusty pink blossom and small old silver wire binding near tip, dark leather grip at base. Diagonal composition, entire wand fits, no hand, floating petals, glow or spell effect."
+    },
+    {
+      "id": "withered_guard_back",
+      "kind": "actor_back",
+      "source": "assets/actors/raw/spring-generated/withered_guard_back.png",
+      "outputs": [
+        "assets/actors/withered_guard_back.png"
+      ],
+      "references": [
+        "assets/actors/raw/spring-generated/withered_guard.png"
+      ],
+      "prompt": "Use case: identity-preserve. Production tactical RPG turn-around sprite for ECHO. The supplied image is the EXACT character design to preserve, not a loose inspiration. Generate ONE full-body THREE-QUARTER REAR view of this same character, looking away toward the upper-left, so the BACK surfaces of head, shoulders, clothing, weapon and body are clearly visible, with only a sliver of side profile. Keep the same character identity, proportions, distinct headgear or hair, all equipment, weapon shapes, cloak length, material wear, colors and painted style. Match pose and silhouette weight. Do NOT merely mirror or repeat the front view. For a quadruped, show its rump, rear legs and side of head while preserving FOUR legs. Preserve elite and boss mass and distinctive back structures. Entire head, weapons, feet and tail inside canvas with generous empty margins. Isolated full-body cutout on genuinely transparent alpha; no environment, ground, base, cast shadow, haze, smoke, glow, border, lettering or watermark. "
+    },
+    {
+      "id": "spring_blight_back",
+      "kind": "actor_back",
+      "source": "assets/actors/raw/spring-generated/spring_blight_back.png",
+      "outputs": [
+        "assets/actors/spring_blight_back.png"
+      ],
+      "references": [
+        "assets/actors/raw/spring-generated/spring_blight.png"
+      ],
+      "prompt": "Use case: identity-preserve. Production tactical RPG turn-around sprite for ECHO. The supplied image is the EXACT character design to preserve, not a loose inspiration. Generate ONE full-body THREE-QUARTER REAR view of this same character, looking away toward the upper-left, so the BACK surfaces of head, shoulders, clothing, weapon and body are clearly visible, with only a sliver of side profile. Keep the same character identity, proportions, distinct headgear or hair, all equipment, weapon shapes, cloak length, material wear, colors and painted style. Match pose and silhouette weight. Do NOT merely mirror or repeat the front view. For a quadruped, show its rump, rear legs and side of head while preserving FOUR legs. Preserve elite and boss mass and distinctive back structures. Entire head, weapons, feet and tail inside canvas with generous empty margins. Isolated full-body cutout on genuinely transparent alpha; no environment, ground, base, cast shadow, haze, smoke, glow, border, lettering or watermark. "
+    },
+    {
+      "id": "petal_archer_back",
+      "kind": "actor_back",
+      "source": "assets/actors/raw/spring-generated/petal_archer_back.png",
+      "outputs": [
+        "assets/actors/petal_archer_back.png"
+      ],
+      "references": [
+        "assets/actors/raw/spring-generated/petal_archer.png"
+      ],
+      "prompt": "Use case: identity-preserve. Production tactical RPG turn-around sprite for ECHO. The supplied image is the EXACT character design to preserve, not a loose inspiration. Generate ONE full-body THREE-QUARTER REAR view of this same character, looking away toward the upper-left, so the BACK surfaces of head, shoulders, clothing, weapon and body are clearly visible, with only a sliver of side profile. Keep the same character identity, proportions, distinct headgear or hair, all equipment, weapon shapes, cloak length, material wear, colors and painted style. Match pose and silhouette weight. Do NOT merely mirror or repeat the front view. For a quadruped, show its rump, rear legs and side of head while preserving FOUR legs. Preserve elite and boss mass and distinctive back structures. Entire head, weapons, feet and tail inside canvas with generous empty margins. Isolated full-body cutout on genuinely transparent alpha; no environment, ground, base, cast shadow, haze, smoke, glow, border, lettering or watermark. "
+    },
+    {
+      "id": "crimson_sword_guard_back",
+      "kind": "actor_back",
+      "source": "assets/actors/raw/spring-generated/crimson_sword_guard_back.png",
+      "outputs": [
+        "assets/actors/crimson_sword_guard_back.png"
+      ],
+      "references": [
+        "assets/actors/raw/spring-generated/crimson_sword_guard.png"
+      ],
+      "prompt": "Use case: identity-preserve. Production tactical RPG turn-around sprite for ECHO. The supplied image is the EXACT character design to preserve, not a loose inspiration. Generate ONE full-body THREE-QUARTER REAR view of this same character, looking away toward the upper-left, so the BACK surfaces of head, shoulders, clothing, weapon and body are clearly visible, with only a sliver of side profile. Keep the same character identity, proportions, distinct headgear or hair, all equipment, weapon shapes, cloak length, material wear, colors and painted style. Match pose and silhouette weight. Do NOT merely mirror or repeat the front view. For a quadruped, show its rump, rear legs and side of head while preserving FOUR legs. Preserve elite and boss mass and distinctive back structures. Entire head, weapons, feet and tail inside canvas with generous empty margins. Isolated full-body cutout on genuinely transparent alpha; no environment, ground, base, cast shadow, haze, smoke, glow, border, lettering or watermark. "
+    },
+    {
+      "id": "wind_ranger_back",
+      "kind": "actor_back",
+      "source": "assets/actors/raw/spring-generated/wind_ranger_back.png",
+      "outputs": [
+        "assets/actors/wind_ranger_back.png"
+      ],
+      "references": [
+        "assets/actors/raw/spring-generated/wind_ranger.png"
+      ],
+      "prompt": "Use case: identity-preserve. Production tactical RPG turn-around sprite for ECHO. The supplied image is the EXACT character design to preserve, not a loose inspiration. Generate ONE full-body THREE-QUARTER REAR view of this same character, looking away toward the upper-left, so the BACK surfaces of head, shoulders, clothing, weapon and body are clearly visible, with only a sliver of side profile. Keep the same character identity, proportions, distinct headgear or hair, all equipment, weapon shapes, cloak length, material wear, colors and painted style. Match pose and silhouette weight. Do NOT merely mirror or repeat the front view. For a quadruped, show its rump, rear legs and side of head while preserving FOUR legs. Preserve elite and boss mass and distinctive back structures. Entire head, weapons, feet and tail inside canvas with generous empty margins. Isolated full-body cutout on genuinely transparent alpha; no environment, ground, base, cast shadow, haze, smoke, glow, border, lettering or watermark. "
+    },
+    {
+      "id": "petal_warrior_back",
+      "kind": "actor_back",
+      "source": "assets/actors/raw/spring-generated/petal_warrior_back.png",
+      "outputs": [
+        "assets/actors/petal_warrior_back.png"
+      ],
+      "references": [
+        "assets/actors/raw/spring-generated/petal_warrior.png"
+      ],
+      "prompt": "Use case: identity-preserve. Production tactical RPG turn-around sprite for ECHO. The supplied image is the EXACT character design to preserve, not a loose inspiration. Generate ONE full-body THREE-QUARTER REAR view of this same character, looking away toward the upper-left, so the BACK surfaces of head, shoulders, clothing, weapon and body are clearly visible, with only a sliver of side profile. Keep the same character identity, proportions, distinct headgear or hair, all equipment, weapon shapes, cloak length, material wear, colors and painted style. Match pose and silhouette weight. Do NOT merely mirror or repeat the front view. For a quadruped, show its rump, rear legs and side of head while preserving FOUR legs. Preserve elite and boss mass and distinctive back structures. Entire head, weapons, feet and tail inside canvas with generous empty margins. Isolated full-body cutout on genuinely transparent alpha; no environment, ground, base, cast shadow, haze, smoke, glow, border, lettering or watermark. "
+    },
+    {
+      "id": "hundred_bloom_sniper_back",
+      "kind": "actor_back",
+      "source": "assets/actors/raw/spring-generated/hundred_bloom_sniper_back.png",
+      "outputs": [
+        "assets/actors/hundred_bloom_sniper_back.png"
+      ],
+      "references": [
+        "assets/actors/raw/spring-generated/hundred_bloom_sniper.png"
+      ],
+      "prompt": "Use case: identity-preserve. Production tactical RPG turn-around sprite for ECHO. The supplied image is the EXACT character design to preserve, not a loose inspiration. Generate ONE full-body THREE-QUARTER REAR view of this same character, looking away toward the upper-left, so the BACK surfaces of head, shoulders, clothing, weapon and body are clearly visible, with only a sliver of side profile. Keep the same character identity, proportions, distinct headgear or hair, all equipment, weapon shapes, cloak length, material wear, colors and painted style. Match pose and silhouette weight. Do NOT merely mirror or repeat the front view. For a quadruped, show its rump, rear legs and side of head while preserving FOUR legs. Preserve elite and boss mass and distinctive back structures. Entire head, weapons, feet and tail inside canvas with generous empty margins. Isolated full-body cutout on genuinely transparent alpha; no environment, ground, base, cast shadow, haze, smoke, glow, border, lettering or watermark. "
+    },
+    {
+      "id": "gale_blade_back",
+      "kind": "actor_back",
+      "source": "assets/actors/raw/spring-generated/gale_blade_back.png",
+      "outputs": [
+        "assets/actors/gale_blade_back.png"
+      ],
+      "references": [
+        "assets/actors/raw/spring-generated/gale_blade.png"
+      ],
+      "prompt": "Use case: identity-preserve. Production tactical RPG turn-around sprite for ECHO. The supplied image is the EXACT character design to preserve, not a loose inspiration. Generate ONE full-body THREE-QUARTER REAR view of this same character, looking away toward the upper-left, so the BACK surfaces of head, shoulders, clothing, weapon and body are clearly visible, with only a sliver of side profile. Keep the same character identity, proportions, distinct headgear or hair, all equipment, weapon shapes, cloak length, material wear, colors and painted style. Match pose and silhouette weight. Do NOT merely mirror or repeat the front view. For a quadruped, show its rump, rear legs and side of head while preserving FOUR legs. Preserve elite and boss mass and distinctive back structures. Entire head, weapons, feet and tail inside canvas with generous empty margins. Isolated full-body cutout on genuinely transparent alpha; no environment, ground, base, cast shadow, haze, smoke, glow, border, lettering or watermark. "
+    },
+    {
+      "id": "ancient_bulwark_back",
+      "kind": "actor_back",
+      "source": "assets/actors/raw/spring-generated/ancient_bulwark_back.png",
+      "outputs": [
+        "assets/actors/ancient_bulwark_back.png"
+      ],
+      "references": [
+        "assets/actors/raw/spring-generated/ancient_bulwark.png"
+      ],
+      "prompt": "Use case: identity-preserve. Production tactical RPG turn-around sprite for ECHO. The supplied image is the EXACT character design to preserve, not a loose inspiration. Generate ONE full-body THREE-QUARTER REAR view of this same character, looking away toward the upper-left, so the BACK surfaces of head, shoulders, clothing, weapon and body are clearly visible, with only a sliver of side profile. Keep the same character identity, proportions, distinct headgear or hair, all equipment, weapon shapes, cloak length, material wear, colors and painted style. Match pose and silhouette weight. Do NOT merely mirror or repeat the front view. For a quadruped, show its rump, rear legs and side of head while preserving FOUR legs. Preserve elite and boss mass and distinctive back structures. Entire head, weapons, feet and tail inside canvas with generous empty margins. Isolated full-body cutout on genuinely transparent alpha; no environment, ground, base, cast shadow, haze, smoke, glow, border, lettering or watermark. "
+    },
+    {
+      "id": "rotten_blossom_witch_back",
+      "kind": "actor_back",
+      "source": "assets/actors/raw/spring-generated/rotten_blossom_witch_back.png",
+      "outputs": [
+        "assets/actors/rotten_blossom_witch_back.png"
+      ],
+      "references": [
+        "assets/actors/raw/spring-generated/rotten_blossom_witch.png"
+      ],
+      "prompt": "Use case: identity-preserve. Production tactical RPG turn-around sprite for ECHO. The supplied image is the EXACT character design to preserve, not a loose inspiration. Generate ONE full-body THREE-QUARTER REAR view of this same character, looking away toward the upper-left, so the BACK surfaces of head, shoulders, clothing, weapon and body are clearly visible, with only a sliver of side profile. Keep the same character identity, proportions, distinct headgear or hair, all equipment, weapon shapes, cloak length, material wear, colors and painted style. Match pose and silhouette weight. Do NOT merely mirror or repeat the front view. For a quadruped, show its rump, rear legs and side of head while preserving FOUR legs. Preserve elite and boss mass and distinctive back structures. Entire head, weapons, feet and tail inside canvas with generous empty margins. Isolated full-body cutout on genuinely transparent alpha; no environment, ground, base, cast shadow, haze, smoke, glow, border, lettering or watermark. "
+    },
+    {
+      "id": "sakura_beast_back",
+      "kind": "actor_back",
+      "source": "assets/actors/raw/spring-generated/sakura_beast_back.png",
+      "outputs": [
+        "assets/actors/sakura_beast_back.png"
+      ],
+      "references": [
+        "assets/actors/raw/spring-generated/sakura_beast.png"
+      ],
+      "prompt": "Use case: identity-preserve. Production tactical RPG turn-around sprite for ECHO. The supplied image is the EXACT character design to preserve, not a loose inspiration. Generate ONE full-body THREE-QUARTER REAR view of this same character, looking away toward the upper-left, so the BACK surfaces of head, shoulders, clothing, weapon and body are clearly visible, with only a sliver of side profile. Keep the same character identity, proportions, distinct headgear or hair, all equipment, weapon shapes, cloak length, material wear, colors and painted style. Match pose and silhouette weight. Do NOT merely mirror or repeat the front view. For a quadruped, show its rump, rear legs and side of head while preserving FOUR legs. Preserve elite and boss mass and distinctive back structures. Entire head, weapons, feet and tail inside canvas with generous empty margins. Isolated full-body cutout on genuinely transparent alpha; no environment, ground, base, cast shadow, haze, smoke, glow, border, lettering or watermark. "
+    },
+    {
+      "id": "boss_thousand_boughs_back",
+      "kind": "actor_back",
+      "source": "assets/actors/raw/spring-generated/boss_thousand_boughs_back.png",
+      "outputs": [
+        "assets/actors/boss_thousand_boughs_back.png"
+      ],
+      "references": [
+        "assets/actors/raw/spring-generated/boss_thousand_boughs.png"
+      ],
+      "prompt": "Use case: identity-preserve. Production tactical RPG turn-around sprite for ECHO. The supplied image is the EXACT character design to preserve, not a loose inspiration. Generate ONE full-body THREE-QUARTER REAR view of this same character, looking away toward the upper-left, so the BACK surfaces of head, shoulders, clothing, weapon and body are clearly visible, with only a sliver of side profile. Keep the same character identity, proportions, distinct headgear or hair, all equipment, weapon shapes, cloak length, material wear, colors and painted style. Match pose and silhouette weight. Do NOT merely mirror or repeat the front view. For a quadruped, show its rump, rear legs and side of head while preserving FOUR legs. Preserve elite and boss mass and distinctive back structures. Entire head, weapons, feet and tail inside canvas with generous empty margins. Isolated full-body cutout on genuinely transparent alpha; no environment, ground, base, cast shadow, haze, smoke, glow, border, lettering or watermark. "
+    },
+    {
+      "id": "boss_spring_echo_back",
+      "kind": "actor_back",
+      "source": "assets/actors/raw/spring-generated/boss_spring_echo_back.png",
+      "outputs": [
+        "assets/actors/boss_spring_echo_back.png"
+      ],
+      "references": [
+        "assets/actors/raw/spring-generated/boss_spring_echo.png"
+      ],
+      "prompt": "Use case: identity-preserve. Production tactical RPG turn-around sprite for ECHO. The supplied image is the EXACT character design to preserve, not a loose inspiration. Generate ONE full-body THREE-QUARTER REAR view of this same character, looking away toward the upper-left, so the BACK surfaces of head, shoulders, clothing, weapon and body are clearly visible, with only a sliver of side profile. Keep the same character identity, proportions, distinct headgear or hair, all equipment, weapon shapes, cloak length, material wear, colors and painted style. Match pose and silhouette weight. Do NOT merely mirror or repeat the front view. For a quadruped, show its rump, rear legs and side of head while preserving FOUR legs. Preserve elite and boss mass and distinctive back structures. Entire head, weapons, feet and tail inside canvas with generous empty margins. Isolated full-body cutout on genuinely transparent alpha; no environment, ground, base, cast shadow, haze, smoke, glow, border, lettering or watermark. "
+    },
+    {
+      "id": "boss_petalfall_back",
+      "kind": "actor_back",
+      "source": "assets/actors/raw/spring-generated/boss_petalfall_back.png",
+      "outputs": [
+        "assets/actors/boss_petalfall_back.png"
+      ],
+      "references": [
+        "assets/actors/raw/spring-generated/boss_petalfall.png"
+      ],
+      "prompt": "Use case: identity-preserve. Production tactical RPG turn-around sprite for ECHO. The supplied image is the EXACT character design to preserve, not a loose inspiration. Generate ONE full-body THREE-QUARTER REAR view of this same character, looking away toward the upper-left, so the BACK surfaces of head, shoulders, clothing, weapon and body are clearly visible, with only a sliver of side profile. Keep the same character identity, proportions, distinct headgear or hair, all equipment, weapon shapes, cloak length, material wear, colors and painted style. Match pose and silhouette weight. Do NOT merely mirror or repeat the front view. For a quadruped, show its rump, rear legs and side of head while preserving FOUR legs. Preserve elite and boss mass and distinctive back structures. Entire head, weapons, feet and tail inside canvas with generous empty margins. Isolated full-body cutout on genuinely transparent alpha; no environment, ground, base, cast shadow, haze, smoke, glow, border, lettering or watermark. "
+    },
+    {
+      "id": "area_controller_back",
+      "kind": "actor_back",
+      "source": "assets/actors/raw/spring-generated/area_controller_back.png",
+      "outputs": [
+        "assets/actors/area_controller_back.png"
+      ],
+      "references": [
+        "assets/actors/area_controller.png"
+      ],
+      "prompt": "Use case: identity-preserve. Production tactical RPG turn-around sprite for ECHO. The supplied image is the EXACT character design to preserve, not a loose inspiration. Generate ONE full-body THREE-QUARTER REAR view of this same character, looking away toward the upper-left, so the BACK surfaces of head, shoulders, clothing, weapon and body are clearly visible, with only a sliver of side profile. Keep the same character identity, proportions, distinct headgear or hair, all equipment, weapon shapes, cloak length, material wear, colors and painted style. Match pose and silhouette weight. Do NOT merely mirror or repeat the front view. For a quadruped, show its rump, rear legs and side of head while preserving FOUR legs. Preserve elite and boss mass and distinctive back structures. Entire head, weapons, feet and tail inside canvas with generous empty margins. Isolated full-body cutout on genuinely transparent alpha; no environment, ground, base, cast shadow, haze, smoke, glow, border, lettering or watermark. "
+    },
+    {
+      "id": "dest_lee_back_v2",
+      "kind": "actor_back",
+      "source": "assets/actors/raw/spring-generated/dest_lee_back_v2.png",
+      "outputs": [
+        "assets/actors/dest_lee_back_v2.png"
+      ],
+      "references": [
+        "assets/actors/dest_lee.png"
+      ],
+      "prompt": "Use case: identity-preserve. Production tactical RPG turn-around sprite for ECHO. The supplied image is the EXACT character design to preserve, not a loose inspiration. Generate ONE full-body THREE-QUARTER REAR view of this same character, looking away toward the upper-left, so the BACK surfaces of head, shoulders, clothing, weapon and body are clearly visible, with only a sliver of side profile. Keep the same character identity, proportions, distinct headgear or hair, all equipment, weapon shapes, cloak length, material wear, colors and painted style. Match pose and silhouette weight. Do NOT merely mirror or repeat the front view. For a quadruped, show its rump, rear legs and side of head while preserving FOUR legs. Preserve elite and boss mass and distinctive back structures. Entire head, weapons, feet and tail inside canvas with generous empty margins. Isolated full-body cutout on genuinely transparent alpha; no environment, ground, base, cast shadow, haze, smoke, glow, border, lettering or watermark.  Preserve this woman's long dark hair, black officer cap, dark fitted uniform, long black coat with burgundy lining and tall black boots. Maintain the source's illustrated character style and identity; no redesign.",
+      "revision": "user explicitly selected generated rear view"
+    }
+  ]
+}

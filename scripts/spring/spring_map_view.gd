@@ -58,6 +58,7 @@ var shop_tab: int = 0
 var shop_sell_page: int = 0
 var shop_message: String = ""
 var collectible_open: bool = false
+var collectible_page: int = 0
 ## The rest node is a choice (§1.3), so it needs a panel rather than resolving
 ## on arrival. Transient: quitting mid-choice leaves the node unfinished, and
 ## the player is offered the same choice when they come back.

@@ -4,6 +4,25 @@ const P = preload("res://scripts/ui/theme_palette.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const RarityScript = preload("res://scripts/spring/spring_rarity_style.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
+const PAGE_SIZE := 8
+const PREVIOUS_PAGE := Rect2(334, 576, 96, 28)
+const NEXT_PAGE := Rect2(850, 576, 96, 28)
+
+static func owned_ids(view) -> Array[String]:
+	var ids: Array[String] = []
+	for id in CollectibleCatalogScript.all_ids():
+		var held: bool = int(view.run.collectible_consumables.get(id, 0)) > 0 if CollectibleCatalogScript.is_consumable(StringName(id)) else view.run.collectibles.has(StringName(id))
+		if held: ids.append(id)
+	return ids
+
+static func visible_ids(view) -> Array[String]:
+	var ids := owned_ids(view)
+	view.collectible_page = clampi(view.collectible_page, 0, maxi(0, (ids.size() - 1) / PAGE_SIZE))
+	var start: int = view.collectible_page * PAGE_SIZE
+	return ids.slice(start, mini(start + PAGE_SIZE, ids.size()))
+
+static func use_rect(row: int) -> Rect2:
+	return Rect2(850, 204 + row * 46, 96, 30)
 
 
 static func draw_reward_choices(view) -> void:
@@ -27,7 +46,8 @@ static func draw_reward_choices(view) -> void:
 			view.draw_rect(rect, border, false, 2.2)
 		view.draw_string(font, rect.position + Vector2(18.0, 30.0), CollectibleCatalogScript.name_of(collectible_id), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36.0, 18, P.GOLD_LIGHT)
 		view.draw_string(font, rect.position + Vector2(18.0, 56.0), rarity, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, RarityScript.color_of(rarity))
-		view.draw_string(font, rect.position + Vector2(18.0, 84.0), CollectibleCatalogScript.desc_of(collectible_id), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36.0, 13, P.TEXT_BODY)
+		ItemArtView.draw(view, String(collectible_id), Rect2(rect.position + Vector2(18, 73), Vector2(64, 64)))
+		view.draw_multiline_string(font, rect.position + Vector2(94.0, 90.0), CollectibleCatalogScript.desc_of(collectible_id), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 112.0, 13, 3, P.TEXT_BODY)
 
 
 static func reward_card_rect(index: int) -> Rect2:
@@ -45,7 +65,7 @@ static func draw_collectibles(view) -> void:
 	view.draw_rect(view.COLLECTIBLES_CLOSE, P.BUTTON_BORDER, false, 1.2)
 	view.draw_string(font, view.COLLECTIBLES_CLOSE.position + Vector2(18.0, 23.0), "关闭", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.BUTTON_TEXT)
 	var row: int = 0
-	for item_id in CollectibleCatalogScript.all_ids():
+	for item_id in visible_ids(view):
 		var id := StringName(item_id)
 		var consumable: bool = CollectibleCatalogScript.is_consumable(id)
 		var count: int = int(view.run.collectible_consumables.get(item_id, 0)) if consumable else (1 if view.run.collectibles.has(id) else 0)
@@ -53,35 +73,53 @@ static func draw_collectibles(view) -> void:
 			continue
 		var y: float = 212.0 + float(row) * 46.0
 		var row_rarity: String = CollectibleCatalogScript.rarity_of(id)
-		RarityScript.draw_dot(view, Vector2(326.0, y + 11.0), row_rarity)
-		view.draw_string(font, Vector2(336.0, y + 16.0), CollectibleCatalogScript.name_of(id), HORIZONTAL_ALIGNMENT_LEFT, 190.0, 15, P.GOLD_LIGHT if consumable else P.TEXT_BODY)
+		ItemArtView.draw(view, item_id, Rect2(328, y - 10, 34, 34))
+		# 稀有度小圆点改贴在图标右上角，像装备界面的品质角标；名字右移让出图标位。
+		RarityScript.draw_dot(view, Vector2(357.0, y - 5.0), row_rarity)
+		view.draw_string(font, Vector2(372.0, y + 16.0), CollectibleCatalogScript.name_of(id), HORIZONTAL_ALIGNMENT_LEFT, 160.0, 15, P.GOLD_LIGHT if consumable else P.TEXT_BODY)
 		view.draw_string(font, Vector2(540.0, y + 16.0), CollectibleCatalogScript.desc_of(id), HORIZONTAL_ALIGNMENT_LEFT, 290.0, 12, P.TEXT_MUTED)
 		if consumable:
-			var use_rect := Rect2(850.0, y - 8.0, 96.0, 30.0)
-			view.draw_rect(use_rect, P.BUTTON_BG, true)
-			view.draw_rect(use_rect, P.BUTTON_BORDER, false, 1.0)
-			view.draw_string(font, use_rect.position + Vector2(30.0, 20.0), "使用 ×%d" % count, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.BUTTON_TEXT)
+			var button := use_rect(row)
+			view.draw_rect(button, P.BUTTON_BG, true)
+			view.draw_rect(button, P.BUTTON_BORDER, false, 1.0)
+			view.draw_string(font, button.position + Vector2(30.0, 20.0), "使用 ×%d" % count, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.BUTTON_TEXT)
 		else:
 			view.draw_string(font, Vector2(884.0, y + 14.0), "已生效", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.CYAN)
 		row += 1
 	if row == 0:
 		view.draw_string(font, Vector2(336.0, 250.0), "尚未获得藏品。", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, P.TEXT_MUTED)
+	var pages := maxi(1, ceili(owned_ids(view).size() / float(PAGE_SIZE)))
+	if pages > 1:
+		view.draw_string(font, Vector2(604, 596), "%d / %d" % [view.collectible_page + 1, pages], HORIZONTAL_ALIGNMENT_LEFT, 100, 12, P.TEXT_MUTED)
+		if view.collectible_page > 0: _draw_page_button(view, font, PREVIOUS_PAGE, "上一页")
+		if view.collectible_page + 1 < pages: _draw_page_button(view, font, NEXT_PAGE, "下一页")
+
+static func _draw_page_button(view, font: Font, rect: Rect2, label: String) -> void:
+	view.draw_rect(rect, P.BUTTON_BG, true)
+	view.draw_rect(rect, P.BUTTON_BORDER, false, 1.0)
+	view.draw_string(font, rect.position + Vector2(22, 20), label, HORIZONTAL_ALIGNMENT_LEFT, 70, 12, P.BUTTON_TEXT)
 
 
 static func handle_collectible_tap(view, point: Vector2) -> void:
 	if view.COLLECTIBLES_CLOSE.has_point(point):
 		view.collectible_open = false
 		return
+	var ids := visible_ids(view)
+	if PREVIOUS_PAGE.has_point(point) and view.collectible_page > 0:
+		view.collectible_page -= 1
+		return
+	if NEXT_PAGE.has_point(point) and (view.collectible_page + 1) * PAGE_SIZE < owned_ids(view).size():
+		view.collectible_page += 1
+		return
 	var row: int = 0
-	for item_id in CollectibleCatalogScript.all_ids():
+	for item_id in ids:
 		var id := StringName(item_id)
 		var consumable: bool = CollectibleCatalogScript.is_consumable(id)
 		var count: int = int(view.run.collectible_consumables.get(item_id, 0)) if consumable else (1 if view.run.collectibles.has(id) else 0)
 		if count <= 0:
 			continue
 		if consumable:
-			var use_rect := Rect2(850.0, 204.0 + float(row) * 46.0, 96.0, 30.0)
-			if use_rect.has_point(point):
+			if use_rect(row).has_point(point):
 				var used: Dictionary = view.run.use_collectible(id)
 				view.status_message = str(used.get("message", ""))
 				if bool(used.get("ok", false)):

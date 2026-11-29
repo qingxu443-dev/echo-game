@@ -134,6 +134,7 @@ func _draw() -> void:
 	RouteOverlayScript.draw_mode_badge(self, run)
 	_draw_edges()
 	_draw_nodes()
+	RouteOverlayScript.draw_route(self, run, elapsed)
 	_draw_bottom_bar()
 	if confirm_end:
 		_draw_confirm()
@@ -508,6 +509,10 @@ func _handle_shop_tap(point: Vector2) -> void:
 ## pending price effect and the overlay.
 func _close_shop() -> void:
 	run.leave_shop()
+	# A shop stop is finished when the player walks out. Marking it here is what
+	# lets the hard-mode march resume without waiting for a node that will never
+	# resolve on its own (§1.3 keeps shops re-enterable either way).
+	run.complete_node(run.current_node)
 	shop_open = false
 	status_message = "离开了春日行商。"
 	_save()

@@ -97,17 +97,14 @@ func _redirect_when_idle(view_ref: WeakRef, path: String, label: String) -> void
 		view = view_ref.get_ref()
 
 func start_new_run(view, seed_value: int, hard_mode: bool = false) -> void:
-	# Hard mode needs the chain picker that the redesign has not built yet (§1.8).
-	# Refusing it here, loudly, beats half-supporting it: a run that silently
-	# ignores the requested mode is worse than one that says so.
-	var refused_hard: bool = hard_mode and not RouteOverlayScript.is_available()
-	view.run = SpringRunStorage.start(seed_value, hard_mode and not refused_hard, view.save_path, view.atelier_save_path)
+	var wanted_hard: bool = hard_mode and RouteOverlayScript.is_available()
+	view.run = SpringRunStorage.start(seed_value, wanted_hard, view.save_path, view.atelier_save_path)
 	if view.run == null:
 		view.status_message = "无法读取或写入出征存档，原存档已保留。"
 		return
 	view.selected_node = &""
-	if refused_hard:
-		view.status_message = RouteOverlayScript.BADGE_TEXT + "。"
+	if wanted_hard:
+		view.status_message = "【%s】先把整条路线点出来，锁定后自动行军。" % RouteOverlayScript.BADGE_TEXT
 	else:
 		view.status_message = "开局了。整张地图都看得见，先规划再迈步。"
 	view.confirm_end = false

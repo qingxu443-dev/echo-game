@@ -18,6 +18,27 @@ extends RefCounted
 
 const SPRING: StringName = &"spring"
 const SUMMER: StringName = &"summer"
+const AUTUMN: StringName = &"autumn"
+const WINTER: StringName = &"winter"
+## 冬之后的终章。进它需要集齐四时花露（用户 2026-11-29 定），所以它不是一个
+## 普通区域，入口判定单独走。
+const FINALE: StringName = &"finale"
+
+## 每个区域产自己那一味的露。四时花露因此天然是"走完四季"的凭证，
+## 而不是散落在各处的收集品。
+const REGION_DEW := {
+	"spring": "spring",
+	"summer": "summer",
+	"autumn": "autumn",
+	"winter": "winter",
+}
+## 露的名字，界面直接用。
+const DEW_NAMES := {
+	"spring": "春露",
+	"summer": "夏辉",
+	"autumn": "秋实",
+	"winter": "冬霜",
+}
 
 const PlaceScript = preload("res://scripts/spring/spring_place.gd")
 const EncounterScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
@@ -52,6 +73,15 @@ const SPRING_ANCHOR_EVENT: String = "unsent_letter"
 const SPRING_REVEAL_ONLY_EVENT: String = "hidden_hoard"
 
 static var _cache: Dictionary = {}
+
+
+## 这个区域产哪一味露；终章与未知区域返回空串。
+static func dew_kind_of(region: StringName) -> String:
+	return str(REGION_DEW.get(String(region), ""))
+
+
+static func dew_name_of(kind: String) -> String:
+	return str(DEW_NAMES.get(kind, kind))
 
 
 static func implemented_regions() -> Array[StringName]:

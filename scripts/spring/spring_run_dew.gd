@@ -1,0 +1,42 @@
+extends RefCounted
+
+## 四时花露的规则：四种共享一个总上限，满了整笔拒绝（§5.4 不允许无声丢弃），
+## 集齐四味是进终章的门槛（2026-11-29 定）。
+##
+## 单独成文件是因为 `spring_run.gd` 已经贴着 600 行上限，而这一组方法和
+## 花钿、补给那些单值资源不同——它要跨四个计数器求和，本来就该独立。
+
+
+static func total(run) -> int:
+	var sum: int = 0
+	for key in run.dew:
+		sum += int(run.dew[key])
+	return sum
+
+
+## §5.4: when the storage is full the player must be told, never silently
+## dropped. Returning false is that signal.
+static func add(run, kind: String, amount: int) -> bool:
+	if amount <= 0 or not run.dew.has(kind):
+		return false
+	if total(run) + amount > run.effective_dew_cap():
+		return false
+	run.dew[kind] = int(run.dew[kind]) + amount
+	return true
+
+
+## 集齐四时花露——进终章的门槛。每种至少一滴，不要求具体数量。
+static func has_all_four(run) -> bool:
+	for kind in run.dew:
+		if int(run.dew[kind]) <= 0:
+			return false
+	return true
+
+
+## 还缺哪几味，界面用来告诉玩家差什么。
+static func missing_kinds(run) -> Array[String]:
+	var missing: Array[String] = []
+	for kind in run.dew:
+		if int(run.dew[kind]) <= 0:
+			missing.append(str(kind))
+	return missing

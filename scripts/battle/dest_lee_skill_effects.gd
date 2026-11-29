@@ -89,8 +89,8 @@ static func _try_ignition_recovery(battle,trigger_kind:String)->bool:
 		return false
 	if count>=IGNITION_RECOVERY_LIMIT:
 		return false
-	var missing:=lee.max_health-lee.health
-	var amount:=mini(missing,roundi(float(missing)*IGNITION_RECOVERY_PERCENT/100.0))
+	var missing: int = int(lee.max_health) - int(lee.health)
+	var amount: int = mini(missing, roundi(float(missing) * IGNITION_RECOVERY_PERCENT / 100.0))
 	if amount<=0:
 		return false
 	lee.health+=amount

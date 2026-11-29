@@ -361,8 +361,16 @@ func damage_hero(amount: int) -> int:
 	return before - hero_health
 
 
+## Heals the lead and every reserve. A rest node that only topped up the lead
+## would quietly strand the rest of the party at the health they entered with.
 func heal_fraction(fraction: float) -> int:
-	return heal_hero(int(round(float(effective_max_health()) * fraction)))
+	if fraction <= 0.0:
+		return 0
+	sync_lead_vitals()
+	var before: int = hero_health
+	hero_health = mini(effective_max_health(), hero_health + int(round(float(effective_max_health()) * fraction)))
+	sync_lead_vitals(true)
+	return (hero_health - before) + SpringVitality.heal_reserves(self, 0, fraction)
 
 
 func add_bonus_max_health(amount: int) -> void:
@@ -475,7 +483,7 @@ func apply_shop_price_modifier(multiplier: float, note: String = "") -> void:
 ## not stock the same shelf (4.2 asks for independent stock).
 func enter_shop() -> SpringShop:
 	if shop == null:
-		shop = SpringShop.create(seed_value + _node_salt(), shop_price_multiplier)
+		shop = SpringShop.create(seed_value + _node_salt(), shop_price_multiplier, SpringVitality.active_roster(self))
 		shop_price_multiplier = 1.0
 		shop_price_notes.clear()
 	return shop

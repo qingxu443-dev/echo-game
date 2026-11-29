@@ -39,6 +39,7 @@ func _run() -> void:
 	_test_baseline_matches_the_hero_sheet()
 	_test_reward_hand_follows_the_fight_seed()
 	_test_the_spring_hero_fights_as_herself()
+	_test_multi_hero_relics_reach_the_reserve()
 
 
 func _fresh_run(seed_value: int = 5) -> SpringRun:
@@ -444,3 +445,49 @@ func _test_reward_hand_follows_the_fight_seed() -> void:
 		replay, _result({"kind": BridgeScript.KIND_ELITE, "place": "elite", "seed": 111}))
 	_check(replay_outcome.get("reward_choices", []) == first_hand,
 		"the same seed replays the same reward hand")
+
+
+## A reserve that joins mid-run used to fight with its authored sheet while the
+## lead carried the run's relics and health bonus. Both have to reach everyone.
+func _test_multi_hero_relics_reach_the_reserve() -> void:
+	var squad_run := _fresh_run(15)
+	squad_run.party_character_ids = ["sakura", "sevrin"]
+	squad_run.add_relic(&"relic_spring_charm")
+	squad_run.add_relic(&"relic_old_hairpin")
+	squad_run.add_relic(&"relic_fallen_petal_sachet")
+	squad_run.add_bonus_max_health(400)
+	_check(BridgeScript.prepare(squad_run, &"B001", &"battle_1"), "prepare multi-hero spring fight with relics")
+	var battle = ControllerScript.new()
+	battle.single_active_party = true
+	battle.run_state = RunStateScript.new()
+	BridgeScript.apply_payload(battle.run_state, BridgeScript.pending)
+	root.add_child(battle)
+	var started: bool = battle.start_encounter(
+		Vector2i(2, 6), [Vector2i(2, 4)], [], ["petal_warrior"], ["sakura", "sevrin"], [Vector2i(3, 6)]
+	)
+	_check(started, "multi-hero spring encounter starts")
+	var sevrin_sheet = CharacterCatalogScript.get_definition("sevrin")
+	var reserve = battle.get_actor("sevrin")
+	_check(reserve != null, "reserve actor exists")
+	if reserve != null and sevrin_sheet != null:
+		_check(PartyLoadout.unscaled_max_health(reserve) == sevrin_sheet.max_health + 300 + 400,
+			"reserve inherits spring max_health relic and run bonus_max_health")
+		_check(PartyLoadout._unscaled(reserve, "attack", reserve.attack) == sevrin_sheet.attack + 80,
+			"reserve inherits spring attack relic")
+		_check(PartyLoadout._unscaled(reserve, "defense", reserve.defense) == sevrin_sheet.defense + 60,
+			"reserve inherits spring defense relic")
+	_check(battle.request_switch_character("sevrin"), "switch to reserve before settling")
+	PartyLoadout.capture(battle)
+	var vitals := {}
+	for actor in battle.actors.values():
+		if actor.team == "player":
+			vitals[actor.actor_id] = {"health": actor.health, "max_health": actor.max_health, "base_max_health": PartyLoadout.unscaled_max_health(actor)}
+	BridgeScript.settle_result(squad_run, _result({
+		"hero_health": battle.get_active_character().health,
+		"hero_max_health": battle.get_active_character().max_health,
+		"party_vitals": vitals,
+		"carry": BridgeScript.pack_carry(battle.run_state),
+	}))
+	_check(squad_run.bonus_max_health == 400, "switching to a teammate before settlement preserves run.bonus_max_health")
+	battle.queue_free()
+	BridgeScript.clear_pending()

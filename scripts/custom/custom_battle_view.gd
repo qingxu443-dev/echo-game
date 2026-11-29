@@ -29,7 +29,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
-	if toolbar != null: toolbar.visible = not inventory_open and controller.phase != controller.BattlePhase.FINISHED
+	# The settlement panel has a return button, but touch users still need the
+	# toolbar reachable; only the inventory covers it.
+	if toolbar != null: toolbar.visible = not inventory_open
 
 
 func custom_definition() -> Dictionary:

@@ -195,15 +195,12 @@ func _pool_for(category: String) -> Array[Dictionary]:
 	return result
 
 
-## LootCatalog keeps its sheets private; its public surface is get_item() over
-## known ids, so the ids are listed here rather than reaching into the catalog.
+## The shop stocks whatever the loot roster holds, so a new .tres joins the
+## shelves without a second list to remember. This used to be a hand-written
+## copy of the ids and it went stale: `upg_deep_judgment` shipped as a drop but
+## was never buyable, because nobody re-typed the list.
 static func _catalog_ids() -> Array[StringName]:
-	return [
-		&"weapon_oath_greatsword", &"weapon_echo_halberd", &"weapon_dusk_blade",
-		&"armor_iron_bulwark", &"armor_echo_mantle", &"armor_warden_plate",
-		&"item_dusk_potion", &"item_echo_hourglass", &"item_vow_talisman",
-		&"upg_heavy_push", &"upg_shatter_slam", &"upg_shock_shield", &"upg_wide_verdict",
-	]
+	return LootCatalogScript.all_ids()
 
 
 func _price(category: String) -> int:

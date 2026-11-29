@@ -118,7 +118,7 @@ static func _draw_guide_banner(canvas: CanvasItem, font: Font, message: String) 
 	var rect := P.GUIDE_BANNER_RECT
 	_draw_card(canvas, rect, Color(0.13, 0.15, 0.18, 0.94), P.GOLD)
 	canvas.draw_rect(Rect2(rect.position, Vector2(5.0, rect.size.y)), P.GOLD_LIGHT, true)
-	_draw_wrapped(canvas, font, message, rect.position + Vector2(16.0, 22.0), rect.size.x - 28.0, 14, P.TEXT, 2)
+	WrappedText.draw(canvas, font, message, rect.position + Vector2(16.0, 22.0), rect.size.x - 28.0, 14, P.TEXT, 2)
 
 
 # --- bottom-left: hero portrait + bottom HP bar -----------------------------
@@ -346,7 +346,7 @@ static func _draw_enemy_inspector_card(canvas: CanvasItem, font: Font, controlle
 			else:
 				skill_title += "  ·  %d 伤害" % active_intent.preview_health_damage(controller)
 		canvas.draw_string(font, rect.position + Vector2(14.0, 132.0), skill_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, a_col)
-		_draw_wrapped(canvas, font, action_description(active_intent.action_id), rect.position + Vector2(14.0, 156.0), rect.size.x - 28.0, 13, P.TEXT_BODY, 3)
+		WrappedText.draw(canvas, font, action_description(active_intent.action_id), rect.position + Vector2(14.0, 156.0), rect.size.x - 28.0, 13, P.TEXT_BODY, 3)
 	else:
 		canvas.draw_string(font, rect.position + Vector2(14.0, 132.0), "本回合暂无攻击意图", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_DIM)
 
@@ -401,28 +401,6 @@ static func _intent_color(action_id: String) -> Color:
 			return P.GOLD
 		_:
 			return P.TEXT_DIM
-
-
-static func _draw_wrapped(canvas: CanvasItem, font: Font, text: String, pos: Vector2, max_width: float, size: int, color: Color, max_lines: int) -> void:
-	var lines: Array[String] = []
-	var current := ""
-	for i in range(text.length()):
-		var ch := text.substr(i, 1)
-		var trial := current + ch
-		if current != "" and font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > max_width:
-			lines.append(current)
-			current = ch
-		else:
-			current = trial
-	if current != "":
-		lines.append(current)
-	var y := pos.y
-	for i in range(mini(lines.size(), max_lines)):
-		var line_text: String = lines[i]
-		if i == max_lines - 1 and lines.size() > max_lines:
-			line_text += "…"
-		canvas.draw_string(font, Vector2(pos.x, y), line_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
-		y += float(size) + 6.0
 
 
 static func actor_name(controller, actor_id: String) -> String:

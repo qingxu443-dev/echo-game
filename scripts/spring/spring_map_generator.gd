@@ -34,6 +34,13 @@ const MAX_ATTEMPTS: int = 8
 ## generator into a retry loop.
 static var last_attempts: int = 0
 
+## Layers a hidden node may hang on (§4.4: not L0/L1, where revealing it would
+## arrive before the player has any information, and not L8/L9, where it would
+## arrive too late). L4 and L7 are combat anchors and are excluded on top of
+## that, because a hidden node there would break the "every option is a fight"
+## promise the anchor exists to make.
+const HIDDEN_LAYERS: Array = [2, 3, 5, 6]
+
 
 ## Layer skeleton (§2.2 + §2.3): node-count range, mandatory kinds, optional
 ## pool. Read as data so `validate` can derive every quota from the same table
@@ -91,8 +98,37 @@ static func _build(rng: RandomNumberGenerator) -> SpringRunMap:
 		for slot in range(count):
 			map.add_node(SpringPlace.create_in_layer(
 				StringName("n_%d_%d" % [layer, slot]), kinds[slot], layer, slot))
+	_add_hidden_node(map, rng)
 	_connect(map, rng)
 	return map
+
+
+## One hidden node per map (§1.7), hung on an allowed layer as an extra slot.
+##
+## It is a normal node in the graph - it gets edges from the same three steps as
+## everything else - and the only thing that makes it hidden is that the run
+## refuses to offer it until a reveal has been earned. Building it up front
+## instead of splicing it in later is what keeps the graph reproducible: a node
+## inserted mid-run would move every slot after it and rebuild a different map.
+##
+## The extra slot costs the layer above one more out-edge, and step 1 of
+## `_connect` gives each node `ceil(n/m)` of them. So a layer only takes the
+## hidden node when its predecessor can still cover the wider row inside
+## OUT_CAP - otherwise the map would need a third exit to satisfy step 1 and
+## `validate` would reject every attempt.
+static func _add_hidden_node(map: SpringRunMap, rng: RandomNumberGenerator) -> void:
+	var eligible: Array = []
+	for layer in HIDDEN_LAYERS:
+		var above: int = map.nodes_in(layer - 1).size()
+		var here: int = map.nodes_in(layer).size() + 1
+		if above * OUT_CAP >= here:
+			eligible.append(layer)
+	if eligible.is_empty():
+		return
+	var layer: int = int(eligible[rng.randi_range(0, eligible.size() - 1)])
+	var slot: int = map.nodes_in(layer).size()
+	map.add_node(SpringPlace.create_in_layer(
+		StringName("n_%d_%d" % [layer, slot]), SpringPlace.Kind.HIDDEN, layer, slot, "隐秘之地", &"hidden_hoard"))
 
 
 ## Mandatory kinds first, then the optional pool in shuffled order, then filler.
@@ -183,11 +219,12 @@ static func is_combat_kind(kind: int) -> bool:
 	return kind == SpringPlace.Kind.BATTLE or kind == SpringPlace.Kind.ELITE or kind == SpringPlace.Kind.BOSS
 
 
-## Smallest and largest node total the skeleton can produce. Used by `validate`
-## so the bound follows the table instead of being restated.
+## Smallest and largest node total the skeleton can produce, plus the hidden
+## node every map carries. Used by `validate` so the bound follows the table
+## instead of being restated.
 static func node_bounds() -> Vector2i:
-	var lowest: int = 0
-	var highest: int = 0
+	var lowest: int = 1
+	var highest: int = 1
 	for row in layer_spec():
 		lowest += int(row["min"])
 		highest += int(row["max"])
@@ -259,6 +296,13 @@ static func validate(map: SpringRunMap) -> Array[String]:
 			if not is_combat_kind(place.kind):
 				problems.append("anchor layer %d holds a non-combat node %s" % [layer, place.id])
 
+	var hidden: Array = map.places_of(SpringPlace.Kind.HIDDEN)
+	if hidden.size() != 1:
+		problems.append("%d hidden nodes, expected exactly one" % hidden.size())
+	for place in hidden:
+		if not HIDDEN_LAYERS.has(place.layer):
+			problems.append("hidden node sits on layer %d, which is not allowed" % place.layer)
+
 	var paths: int = map.path_count()
 	if paths < MIN_PATHS:
 		problems.append("only %d complete paths, floor %d" % [paths, MIN_PATHS])
@@ -282,6 +326,11 @@ static func _degraded() -> SpringRunMap:
 		for slot in range(kinds.size()):
 			map.add_node(SpringPlace.create_in_layer(
 				StringName("n_%d_%d" % [layer, slot]), kinds[slot], layer, slot))
+	var hidden_layer: int = int(HIDDEN_LAYERS[0])
+	var hidden_slot: int = map.nodes_in(hidden_layer).size()
+	map.add_node(SpringPlace.create_in_layer(
+		StringName("n_%d_%d" % [hidden_layer, hidden_slot]), SpringPlace.Kind.HIDDEN,
+		hidden_layer, hidden_slot, "隐秘之地", &"hidden_hoard"))
 	for layer in range(map.layer_count() - 1):
 		for source in map.nodes_in(layer):
 			for target in map.nodes_in(layer + 1):

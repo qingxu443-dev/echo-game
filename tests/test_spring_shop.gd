@@ -10,6 +10,9 @@ extends "res://tests/framework/test_case.gd"
 const LootCatalogScript = preload("res://scripts/battle/loot_catalog.gd")
 
 
+const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
+
+
 func _run() -> void:
 	_test_stock_shape()
 	_test_stock_is_locked()
@@ -21,6 +24,7 @@ func _run() -> void:
 	_test_service_is_one_shot()
 	_test_predicates_agree_with_settlement()
 	_test_price_modifier_applies()
+	_test_collectibles_are_sold_by_rarity()
 	_test_save_round_trip()
 	_test_deterministic_stock()
 	_test_rows_clear_the_footer()
@@ -403,3 +407,39 @@ func _test_rest_service_heals_wounded_reserve() -> void:
 	_check(bool(res["ok"]), "rest succeeds for a wounded reserve")
 	_check(int(run.party_vitals["sevrin"]["health"]) > 1000, "rest heals the wounded living reserve")
 	_check(int(run.party_vitals["dest_lee"]["health"]) == 0, "rest never revives a retired reserve")
+
+
+## 商店第五格固定卖一件藏品，价格随稀有度走；已拥有的不上架（§6.1）。
+func _test_collectibles_are_sold_by_rarity() -> void:
+	var run := _fresh_run()
+	var shop: SpringShop = run.enter_shop()
+	var offers: Array[Dictionary] = []
+	for entry in shop.stock:
+		if str(entry.get("category", "")) == SpringShop.CATEGORY_COLLECTIBLE:
+			offers.append(entry)
+	_check(offers.size() == 1, "a shop offers exactly one collectible", "got %d" % offers.size())
+	if offers.is_empty():
+		return
+	var offer: Dictionary = offers[0]
+	var offer_key := StringName(str(offer["id"]))
+	var rarity: String = CollectibleCatalogScript.rarity_of(offer_key)
+	_check(int(offer["price"]) == int(SpringShop.COLLECTIBLE_PRICE[rarity]),
+		"the price follows the rarity", "%s -> %d" % [rarity, int(offer["price"])])
+	_check(not run.collectibles.has(offer_key), "it is not something the run already owns")
+
+	var index: int = shop.stock.find(offer)
+	run.add_coins(int(offer["price"]))
+	_check(bool(shop.buy(index, run)["ok"]), "the collectible can be bought")
+	_check(run.collectibles.has(offer_key), "and it lands in the collection")
+	_check(not shop.can_buy(index, run), "a sold collectible cannot be bought twice")
+
+	# 藏品全收齐之后，那一格该由别的货补上，而不是留个空洞。
+	var full := _fresh_run()
+	for raw_id in CollectibleCatalogScript.all_ids():
+		full.grant_collectible(StringName(raw_id))
+	var full_shop: SpringShop = full.enter_shop()
+	for entry in full_shop.stock:
+		_check(str(entry.get("category", "")) != SpringShop.CATEGORY_COLLECTIBLE,
+			"nothing left to sell once the collection is complete")
+	_check(full_shop.stock.size() == SpringShop.SLOT_COUNT,
+		"the slot is filled by something else instead of left empty", "got %d" % full_shop.stock.size())

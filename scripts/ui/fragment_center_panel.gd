@@ -103,6 +103,7 @@ func _rebuild() -> void:
 	var direction_names := ["攻击爆发", "坚韧防御", "治疗辅助", "均衡构筑"]
 	for index in range(direction_ids.size()):
 		var button := _button(direction_names[index], selected_direction == direction_ids[index])
+		button.name = "RecommendationDirectionButton_%s" % direction_ids[index]
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.disabled = not supported.has(direction_ids[index])
 		button.pressed.connect(_request_recommendation.bind(direction_ids[index]))
@@ -119,7 +120,7 @@ func _rebuild() -> void:
 			var recommended_module := store.module_by_id(str(id))
 			if not recommended_module.is_empty():
 				names.append("%s  %s" % [FragmentModuleBadgeScript.icon_text(recommended_module), FragmentCatalogScript.display_name(recommended_module)])
-		recommendation_label.text = "%s\n%s\n容量 %d / 12 · 槽位 %d / 6" % [
+		label.text = "%s\n%s\n容量 %d / 12 · 槽位 %d / 6" % [
 			str(recommendation.get("message", "")),
 			"\n".join(names) if not names.is_empty() else "无需安装模块",
 			int(recommendation.get("capacity", 0)),
@@ -292,13 +293,22 @@ func _update_recommendation_view() -> void:
 			var module := store.module_by_id(str(id))
 			if not module.is_empty():
 				names.append("%s  %s" % [FragmentModuleBadgeScript.icon_text(module), FragmentCatalogScript.display_name(module)])
-		label.text = "%s\\n%s\\n容量 %d / 12 · 槽位 %d / 6" % [
+		label.text = "%s\n%s\n容量 %d / 12 · 槽位 %d / 6" % [
 			str(recommendation.get("message", "")),
-			"\\n".join(names) if not names.is_empty() else "无需安装模块",
+			"\n".join(names) if not names.is_empty() else "无需安装模块",
 			int(recommendation.get("capacity", 0)),
 			names.size(),
 		]
 	apply_button.disabled = recommendation.is_empty() or not bool(recommendation.get("ok", false)) or bool(recommendation.get("already_optimal", false))
+	for direction in [
+		FragmentBuildAdvisorScript.DIRECTION_ATTACK,
+		FragmentBuildAdvisorScript.DIRECTION_DEFENSE,
+		FragmentBuildAdvisorScript.DIRECTION_SUPPORT,
+		FragmentBuildAdvisorScript.DIRECTION_BALANCED,
+	]:
+		var direction_button := find_child("RecommendationDirectionButton_%s" % direction, true, false) as Button
+		if direction_button != null:
+			direction_button.button_pressed = selected_direction == direction
 	if notice_label != null:
 		notice_label.text = notice
 

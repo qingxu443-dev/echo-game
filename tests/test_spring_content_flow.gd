@@ -12,6 +12,8 @@ extends "res://tests/framework/test_case.gd"
 
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const RegionProgressionScript = preload("res://scripts/spring/spring_region_progression.gd")
+const MapFlowScript = preload("res://scripts/spring/spring_map_flow.gd")
+const SettlementViewScript = preload("res://scripts/spring/spring_battle_settlement_view.gd")
 const RunStateScript = preload("res://scripts/battle/run_state.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const CharacterCatalogScript = preload("res://scripts/battle/character_catalog.gd")
@@ -30,6 +32,7 @@ func _run() -> void:
 	_test_continue_is_one_shot()
 	_test_elite_offers_three()
 	_test_boss_closes_the_region()
+	_test_finished_spring_does_not_restart_implicitly()
 	_test_region_unlock_persistence()
 	_test_save_keeps_the_fight_results()
 	_test_baseline_matches_the_hero_sheet()
@@ -303,6 +306,24 @@ func _test_boss_closes_the_region() -> void:
 			has_epic = true
 	_check(has_epic, "the boss pool reaches epic (§15.4)")
 
+
+
+func _test_finished_spring_does_not_restart_implicitly() -> void:
+	var finished_run := _fresh_run()
+	finished_run.exploration.finish("cleared")
+	_check(not MapFlowScript.should_start_fresh_run("", finished_run), "reopening a finished spring map does not silently create a new run")
+	_check(MapFlowScript.should_start_fresh_run("normal", finished_run), "explicit normal-mode selection starts a fresh run after completion")
+	_check(MapFlowScript.should_start_fresh_run("hard", finished_run), "explicit hard-mode selection starts a fresh run after completion")
+
+	var active_run := _fresh_run()
+	_check(not MapFlowScript.should_start_fresh_run("hard", active_run), "an active saved run is resumed instead of overwritten by a mode request")
+	_check(MapFlowScript.should_start_fresh_run("normal", null), "a first-time normal-mode request creates a run")
+	_check(not MapFlowScript.should_start_fresh_run("normal", finished_run, true), "a pending battle result is never replaced by a new run")
+
+	var terminal_outcome: Dictionary = BridgeScript.settle_result(_fresh_run(), _result({"kind": BridgeScript.KIND_BOSS, "place": "boss"}))
+	_check(SettlementViewScript.is_terminal_region_outcome(terminal_outcome), "a spring boss clear without an available summer scene is a terminal region handoff")
+	_check(SettlementViewScript.return_button_label(terminal_outcome) == "返回大厅", "the final summer-unavailable screen sends the player to the lobby")
+	_check(SettlementViewScript.terminal_region_notice(terminal_outcome).contains("尚未开放"), "the final screen explicitly says summer is not yet open")
 
 
 func _test_region_unlock_persistence() -> void:

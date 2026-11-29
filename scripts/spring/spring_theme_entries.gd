@@ -7,6 +7,7 @@ extends RefCounted
 ## 列表行"。抽出来也让这套映射可以脱离场景被测试。
 
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
+const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const EnemyCatalogScript = preload("res://scripts/battle/enemy_catalog.gd")
 
 
@@ -25,6 +26,19 @@ static func collectible_entries() -> Array[Dictionary]:
 			"rarity": str(data.get("rarity", CollectibleCatalogScript.RARITY_COMMON)),
 			"kind": "藏品",
 			"source": _collectible_source(str(data.get("pool", "any"))),
+		})
+	# 道具也收录：它们现在有稀有度、有图标、有自己的名字与效果说明，和藏品一样
+	# 是"这局带在身上的东西"。不收录的话图鉴会缺一整类玩家实际会用到的东西。
+	for raw_id in ItemCatalogScript.all_ids():
+		var item_id := String(raw_id)
+		var item: Dictionary = ItemCatalogScript.ITEMS[item_id]
+		entries.append({
+			"id": item_id,
+			"name": str(item.get("name", item_id)),
+			"desc": str(item.get("desc", "")),
+			"rarity": str(item.get("rarity", "普通")),
+			"kind": "道具",
+			"source": "战斗结束与事件的随机掉落",
 		})
 	return entries
 

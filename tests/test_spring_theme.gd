@@ -3,6 +3,7 @@ extends "res://tests/framework/test_case.gd"
 const ThemeScript = preload("res://scripts/spring/spring_theme_view.gd")
 const LobbyScript = preload("res://scripts/ui/lobby_view.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
+const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const EnemyCatalogScript = preload("res://scripts/battle/enemy_catalog.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 
@@ -30,8 +31,8 @@ func _test_compendium_uses_live_catalogs() -> void:
 	root.add_child(view)
 	await process_frame
 	var entries: Array[Dictionary] = view.collectible_entries()
-	_check(entries.size() == CollectibleCatalogScript.COLLECTIBLES.size(),
-		"the compendium includes every collectible - relics are collectibles now")
+	_check(entries.size() == CollectibleCatalogScript.COLLECTIBLES.size() + ItemCatalogScript.ITEMS.size(),
+		"the compendium includes every collectible and every item")
 	var seen: Dictionary = {}
 	for entry in entries:
 		var id := str(entry.get("id", ""))

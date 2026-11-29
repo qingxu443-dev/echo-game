@@ -107,7 +107,14 @@ static func skill_rect(index: int, scroll_offset: float = 0.0) -> Rect2:
 static func draw(canvas: CanvasItem, controller, skill_bar: Array, selected_skill: int, hovered_skill: int = -1, scroll_offset: float = 0.0) -> void:
 	var font := ThemeDB.fallback_font
 
+	var dock_left: float = P.SKILL_FIRST_X
+	var dock_right: float = P.END_TURN_RECT.position.x - 8.0
 	for index in range(skill_bar.size()):
+		var rect := skill_rect(index, scroll_offset)
+		# Draw only complete cards inside the skill dock. This prevents the
+		# scrolling strip from painting over the fixed End Turn button.
+		if rect.position.x < dock_left or rect.end.x > dock_right:
+			continue
 		_draw_skill(canvas, font, controller, skill_bar, index, selected_skill, scroll_offset)
 
 	# Full detail tooltip bar cleanly above the skill dock when hovering or selecting a skill

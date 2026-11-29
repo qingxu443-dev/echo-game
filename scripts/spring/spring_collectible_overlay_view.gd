@@ -179,7 +179,7 @@ static func draw_item_pickup(view) -> void:
 	view.draw_rect(panel, P.OVERLAY_BG, true)
 	view.draw_rect(panel, P.GOLD, false, 2.0)
 	view.draw_string(font, Vector2(340.0, 300.0), "道具栏已满", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, P.GOLD_PALE)
-	view.draw_string(font, Vector2(340.0, 330.0), "要丢掉哪一件，换成「%s」？不丢的话，这件道具就带不走。" % ItemCatalogScript.name_of(view.pending_item),
+	view.draw_string(font, Vector2(340.0, 330.0), "要丢掉哪一件，换成「%s」？不丢的话，这件道具就带不走。" % ItemCatalogScript.name_of(view.run.pending_item_pickup),
 		HORIZONTAL_ALIGNMENT_LEFT, 600.0, 13, P.TEXT_BODY)
 	for index in range(view.run.items.size()):
 		view._draw_button(pickup_slot_rect(index), ItemCatalogScript.name_of(view.run.items[index]), true)
@@ -188,17 +188,19 @@ static func draw_item_pickup(view) -> void:
 
 static func handle_item_pickup_tap(view, point: Vector2) -> void:
 	if pickup_cancel_rect().has_point(point):
-		view.pending_item = &""
+		view.run.pending_item_pickup = &""
 		view.status_message = "没有丢掉任何东西，新道具留在原地。"
+		# 取消也要落盘，否则重进游戏时这条"待决"又冒出来问一遍。
+		view._save()
 		return
 	for index in range(view.run.items.size()):
 		if not pickup_slot_rect(index).has_point(point):
 			continue
 		var dropped: StringName = view.run.items[index]
 		var dropped_name: String = ItemCatalogScript.name_of(dropped)
-		var gained_name: String = ItemCatalogScript.name_of(view.pending_item)
-		if view.run.replace_item(dropped, view.pending_item):
-			view.pending_item = &""
+		var gained_name: String = ItemCatalogScript.name_of(view.run.pending_item_pickup)
+		if view.run.replace_item(dropped, view.run.pending_item_pickup):
+			view.run.pending_item_pickup = &""
 			view.status_message = "丢掉「%s」，换上「%s」。" % [dropped_name, gained_name]
 			view._save()
 		return

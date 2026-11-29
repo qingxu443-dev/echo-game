@@ -10,6 +10,7 @@ extends "res://tests/framework/test_case.gd"
 ## next shop, and no event can take the run down to zero health.
 
 const CatalogScript = preload("res://scripts/spring/spring_event_catalog.gd")
+const SpringItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const EncounterCatalogScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 
@@ -28,6 +29,8 @@ func _run() -> void:
 	_test_collectibles_never_duplicate()
 	_test_reveal_is_reported()
 	_test_feast_of_hidden_hoard()
+	_test_a_full_bag_keeps_the_pending_pickup()
+	_test_a_duplicate_item_never_asks_to_swap()
 
 
 func _fresh_run(seed_value: int = 7) -> SpringRun:
@@ -319,3 +322,43 @@ func _test_feast_of_hidden_hoard() -> void:
 				_check(run.coins >= coins_before + 100, "passive coin collectibles apply when obtained")
 	else:
 		_check(run.collectibles.is_empty(), "an empty hoard hands out nothing")
+
+
+## 满栏拾取是"还欠一个决定"，不是一个瞬时的界面状态。它必须活过存档——
+## 「空营地·翻找物资」同时会给道具和 40% 触发战斗，如果待决只存在视图上，
+## 这场战斗就会把它吞掉，玩家白丢一件。
+func _test_a_full_bag_keeps_the_pending_pickup() -> void:
+	var run := _fresh_run()
+	_check(run.add_item(&"item_field_ration") and run.add_item(&"item_spring_draught")
+		and run.add_item(&"item_medicinal_pouch"), "three items fill the bag")
+	var result: Dictionary = CatalogScript.resolve(run, &"empty_camp", 1)
+	_check(bool(result["ok"]), "the camp can still be searched with a full bag")
+	_check(run.pending_item_pickup != &"", "a full bag leaves the new item pending")
+	var reloaded := SpringRun.from_dict(run.to_dict())
+	_check(reloaded != null, "the run reloads")
+	if reloaded == null:
+		return
+	_check(reloaded.pending_item_pickup == run.pending_item_pickup,
+		"the pending pickup survives a save, so a fight in between cannot swallow it")
+	_check(reloaded.items.size() == 3, "the bag is still full after the round trip")
+	_check(reloaded.replace_item(&"item_field_ration", reloaded.pending_item_pickup),
+		"and the swap still works after the round trip")
+	_check(reloaded.pending_item_pickup != &"", "the pending slot is cleared by the view, not by the swap")
+
+
+## `add_item` 对"已带着同一件"和"栏位满"都返回 false，但只有后者该弹选择。
+## 判错顺序会让玩家丢掉一件、换进一件自己本来就有的，把"不堆叠"破坏掉。
+func _test_a_duplicate_item_never_asks_to_swap() -> void:
+	# 满栏且其中三件已被携带；事件随机给的那件有六成概率是重复的。
+	var run := _fresh_run()
+	_check(run.add_item(&"item_field_ration") and run.add_item(&"item_spring_draught")
+		and run.add_item(&"item_medicinal_pouch"), "three items fill the bag")
+	var result: Dictionary = CatalogScript.resolve(run, &"empty_camp", 1)
+	_check(bool(result["ok"]), "the camp resolves with a full bag")
+	if run.pending_item_pickup != &"":
+		_check(not run.items.has(run.pending_item_pickup),
+			"a pending item is never one already carried: " + String(run.pending_item_pickup))
+	# 换装本身也要挡住重复，否则界面之外还有一条制造重复的路。
+	_check(not run.replace_item(&"item_field_ration", &"item_spring_draught"),
+		"swapping in an item you already carry is refused")
+	_check(run.items.count(&"item_spring_draught") == 1, "and it does not create a duplicate slot")

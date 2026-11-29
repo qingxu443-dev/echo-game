@@ -73,6 +73,11 @@ static func invalid_field(data: Dictionary) -> String:
 		if not SpringItemCatalog.has_item(StringName(raw_item)) or seen_items.has(raw_item):
 			return "resources.items." + String(raw_item)
 		seen_items[raw_item] = true
+	var pending_item: Variant = resources.get("pending_item", "")
+	if not pending_item is String:
+		return "resources.pending_item"
+	if not str(pending_item).is_empty() and not SpringItemCatalog.has_item(StringName(pending_item)):
+		return "resources.pending_item"
 	# v7 及更早把道具存成"id → 堆叠数"的字典；迁移在之后才跑，所以这里仍然
 	# 接受这个键，但要求它至少是个合法字典，否则迁移会炸在半路。
 	var legacy_consumables: Variant = resources.get("collectible_consumables", {})

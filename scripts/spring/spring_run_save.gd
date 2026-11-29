@@ -41,6 +41,9 @@ static func image(run: SpringRun) -> Dictionary:
 			"dew_cap": run.dew_cap,
 			"memory_pages": run.memory_pages,
 			"items": names_to_strings(run.items),
+			# 满栏拾取时被挡下的道具。必须持久化：它可能夹在一场战斗的两侧
+			# （事件给道具 → 事件触发战斗 → 战斗回来），也可能玩家直接退游戏。
+			"pending_item": String(run.pending_item_pickup),
 		},
 		"hero": {
 			"health": run.hero_health,
@@ -127,6 +130,8 @@ static func restore(data: Dictionary) -> SpringRun:
 			break
 		if SpringItemCatalog.has_item(item_key) and not run.items.has(item_key):
 			run.items.append(item_key)
+	var pending := StringName(str(resources.get("pending_item", "")))
+	run.pending_item_pickup = pending if SpringItemCatalog.has_item(pending) else &""
 
 	var hero: Dictionary = data.get("hero", {})
 	run.hero_character_id = str(hero.get("character_id", SpringRun.HERO_CHARACTER_ID))

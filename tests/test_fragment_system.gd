@@ -438,6 +438,7 @@ func _test_equipped_modules_apply_to_battle() -> void:
 		"attributes": {"attack": 3.0, "health": 4.0},
 		"created_seed": 6010,
 	}
+	_check(Catalog.validate_module(sakura_attack_module), "the second character fixture uses a catalog-valid medium module")
 	var sakura_module_added: bool = store.add_modules([sakura_attack_module])
 	_check(sakura_module_added, "the second character fragment module is valid and added", "module=%s" % str(sakura_attack_module))
 	var sakura_install_result: Dictionary = store.install("sakura", 0, "battle_sakura_attack_3_health_4") if sakura_module_added else {"ok": false, "message": "module add failed"}

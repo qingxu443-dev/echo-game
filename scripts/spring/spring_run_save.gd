@@ -121,7 +121,12 @@ static func restore(data: Dictionary) -> SpringRun:
 	var resources: Dictionary = data.get("resources", {})
 	run.coins = int(resources.get("coins", 0))
 	run.supplies = int(resources.get("supplies", 0))
-	run.dew_cap = int(resources.get("dew_cap", 0))
+	# 四时花露是 v8 之后加的字段，但 `SAVE_VERSION` 没跟着跳：旧 v8 档没有这个键，
+	# 读成 0 会让容量恒为 0——取不到露、商店也买不了，终章永远开不了。缺键按基础
+	# 容量补，读到 0/负数同样补。
+	run.dew_cap = int(resources.get("dew_cap", SpringRun.DEW_BASE_CAP))
+	if run.dew_cap <= 0:
+		run.dew_cap = SpringRun.DEW_BASE_CAP
 	var saved_dew: Dictionary = resources.get("dew", {})
 	for key in run.dew:
 		run.dew[key] = int(saved_dew.get(key, 0))
@@ -172,6 +177,11 @@ static func restore(data: Dictionary) -> SpringRun:
 	if not shop_data.is_empty():
 		run.shop = SpringShop.from_dict(shop_data)
 	run.route_plan = SpringRoutePlan.from_dict(data.get("route_plan", {}))
+	# 地图重建过（版本跳了）时，链里的节点 id 在新图上不存在：`can_enter()` 要求
+	# 下一站出现在 `available_next()` 里，旧 id 永远不在，困难模式会一步也走不动。
+	# 这一局退回普通移动——不替玩家编一条他没选过的路线。
+	if int(data.get("map", {}).get("graph_version", GeneratorScript.GRAPH_VERSION)) != GeneratorScript.GRAPH_VERSION:
+		run.route_plan = SpringRoutePlan.create(false)
 	for character_id in data.get("party_character_ids", []):
 		run.party_character_ids.append(str(character_id))
 	run.party_vitals = data.get("party_vitals", {}).duplicate(true)
@@ -190,6 +200,7 @@ static func restore(data: Dictionary) -> SpringRun:
 ## walked. That is the §1.9 rule, and it is why `current_node` is validated
 ## against the rebuilt map rather than trusted.
 static func _restore_progress(run: SpringRun, data: Dictionary) -> void:
+	var same_graph: bool = int(data.get("graph_version", GeneratorScript.GRAPH_VERSION)) == GeneratorScript.GRAPH_VERSION
 	run.hidden_revealed = bool(data.get("hidden_revealed", false))
 	run.pending_hidden_reveal = bool(data.get("pending_hidden_reveal", false))
 	run.finished = bool(data.get("finished", false))
@@ -205,7 +216,6 @@ static func _restore_progress(run: SpringRun, data: Dictionary) -> void:
 	var current := StringName(str(data.get("current_node", "")))
 	if current == &"":
 		return
-	var same_graph: bool = int(data.get("graph_version", GeneratorScript.GRAPH_VERSION)) == GeneratorScript.GRAPH_VERSION
 	# `content_seed` folds CONTENT_VERSION in, so bumping it reassigns events and
 	# encounters to different nodes. The ids survive; what they *mean* does not -
 	# a node recorded as "cleared" may now hold a different event, or a fight the

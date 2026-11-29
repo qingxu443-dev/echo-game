@@ -31,6 +31,7 @@ func _run() -> void:
 	_test_feast_of_hidden_hoard()
 	_test_a_full_bag_keeps_the_pending_pickup()
 	_test_a_duplicate_item_never_asks_to_swap()
+	_test_an_owned_stat_collectible_pays_coins_instead()
 	_test_the_hoard_fallback_speaks_of_collectibles()
 	_test_seasonal_event_tables_are_sound()
 
@@ -420,3 +421,17 @@ func _test_seasonal_event_tables_are_sound() -> void:
 	var autumn := _fresh_run()
 	var autumn_result: Dictionary = CatalogScript.resolve(autumn, &"autumn_last_grain", 0)
 	_check("秋实 +1" in str(autumn_result.get("log", [])), "autumn's log names 秋实", str(autumn_result.get("log", [])))
+
+
+## 显式指定的永久强化藏品如果已经拥有，`grant_collectible` 会拒绝；日志不能还写
+## "获得藏品"，否则玩家以为拿到了、实际什么都没有。按"已收集齐全"换花钿。
+func _test_an_owned_stat_collectible_pays_coins_instead() -> void:
+	var run := _fresh_run()
+	_check(run.grant_collectible(&"relic_spring_charm"), "the fixture already owns the charm")
+	var coins_before: int = run.coins
+	var rng := RandomNumberGenerator.new()
+	var log: Array = []
+	CatalogScript._apply(run, {"kind": CatalogScript.EFFECT_STAT_COLLECTIBLE, "relic_id": "relic_spring_charm"}, rng, log, {})
+	_check(run.collectibles.count(&"relic_spring_charm") == 1, "the owned collectible is not duplicated")
+	_check(run.coins == coins_before + 40, "a duplicate pays the fallback instead of nothing")
+	_check(not str(log).contains("获得藏品"), "the log does not claim a collectible arrived")

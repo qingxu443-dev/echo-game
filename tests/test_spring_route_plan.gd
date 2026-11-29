@@ -204,6 +204,9 @@ class _StubView:
 	var confirm_end := false
 	var status_message := ""
 	const COLLECTIBLES_BTN := Rect2(1000.0, 0.0, 120.0, 40.0)
+	## 覆盖层不再自己定义 END_BTN，而是读地图视图那一份；桩必须提供它，否则
+	## 点击分发会在这一句上炸掉（`test_spring_route_plan` 就因此整份中断过）。
+	const END_BTN := Rect2(1040.0, 648.0, 196.0, 44.0)
 	func _to_view(point: Vector2) -> Vector2: return point
 	func node_at(_point: Vector2) -> SpringPlace: return null
 
@@ -239,6 +242,13 @@ func _test_planning_does_not_swallow_modals() -> void:
 	bag_click.position = _StubView.COLLECTIBLES_BTN.get_center()
 	_check(not SpringRouteOverlay.handle_gui_event(view, run, bag_click),
 		"the bag button stays clickable while planning")
+	var end_click := InputEventMouseButton.new()
+	end_click.button_index = MOUSE_BUTTON_LEFT
+	end_click.pressed = true
+	end_click.position = _StubView.END_BTN.get_center()
+	_check(SpringRouteOverlay.handle_gui_event(view, run, end_click), "the end button is consumed by the route")
+	_check(view.confirm_end, "and it opens the end-of-run confirmation")
+	view.confirm_end = false
 	run.route_plan.locked = true
 	view.confirm_end = true
 	_check(not SpringRouteOverlay.handle_gui_event(view, run, click),

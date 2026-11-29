@@ -27,6 +27,8 @@ func _run() -> void:
 	_test_travelling_to_the_next_region_keeps_the_run()
 	_test_every_playable_region_is_named_and_saves()
 	_test_travel_resets_region_scoped_state()
+	_test_old_saves_get_a_usable_dew_capacity()
+	_test_a_rebuilt_map_drops_the_locked_chain()
 	_test_invalid_nested_payloads_and_preserve_file()
 	_test_json_file_round_trip()
 	_test_the_map_rebuilds_identically()
@@ -267,6 +269,41 @@ func _test_the_region_travels_with_the_run() -> void:
 	_check(SpringSaveValidation.invalid_field(bogus) == "region", "an unknown region is refused")
 	_check(SpringRun.begin(3, false, &"nowhere") == null, "an unknown region cannot start a run")
 
+
+## 四时花露是 v8 之后才加的字段，但 `SAVE_VERSION` 没跟着跳，所以"旧 v8 档"和
+## "带露的 v8 档"版本号相同。缺键读成 0 会让容量恒为 0：取不到露、商店买不了，
+## 终章永远开不了——而且不会报任何错。
+func _test_old_saves_get_a_usable_dew_capacity() -> void:
+	var run := SpringRun.begin(4)
+	var image: Dictionary = run.to_dict()
+	image["resources"].erase("dew_cap")
+	var restored := SpringRun.from_dict(image)
+	_check(restored != null, "a save without dew_cap still reads back")
+	if restored == null:
+		return
+	_check(restored.dew_cap == SpringRun.DEW_BASE_CAP, "a missing dew_cap falls back to the base capacity",
+		str(restored.dew_cap))
+	_check(restored.effective_dew_cap() > 0, "the restored run can hold dew")
+	_check(restored.add_dew("spring", 1), "and actually picks a drop up")
+
+
+## 地图重建过之后，定轨链里的节点 id 在新图上不存在；`can_enter()` 要求下一站出现
+## 在 `available_next()` 里，旧 id 永远不在——困难模式会一步也走不动。这一局应退回
+## 普通移动，而不是留一条走不了的链。
+func _test_a_rebuilt_map_drops_the_locked_chain() -> void:
+	var run := SpringRun.begin(9, true)
+	var first: StringName = run.map.nodes_in(0)[0].id
+	run.route_plan.waypoints.assign([first])
+	run.route_plan.locked = true
+	_check(run.route_plan.is_locked_active(), "the fixture locks a chain")
+	var image: Dictionary = run.to_dict()
+	image["map"]["graph_version"] = 0
+	var restored := SpringRun.from_dict(image)
+	_check(restored != null, "a save from an older graph still reads back")
+	if restored == null:
+		return
+	_check(not restored.route_plan.is_locked_active(), "the stale chain is not kept as an active lock")
+	_check(restored.route_plan.hard_mode == false, "the run falls back to ordinary movement")
 
 ## 跨区域只带走"资源"，不带走"这一家店"和"这一季的续行"：商店的库存、购买记录、
 ## 刷新次数和它卖的那一味露都属于旧区域；§1.6 的续行是每区域一次。

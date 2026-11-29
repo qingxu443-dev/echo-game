@@ -275,7 +275,10 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 			if bool(effect.get("random", false)):
 				relic_id = run.grant_random_stat(rng)
 			elif relic_id != &"":
-				run.grant_collectible(relic_id)
+				# 显式指定的那一件若已拥有，`grant_collectible` 会拒绝；不能还报
+				# "获得藏品"，否则玩家以为拿到了、实际什么都没有。
+				if not run.grant_collectible(relic_id):
+					relic_id = &""
 			if relic_id != &"":
 				log.append("获得藏品「%s」。" % run.collectible_name(relic_id))
 			else:

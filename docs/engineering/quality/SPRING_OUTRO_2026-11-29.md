@@ -2,6 +2,8 @@
 
 基于 main `6ec389a`（#138，包含 #136 的旧档生命修复）。本批按玩家反馈检查“打完 Boss 又开一局”，实现当前版本的收尾过场，继续使用 Godot 4.7.2 Standard / GDScript / Compatibility。
 
+本功能已合入 #140。合并时 #139 的目录/商店权威实现也进入 main，最终交付再次基于二者共同的 `11ea447` 验证并重建 Windows 包；各自原始 CI 记录保留，整合结果以追加验证 PR 和更新后的 [BASELINE](BASELINE.md) 为准。
+
 ## 已有设计依据
 
 [春之境设计汇总第三节](../../design/content/ECHO_SPRING_THAT_NEVER_FINISHED_DESIGN_SUMMARY_2026-11-26.md#三五区域冒险结构)明确：本次版本只交付到春之境结束，后续内容未开放时应提示并结束探索、返回主界面，不实际进入夏之境。本次玩家进一步明确要在 Boss 胜利后播放过场，告诉玩家夏尚未制作并先退出。

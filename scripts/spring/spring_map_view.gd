@@ -540,6 +540,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			queue_redraw()
 			accept_event()
 			return
+		if collectible_open:
+			collectible_open = false
+			queue_redraw()
+			accept_event()
+			return
 		if confirm_end:
 			confirm_end = false
 		elif not run.finished:

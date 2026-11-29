@@ -52,6 +52,17 @@ static func has_region(region_id: StringName) -> bool:
 	return REGION_NAMES.has(String(region_id))
 
 
+## 下一站的场景在不在——由**当前**区域决定。`settle_result()` 需要先知道这件事
+## 才能判断能不能交接，而调用方写死"夏之境"会让夏→秋的交接去看夏之境的门：
+## 秋之境缺场景时被放行、然后载入夏之境的场景。
+static func next_scene_available(region_id: StringName) -> bool:
+	var next_id := StringName(str(NEXT_REGION.get(String(region_id), "")))
+	if next_id == &"":
+		return false
+	var path := scene_path_for(next_id)
+	return not path.is_empty() and ResourceLoader.exists(path)
+
+
 ## 界面显示用的区域名。未知 id 回落到 id 本身，而不是空字符串——空标签会让
 ## 顶栏和结算页看起来"缺了一块"。
 static func display_name_for(region_id: StringName) -> String:

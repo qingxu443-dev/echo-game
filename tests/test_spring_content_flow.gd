@@ -18,6 +18,7 @@ const RunStateScript = preload("res://scripts/battle/run_state.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const CharacterCatalogScript = preload("res://scripts/battle/character_catalog.gd")
 const ControllerScript = preload("res://scripts/battle/battle_controller.gd")
+const OverlayViewScript = preload("res://scripts/spring/spring_collectible_overlay_view.gd")
 
 
 func _run() -> void:
@@ -30,6 +31,7 @@ func _run() -> void:
 	_test_trading_a_stat_collectible_lowers_the_ceiling()
 	_test_trading_a_dew_capacity_collectible_clamps_dew()
 	_test_the_boss_reward_is_picked_on_the_settlement_screen()
+	_test_the_bag_can_be_paged()
 	_test_payload_maps_vitals_and_stat_collectibles()
 	_test_victory_settles()
 	_test_settlement_is_idempotent()
@@ -619,3 +621,35 @@ func _test_the_boss_reward_is_picked_on_the_settlement_screen() -> void:
 	_check(run.reward_choices.is_empty(), "picking a card clears the hand")
 	_check(run.collectibles.has(picked), "the picked collectible is granted")
 	view.free()
+
+
+## 藏品面板一页 8 件，翻页按钮画了却没人处理点击——第 9 件之后的藏品永远看不到。
+## 顺带：`owned_ids` 以前把一次性道具也算进去（v8 已搬进道具栏），分页会多算一页。
+class _BagStub:
+	extends RefCounted
+	var run: SpringRun
+	var collectible_page := 0
+	var collectible_open := true
+	const COLLECTIBLES_CLOSE := Rect2(0.0, 0.0, 10.0, 10.0)
+
+
+func _test_the_bag_can_be_paged() -> void:
+	var run := _fresh_run()
+	var ids: Array = CollectibleCatalogScript.all_ids()
+	_check(ids.size() >= 10, "the catalogue has enough entries for two pages")
+	for index in range(10):
+		run.collectibles.append(StringName(ids[index]))
+	var view := _BagStub.new()
+	view.run = run
+	_check(OverlayViewScript.visible_ids(view).size() == 8, "the first page holds eight")
+	OverlayViewScript.handle_collectible_tap(view, OverlayViewScript.NEXT_PAGE.get_center())
+	_check(view.collectible_page == 1, "next page moves the cursor")
+	_check(OverlayViewScript.visible_ids(view).size() == 2, "and the last page holds the rest")
+	OverlayViewScript.handle_collectible_tap(view, OverlayViewScript.NEXT_PAGE.get_center())
+	_check(view.collectible_page == 1, "there is no page after the last one")
+	OverlayViewScript.handle_collectible_tap(view, OverlayViewScript.PREVIOUS_PAGE.get_center())
+	_check(view.collectible_page == 0, "previous page comes back")
+	OverlayViewScript.handle_collectible_tap(view, OverlayViewScript.PREVIOUS_PAGE.get_center())
+	_check(view.collectible_page == 0, "and it stops at the first page")
+	OverlayViewScript.handle_collectible_tap(view, view.COLLECTIBLES_CLOSE.get_center())
+	_check(not view.collectible_open, "closing still works")

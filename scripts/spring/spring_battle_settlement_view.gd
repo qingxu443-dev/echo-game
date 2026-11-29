@@ -86,8 +86,7 @@ func _prepare_once() -> void:
 		status_message = "战斗结果记录不完整，奖励尚未入账。"
 		queue_redraw()
 		return
-	var next_scene_path := RegionProgressionScript.scene_path_for(RegionProgressionScript.REGION_SUMMER)
-	var scene_available := not next_scene_path.is_empty() and ResourceLoader.exists(next_scene_path)
+	var scene_available: bool = RegionProgressionScript.next_scene_available(run.region_id)
 	outcome = BridgeScript.settle_result(
 		run,
 		result,
@@ -154,7 +153,7 @@ func _confirm_and_return() -> void:
 	var transition: Dictionary = outcome.get("region_transition", {})
 	if bool(transition.get("can_enter", false)):
 		RegionProgressionScript.set_pending_transition(run, transition)
-		var next_path := RegionProgressionScript.scene_path_for(RegionProgressionScript.REGION_SUMMER)
+		var next_path := str(transition.get("scene_path", ""))
 		if not next_path.is_empty() and ResourceLoader.exists(next_path):
 			var next_error := _change_scene(next_path)
 			if next_error == OK:

@@ -26,6 +26,8 @@ func _run() -> void:
 	_test_active_collectibles_stack_and_use()
 	_test_acquisition_note_matches_the_effect()
 	_test_stat_collectibles_are_unique_and_raise_dew_capacity()
+	_test_trading_a_stat_collectible_lowers_the_ceiling()
+	_test_trading_a_dew_capacity_collectible_clamps_dew()
 	_test_payload_maps_vitals_and_stat_collectibles()
 	_test_victory_settles()
 	_test_settlement_is_idempotent()
@@ -129,6 +131,45 @@ func _test_acquisition_note_matches_the_effect() -> void:
 	_check(run.collectible_acquisition_note(&"relic_spring_charm") == "本局最大生命 +300。",
 		"a stat collectible reports its permanent bonus instead of a failure")
 	_check(run.stat_bonus("max_health") == bonus_before + 300, "reporting the note does not apply the stat twice")
+
+
+## The collector's "trade one of your own" takes a passive back. When that passive
+## is a `stat` collectible granting max health, the ceiling has to drop with it -
+## `carry_max_health` is a floor in `unscaled_maximum()`, so before the explicit
+## correction the trade kept the bonus it was supposed to take away.
+func _test_trading_a_stat_collectible_lowers_the_ceiling() -> void:
+	var run := _fresh_run()
+	var before_relic: int = run.effective_max_health()
+	_check(run.grant_collectible(&"relic_spring_charm"), "the fixture can take the +300 relic")
+	_check(run.effective_max_health() > before_relic, "the relic raises the ceiling")
+	# Record the battle-layer core the way `prepare()` does; this is what becomes
+	# `carry_max_health` and what used to ratchet the ceiling upwards forever.
+	run.apply_battle_payload({
+		"hero_max_health": run.effective_max_health(),
+		"hero_unscaled_max_health": SpringVitality.unscaled_maximum(run),
+	})
+	run.hero_health = run.effective_max_health()
+	var traded: StringName = run.consume_collectible()
+	_check(traded == &"relic_spring_charm", "the trade takes the relic that was just picked up")
+	_check(run.stat_bonus("max_health") == 0, "the derived bonus is gone")
+	_check(run.effective_max_health() == before_relic, "the ceiling drops back to what it was before the relic")
+	_check(run.hero_health == before_relic, "current health is clamped to the new ceiling")
+
+
+## Dew has no spending path, so losing capacity used to leave a run holding more
+## dew than its cap - which the save validator rejects, i.e. a run that can never
+## be saved again. The excess is discarded with the trade instead.
+func _test_trading_a_dew_capacity_collectible_clamps_dew() -> void:
+	var run := _fresh_run()
+	run.dew_cap = 2
+	_check(run.grant_collectible(&"relic_homeward_bell"), "the fixture takes the +2 capacity relic")
+	_check(run.add_dew("spring", 4), "dew fills the raised capacity")
+	_check(run.dew_total() == 4, "four drops are held")
+	var traded: StringName = run.consume_collectible()
+	_check(traded == &"relic_homeward_bell", "the trade takes the capacity relic")
+	_check(run.effective_dew_cap() == 2, "capacity falls back to the base")
+	_check(run.dew_total() == 2, "held dew is clamped to the new capacity")
+	_check(SpringSaveValidation.invalid_field(run.to_dict()).is_empty(), "the run can still be saved")
 
 
 func _test_stat_collectibles_are_unique_and_raise_dew_capacity() -> void:

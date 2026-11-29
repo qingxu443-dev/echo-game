@@ -66,7 +66,9 @@ static func grant_random_collectible(run, rng: RandomNumberGenerator, source: St
 
 static func consume_collectible(run) -> StringName:
 	if not run.collectibles.is_empty():
-		return run.collectibles.pop_back()
+		var given: StringName = run.collectibles.pop_back()
+		_forget_stat_bonus(run, given)
+		return given
 	var active_ids: Array = run.collectible_consumables.keys()
 	active_ids.sort()
 	for item_id in active_ids:
@@ -79,6 +81,36 @@ static func consume_collectible(run) -> StringName:
 			run.collectible_consumables[item_id] = count - 1
 		return StringName(item_id)
 	return &""
+
+
+## Losing a stat collectible has to undo what it granted. Two consequences the
+## trade used to ignore:
+##
+## - `carry_max_health` is a *floor* in `SpringVitality.unscaled_maximum()` (the
+##   battle layer may report a higher core than the map's formula, because equipped
+##   gear counts there), so the lost max-health share is subtracted from it
+##   explicitly. With gear present that leaves `formula + gear`, without it
+##   `formula` - both correct, because the formula has already lost the bonus.
+## - Dew capacity has no spending path at all, so a run whose dew now exceeds the
+##   new cap would fail save validation forever. The excess is discarded here,
+##   largest kind first, rather than leaving an unsaveable run behind.
+static func _forget_stat_bonus(run, collectible_id: StringName) -> void:
+	var dropped_health: int = CollectibleCatalogScript.stat_amount(collectible_id, "max_health")
+	if dropped_health > 0:
+		run.carry_max_health = maxi(0, run.carry_max_health - dropped_health)
+		run.sync_lead_vitals()
+	var cap: int = run.effective_dew_cap()
+	while run.dew_total() > cap:
+		var biggest: String = ""
+		var most: int = 0
+		for key in run.dew:
+			var held: int = int(run.dew[key])
+			if held > most:
+				most = held
+				biggest = str(key)
+		if biggest == "":
+			break
+		run.dew[biggest] = most - 1
 
 
 static func collectible_name(collectible_id: StringName) -> String:

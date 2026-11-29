@@ -8,6 +8,7 @@ const FragmentCatalogScript = preload("res://scripts/fragments/fragment_catalog.
 const FragmentStoreScript = preload("res://scripts/fragments/fragment_store.gd")
 const FragmentBuildAdvisorScript = preload("res://scripts/fragments/fragment_build_advisor.gd")
 const FragmentModuleBadgeScript = preload("res://scripts/ui/fragment_module_badge.gd")
+const FragmentFilterBarScript = preload("res://scripts/ui/fragment_filter_bar.gd")
 
 var selected_character_id := "sevrin"
 var selected_module_id := ""
@@ -15,6 +16,10 @@ var selected_direction := FragmentBuildAdvisorScript.DIRECTION_ATTACK
 var recommendation: Dictionary = {}
 var notice := ""
 var store: FragmentStore
+var module_detail_label: Label
+var inventory_filter: FragmentFilterBar
+var inventory_grid: GridContainer
+var inventory_empty_label: Label
 
 
 func configure(character_id: String) -> void:
@@ -98,12 +103,14 @@ func _rebuild() -> void:
 	var direction_names := ["攻击爆发", "坚韧防御", "治疗辅助", "均衡构筑"]
 	for index in range(direction_ids.size()):
 		var button := _button(direction_names[index], selected_direction == direction_ids[index])
+		button.name = "RecommendationDirectionButton_%s" % direction_ids[index]
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.disabled = not supported.has(direction_ids[index])
 		button.pressed.connect(_request_recommendation.bind(direction_ids[index]))
 		direction_row.add_child(button)
 
 	var recommendation_label := Label.new()
+	recommendation_label.name = "RecommendationLabel"
 	recommendation_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if recommendation.is_empty():
 		recommendation_label.text = "选择一个方向，系统只给出一套当前库存下的最佳可行配置；预览不会立即改变装备。"
@@ -121,10 +128,12 @@ func _rebuild() -> void:
 		]
 	content.add_child(recommendation_label)
 	var apply_button := _button("确认应用推荐配置")
+	apply_button.name = "ApplyRecommendationButton"
 	apply_button.disabled = recommendation.is_empty() or not bool(recommendation.get("ok", false)) or bool(recommendation.get("already_optimal", false))
 	apply_button.pressed.connect(_apply_recommendation)
 	content.add_child(apply_button)
 	var notice_label := Label.new()
+	notice_label.name = "FragmentNoticeLabel"
 	notice_label.text = notice
 	notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notice_label.add_theme_color_override("font_color", Color("#8fc7dc"))
@@ -159,28 +168,56 @@ func _rebuild() -> void:
 	inventory_title.text = "可用模块库存（同类型的不同实例可以重复装备）"
 	inventory_title.add_theme_color_override("font_color", Color("#cdb27d"))
 	content.add_child(inventory_title)
-	var inventory_grid := GridContainer.new()
+	module_detail_label = Label.new()
+	module_detail_label.name = "ModuleDetailLabel"
+	module_detail_label.text = "点击库存模块查看词条详情；选择模块后可点击空槽位安装。"
+	module_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	module_detail_label.add_theme_color_override("font_color", Color("#8fc7dc"))
+	content.add_child(module_detail_label)
+	inventory_filter = FragmentFilterBarScript.new()
+	inventory_filter.filters_changed.connect(_refresh_inventory_grid)
+	content.add_child(inventory_filter)
+	inventory_grid = GridContainer.new()
 	inventory_grid.name = "ModuleInventoryGrid"
-	inventory_grid.columns = 3
+	inventory_grid.columns = 2
 	inventory_grid.add_theme_constant_override("h_separation", 8)
 	inventory_grid.add_theme_constant_override("v_separation", 6)
 	content.add_child(inventory_grid)
-	var available := store.available_modules(selected_character_id)
-	for module in available:
+	inventory_empty_label = Label.new()
+	inventory_empty_label.text = "目前没有符合筛选条件的可用模块。"
+	content.add_child(inventory_empty_label)
+	_refresh_inventory_grid()
+
+
+
+func _refresh_inventory_grid() -> void:
+	if inventory_grid == null or not is_instance_valid(inventory_grid) or store == null or inventory_filter == null:
+		return
+	for child in inventory_grid.get_children():
+		inventory_grid.remove_child(child)
+		child.queue_free()
+	var available_count := 0
+	for module in store.available_modules(selected_character_id):
+		if not inventory_filter.matches(module):
+			continue
+		available_count += 1
 		var id := str(module.instance_id)
 		var button := FragmentModuleBadgeScript.new()
 		button.configure(module)
 		button.set_meta("module_instance_id", id)
 		button.button_pressed = selected_module_id == id
-		button.custom_minimum_size = Vector2(240, 54)
+		button.custom_minimum_size = Vector2(0, 54)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.pressed.connect(_select_module.bind(id))
+		button.details_requested.connect(_show_module_details)
 		inventory_grid.add_child(button)
-	if available.is_empty():
-		var empty := Label.new()
-		empty.text = "目前没有可用模块。可通过通讯终端的补给邮件获得测试模块。"
-		content.add_child(empty)
+	if inventory_empty_label != null:
+		inventory_empty_label.visible = available_count == 0
 
+
+func _show_module_details(module: Dictionary, _can_uninstall: bool) -> void:
+	if module_detail_label != null:
+		module_detail_label.text = FragmentModuleBadgeScript.detail_text(module)
 
 
 func _on_character_selected(index: int, option: OptionButton) -> void:
@@ -239,7 +276,41 @@ func _request_recommendation(direction: String) -> void:
 	selected_direction = direction
 	recommendation = FragmentBuildAdvisorScript.recommend(store, selected_character_id, direction)
 	notice = str(recommendation.get("message", ""))
-	_rebuild()
+	_update_recommendation_view()
+
+
+func _update_recommendation_view() -> void:
+	var label := find_child("RecommendationLabel", true, false) as Label
+	var apply_button := find_child("ApplyRecommendationButton", true, false) as Button
+	var notice_label := find_child("FragmentNoticeLabel", true, false) as Label
+	if label == null or apply_button == null:
+		return
+	if recommendation.is_empty():
+		label.text = "选择一个方向，系统只给出一套当前库存下的最佳可行配置；预览不会立即改变装备。"
+	else:
+		var names: Array[String] = []
+		for id in recommendation.get("instance_ids", []):
+			var module := store.module_by_id(str(id))
+			if not module.is_empty():
+				names.append("%s  %s" % [FragmentModuleBadgeScript.icon_text(module), FragmentCatalogScript.display_name(module)])
+		label.text = "%s\n%s\n容量 %d / 12 · 槽位 %d / 6" % [
+			str(recommendation.get("message", "")),
+			"\n".join(names) if not names.is_empty() else "无需安装模块",
+			int(recommendation.get("capacity", 0)),
+			names.size(),
+		]
+	apply_button.disabled = recommendation.is_empty() or not bool(recommendation.get("ok", false)) or bool(recommendation.get("already_optimal", false))
+	for direction in [
+		FragmentBuildAdvisorScript.DIRECTION_ATTACK,
+		FragmentBuildAdvisorScript.DIRECTION_DEFENSE,
+		FragmentBuildAdvisorScript.DIRECTION_SUPPORT,
+		FragmentBuildAdvisorScript.DIRECTION_BALANCED,
+	]:
+		var direction_button := find_child("RecommendationDirectionButton_%s" % direction, true, false) as Button
+		if direction_button != null:
+			direction_button.button_pressed = selected_direction == direction
+	if notice_label != null:
+		notice_label.text = notice
 
 
 func _apply_recommendation() -> void:

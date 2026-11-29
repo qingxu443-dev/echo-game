@@ -8,6 +8,30 @@ const RegionProgressionScript = preload("res://scripts/spring/spring_region_prog
 const VIEW := Vector2(1280.0, 720.0)
 const RETURN_BUTTON := Rect2(1000.0, 632.0, 232.0, 54.0)
 const MAP_SCENE_PATH := "res://scenes/spring/spring_map.tscn"
+const LOBBY_SCENE_PATH := "res://scenes/lobby/lobby.tscn"
+
+static func is_terminal_region_outcome(result: Dictionary) -> bool:
+	var transition: Dictionary = result.get("region_transition", {})
+	return bool(result.get("finished_run", false)) and not transition.is_empty() and not bool(transition.get("can_enter", false)) and not str(transition.get("next_region", "")).is_empty()
+
+
+static func terminal_region_notice(result: Dictionary) -> String:
+	var transition: Dictionary = result.get("region_transition", {})
+	var region_name: String = str(transition.get("next_region_name", "下一地区"))
+	if not bool(transition.get("scene_available", false)):
+		return "%s尚未开放，敬请期待。" % region_name
+	if not bool(transition.get("is_unlocked", false)):
+		return "%s尚未解锁。" % region_name
+	return "%s暂时无法进入，请稍后再试。" % region_name
+
+
+static func post_settlement_scene_path(result: Dictionary) -> String:
+	return LOBBY_SCENE_PATH if is_terminal_region_outcome(result) else MAP_SCENE_PATH
+
+
+static func return_button_label(result: Dictionary) -> String:
+	return "返回大厅" if is_terminal_region_outcome(result) else "返回春之境"
+
 
 var run_path: String = SpringRunScript.SAVE_PATH
 var atelier_path: String = AtelierStash.SAVE_PATH
@@ -108,6 +132,13 @@ func _confirm_and_return() -> void:
 		queue_redraw()
 		return
 	SessionSave.clear()
+	if is_terminal_region_outcome(outcome):
+		if _change_scene(post_settlement_scene_path(outcome)) == OK:
+			leaving = true
+		else:
+			status_message = "春之境已完成，但大厅未能载入，请再次点击重试。"
+			queue_redraw()
+		return
 	var transition: Dictionary = outcome.get("region_transition", {})
 	if bool(transition.get("can_enter", false)):
 		RegionProgressionScript.set_pending_transition(run, transition)
@@ -173,6 +204,11 @@ func _draw() -> void:
 				loot_names.append(str(item.get("name", "")))
 		if not loot_names.is_empty():
 			draw_multiline_string(font, Vector2(124.0, 392.0), "战利品：" + "、".join(loot_names), HORIZONTAL_ALIGNMENT_LEFT, 980.0, 18, 3, Color("#bdcfd0"))
+		if is_terminal_region_outcome(outcome):
+			draw_rect(Rect2(124.0, 454.0, 980.0, 76.0), Color("#263a40"), true)
+			draw_rect(Rect2(124.0, 454.0, 980.0, 76.0), Color("#d9bd82"), false, 1.5)
+			draw_string(font, Vector2(148.0, 484.0), "下一地区：夏之境", HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color("#f0dfb8"))
+			draw_string(font, Vector2(148.0, 512.0), terminal_region_notice(outcome), HORIZONTAL_ALIGNMENT_LEFT, 900.0, 16, Color("#bdcfd0"))
 		if not run.reward_choices.is_empty():
 			draw_string(font, Vector2(124.0, 490.0), "精英奖励已保留：返回地图后选择一件藏品。", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#d8c59b"))
 	else:
@@ -181,6 +217,6 @@ func _draw() -> void:
 		draw_multiline_string(font, Vector2(124.0, 555.0), status_message, HORIZONTAL_ALIGNMENT_LEFT, 820.0, 15, 2, Color("#d99a86"))
 	draw_rect(RETURN_BUTTON, Color("#8c7150"), true)
 	draw_rect(RETURN_BUTTON, Color("#d9bd82"), false, 2.0)
-	var button_label := "返回春之境" if prepared and status_message.is_empty() else ("重试保存并返回" if prepared else "返回")
-	if prepared and status_message.is_empty() and SpringOutro.is_complete(run): button_label = "观看春之境收尾"
+	var button_label := return_button_label(outcome) if prepared and status_message.is_empty() else ("重试保存并返回" if prepared else "返回")
+	if prepared and status_message.is_empty() and not is_terminal_region_outcome(outcome) and SpringOutro.is_complete(run): button_label = "观看春之境收尾"
 	draw_string(font, Vector2(RETURN_BUTTON.position.x + 32.0, RETURN_BUTTON.position.y + 34.0), button_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#fff7e7"))

@@ -242,8 +242,11 @@ func _test_hidden_place_round_trip() -> void:
 ## 夏之境接进来之前，先把「这一局属于哪个区域」变成数据：存档带着它走，界面读
 ## 它显示名字，而不是各自写死「春之境」。没有内容档案的区域不能开局——那会得到
 ## 一张"标着夏之境的春之境"。
+##
+## 夏之境现在有了占位档案，所以这里举的例子改成还没排期的秋之境：要验证的是
+## "没有档案就开不了局"，不是"某个特定区域开不了局"。
 func _test_the_region_travels_with_the_run() -> void:
-	_check(SpringRun.begin(3, false, &"summer") == null,
+	_check(SpringRun.begin(3, false, &"autumn") == null,
 		"a region with no content profile cannot start a run")
 	var run := SpringRun.begin(3)
 	_check(run.region_id == SpringRun.DEFAULT_REGION and run.region_name() == "春之境",
@@ -279,7 +282,7 @@ func _test_travelling_to_the_next_region_keeps_the_run() -> void:
 	var supplies: int = run.supplies
 	var items: int = run.items.size()
 	var collectibles: int = run.collectibles.size()
-	_check(not run.travel_to_region(&"summer"), "an unimplemented region refuses the handoff")
+	_check(not run.travel_to_region(&"autumn"), "an unimplemented region refuses the handoff")
 	_check(run.region_id == SpringRun.DEFAULT_REGION and run.current_node == first_node,
 		"a refused handoff leaves the run exactly where it was")
 	_check(run.travel_to_region(&"spring"), "travelling to an implemented region rebuilds the map")

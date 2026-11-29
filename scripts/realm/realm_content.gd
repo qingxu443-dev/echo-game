@@ -55,7 +55,7 @@ static var _cache: Dictionary = {}
 
 
 static func implemented_regions() -> Array[StringName]:
-	return [SPRING]
+	return [SPRING, SUMMER]
 
 
 static func is_implemented(region: StringName) -> bool:
@@ -70,6 +70,8 @@ static func profile(region: StringName) -> Dictionary:
 	var built: Dictionary = {}
 	if region == SPRING:
 		built = _spring_profile()
+	elif region == SUMMER:
+		built = _summer_profile()
 	_cache[region] = built
 	return built
 
@@ -86,6 +88,29 @@ static func _spring_profile() -> Dictionary:
 		"battle_pool": _sorted(EncounterScript.ENCOUNTERS.keys()),
 		"elite_pool": _sorted(EncounterScript.ELITES.keys()),
 		"boss_pool": _sorted(EncounterScript.BOSSES.keys()),
+		"event_pool": _event_pool(),
+	}
+
+
+## 夏之境的骨架还是**占位**：层数、层表、隐藏层与难度带都沿用春之境，池子也先复用
+## 春之境的遭遇与事件，Boss 池只放一个。这样做的目的不是"夏之境做完了"，而是让
+## `region` 这条链路（生成 → 装配 → 存档 → 恢复）能真的跑起来并被测试盯住：
+## 在此之前 `SpringRun.region_id` 只用于显示，存档记了 region、恢复时却按春之境重建地图。
+##
+## 换真内容时只改这一个函数：换成夏之境自己的层表、难度带、遭遇/事件池与三个 Boss 候选。
+static func _summer_profile() -> Dictionary:
+	return {
+		"region": SUMMER,
+		"layer_count": SPRING_LAYER_COUNT,
+		"hidden_layers": SPRING_HIDDEN_LAYERS,
+		"layer_spec": SPRING_LAYER_SPEC,
+		"bands": SPRING_BANDS,
+		"anchor_event": SPRING_ANCHOR_EVENT,
+		"reveal_only_event": SPRING_REVEAL_ONLY_EVENT,
+		"battle_pool": _sorted(EncounterScript.ENCOUNTERS.keys()),
+		"elite_pool": _sorted(EncounterScript.ELITES.keys()),
+		# 每局只刷一个 Boss（与春之境同构）；夏之境最终要有三个候选，这里先放一个。
+		"boss_pool": ["boss_petalfall"],
 		"event_pool": _event_pool(),
 	}
 

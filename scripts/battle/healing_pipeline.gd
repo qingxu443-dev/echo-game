@@ -17,7 +17,10 @@ static func apply(
 	var target = battle.actors.get(target_actor_id)
 	if target == null or not target.is_alive() or target.is_benched:
 		return {"healed": false, "healing": 0, "reason": "invalid_target"}
-	var scaled_amount: int = target.scaled_healing_amount(base_amount)
+	# Healing efficiency belongs to the source of the heal, not the recipient.
+	# Environmental heals with no source actor use the unmodified base amount.
+	var healer = battle.actors.get(source_actor_id)
+	var scaled_amount: int = healer.scaled_healing_amount(base_amount) if healer != null else base_amount
 	var actual_healing: int = mini(scaled_amount, maxi(0, target.max_health - target.health))
 	if actual_healing <= 0:
 		return {"healed": false, "healing": 0, "reason": "already_full"}

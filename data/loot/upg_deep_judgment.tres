@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="LootItemDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/loot_item_definition.gd" id="1_li"]
+
+[resource]
+script = ExtResource("1_li")
+id = &"upg_deep_judgment"
+kind = "skill_upgrade"
+kind_zh = "技能升级"
+name = "铭文·贯通裁决"
+desc = "使用：「裁决印记」附加的易伤从 +30% 提升至 +55%。"
+mod_id = &"deep_judgment"
+character_id = &"sevrin"
+enemy_buff_zh = "吸收铭文 · 满充能 & 攻+220"
+enemy_attack = 220
+enemy_charge = true

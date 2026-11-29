@@ -1,5 +1,9 @@
 # ECHO 工程架构与全量审计报告
 
+版本收尾补充：`SpringOutro` 独立展示已确认的春之境通关记录，复用 `SpringEnding` 文案，以渐显/落花告知夏尚未制作并等待返回标题。`SpringMapFlow` 区分已结束档恢复与显式新出征，进入时的重定向等待 GameShell 空闲；结算先提交奖励/凭证再进入收尾，导航失败可重试。实现和验证见 [春之境收尾报告](../quality/SPRING_OUTRO_2026-11-29.md)。
+
+HUD 占位补充：`GameplayHudLayout` 统一地图顶栏分区、拟合变换和战斗左栏边界；地图提供实际暂停区域，GameShell 按场景与弹层状态更新全局控件并优先消费暂停点击。自定义工具栏遵守暂停与背包遮罩；未继续扩充 BattleView 的全局 UI 职责。实现、原生截图和适配边界见 [HUD 布局报告](../quality/HUD_LAYOUT_2026-11-29.md)。
+
 后续持久化接缝：邮箱编辑先恢复并读取当前镜像，再以副本提交；`save_mailbox` 保护已有领取凭证，避免非领奖操作覆盖历史。`SaveFile.write_text` 提供共同原子写入，JSON 与 ConfigFile 各自编码，音频开关和区域解锁复用替换与失败清理；单文件原子性不等于跨进程互斥。详见 [ECHO-213](../quality/SAVE_AUDIT_2026-11-29.md)。
 
 2026-11-29 持久化边界补充：地图 JSON 的当前穿戴、背包和队员槽位由 `PartyLoadout` 统一规范化；`FragmentStore.from_dict` 共用于读档和事务镜像，`MailboxValidation` 检查邮箱嵌套数据，邮件恢复在两份镜像与目标/凭证通过后才写入。暂停区分校验与 IO 失败，远征读写共用预检；模块关系、缺陷及剩余限制见 [SAVE_AUDIT](../quality/SAVE_AUDIT_2026-11-29.md)。

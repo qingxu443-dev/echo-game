@@ -11,6 +11,8 @@ const CharacterSkillRuntimeScript = preload("res://scripts/battle/character_skil
 const EnemySkillCatalogScript = preload("res://scripts/battle/enemy_skill_catalog.gd")
 const LootCatalogScript = preload("res://scripts/battle/loot_catalog.gd")
 const SpringShopScript = preload("res://scripts/spring/spring_shop.gd")
+const AtelierStashScript = preload("res://scripts/meta/atelier_stash.gd")
+const RunStateScript = preload("res://scripts/battle/run_state.gd")
 const DocChecks = preload("res://tests/framework/doc_checks.gd")
 
 
@@ -21,6 +23,8 @@ func _run() -> void:
 	_test_every_shop_id_resolves()
 	_test_count_copies_converge()
 	_test_entry_points_isolate_the_user_profile()
+	_test_atelier_payloads_match_the_catalogue()
+	_test_every_reward_is_reachable_or_known_gap()
 	_report()
 
 
@@ -114,3 +118,70 @@ func _test_entry_points_isolate_the_user_profile() -> void:
 			"%s sets the variable the engine reads for user://" % path
 		)
 
+
+## 工坊（黄昏补给商行）与战利品目录有三件重叠物品。同一件东西在两处写数值，迟早
+## 一个改了另一个没改：誓约护符曾经是工坊 650 护盾、目录 700，玩家花同样的残晶
+## 从工坊买到的比宝箱捡到的弱一档，界面文案也跟着撒谎。目录是数值唯一来源（#52），
+## 所以工坊的 payload 必须与目录逐字段相等；工坊独有的三件没有目录条目，跳过。
+func _test_atelier_payloads_match_the_catalogue() -> void:
+	const NUMERIC := [
+		"heal", "ap_gain", "shield_gain", "energy_gain", "resource_gain",
+		"armor_break", "aoe_true_damage", "drain_charge",
+	]
+	var compared := 0
+	for recipe in AtelierStashScript.RECIPES:
+		var item_id := String(recipe["id"])
+		var from_catalog: Dictionary = LootCatalogScript.get_item(StringName(item_id))
+		if from_catalog.is_empty():
+			continue
+		compared += 1
+		var payload: Dictionary = recipe["payload"]
+		_check(
+			String(payload.get("name", "")) == String(from_catalog.get("name", "")),
+			"%s keeps the catalogue's name" % item_id
+		)
+		for field in NUMERIC:
+			_check(
+				int(payload.get(field, 0)) == int(from_catalog.get(field, 0)),
+				"%s.%s matches the catalogue (%d)" % [item_id, field, int(from_catalog.get(field, 0))]
+			)
+	_check(compared >= 3, "the workshop still shares at least three items with the catalogue")
+
+
+
+## REWARD_POOL 既是奖励名字表，也是效果开关（run_state.has_mod）。但一件东西能
+## 不能真的拿到，取决于 data/loot 里有没有一件物品指向它。deep_judgment 曾经两头
+## 都写好了、中间是断的：代码读它、描述写着「+30% → +55%」、就是没有掉落来源，
+## 玩家一局都见不到。
+##
+## 现在补了铭文·贯通裁决。剩下两条仍然不可达，原因不是遗漏而是缺基础设施：
+## echo_stride 需要"装备即生效"的遗物类别（目录只有武器/护甲/消耗品/技能铭文），
+## dusk_elixir 需要把 apply_reward 接到某条奖励流程。把它们写进白名单，是让
+## "拿不到"成为一个记录在案的决定，而不是没人发现；将来接通了，下面第三条断言
+## 会红，逼着把这行删掉。
+const KNOWN_UNREACHABLE_REWARDS := ["echo_stride", "dusk_elixir"]
+
+
+func _test_every_reward_is_reachable_or_known_gap() -> void:
+	var dropped: Dictionary = {}
+	for definition in LootCatalogScript._definitions:
+		var mod_id := String(definition.mod_id)
+		if not mod_id.is_empty():
+			dropped[mod_id] = true
+	var seen: Dictionary = {}
+	for reward in RunStateScript.REWARD_POOL:
+		var reward_id := String(reward["id"])
+		seen[reward_id] = true
+		if dropped.has(reward_id):
+			continue
+		_check(
+			reward_id in KNOWN_UNREACHABLE_REWARDS,
+			"'%s' is either obtainable or listed as a known gap" % reward_id
+		)
+	for known in KNOWN_UNREACHABLE_REWARDS:
+		_check(seen.has(known), "'%s' is still in the reward pool" % known)
+		_check(
+			not dropped.has(known),
+			"'%s' now has a drop; remove it from KNOWN_UNREACHABLE_REWARDS" % known
+		)
+	_check(seen.size() == RunStateScript.REWARD_POOL.size(), "every reward entry was inspected")

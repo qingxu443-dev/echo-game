@@ -301,18 +301,15 @@ func remove_battle_item(index: int) -> bool:
 	return true
 
 
-## Snapshot handed to the battle layer when a fight starts.
-func battle_payload() -> Dictionary:
-	return {
-		"hero_health": hero_health,
-		"hero_max_health": effective_max_health(),
-		"bonus_max_health": bonus_max_health,
-		"carry": battle_carry.duplicate(true),
-	}
-
-
 ## Writes back what the fight left behind. Health is clamped to the run's max,
 ## because gear sold or lost mid-fight can shrink the ceiling.
+##
+## The matching outbound snapshot is SpringBattleBridge.prepare(): it carries
+## `hero_unscaled_max_health` alongside `hero_max_health`, and that raw value is
+## what becomes the next `carry_max_health`. A payload without it would write the
+## already-scaled ceiling into the carry and scale the fragments a second time on
+## the following fight, which is why there is no local "battle_payload()" here any
+## more — one caller, one shape.
 func apply_battle_payload(payload: Dictionary) -> void:
 	if payload.has("hero_max_health"):
 		carry_max_health = maxi(0, int(payload.get("hero_unscaled_max_health", payload["hero_max_health"])))
@@ -393,6 +390,11 @@ func to_dict() -> Dictionary:
 			"cell": [hidden_cell.x, hidden_cell.y],
 			"revealed": hidden_revealed,
 		},
+		# A collectible can promise a reveal that the map consumes on its next
+		# redraw. Saving between the promise and the redraw used to drop it: the
+		# flag lived only in memory, so quitting after the reward settled lost the
+		# hidden place for the rest of the run.
+		"pending_hidden_reveal": pending_hidden_reveal,
 		"resources": {
 			"coins": coins,
 			"supplies": supplies,
@@ -489,6 +491,7 @@ static func from_dict(data: Dictionary) -> SpringRun:
 	run.hidden_revealed = false
 	if bool(hidden.get("revealed", false)) and run.template.place_by_id(&"hidden") == null:
 		run._place_hidden(run.hidden_cell)
+	run.pending_hidden_reveal = bool(data.get("pending_hidden_reveal", false))
 
 	var resources: Dictionary = data.get("resources", {})
 	run.coins = int(resources.get("coins", 0))

@@ -26,7 +26,7 @@ const GO_BTN := Rect2(824.0, 648.0, 196.0, 44.0)
 const CONFIRM_YES := Rect2(520.0, 408.0, 116.0, 40.0)
 const CONFIRM_NO := Rect2(648.0, 408.0, 116.0, 40.0)
 const RETURN_BTN := Rect2(566.0, 540.0, 148.0, 44.0)
-const COLLECTIBLES_BTN := Rect2(1120.0, 12.0, 132.0, 52.0)
+const COLLECTIBLES_BTN := GameplayHudLayout.MAP_COLLECTIBLES
 const COLLECTIBLES_CLOSE := Rect2(884.0, 126.0, 76.0, 34.0)
 const COLLECTIBLE_PANEL := Rect2(300.0, 100.0, 680.0, 520.0)
 const REVIVE_YES := Rect2(520.0, 392.0, 180.0, 46.0)
@@ -103,13 +103,16 @@ func cell_at(point: Vector2) -> Vector2i:
 	return Vector2i(-1, -1)
 
 func _to_view(point: Vector2) -> Vector2:
+	_compute_fit()
 	return (point - _offset) / _scale
 
 func _compute_fit() -> void:
-	_scale = minf(size.x / VIEW.x, size.y / VIEW.y)
-	if _scale <= 0.0:
-		_scale = 1.0
-	_offset = (size - VIEW * _scale) * 0.5
+	var fit := GameplayHudLayout.map_fit(size)
+	_scale = fit.x.x
+	_offset = fit.origin
+
+func get_pause_button_rect() -> Rect2:
+	return get_global_transform() * (GameplayHudLayout.map_fit(size) * GameplayHudLayout.MAP_PAUSE)
 
 func _draw() -> void:
 	_compute_fit()
@@ -187,7 +190,7 @@ func _draw_top_bar() -> void:
 	draw_string(font, Vector2(1020.0, 58.0), str(run.relics.size()), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_BODY)
 	draw_rect(COLLECTIBLES_BTN, P.BUTTON_BG, true)
 	draw_rect(COLLECTIBLES_BTN, P.BUTTON_BORDER, false, 1.2)
-	draw_string(font, COLLECTIBLES_BTN.position + Vector2(14.0, 32.0), "藏品", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.BUTTON_TEXT)
+	draw_string(font, COLLECTIBLES_BTN.position + Vector2(22.0, 25.0), "藏品", HORIZONTAL_ALIGNMENT_LEFT, COLLECTIBLES_BTN.size.x - 28.0, 14, P.BUTTON_TEXT)
 
 func _draw_grid() -> void:
 	var font := ThemeDB.fallback_font
@@ -488,8 +491,8 @@ func _event_id_for(place: SpringPlace) -> StringName:
 func _open_shop() -> void:
 	flow.open_shop(self)
 
-func _apply_returned_battle() -> void:
-	flow.apply_returned_battle(self)
+func _apply_returned_battle() -> bool:
+	return flow.apply_returned_battle(self)
 
 func _reveal_hidden_place() -> void:
 	for cell in FactoryScript.LAYOUT_ORDER:

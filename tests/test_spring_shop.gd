@@ -19,6 +19,7 @@ func _run() -> void:
 	_test_sell_pays_and_removes()
 	_test_sell_refuses_progress()
 	_test_service_is_one_shot()
+	_test_predicates_agree_with_settlement()
 	_test_price_modifier_applies()
 	_test_save_round_trip()
 	_test_deterministic_stock()
@@ -207,6 +208,54 @@ func _test_service_is_one_shot() -> void:
 	var full_shop: SpringShop = full.enter_shop()
 	_check(not bool(full_shop.use_service(SpringShop.SERVICE_REST, full)["ok"]), "a full-health hero cannot rest")
 	_check(full.coins == 500, "a refused service charges nothing")
+
+
+## 界面用 can_buy / can_refresh / can_use_service 决定按钮亮不亮，结算用
+## buy / refresh / use_service。两份判断一旦不一致，玩家看到的就是"按钮能点、
+## 点下去报错"或者"明明有钱却灰着"。这组断言把预判钉在结算上：预判为假时
+## 结算必须拒绝，预判为真时结算必须成功。
+##
+## 补这组的原因：三个 can_* 之前一条测试都没有，界面也各自重写了一份判断，
+## 所以没人发现它们是死代码。
+func _test_predicates_agree_with_settlement() -> void:
+	var run := _fresh_run()
+	var shop: SpringShop = run.enter_shop()
+
+	_check(shop.can_buy(0, run), "an affordable slot is flagged buyable")
+	_check(bool(shop.buy(0, run)["ok"]), "and buying it goes through")
+	_check(not shop.can_buy(-1, run), "a negative index is never buyable")
+	_check(not shop.can_buy(shop.stock.size(), run), "an out-of-range index is never buyable")
+	_check(not bool(shop.buy(shop.stock.size(), run)["ok"]), "and settlement refuses it as well")
+
+	_check(shop.can_refresh(run), "a solvent run may refresh")
+	_check(bool(shop.refresh(run)["ok"]), "and the refresh goes through")
+
+	# 穷：三个预判全假，三个结算全拒。
+	run.coins = 0
+	for index in range(shop.stock.size()):
+		_check(not shop.can_buy(index, run), "slot %d is not buyable with no coins" % index)
+	_check(not shop.can_refresh(run), "refresh is blocked with no coins")
+	_check(not shop.can_use_service(SpringShop.SERVICE_REST, run), "rest is blocked with no coins")
+	_check(not bool(shop.buy(0, run)["ok"]), "buying is refused with no coins")
+	_check(not bool(shop.refresh(run)["ok"]), "refreshing is refused with no coins")
+	_check(not bool(shop.use_service(SpringShop.SERVICE_REST, run)["ok"]), "resting is refused with no coins")
+
+	# 满血：疗养预判为假，结算也拒绝。
+	var full := _fresh_run()
+	full.hero_health = full.effective_max_health()
+	var full_shop: SpringShop = full.enter_shop()
+	_check(not full_shop.can_use_service(SpringShop.SERVICE_REST, full), "a full-health hero is not offered rest")
+	_check(not bool(full_shop.use_service(SpringShop.SERVICE_REST, full)["ok"]), "and settlement refuses it")
+
+	# 已经用过：预判随之变假。
+	var once := _fresh_run()
+	once.hero_health = 1000
+	var once_shop: SpringShop = once.enter_shop()
+	_check(bool(once_shop.use_service(SpringShop.SERVICE_REST, once)["ok"]), "the first rest goes through")
+	_check(not once_shop.can_use_service(SpringShop.SERVICE_REST, once), "the used service is no longer offered")
+
+	# 未知服务 id：永远不提供。
+	_check(not once_shop.can_use_service("not_a_service", once), "an unknown service id is never offered")
 
 
 func _test_price_modifier_applies() -> void:

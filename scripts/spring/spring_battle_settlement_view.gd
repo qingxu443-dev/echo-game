@@ -5,6 +5,7 @@ const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const StorageScript = preload("res://scripts/spring/spring_run_storage.gd")
 const RegionProgressionScript = preload("res://scripts/spring/spring_region_progression.gd")
 const SpringOutroScript = preload("res://scripts/spring/spring_outro.gd")
+const OverlayViewScript = preload("res://scripts/spring/spring_collectible_overlay_view.gd")
 
 const VIEW := Vector2(1280.0, 720.0)
 const RETURN_BUTTON := Rect2(1000.0, 632.0, 232.0, 54.0)
@@ -176,8 +177,28 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _handle_confirm(point: Vector2) -> void:
+	# 待选的三张卡片先于返回按钮：没挑之前离开等于把首领奖励丢掉。
+	if run != null and not run.reward_choices.is_empty():
+		_pick_reward(point)
+		return
 	if RETURN_BUTTON.has_point(point):
 		_confirm_and_return()
+
+
+## 取走一张卡片。和地图上的同名流程一致：先授予，再清空候选；授予失败（已经
+## 拥有之类）也清空，避免玩家对着一个再也领不到的选项反复点。
+func _pick_reward(point: Vector2) -> void:
+	for index in range(run.reward_choices.size()):
+		if not OverlayViewScript.reward_card_rect(index).has_point(point):
+			continue
+		var collectible_id: StringName = run.reward_choices[index]
+		if run.grant_collectible(collectible_id):
+			status_message = ""
+		else:
+			status_message = "这件藏品已不再可领取。"
+		run.reward_choices.clear()
+		queue_redraw()
+		return
 
 
 func _draw() -> void:
@@ -209,7 +230,11 @@ func _draw() -> void:
 			draw_string(font, Vector2(148.0, 484.0), "下一地区：夏之境", HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color("#f0dfb8"))
 			draw_string(font, Vector2(148.0, 512.0), terminal_region_notice(outcome), HORIZONTAL_ALIGNMENT_LEFT, 900.0, 16, Color("#bdcfd0"))
 		if not run.reward_choices.is_empty():
-			draw_string(font, Vector2(124.0, 490.0), "精英奖励已保留：返回地图后选择一件藏品。", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#d8c59b"))
+			# 首领的三选一只能在这里挑：打赢首领同时 `finish_run("cleared")`，结算页
+			# 的返回目标会是收尾演出而不是地图，地图上的选择界面永远轮不到。把卡片
+			# 直接画在结算页上，挑完才允许离开。
+			OverlayViewScript.draw_reward_choices(self)
+			return
 	else:
 		draw_multiline_string(font, Vector2(124.0, 230.0), status_message, HORIZONTAL_ALIGNMENT_LEFT, 980.0, 20, 5, Color("#e5e9e4"))
 	if not status_message.is_empty() and prepared:

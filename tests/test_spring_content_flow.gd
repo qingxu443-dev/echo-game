@@ -29,6 +29,7 @@ func _run() -> void:
 	_test_stat_collectibles_are_unique_and_raise_dew_capacity()
 	_test_trading_a_stat_collectible_lowers_the_ceiling()
 	_test_trading_a_dew_capacity_collectible_clamps_dew()
+	_test_the_boss_reward_is_picked_on_the_settlement_screen()
 	_test_payload_maps_vitals_and_stat_collectibles()
 	_test_victory_settles()
 	_test_settlement_is_idempotent()
@@ -589,3 +590,20 @@ func _test_legendary_is_boss_only_and_rare() -> void:
 	for picked in after:
 		_check(CollectibleCatalogScript.rarity_of(picked) != CollectibleCatalogScript.RARITY_LEGENDARY,
 			"an owned legendary is not offered again")
+
+
+## 打赢首领的同时 `finish_run("cleared")` 就生效了，结算页的返回目标是收尾演出而
+## 不是地图——地图上的三选一永远轮不到。卡片必须画在结算页上，挑完才允许离开。
+func _test_the_boss_reward_is_picked_on_the_settlement_screen() -> void:
+	var run := _fresh_run()
+	run.reward_choices.assign([&"col_petal_purse", &"col_old_map", &"relic_spring_charm"])
+	var view = SettlementViewScript.new()
+	view.run = run
+	view._handle_confirm(SettlementViewScript.RETURN_BUTTON.get_center())
+	_check(not bool(view.get("leaving")), "the return button does not leave while the boss reward is unpicked")
+	_check(run.reward_choices.size() == 3, "the hand is still there")
+	var picked: StringName = run.reward_choices[1]
+	view._pick_reward(SettlementViewScript.OverlayViewScript.reward_card_rect(1).get_center())
+	_check(run.reward_choices.is_empty(), "picking a card clears the hand")
+	_check(run.collectibles.has(picked), "the picked collectible is granted")
+	view.free()

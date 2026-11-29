@@ -20,9 +20,7 @@ const SIZE_LABELS := {"small": "小", "medium": "中", "large": "大"}
 
 func configure(module: Dictionary) -> void:
 	module_data = module.duplicate(true)
-	var stat := _primary_stat(module_data)
-	var size := str(module_data.get("size", "small"))
-	text = "%s  %s%s" % [str(STAT_ICONS.get(stat, "◆")), str(SIZE_LABELS.get(size, "模")), str(SIZE_MARKS.get(size, "·"))]
+	text = icon_text(module_data)
 	tooltip_text = detail_text(module_data)
 	custom_minimum_size = Vector2(104, 54)
 	alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -41,6 +39,18 @@ func _primary_stat(module: Dictionary) -> String:
 		if attrs.has(stat):
 			return stat
 	return ""
+
+
+static func icon_text(module: Dictionary) -> String:
+	var stat := str(module.get("main_stat", ""))
+	if stat.is_empty():
+		var attrs: Dictionary = module.get("attributes", {})
+		for key in Catalog.STAT_KEYS:
+			if attrs.has(key):
+				stat = key
+				break
+	var size := str(module.get("size", "small"))
+	return "%s  %s%s" % [str(STAT_ICONS.get(stat, "◆")), str(SIZE_LABELS.get(size, "模")), str(SIZE_MARKS.get(size, "·"))]
 
 
 static func detail_text(module: Dictionary) -> String:

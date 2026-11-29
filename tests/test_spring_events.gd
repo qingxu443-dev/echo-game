@@ -32,6 +32,7 @@ func _run() -> void:
 	_test_a_full_bag_keeps_the_pending_pickup()
 	_test_a_duplicate_item_never_asks_to_swap()
 	_test_the_hoard_fallback_speaks_of_collectibles()
+	_test_seasonal_event_tables_are_sound()
 
 
 func _fresh_run(seed_value: int = 7) -> SpringRun:
@@ -376,3 +377,41 @@ func _test_the_hoard_fallback_speaks_of_collectibles() -> void:
 	var joined: String = " ".join(PackedStringArray(result.get("log", [])))
 	_check(not joined.is_empty(), "the hoard still says something")
 	_check(not joined.contains("遗物"), "the fallback no longer calls them relics: " + joined)
+
+
+## 季节表（夏/秋/冬）以前没有任何断言，于是"表里写了一个不存在的战斗"、"事件
+## 查不到所以选项点不动"这类错可以一直躺着。这里把三张表按同一套规则过一遍：
+## 结构完整、`get_event` 查得到（否则界面画得出来但选不了）、战斗是真的、露是
+## 已知的那几味。
+func _test_seasonal_event_tables_are_sound() -> void:
+	var tables := {
+		"summer": CatalogScript.seasonal_events("summer"),
+		"autumn": CatalogScript.seasonal_events("autumn"),
+		"winter": CatalogScript.seasonal_events("winter"),
+	}
+	var dew_kinds: Array[String] = ["spring", "summer", "autumn", "winter"]
+	for season in tables:
+		var table: Dictionary = tables[season]
+		_check(table.size() >= 4, "%s has a pool of its own" % season, str(table.size()))
+		for event_id in table:
+			var key := StringName(str(event_id))
+			_check(not CatalogScript.title_of(key).is_empty(), "%s has a title" % event_id)
+			_check(not CatalogScript.body_of(key).is_empty(), "%s has body text" % event_id)
+			_check(CatalogScript.option_count(key) >= 2, "%s offers at least two options" % event_id)
+			_check(not CatalogScript.get_event(key).is_empty(), "%s resolves through the catalogue" % event_id)
+			var battles: Array[String] = []
+			_collect_battles(table[event_id]["options"], battles)
+			for battle_id in battles:
+				_check(EncounterCatalogScript.has_encounter(StringName(battle_id)),
+					"%s starts a real encounter (%s)" % [event_id, battle_id])
+			for option in table[event_id]["options"]:
+				for effect in option.get("effects", []):
+					if str(effect.get("kind", "")) == CatalogScript.EFFECT_DEW:
+						_check(dew_kinds.has(str(effect.get("dew_kind", ""))),
+							"%s names a real dew kind" % event_id)
+	# 夏之境的井是它那一味露的稳定来源：打一桶就该进 summer 那一桶。
+	var run := _fresh_run()
+	var before: int = int(run.dew.get("summer", 0))
+	var result: Dictionary = CatalogScript.resolve(run, &"summer_well", 0)
+	_check(bool(result.get("ok", false)), "the summer well resolves")
+	_check(int(run.dew.get("summer", 0)) == before + 1, "the well hands over a drop of 夏辉")

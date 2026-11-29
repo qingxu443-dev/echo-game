@@ -293,37 +293,21 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 			loot_names.append(item_name)
 
 	match kind:
-		KIND_BATTLE:
-			# Ordinary victories automatically drop one random common collectible.
-			# Active consumables enter the stack; passive effects resolve immediately.
-			var normal_pool: Array[StringName] = roll_reward_choices(run, "normal", 1, int(result.get("seed", run.seed_value)))
-			if not normal_pool.is_empty():
-				var normal_reward: StringName = normal_pool[0]
-				if run.grant_collectible(normal_reward):
-					outcome["message"] = "普通战斗获得藏品「%s」：%s" % [run.collectible_name(normal_reward), run.collectible_acquisition_note(normal_reward)]
-			else:
-				run.add_coins(20)
-				outcome["message"] = "普通战斗胜利。普通藏品已收集齐全，换得 20 花钿。"
-		KIND_ELITE:
-			# §14: three candidates, pick one, common or rare only.
-			var choices: Array[StringName] = roll_reward_choices(run, "elite", 3, int(result.get("seed", run.seed_value)))
-			if choices.size() < 3:
-				# §14 promises three distinct choices. If fewer than three remain,
-				# compensate rather than presenting a broken partial reward panel.
-				run.add_coins(40)
-				run.add_supplies(2)
-				outcome["message"] = "击败了精英。可选藏品不足三件，换得 40 花钿与 2 份补给。"
-			else:
-				run.reward_choices.assign(choices)
-				outcome["reward_choices"] = choices
+		KIND_BATTLE, KIND_ELITE:
+			# 普通战与精英战走同一条路径：差别只在敌人的档位，不在节点类型。
+			var drop_note: String = _settle_kill_drops(run, result)
+			if not drop_note.is_empty():
+				outcome["message"] = drop_note
 		KIND_BOSS:
 			# §15.4: one random exclusive reward. Drawn once - calling the roll
 			# twice would hand out two different answers to the same question.
-			var boss_pool: Array[StringName] = roll_boss_reward(run, int(result.get("seed", run.seed_value)))
-			if not boss_pool.is_empty():
-				var boss_reward: StringName = boss_pool[0]
-				if run.grant_collectible(boss_reward):
-					outcome["message"] = "击败了首领。获得藏品「%s」：%s" % [run.collectible_name(boss_reward), run.collectible_acquisition_note(boss_reward)]
+			# 首领必掉，但**改成三选一**（用户 2026-11-29 定）：终局奖励值得让玩家
+			# 自己挑，而不是抽到什么算什么。
+			var boss_hand: Array[StringName] = roll_boss_choices(run, int(result.get("seed", run.seed_value)))
+			if boss_hand.size() >= 2:
+				run.reward_choices.assign(boss_hand)
+				outcome["reward_choices"] = boss_hand
+				outcome["message"] = "击败了首领。挑一件带走。"
 			else:
 				run.add_coins(60)
 				outcome["message"] = "击败了首领。藏品已收集齐全，换得 60 花钿。"
@@ -409,6 +393,14 @@ static func roll_reward_choices(run, source: String, count: int, seed_value: int
 ## owned, so a completed collection does not turn the slot into nothing.
 const LEGENDARY_CHANCE: float = 0.06
 
+## 掉落概率，按**每个倒下的敌人**独立判定（用户 2026-11-29 定的方向）。
+## 档位 0 普通 / 1 精英 / 2 首领。按敌人而不是按节点判定，是因为地图上"打不
+## 打"这个选择应当体现为"打得多、期望拿得多"，而不是"进不进战斗节点"。
+const KILL_DROP_CHANCE := {0: 0.15, 1: 0.50, 2: 1.0}
+## 一场战斗结束后的额外一次随机判定，与上面的击杀掉落独立。
+const BATTLE_END_DROP_CHANCE: float = 0.08
+const BOSS_CHOICE_COUNT: int = 3
+
 
 static func roll_boss_reward(run, seed_value: int) -> Array[StringName]:
 	var rng := RandomNumberGenerator.new()
@@ -418,6 +410,72 @@ static func roll_boss_reward(run, seed_value: int) -> Array[StringName]:
 		if not legendary.is_empty():
 			return legendary
 	return roll_reward_choices(run, "boss", 1, seed_value)
+
+
+## 从战斗控制器里取出击杀名单。春之境按"每个敌人"判定掉落，所以需要每个倒下
+## 敌人的档位（0 普通 / 1 精英 / 2 首领）——只报数量不够，档位不同概率不同。
+static func kills_from(controller) -> Array[Dictionary]:
+	var kills: Array[Dictionary] = []
+	for actor_id in controller.actors:
+		var actor = controller.actors[actor_id]
+		if actor.team != "player" and actor._is_defeated:
+			kills.append({"id": str(actor_id), "tier": actor.tier})
+	return kills
+
+
+## 按击杀名单逐个体判定掉落，返回一句给玩家看的说明（没掉就返回空串）。
+## 种子按（战斗种子, 序号, 档位）固定，所以同一场仗重放得到同一批掉落。
+static func _settle_kill_drops(run, result: Dictionary) -> String:
+	var seed_value: int = int(result.get("seed", run.seed_value))
+	var kills: Array = result.get("kills", [])
+	var names: Array[String] = []
+	for index in range(kills.size()):
+		var kill: Dictionary = kills[index] if kills[index] is Dictionary else {}
+		var tier: int = int(kill.get("tier", 0))
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash("%d|kill|%d|%d" % [seed_value, index, tier])
+		if rng.randf() >= float(KILL_DROP_CHANCE.get(tier, 0.0)):
+			continue
+		var source: String = "elite" if tier >= 1 else "normal"
+		var gained: StringName = _drop_one(run, source, seed_value + index)
+		if gained != &"":
+			names.append(run.collectible_name(gained))
+	# 战斗结束的额外一次判定，和击杀掉落分开算。
+	var end_rng := RandomNumberGenerator.new()
+	end_rng.seed = hash("%d|battle_end|%d" % [seed_value, run.battles_won])
+	if end_rng.randf() < BATTLE_END_DROP_CHANCE:
+		var extra: StringName = _drop_one(run, "normal", seed_value + 997)
+		if extra != &"":
+			names.append(run.collectible_name(extra))
+	if names.is_empty():
+		return ""
+	return "战斗结束，获得藏品：" + "、".join(PackedStringArray(names)) + "。"
+
+
+static func _drop_one(run, source: String, seed_value: int) -> StringName:
+	var pool: Array[StringName] = roll_reward_choices(run, source, 1, seed_value)
+	if pool.is_empty():
+		return &""
+	return pool[0] if run.grant_collectible(pool[0]) else &""
+
+
+## 首领的三选一。传说仍然走独立闸：中了就把它放进候选，其余两件从普通首领
+## 池里补——不中的话三件都来自首领池。
+static func roll_boss_choices(run, seed_value: int, count: int = BOSS_CHOICE_COUNT) -> Array[StringName]:
+	var hand: Array[StringName] = []
+	var tier_rng := RandomNumberGenerator.new()
+	tier_rng.seed = hash("%d|boss_tier|%d" % [seed_value, run.battles_won])
+	if tier_rng.randf() < LEGENDARY_CHANCE:
+		var legendary: Array[StringName] = roll_reward_choices(run, "legendary", 1, seed_value)
+		if not legendary.is_empty():
+			hand.append(legendary[0])
+	var pool: Array[StringName] = roll_reward_choices(run, "boss", count, seed_value)
+	for candidate in pool:
+		if hand.size() >= count:
+			break
+		if not hand.has(candidate):
+			hand.append(candidate)
+	return hand
 
 
 ## §11.3: one continuation per area, paid in supplies, health restored to 30%.

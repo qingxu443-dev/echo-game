@@ -140,6 +140,7 @@ func _return_to_map() -> void:
 			}
 	var result := {
 		"result": controller.battle_result,
+		"kills": SpringBattleBridgeScript.kills_from(controller),
 		"kind": str(payload.get("kind", SpringBattleBridgeScript.KIND_BATTLE)),
 		"place": str(payload.get("place", "")),
 		"hero_health": hero.health if hero != null else 1,

@@ -32,8 +32,8 @@ static func draw_reward_choices(view) -> void:
 	var panel := Rect2(180.0, 140.0, 920.0, 420.0)
 	view.draw_rect(panel, P.OVERLAY_BG, true)
 	view.draw_rect(panel, P.GOLD, false, 2.0)
-	view.draw_string(font, Vector2(216.0, 196.0), "精英战利品 · 三选一", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, P.GOLD_PALE)
-	view.draw_string(font, Vector2(216.0, 226.0), "只出现普通与稀有品质；被动藏品不重复，主动消耗品可重复获得。", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_MUTED)
+	view.draw_string(font, Vector2(216.0, 196.0), "战利品 · 三选一", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, P.GOLD_PALE)
+	view.draw_string(font, Vector2(216.0, 226.0), "击败首领后从中挑一件。被动藏品不重复，已拥有的不会出现。", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_MUTED)
 	for index in range(view.run.reward_choices.size()):
 		var rect := reward_card_rect(index)
 		var collectible_id: StringName = view.run.reward_choices[index]
@@ -134,9 +134,10 @@ static func draw_items(view) -> void:
 			continue
 		var item_id: StringName = view.run.items[index]
 		var rarity: String = ItemCatalogScript.rarity_of(item_id)
-		RarityScript.draw_dot(view, row.position + Vector2(16.0, 26.0), rarity)
-		view.draw_string(font, row.position + Vector2(28.0, 26.0), ItemCatalogScript.name_of(item_id), HORIZONTAL_ALIGNMENT_LEFT, 250.0, 16, RarityScript.color_of(rarity))
-		view.draw_string(font, row.position + Vector2(28.0, 48.0), ItemCatalogScript.desc_of(item_id), HORIZONTAL_ALIGNMENT_LEFT, 250.0, 12, P.TEXT_MUTED)
+		ItemArtView.draw(view, String(item_id), Rect2(row.position + Vector2(10.0, 12.0), Vector2(44.0, 44.0)))
+		RarityScript.draw_dot(view, row.position + Vector2(52.0, 14.0), rarity)
+		view.draw_string(font, row.position + Vector2(62.0, 28.0), ItemCatalogScript.name_of(item_id), HORIZONTAL_ALIGNMENT_LEFT, 230.0, 16, RarityScript.color_of(rarity))
+		view.draw_string(font, row.position + Vector2(62.0, 50.0), ItemCatalogScript.desc_of(item_id), HORIZONTAL_ALIGNMENT_LEFT, 230.0, 12, P.TEXT_MUTED)
 		view._draw_button(item_use_rect(index), "使用", true)
 		view._draw_button(item_drop_rect(index), "丢弃", true)
 

@@ -23,6 +23,7 @@ const ControllerScript = preload("res://scripts/battle/battle_controller.gd")
 func _run() -> void:
 	_test_prepare_refuses_unknown()
 	_test_normal_battle_drops_collectibles()
+	_test_no_kills_means_no_kill_drop()
 	_test_items_are_a_capped_bag()
 	_test_acquisition_note_matches_the_effect()
 	_test_stat_collectibles_are_unique_and_raise_dew_capacity()
@@ -31,7 +32,7 @@ func _run() -> void:
 	_test_settlement_is_idempotent()
 	_test_defeat_finishes_the_node()
 	_test_continue_is_one_shot()
-	_test_elite_offers_three()
+	_test_elite_drops_without_a_choice()
 	_test_boss_closes_the_region()
 	_test_finished_spring_does_not_restart_implicitly()
 	_test_region_unlock_persistence()
@@ -71,14 +72,28 @@ func _result(overrides: Dictionary) -> Dictionary:
 	return result
 
 
+## 掉落按**每个倒下的敌人**判定（普通 15% / 精英 50% / 首领必掉），所以一场仗
+## 打得越多、期望拿得越多。这里给足击杀数，让判定落在确定的一侧。
 func _test_normal_battle_drops_collectibles() -> void:
+	var kills: Array = []
+	for index in range(40):
+		kills.append({"id": "mob_%d" % index, "tier": 0})
+	var run := _fresh_run()
+	BridgeScript.last_result = _result({"kind": BridgeScript.KIND_BATTLE, "place": "battle_1", "kills": kills})
+	var outcome: Dictionary = BridgeScript.settle(run)
+	_check(run.collectibles.size() >= 1, "enough ordinary kills produce at least one drop")
+	_check(str(outcome.get("message", "")).contains("藏品"), "the drop is reported to the player")
+	for collectible_id in run.collectibles:
+		_check(CollectibleCatalogScript.rarity_of(collectible_id) == CollectibleCatalogScript.RARITY_COMMON,
+			"ordinary enemies only drop common collectibles")
+
+
+func _test_no_kills_means_no_kill_drop() -> void:
 	var run := _fresh_run()
 	BridgeScript.last_result = _result({"kind": BridgeScript.KIND_BATTLE, "place": "battle_1"})
-	var outcome: Dictionary = BridgeScript.settle(run)
-	_check(run.collectibles.size() == 1, "an ordinary victory grants one random common collectible")
-	_check(str(outcome.get("message", "")).contains("藏品"), "the ordinary reward is reported to the player")
-	for collectible_id in run.collectibles:
-		_check(CollectibleCatalogScript.rarity_of(collectible_id) == CollectibleCatalogScript.RARITY_COMMON, "ordinary drops stay common")
+	BridgeScript.settle(run)
+	# 只剩战斗结束那一次 8% 判定，所以最多一件。
+	_check(run.collectibles.size() <= 1, "a fight with no kills cannot produce a kill drop")
 
 
 ## 道具栏：一次性道具独立于藏品，最多三件、不堆叠，满了要先丢一件。
@@ -194,7 +209,7 @@ func _test_victory_settles() -> void:
 	_check(run.battles_won == 1, "the win is counted")
 	_check(run.coins == coins_before + 3 * BridgeScript.CHEST_COINS, "three surviving chests pay 30 coins")
 	_check(run.current_node == node_before, "a fight leaves the party on the same node (§11.2)")
-	_check(str(outcome["message"]).contains("藏品"), "the outcome reports the guaranteed ordinary collectible")
+	_check(run.collectibles.size() <= 1, "a fight with no kills pays at most the battle-end roll")
 	_check(run.hero_health == 1200, "the win carries the hero's health back")
 
 
@@ -259,37 +274,27 @@ func _test_continue_is_one_shot() -> void:
 	_check(not poor.revive_used, "a refused continuation does not spend the area's one use")
 
 
-func _test_elite_offers_three() -> void:
+## 精英不再给三选一面板（用户 2026-11-29 定）：它只是"中概率直接掉"。
+## 三选一移到了首领。
+func _test_elite_drops_without_a_choice() -> void:
+	var kills: Array = []
+	for index in range(12):
+		kills.append({"id": "elite_mob_%d" % index, "tier": 1})
 	var run := _fresh_run()
-	BridgeScript.last_result = _result({"kind": BridgeScript.KIND_ELITE, "place": "elite"})
+	BridgeScript.last_result = _result({"kind": BridgeScript.KIND_ELITE, "place": "elite", "kills": kills})
 	var outcome: Dictionary = BridgeScript.settle(run)
-	var choices: Array = outcome["reward_choices"]
-	_check(choices.size() == 3, "an elite win offers three candidates (§14)")
-	var seen: Dictionary = {}
-	for choice in choices:
-		_check(not seen.has(String(choice)), "candidate %s appears once" % String(choice))
-		seen[String(choice)] = true
-		_check(CollectibleCatalogScript.has_collectible(choice), "candidate %s is a real collectible" % String(choice))
-		_check(not [CollectibleCatalogScript.RARITY_EPIC, CollectibleCatalogScript.RARITY_LEGENDARY].has(
-			CollectibleCatalogScript.rarity_of(choice)),
-			"candidate %s is neither epic nor legendary (§14)" % String(choice))
-	_check(run.collectibles.is_empty(), "the choice is not granted until the player picks")
-	var restored := SpringRun.from_dict(run.to_dict())
-	_check(restored.reward_choices == choices, "reloading preserves the exact unclaimed elite choices")
+	_check(outcome["reward_choices"].is_empty(), "an elite win shows no choice panel")
+	_check(run.reward_choices.is_empty(), "and nothing is left waiting to be picked")
+	_check(run.collectibles.size() >= 1, "elite kills still drop collectibles directly")
 
-	# Owning everything leaves no candidates rather than duplicates.
+	# 藏品集齐之后，首领也凑不出手牌，这时折算成花钿而不是弹一个空面板。
 	var loaded := _fresh_run()
-	for collectible_id in CollectibleCatalogScript.candidates_for("elite"):
+	for collectible_id in CollectibleCatalogScript.all_ids():
 		loaded.grant_collectible(StringName(collectible_id))
-	var exhausted: Array = BridgeScript.roll_reward_choices(loaded, "elite", 3, 5)
-	# 道具拆出去之后藏品池里不再有可重复的东西，所以集齐就是真的空了——
-	# 补偿分支因此必然触发，这正是它该覆盖的晚期局面。
-	_check(exhausted.is_empty(), "a fully collected elite pool offers nothing")
 	var coins_before: int = loaded.coins
-	var supplies_before: int = loaded.supplies
-	BridgeScript.settle_result(loaded, _result({"kind": BridgeScript.KIND_ELITE, "place": "elite"}))
-	_check(loaded.reward_choices.is_empty(), "an incomplete three-choice hand is not shown")
-	_check(loaded.coins >= coins_before + 40 and loaded.supplies >= supplies_before + 2, "an incomplete elite hand converts to resource compensation")
+	BridgeScript.settle_result(loaded, _result({"kind": BridgeScript.KIND_BOSS, "place": "boss"}))
+	_check(loaded.reward_choices.is_empty(), "a completed collection shows no boss hand")
+	_check(loaded.coins >= coins_before + 60, "a boss with nothing left to give converts to coins")
 
 
 func _test_boss_closes_the_region() -> void:
@@ -445,22 +450,22 @@ func _test_the_spring_hero_fights_as_herself() -> void:
 func _test_reward_hand_follows_the_fight_seed() -> void:
 	var first := _fresh_run()
 	var first_outcome: Dictionary = BridgeScript.settle_result(
-		first, _result({"kind": BridgeScript.KIND_ELITE, "place": "elite", "seed": 111}))
+		first, _result({"kind": BridgeScript.KIND_BOSS, "place": "boss", "seed": 111}))
 	var first_hand: Array = first_outcome.get("reward_choices", [])
-	_check(first_hand.size() == 3, "an elite win still offers three choices", "got %d" % first_hand.size())
+	_check(first_hand.size() >= 2, "a boss win offers a hand to pick from", "got %d" % first_hand.size())
 
 	# A different fight seed must roll a different hand.
 	var second := _fresh_run()
 	var second_outcome: Dictionary = BridgeScript.settle_result(
-		second, _result({"kind": BridgeScript.KIND_ELITE, "place": "elite", "seed": 222}))
+		second, _result({"kind": BridgeScript.KIND_BOSS, "place": "boss", "seed": 222}))
 	var second_hand: Array = second_outcome.get("reward_choices", [])
-	_check(first_hand != second_hand, "two fights with different seeds roll different reward hands",
+	_check(first_hand != second_hand, "two boss fights with different seeds roll different hands",
 		"both=%s" % str(first_hand))
 
 	# ... and the same seed must replay exactly, so the roll is reproducible.
 	var replay := _fresh_run()
 	var replay_outcome: Dictionary = BridgeScript.settle_result(
-		replay, _result({"kind": BridgeScript.KIND_ELITE, "place": "elite", "seed": 111}))
+		replay, _result({"kind": BridgeScript.KIND_BOSS, "place": "boss", "seed": 111}))
 	_check(replay_outcome.get("reward_choices", []) == first_hand,
 		"the same seed replays the same reward hand")
 

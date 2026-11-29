@@ -5,6 +5,12 @@ extends RefCounted
 ## the event handling out of the scene orchestrator.
 
 static func handle(view, event: InputEvent) -> bool:
+	if view.inventory_open or view.controller == null or view.controller.phase != BattleController.BattlePhase.PLAYER:
+		if view.skill_touch_start.x >= 0.0:
+			view.skill_touch_start = Vector2(-1.0, -1.0)
+			view.skill_touch_last = Vector2(-1.0, -1.0)
+			view.skill_touch_dragging = false
+		return false
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed and view._is_skill_dock_point(touch.position):

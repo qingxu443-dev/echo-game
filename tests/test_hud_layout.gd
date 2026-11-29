@@ -15,6 +15,7 @@ func _run() -> void:
 	await _test_battle_overlays()
 	_test_sidebar_regions()
 	await _test_custom_toolbar()
+	await _test_input_guards_and_hitboxes()
 	for voice in shell.audio.voices: voice.stop()
 	await create_timer(0.05, true).timeout
 
@@ -124,4 +125,63 @@ func _test_custom_toolbar() -> void:
 	await process_frame
 	_check(custom.toolbar.visible and shell.pause_button.visible, "closing the overlay restores both toolbars")
 	custom.queue_free()
+	await process_frame
+
+
+func _test_input_guards_and_hitboxes() -> void:
+	SpringBattleBridge.clear_pending()
+	var battle = load("res://scenes/main/main.tscn").instantiate()
+	root.add_child(battle)
+	current_scene = battle
+	shell._scene_changed()
+	await process_frame
+
+	# 1. Single-hero battle has no phantom portrait strip hitbox.
+	_check(not BattleOverlayInput.handle(battle, Vector2(50.0, 490.0)), "solo battle ignores phantom party portrait strip clicks")
+
+	# 2. Opening inventory blocks skill hotkeys (1-6), touch skill dock drag, and lets Esc dismiss inventory instead of pausing.
+	battle.inventory_open = true
+	await process_frame
+	var ap_before: int = battle.controller.ap.current
+	var k3 := InputEventKey.new()
+	k3.keycode = KEY_3
+	k3.pressed = true
+	battle._input(k3)
+	_check(battle.controller.ap.current == ap_before and battle.selected_skill == -1, "skill hotkeys do not fire behind open inventory")
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	touch.position = Vector2(400.0, 650.0)
+	_check(not load("res://scripts/ui/battle_skill_touch_input.gd").handle(battle, touch), "touch skill dock yields while inventory is open")
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	_check(not shell.intercept(esc) and not paused, "Esc yields to open inventory instead of opening pause")
+	battle._input(esc)
+	_check(not battle.inventory_open, "Esc closes open inventory cleanly")
+
+	# 3. Spring settlement no longer exposes hidden bag button hitbox.
+	_check(SettlementView.hit(SettlementView.CHEST_BAG_BTN.get_center(), false, false, true).is_empty(), "spring settlement does not expose unrendered bag hitbox")
+	battle.queue_free()
+	await process_frame
+
+	# 4. Hard-mode Spring map collectible modal does not leak clicks to route overlay.
+	var map := MapProbe.new()
+	root.add_child(map)
+	map.run = SpringRun.begin(3, true)
+	current_scene = map
+	map.size = Vector2(1280, 720)
+	map._compute_fit()
+	map.collectible_open = true
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = Vector2(640, 360)
+	_check(not SpringRouteOverlay.handle_gui_event(map, map.run, click), "hard-mode route overlay ignores clicks while collectible modal is open")
+	map.collectible_open = false
+	var hint_click := InputEventMouseButton.new()
+	hint_click.button_index = MOUSE_BUTTON_LEFT
+	hint_click.pressed = true
+	hint_click.position = Vector2(900, 670)
+	_check(SpringRouteOverlay.handle_gui_event(map, map.run, hint_click), "hard-mode planning hint bar consumes clicks instead of leaking to GO_BTN")
+	map.queue_free()
 	await process_frame

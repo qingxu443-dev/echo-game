@@ -213,7 +213,7 @@ static func draw_bottom_controls(view, run) -> bool:
 static func handle_gui_event(view, run, event: InputEvent) -> bool:
 	if run == null or run.route_plan == null or not run.route_plan.hard_mode:
 		return false
-	if view.event_open or view.shop_open or not run.reward_choices.is_empty() or run.revive_prompt or view.confirm_end or run.exploration.finished:
+	if view.event_open or view.shop_open or view.collectible_open or not run.reward_choices.is_empty() or run.revive_prompt or view.confirm_end or run.exploration.finished:
 		return false
 	var plan: SpringRoutePlan = run.route_plan
 
@@ -226,6 +226,8 @@ static func handle_gui_event(view, run, event: InputEvent) -> bool:
 			if mb.pressed:
 				if view.END_BTN.has_point(pt):
 					return false
+				if Rect2(560.0, 648.0, 464.0, 44.0).has_point(pt):
+					return true
 				var cell: Vector2i = view.cell_at(pt)
 				if cell != Vector2i(-1, -1):
 					var res := plan.begin_drag(cell, pt, run.template)

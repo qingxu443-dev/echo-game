@@ -141,8 +141,6 @@ static func hit(position: Vector2, won: bool, has_next: bool = false, spring: bo
 	if spring:
 		if P.RESTART_BTN.has_point(position):
 			return ACTION_RETURN_MAP
-		if CHEST_BAG_BTN.has_point(position):
-			return ACTION_OPEN_BAG
 		return ""
 	if won and has_next:
 		if CHEST_BAG_BTN.has_point(position):

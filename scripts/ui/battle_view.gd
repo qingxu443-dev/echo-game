@@ -291,7 +291,7 @@ func _input(event: InputEvent) -> void:
 		InputRouterScript.ACTION_TAP:
 			_handle_tap(intent["position"])
 		InputRouterScript.ACTION_SKILL:
-			_on_skill_pressed(int(intent["index"]))
+			if not inventory_open: _on_skill_pressed(int(intent["index"]))
 		InputRouterScript.ACTION_CANCEL:
 			if inventory_open:
 				inventory_open = false
@@ -406,7 +406,7 @@ func _handle_tap(position: Vector2) -> void:
 		_handle_settlement_tap(position)
 		return
 	if BattleOverlayInput.handle(self, position): return
-	var party_id := PartyPortraitView.hit(controller, position)
+	var party_id := PartyPortraitView.hit(controller, position, get_viewport_rect().size)
 	if not party_id.is_empty():
 		_request_party_switch(party_id)
 		return

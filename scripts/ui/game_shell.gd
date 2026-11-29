@@ -73,10 +73,30 @@ func intercept(event: InputEvent) -> bool:
 	if event is InputEventKey and event.pressed and not event.echo and event.is_action_pressed("echo_pause") and _is_gameplay():
 		if is_paused:
 			if not menu.dismiss_detail(): resume()
-		else: open_pause()
+			get_viewport().set_input_as_handled()
+			return true
+		if _scene_has_dismissible_overlay(get_tree().current_scene):
+			return false
+		open_pause()
 		get_viewport().set_input_as_handled()
 		return true
 	return is_paused
+
+
+func _scene_has_dismissible_overlay(scene: Node) -> bool:
+	if scene == null:
+		return false
+	if bool(scene.get("inventory_open")):
+		return true
+	var sel = scene.get("selected_skill")
+	if sel is int and sel >= 0:
+		return true
+	var fx_state = scene.get("fx")
+	if fx_state != null and not str(fx_state.get("move_actor_id")).is_empty():
+		return true
+	if bool(scene.get("shop_open")) or bool(scene.get("collectible_open")) or bool(scene.get("confirm_end")) or bool(scene.get("event_open")):
+		return true
+	return false
 
 
 func open_pause() -> void:

@@ -190,6 +190,18 @@ func _test_hidden_place_round_trip() -> void:
 	_check(restored.hidden_cell == run.hidden_cell, "the hidden cell is restored")
 	_check(restored.template.place_by_id(&"hidden") != null, "the hidden place is back on the board")
 
+	# 藏品可能承诺"下次重绘时揭示"，而地图要等下一次重绘才消费它。这中间存档
+	# 退出曾经会丢掉标记：它只活在内存里，读档回来是 false，那处隐藏点这一局
+	# 就再也找不到了。标记必须跟着存档走；旧档没有这个键时当成"没有待办"。
+	run.pending_hidden_reveal = true
+	var pending := SpringRun.from_dict(run.to_dict())
+	_check(pending != null and pending.pending_hidden_reveal, "a pending reveal survives save/load")
+	var legacy := run.to_dict()
+	legacy.erase("pending_hidden_reveal")
+	var from_legacy := SpringRun.from_dict(legacy)
+	_check(from_legacy != null and not from_legacy.pending_hidden_reveal,
+		"a save without the key restores as 'nothing pending'")
+
 
 func _test_bad_payloads_are_refused() -> void:
 	_check(SpringRun.from_dict({}) == null, "an empty dictionary restores nothing")

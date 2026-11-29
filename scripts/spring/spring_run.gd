@@ -390,6 +390,11 @@ func to_dict() -> Dictionary:
 			"cell": [hidden_cell.x, hidden_cell.y],
 			"revealed": hidden_revealed,
 		},
+		# A collectible can promise a reveal that the map consumes on its next
+		# redraw. Saving between the promise and the redraw used to drop it: the
+		# flag lived only in memory, so quitting after the reward settled lost the
+		# hidden place for the rest of the run.
+		"pending_hidden_reveal": pending_hidden_reveal,
 		"resources": {
 			"coins": coins,
 			"supplies": supplies,
@@ -486,6 +491,7 @@ static func from_dict(data: Dictionary) -> SpringRun:
 	run.hidden_revealed = false
 	if bool(hidden.get("revealed", false)) and run.template.place_by_id(&"hidden") == null:
 		run._place_hidden(run.hidden_cell)
+	run.pending_hidden_reveal = bool(data.get("pending_hidden_reveal", false))
 
 	var resources: Dictionary = data.get("resources", {})
 	run.coins = int(resources.get("coins", 0))

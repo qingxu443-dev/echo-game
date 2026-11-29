@@ -40,6 +40,10 @@ var selected_skill: int = -1
 var fx: BattleFxState = BattleFxState.new()
 var hover_cell: Vector2i = Vector2i(-1, -1)
 var hovered_skill: int = -1
+var skill_scroll_offset: float = 0.0
+var skill_touch_start := Vector2(-1.0, -1.0)
+var skill_touch_last := Vector2(-1.0, -1.0)
+var skill_touch_dragging: bool = false
 var inventory_open: bool = false
 var inventory_page: int = 0
 ## True when this scene was opened by the 春之境 map for a single fight. The
@@ -223,7 +227,7 @@ func _draw() -> void:
 	BoardViewScript.draw(self, controller, selected_skill, skill_bar, fx_state)
 	HudViewScript.draw_status(self, controller, _effective_banner_message(), fx_state)
 	HudViewScript.draw_party(self, controller)
-	SkillBarViewScript.draw(self, controller, skill_bar, selected_skill, hovered_skill)
+	SkillBarViewScript.draw(self, controller, skill_bar, selected_skill, hovered_skill, skill_scroll_offset)
 	if inventory_open:
 		InventoryViewScript.draw(self, run_state, InventoryInput.lead_actor(self), inventory_page)
 	elif controller.phase == ControllerScript.BattlePhase.FINISHED:
@@ -254,7 +258,7 @@ func _can_target_actor(skill_id: String, actor_id: String) -> bool:
 ## helpers rather than hard-coded coordinates, so these must stay reachable even
 ## though the geometry itself lives in SkillBarView and the palette.
 func _skill_rect(index: int) -> Rect2:
-	return SkillBarViewScript.skill_rect(index)
+	return SkillBarViewScript.skill_rect(index, skill_scroll_offset)
 
 func _cell_rect(cell: Vector2i) -> Rect2:
 	return Palette.cell_rect(cell)
@@ -266,11 +270,36 @@ func _cell_center(cell: Vector2i) -> Vector2:
 
 func _input(event: InputEvent) -> void:
 	if SceneTravel.intercept(self, event): return
+	# The skill dock is custom-drawn, so handle finger gestures explicitly.
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed and _is_skill_dock_point(touch.position):
+			skill_touch_start = touch.position
+			skill_touch_last = touch.position
+			skill_touch_dragging = false
+			return
+		if not touch.pressed and skill_touch_start.x >= 0.0:
+			if not skill_touch_dragging:
+				_handle_tap(skill_touch_start)
+			skill_touch_start = Vector2(-1.0, -1.0)
+			skill_touch_last = Vector2(-1.0, -1.0)
+			skill_touch_dragging = false
+			return
+	if event is InputEventScreenDrag and skill_touch_start.x >= 0.0:
+		var drag := event as InputEventScreenDrag
+		if not skill_touch_dragging and skill_touch_start.distance_to(drag.position) >= 12.0:
+			skill_touch_dragging = true
+		if skill_touch_dragging:
+			var delta_x := skill_touch_last.x - drag.position.x
+			skill_scroll_offset = clampf(skill_scroll_offset + delta_x, 0.0, _skill_scroll_max())
+			skill_touch_last = drag.position
+			queue_redraw()
+		return
 	if event is InputEventMouseMotion:
 		var motion := event as InputEventMouseMotion
 		hovered_skill = -1
 		for idx in range(skill_bar.size()):
-			if SkillBarViewScript.skill_rect(idx).has_point(motion.position):
+			if SkillBarViewScript.skill_rect(idx, skill_scroll_offset).has_point(motion.position):
 				hovered_skill = idx
 				break
 		var cell := Palette.cell_at(motion.position)
@@ -306,6 +335,14 @@ func _input(event: InputEvent) -> void:
 				if inventory_open:
 					inventory_page = 0
 				queue_redraw()
+
+func _is_skill_dock_point(position: Vector2) -> bool:
+	return Rect2(Palette.SKILL_FIRST_X, Palette.SKILL_BAR_Y - 8.0, Palette.END_TURN_RECT.position.x - Palette.SKILL_FIRST_X - 8.0, Palette.SKILL_BTN_H + 16.0).has_point(position)
+
+func _skill_scroll_max() -> float:
+	var visible_width: float = Palette.END_TURN_RECT.position.x - Palette.SKILL_FIRST_X - 8.0
+	var content_width: float = float(skill_bar.size()) * (Palette.SKILL_BTN_W + Palette.SKILL_BTN_GAP) - Palette.SKILL_BTN_GAP
+	return maxf(0.0, content_width - visible_width)
 
 func _rotate_camera(step: int) -> void:
 	Palette.board_grid_size = controller.grid_size
@@ -407,7 +444,7 @@ func _handle_tap(position: Vector2) -> void:
 		return
 
 	for index in range(skill_bar.size()):
-		if SkillBarViewScript.skill_rect(index).has_point(position):
+		if SkillBarViewScript.skill_rect(index, skill_scroll_offset).has_point(position):
 			_on_skill_pressed(index)
 			return
 

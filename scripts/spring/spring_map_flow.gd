@@ -193,10 +193,7 @@ func handle_reward_tap(view, point: Vector2) -> void:
 			view.run.reward_choices.clear()
 			view._save()
 			return
-		var effect_note: String = "已收纳，可在藏品栏中选择使用。"
-		if not SpringCollectibleCatalog.is_consumable(collectible_id):
-			var applied: Dictionary = view.run.apply_collectible_effect(collectible_id)
-			effect_note = str(applied.get("message", "效果已结算。"))
+		var effect_note: String = view.run.collectible_acquisition_note(collectible_id)
 		view.status_message = "获得藏品「%s」：%s" % [view.run.collectible_name(collectible_id), effect_note]
 		view.run.reward_choices.clear()
 		if view.run.pending_hidden_reveal:

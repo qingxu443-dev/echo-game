@@ -279,6 +279,10 @@ func use_collectible(collectible_id: StringName) -> Dictionary:
 	return CollectibleRulesScript.use_collectible(self, collectible_id)
 
 
+func collectible_acquisition_note(collectible_id: StringName) -> String:
+	return CollectibleRulesScript.collectible_acquisition_note(self, collectible_id)
+
+
 # --- battle carry (§11.2) ----------------------------------------------------
 
 func battle_backpack() -> Array:

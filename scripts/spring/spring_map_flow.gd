@@ -200,6 +200,11 @@ func close_event(view) -> void:
 	view.event_open = false
 	view.event_result = {}
 	view.run.pending_event.clear()
+	# 事件把道具塞不进满栏时只是记在 run 上；现在事件面板关掉了，把它变成
+	# 地图上的「丢哪一件」提示。不这么做的话那件道具就无声无息地没了。
+	if view.run.pending_item_pickup != &"":
+		view.pending_item = view.run.pending_item_pickup
+		view.run.pending_item_pickup = &""
 	view.status_message = "「%s」已了结。" % (view.run.title_of(view.event_place) if view.event_place != null else "事件")
 	view._save()
 

@@ -11,6 +11,7 @@ extends "res://tests/framework/test_case.gd"
 
 const GeneratorScript = preload("res://scripts/spring/spring_map_generator.gd")
 const SpringRunMigrationScript = preload("res://scripts/spring/spring_run_migration.gd")
+const SpringItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const TEST_PATH := "user://spring_run_save_test.json"
 
 
@@ -27,6 +28,7 @@ func _run() -> void:
 	_test_the_map_rebuilds_identically()
 	_test_collectibles_are_a_set()
 	_test_v6_relics_become_collectibles()
+	_test_v7_consumables_become_items()
 	_test_old_versions_migrate_forward()
 	_test_newer_version_is_refused()
 	_test_migration_table_has_no_gaps()
@@ -346,3 +348,35 @@ func _test_v6_relics_become_collectibles() -> void:
 	_check(from_duplicate != null, "a v6 save naming the same item twice still loads")
 	if from_duplicate != null:
 		_check(from_duplicate.collectibles.count(&"relic_spring_charm") == 1, "the migration deduplicates")
+
+
+## v8 把一次性道具从藏品里拆出来，并给出「最多三件、不堆叠」的道具栏。
+## v7 档把它们存成"id → 堆叠数"的字典，迁移要展开成数组并截断到三件——
+## 旧规则允许无限堆叠，新规则下多出来的部分无处安放。
+func _test_v7_consumables_become_items() -> void:
+	var base := SpringRun.begin(3).to_dict()
+	var v7: Dictionary = base.duplicate(true)
+	v7["version"] = 7
+	v7["resources"]["collectible_consumables"] = {"col_field_ration": 2, "col_medicinal_pouch": 1}
+	var restored := SpringRun.from_dict(v7)
+	_check(restored != null, "a v7 save still loads")
+	if restored == null:
+		return
+	# 旧档的堆叠数在新规则下没有意义：同一件道具只占一格，所以两瓶口粮折成一件。
+	_check(restored.items.size() == 2, "stacked copies collapse into one slot each", "got %d" % restored.items.size())
+	_check(restored.items.has(&"item_field_ration") and restored.items.has(&"item_medicinal_pouch"),
+		"the old consumable ids are renamed to item ids")
+	_check(not restored.collectibles.has(&"col_field_ration"), "consumables no longer land in the collectible list")
+
+	# 三件不同的旧道具正好填满道具栏。
+	var full: Dictionary = base.duplicate(true)
+	full["version"] = 7
+	full["resources"]["collectible_consumables"] = {
+		"col_field_ration": 1, "col_medicinal_pouch": 1, "col_silk_bandage": 1,
+	}
+	var filled := SpringRun.from_dict(full)
+	_check(filled != null, "a v7 save with three kinds still loads")
+	if filled != null:
+		_check(filled.items.size() == SpringItemCatalogScript.MAX_CARRIED,
+			"three kinds fill the bag exactly", "got %d" % filled.items.size())
+		_check(not filled.can_carry_item(), "and the bag reports itself full")

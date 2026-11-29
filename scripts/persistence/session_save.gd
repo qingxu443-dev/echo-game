@@ -65,7 +65,7 @@ static func valid(data: Dictionary) -> bool:
 	if data.get("scene", "") == "map":
 		if not data.get("run") is Dictionary: return false
 		var run := SpringRun.from_dict(data.run)
-		return run != null and SessionValidation.map_ui_error(data.get("ui", {}), run.template).is_empty()
+		return run != null and SessionValidation.map_ui_error(data.get("ui", {}), run).is_empty()
 	if data.get("scene", "") != "battle": return false
 	for key in ["controller", "run_state", "ap", "ledger", "fx", "view", "bridge", "pressure_refunds"]:
 		if not data.get(key, {}) is Dictionary: return false

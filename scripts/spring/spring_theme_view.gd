@@ -33,7 +33,8 @@ var selected_mode: String = "normal"
 var confirm_open: bool = false
 var active_run: bool = false
 var active_run_hard: bool = false
-var active_run_stamina: int = 0
+## -1 before the first step; the layer index otherwise.
+var active_run_layer: int = -1
 var status_notice: String = ""
 var elapsed: float = 0.0
 var portrait: Texture2D
@@ -112,17 +113,17 @@ func modal_cancel_rect() -> Rect2: return _r(420, 438, 160, 48)
 func refresh_expedition_state() -> void:
 	active_run = false
 	active_run_hard = false
-	active_run_stamina = 0
+	active_run_layer = -1
 	status_notice = ""
 	if SpringSaveTransaction.is_pending(AtelierStash.SAVE_PATH):
 		if not SpringSaveTransaction.recover(SpringRun.SAVE_PATH, AtelierStash.SAVE_PATH):
 			status_notice = "出征存档尚未恢复，请返回工坊检查后重试。"
 			return
 	var restored := SpringRun.load_from_file(SpringRun.SAVE_PATH)
-	if restored != null and not restored.exploration.finished:
+	if restored != null and not restored.finished:
 		active_run = true
 		active_run_hard = restored.route_plan != null and restored.route_plan.hard_mode
-		active_run_stamina = restored.exploration.stamina
+		active_run_layer = restored.layer_here()
 
 
 func collectible_entries() -> Array[Dictionary]:
@@ -452,7 +453,7 @@ func _draw_home(font: Font, sx: float, sy: float) -> void:
 	_draw_feature_card(font, feature_enemies_rect(), "敌人图鉴", "认识春境中的普通敌人与首领", "02", false, sx, sy)
 	_draw_feature_card(font, feature_story_rect(), "剧情回顾", "重新拾起旅途中收集的记忆", "03", false, sx, sy)
 	var start_label := "继续当前旅程" if active_run else "开始旅行"
-	var start_sub := ("困难·定轨  /  剩余体力 %d" % active_run_stamina) if active_run and active_run_hard else (("普通探索  /  剩余体力 %d" % active_run_stamina) if active_run else "启程前确认探索方式")
+	var start_sub := "困难·定轨  /  第 %d 层" % (active_run_layer + 1) if active_run and active_run_hard else (("普通探索  /  第 %d 层" % (active_run_layer + 1)) if active_run else "启程前确认探索方式")
 	_draw_feature_card(font, start_rect(), start_label, start_sub, "→", true, sx, sy)
 	if active_run:
 		_draw_text(font, "已有一段未完成的旅程，启程后将继续原进度。", 602, 524, 11, Color("#d9bdc2"), 310, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -575,7 +576,7 @@ func _draw_confirm(font: Font, sx: float, sy: float) -> void:
 	_draw_text(font, "踏入春之境", 410, 236, 25, Color("#fff0e7"), 460, HORIZONTAL_ALIGNMENT_CENTER)
 	if active_run:
 		_draw_text(font, "检测到尚未结束的旅程。继续后将保留原地图、资源与探索进度。", 405, 286, 13, Color("#d4c0c6"), 470, HORIZONTAL_ALIGNMENT_CENTER)
-		_draw_text(font, "当前模式：%s   ·   剩余探索体力：%d" % ["困难·定轨" if active_run_hard else "普通探索", active_run_stamina], 405, 318, 12, Color("#e4b8bf"), 470, HORIZONTAL_ALIGNMENT_CENTER)
+		_draw_text(font, "当前模式：%s   ·   当前进度：第 %d 层" % ["困难·定轨" if active_run_hard else "普通探索", active_run_layer + 1], 405, 318, 12, Color("#e4b8bf"), 470, HORIZONTAL_ALIGNMENT_CENTER)
 	else:
 		_draw_text(font, "选择本次旅程的探索方式，确认后正式进入春之境。", 405, 286, 13, Color("#d4c0c6"), 470, HORIZONTAL_ALIGNMENT_CENTER)
 		_draw_button(font, modal_normal_rect(), "普通探索", selected_mode == "normal", sx, sy, 13)

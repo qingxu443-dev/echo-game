@@ -71,12 +71,19 @@ func _test_v3_saves_migrate_without_losing_progress() -> void:
 		"base_defense": SpringRunScript.HERO_BASE_DEFENSE,
 		"base_magic_resistance": SpringRunScript.HERO_BASE_MAGIC_RESISTANCE,
 	}
-	var error := SpringRunMigrationScript.migrate_to_current(legacy, SpringRunScript.SAVE_VERSION, defaults)
+	# v5 is the last version the migration chain reaches: v6 changed the map from
+	# a 5x5 template to a generated graph, and a v5 file has no node ids to move
+	# its position onto. Stopping at 5 here is the honest expectation.
+	var error := SpringRunMigrationScript.migrate_to_current(legacy, 5, defaults)
 	_check(error.is_empty(), "Spring version 3 save migrates to version 5")
-	_check(int(legacy.get("version", 0)) == SpringRunScript.SAVE_VERSION, "migration advances the save version")
+	_check(int(legacy.get("version", 0)) == 5, "migration advances the save version")
 	_check(legacy.get("party_character_ids", []) == [], "legacy run has no forced new squad snapshot")
 	_check(legacy.get("hero", {}).get("character_id", "") == "sakura", "legacy Spring lead remains Sakura")
 	_check(int(legacy.get("hero", {}).get("health", 0)) == 1500, "migration preserves existing hero health")
+	# And v5 -> v6 is refused on purpose, so nobody "fixes" the gap later without
+	# realising it is a decision.
+	var refused := SpringRunMigrationScript.migrate_to_current(legacy.duplicate(true), SpringRunScript.SAVE_VERSION, defaults)
+	_check(refused.contains("no migration from version 5"), "v5 is refused at the v6 boundary", refused)
 
 func _test_spring_snapshots_selected_party_and_health() -> void:
 	var run = SpringRunScript.begin(29)

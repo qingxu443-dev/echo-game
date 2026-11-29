@@ -104,22 +104,22 @@ func _test_unaffordable_continue_is_inert() -> void:
 	map.run.revive_prompt = true
 	map.save_path = "user://playtest-continue.json"
 	map._handle_revive_tap(map.REVIVE_YES.get_center())
-	_check(not map.run.exploration.finished, "disabled continue does not end the run")
+	_check(not map.run.finished, "disabled continue does not end the run")
 	_check(map.run.revive_prompt and not map.run.revive_used, "disabled continue preserves the choice")
 	_check(map.run.supplies == 0, "disabled continue keeps supplies")
 	_check(not FileAccess.file_exists(map.save_path), "disabled continue never writes a failed-run save")
 	map.run.supplies = SpringBattleBridge.CONTINUE_SUPPLY_COST
 	map.run.revive_used = true
 	map._handle_revive_tap(map.REVIVE_YES.get_center())
-	_check(map.run.revive_prompt and not map.run.exploration.finished, "already-used continue also ignores clicks")
+	_check(map.run.revive_prompt and not map.run.finished, "already-used continue also ignores clicks")
 	map.run.revive_used = false
 	map._handle_revive_tap(map.REVIVE_YES.get_center())
 	_check(not map.run.revive_prompt and map.run.revive_used and map.run.supplies == 0, "affordable continue pays once and closes prompt")
 	map._handle_revive_tap(map.REVIVE_YES.get_center())
-	_check(not map.run.exploration.finished and map.run.supplies == 0, "repeated continue cannot end or charge the run")
+	_check(not map.run.finished and map.run.supplies == 0, "repeated continue cannot end or charge the run")
 	map.run.revive_prompt = true
 	map._handle_revive_tap(map.REVIVE_NO.get_center())
-	_check(map.run.exploration.finished, "explicit finish still ends the failed run")
+	_check(map.run.finished, "explicit finish still ends the failed run")
 	DirAccess.remove_absolute(map.save_path)
 	map.free()
 

@@ -127,8 +127,8 @@ func _test_spring_entry_loads() -> void:
 	await process_frame
 	_check(map.run != null, "opening the map starts a run")
 	if map.run != null:
-		_check(map.run.exploration.stamina == ExplorationState.STAMINA_MAX, "the map opens with ten stamina")
-		_check(map.run.template.places.size() == 11, "the opened map carries eleven places")
+		_check(map.run.map != null and map.run.map.layer_count() == 10, "the map opens with a ten-layer graph")
+		_check(map.run.map.path_count() >= 24, "the opened map has routes to walk")
 		_check(map.run.battle_backpack().size() == 1, "a fresh expedition receives the packed item")
 	var checkpoint := SpringRun.load_from_file(save_path)
 	_check(checkpoint != null and checkpoint.battle_backpack().size() == 1, "the starting pack survives an immediate restart")
@@ -154,9 +154,9 @@ func _test_spring_event_response_resumes() -> void:
 	var packed: PackedScene = load(LobbyScript.SPRING_SCENE_PATH)
 	var path := "user://spring_event_resume_test_%d.json" % OS.get_process_id()
 	var run := SpringRun.begin(3)
-	run.random_event_id = &"forest_noise"
 	run.supplies = 4
-	var place := run.template.place_by_id(&"event_random")
+	var place: SpringPlace = run.map.places_of(SpringPlace.Kind.EVENT)[0]
+	place.payload = &"forest_noise"
 	var map = packed.instantiate()
 	map.run = run
 	map.save_path = path
@@ -222,10 +222,15 @@ func _test_battle_reward_replay() -> void:
 	var run_path := "user://spring_settlement_run_%d.json" % OS.get_process_id()
 	var stash_path := "user://spring_settlement_blocked_%d" % OS.get_process_id()
 	var original := SpringRun.begin(3)
+	# The replayed result names a node, and the id has to be one the rebuilt map
+	# knows - a restored save drops completed ids that no longer exist.
+	var fight_node: SpringPlace = original.map.places_of(SpringPlace.Kind.BATTLE)[0]
+	original.current_node = fight_node.id
+	original.visited = [fight_node.id]
 	_check(original.save_to_file(run_path), "write the pre-fight checkpoint")
 	_check(DirAccess.make_dir_absolute(stash_path) == OK, "block the second write of battle settlement")
 
-	var result := {"result": "victory", "kind": "battle", "place": "battle_1", "chests_saved": 1}
+	var result := {"result": "victory", "kind": "battle", "place": String(fight_node.id), "chests_saved": 1}
 	SpringBattleBridge.last_result = result
 	var scene: PackedScene = load(LobbyScript.SPRING_SCENE_PATH)
 	var map = scene.instantiate()

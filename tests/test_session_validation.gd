@@ -138,18 +138,19 @@ func _test_codec() -> void:
 
 func _test_map_boundary() -> void:
 	var run := SpringRun.begin(12)
-	var data := {"scene": "map", "run": run.to_dict(), "ui": {"selected_cell": Vector2i(5, 5), "shop_open": true, "shop_tab": 2}}
+	var picked: String = String(run.map.nodes_in(0)[0].id)
+	var data := {"scene": "map", "run": run.to_dict(), "ui": {"selected_node": picked, "shop_open": true, "shop_tab": 2}}
 	_check(SessionSave.valid(data), "map validation uses the template's one-based edge coordinates")
 	for row in [
-		[["ui"], []], [["ui", "selected_cell"], "5,5"],
-		[["ui", "selected_cell"], Vector2i.ZERO], [["ui", "shop_tab"], 3], [["ui", "shop_open"], "true"],
+		[["ui"], []], [["ui", "selected_node"], 5],
+		[["ui", "selected_node"], "n_99_9"], [["ui", "shop_tab"], 3], [["ui", "shop_open"], "true"],
 	]:
 		_check(not SessionSave.valid(_change(data, row[0], row[1])), "malformed map UI is rejected before setters: " + str(row[0]))
 	var map = load("res://scripts/spring/spring_map_view.gd").new()
 	map.run = SpringRun.begin(1)
 	var prior = map.run
-	_check(not PlaySession.restore_map(map, _change(data, ["ui", "selected_cell"], "5,5")), "map restore rejects malformed UI before replacing its run")
-	_check(map.run == prior and map.selected_cell == Vector2i(-1, -1), "failed map restore leaves run and selection unchanged")
+	_check(not PlaySession.restore_map(map, _change(data, ["ui", "selected_node"], "n_99_9")), "map restore rejects malformed UI before replacing its run")
+	_check(map.run == prior and map.selected_node == &"", "failed map restore leaves run and selection unchanged")
 	map.free()
 
 

@@ -23,6 +23,7 @@ func _run() -> void:
 	_test_price_modifier_applies()
 	_test_save_round_trip()
 	_test_deterministic_stock()
+	_test_rows_clear_the_footer()
 
 
 func _fresh_run(seed_value: int = 21) -> SpringRun:
@@ -309,3 +310,21 @@ func _test_deterministic_stock() -> void:
 		second_ids.append(str(entry["id"]))
 	_check(first_ids == second_ids, "the same seed rolls the same stock")
 	_check(first.price_multiplier == second.price_multiplier, "the same seed carries the same multiplier")
+
+
+## A full shelf is six rows, and the panel draws them all on one page. The row
+## pitch therefore has to leave room for the status line and the footer; at the
+## old 62 + 8 pitch the sixth row was painted under the footer buttons and
+## through the message, so the last item of every full shop was unreadable.
+func _test_rows_clear_the_footer() -> void:
+	var panel := SpringShopView.PANEL
+	var footer: Array[Rect2] = [
+		SpringShopView.REFRESH_BTN, SpringShopView.PAGE_PREV_BTN, SpringShopView.PAGE_NEXT_BTN,
+	]
+	for index in range(SpringShopView.ROWS_PER_PAGE):
+		var row: Rect2 = SpringShopView.row_rect(index)
+		_check(panel.encloses(row), "row %d stays inside the panel" % index)
+		for button in footer:
+			_check(not row.intersects(button), "row %d clears the footer button at %s" % [index, button])
+		_check(row.end.y < SpringShopView.MESSAGE_Y, "row %d ends above the status line" % index)
+	_check(SpringShopView.MESSAGE_Y < SpringShopView.REFRESH_BTN.position.y, "the status line sits above the footer")

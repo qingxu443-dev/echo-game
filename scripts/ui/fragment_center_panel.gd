@@ -147,7 +147,7 @@ func _rebuild() -> void:
 			badge.configure(module, true)
 			badge.text = "槽位 %d  ·  %s" % [index + 1, FragmentModuleBadgeScript.icon_text(module)]
 			badge.button_pressed = true
-			badge.uninstall_requested.connect(_on_slot_pressed.bind(index))
+			badge.uninstall_requested.connect(_uninstall_slot.bind(index))
 			button = badge
 		button.custom_minimum_size = Vector2(240, 66)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -202,6 +202,18 @@ func _select_module(instance_id: String) -> void:
 			if child is Button:
 				(child as Button).button_pressed = (child as Button).get_meta("module_instance_id", "") == selected_module_id
 	queue_redraw()
+
+
+func _uninstall_slot(slot_index: int) -> void:
+	if store == null:
+		return
+	var result := store.uninstall(selected_character_id, slot_index)
+	notice = str(result.get("message", ""))
+	if bool(result.get("ok", false)) and not store.save():
+		notice = "残片存档写入失败；请检查存储空间后重试。"
+	selected_module_id = ""
+	recommendation = {}
+	_rebuild()
 
 
 func _on_slot_pressed(slot_index: int) -> void:

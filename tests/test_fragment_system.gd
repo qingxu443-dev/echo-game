@@ -10,6 +10,7 @@ const BattleActorScript = preload("res://scripts/actors/battle_actor.gd")
 const RosterOverlayScript = preload("res://scripts/ui/roster_manager_overlay.gd")
 const FragmentCenterPanelScript = preload("res://scripts/ui/fragment_center_panel.gd")
 const FragmentModuleBadgeScript = preload("res://scripts/ui/fragment_module_badge.gd")
+const FragmentFilterBarScript = preload("res://scripts/ui/fragment_filter_bar.gd")
 
 
 func _run() -> void:
@@ -18,6 +19,8 @@ func _run() -> void:
 	_test_medium_pool_contains_all_pairs()
 	_test_fixed_large_distribution()
 	_test_inventory_slots_capacity_and_transfer()
+	_test_warehouse_delete_protection_and_persistence()
+	_test_fragment_filter_combinations()
 	_test_advisor_uses_character_capabilities()
 	_test_equipped_modules_apply_to_battle()
 	_test_roster_overlay_fragment_center()
@@ -41,6 +44,80 @@ func _test_module_badge_mapping() -> void:
 		"attributes": {"attack": 4.0},
 	})
 	_check(details.contains("攻击力") and details.contains("+4.0%"), "module detail text exposes the actual stat and value")
+
+
+func _test_warehouse_delete_protection_and_persistence() -> void:
+	var path := "user://fragment_delete_test_%d.json" % OS.get_process_id()
+	var store = Store.load_store(path)
+	var module := Catalog.create_small(_rng(4104), "delete_test_module")
+	_check(store.add_modules([module]), "warehouse deletion test seeds one valid module")
+	_check(store.install("sevrin", 0, "delete_test_module").ok, "deletion test equips the module first")
+	_check(not store.remove_module("delete_test_module").ok, "store rejects deletion while a module is equipped")
+	_check(store.uninstall("sevrin", 0).ok, "deletion test can uninstall the module")
+	var removed := store.remove_module("delete_test_module")
+	_check(bool(removed.get("ok", false)), "store allows deletion after the module is uninstalled")
+	_check(store.module_by_id("delete_test_module").is_empty(), "deleted module disappears from the in-memory inventory")
+	_check(not store.remove_module("delete_test_module").ok, "store rejects deleting the same instance twice")
+	_check(store.save(), "warehouse deletion persists to disk")
+	var loaded = Store.load_store(path)
+	_check(loaded != null and loaded.modules.is_empty(), "deleted module stays absent after reloading the inventory")
+	DirAccess.remove_absolute(path)
+
+
+func _test_fragment_filter_combinations() -> void:
+	var filter_bar = FragmentFilterBarScript.new()
+	root.add_child(filter_bar)
+	await process_frame
+	var small := {
+		"size": Catalog.SIZE_SMALL,
+		"main_stat": "attack",
+		"sub_stat": "",
+		"attributes": {"attack": 4.0},
+	}
+	var medium := {
+		"size": Catalog.SIZE_MEDIUM,
+		"main_stat": "",
+		"sub_stat": "",
+		"attributes": {"attack": 3.0, "health": 4.0},
+	}
+	var large := {
+		"size": Catalog.SIZE_LARGE,
+		"main_stat": "attack",
+		"sub_stat": "health",
+		"attributes": {"attack": 7.0, "health": 1.0},
+	}
+	_select_fragment_filter(filter_bar, "size", "small")
+	_select_fragment_filter(filter_bar, "attribute_a", "attack")
+	_check(filter_bar.matches(small), "filter matches a small single-stat attack module")
+	_check(not filter_bar.matches(medium), "size filter excludes a medium module from small results")
+	_select_fragment_filter(filter_bar, "size", "medium")
+	_select_fragment_filter(filter_bar, "attribute_a", "attack")
+	_select_fragment_filter(filter_bar, "attribute_b", "health")
+	_check(filter_bar.matches(medium), "filter matches a medium attack-health pair")
+	_select_fragment_filter(filter_bar, "attribute_a", "health")
+	_select_fragment_filter(filter_bar, "attribute_b", "attack")
+	_check(filter_bar.matches(medium), "filter matches the same medium pair in reversed order")
+	_select_fragment_filter(filter_bar, "attribute_b", "health")
+	_check(not filter_bar.matches(medium), "filter rejects a repeated attribute instead of treating it as a pair")
+	_select_fragment_filter(filter_bar, "size", "large")
+	_select_fragment_filter(filter_bar, "attribute_a", "")
+	_select_fragment_filter(filter_bar, "attribute_b", "")
+	_select_fragment_filter(filter_bar, "main_stat", "attack")
+	_select_fragment_filter(filter_bar, "sub_stat", "health")
+	_check(filter_bar.matches(large), "filter matches a large module by its main and sub stats")
+	_select_fragment_filter(filter_bar, "main_stat", "health")
+	_check(not filter_bar.matches(large), "filter excludes a large module with a different main stat")
+	filter_bar.queue_free()
+	await process_frame
+
+
+func _select_fragment_filter(filter_bar: Control, key: String, value: String) -> void:
+	var option := filter_bar.controls[key] as OptionButton
+	for index in range(option.item_count):
+		if str(option.get_item_metadata(index)) == value:
+			option.select(index)
+			return
+	_check(false, "filter option exists for %s=%s" % [key, value])
 
 
 func _rng(seed_value: int) -> RandomNumberGenerator:

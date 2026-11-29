@@ -76,6 +76,7 @@ func _build() -> void:
 	hint.add_theme_color_override("font_color", Color("#a9b5c2"))
 	layout.add_child(hint)
 	filter_bar = FilterBarScript.new()
+	filter_bar.collapsed_by_default = true
 	filter_bar.filters_changed.connect(_refresh_list)
 	layout.add_child(filter_bar)
 	var sort_row := HBoxContainer.new()

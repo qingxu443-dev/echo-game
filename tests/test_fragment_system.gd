@@ -5,6 +5,8 @@ const Store = preload("res://scripts/fragments/fragment_store.gd")
 const Advisor = preload("res://scripts/fragments/fragment_build_advisor.gd")
 const BattleControllerScript = preload("res://scripts/battle/battle_controller.gd")
 const DamagePipelineScript = preload("res://scripts/battle/damage_pipeline.gd")
+const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
+const CharacterCatalogScript = preload("res://scripts/battle/character_catalog.gd")
 const CombatMathScript = preload("res://scripts/battle/combat_math.gd")
 const BattleActorScript = preload("res://scripts/actors/battle_actor.gd")
 const RosterOverlayScript = preload("res://scripts/ui/roster_manager_overlay.gd")
@@ -291,10 +293,30 @@ func _test_equipped_modules_apply_to_battle() -> void:
 		"attributes": {"crit_rate": 2.5, "health": 1.0},
 		"created_seed": 6007,
 	}
-	var battle_modules: Array[Dictionary] = [attack_module, crit_module]
+	var defense_crit_damage_module := {
+		"instance_id": "battle_defense_crit_damage",
+		"size": Catalog.SIZE_MEDIUM,
+		"capacity": 2,
+		"main_stat": "",
+		"sub_stat": "",
+		"attributes": {"defense": 2.0, "crit_damage": 4.0},
+		"created_seed": 6008,
+	}
+	var resistance_healing_module := {
+		"instance_id": "battle_resistance_healing",
+		"size": Catalog.SIZE_MEDIUM,
+		"capacity": 2,
+		"main_stat": "",
+		"sub_stat": "",
+		"attributes": {"magic_resistance": 2.0, "healing_efficiency": 3.0},
+		"created_seed": 6009,
+	}
+	var battle_modules: Array[Dictionary] = [attack_module, crit_module, defense_crit_damage_module, resistance_healing_module]
 	_check(store.add_modules(battle_modules), "battle test modules are added")
 	_check(store.install("sevrin", 0, str(attack_module.instance_id)).ok, "attack module is equipped")
 	_check(store.install("sevrin", 1, str(crit_module.instance_id)).ok, "critical module is equipped")
+	_check(store.install("sevrin", 2, str(defense_crit_damage_module.instance_id)).ok, "defense and critical-damage module is equipped")
+	_check(store.install("sevrin", 3, str(resistance_healing_module.instance_id)).ok, "magic-resistance and healing module is equipped")
 	_check(store.save(), "battle test loadout is saved")
 	Store.default_path_override = path
 	var battle = BattleControllerScript.new()
@@ -304,10 +326,16 @@ func _test_equipped_modules_apply_to_battle() -> void:
 	var no_obstacles: Array[Vector2i] = []
 	var no_enemy_archetypes: Array[String] = []
 	var no_deployment_cells: Array[Vector2i] = []
-	battle.start_encounter(Vector2i(1, 1), [Vector2i(2, 1)], no_obstacles, no_enemy_archetypes, ["sevrin"], no_deployment_cells)
+	var no_ally_cells: Array[Vector2i] = []
+	var no_chest_items: Array[StringName] = []
+	battle.start_encounter(Vector2i(1, 1), [Vector2i(2, 1)], no_obstacles, no_enemy_archetypes, ["sevrin"], no_ally_cells, no_chest_items, 0, no_deployment_cells)
 	var actor = battle.get_actor("sevrin")
 	_check(actor.attack == roundi(650.0 * (1.0 + float(attack_module.attributes.attack) / 100.0)), "equipped attack percentage modifies the spawned character")
 	_check(is_equal_approx(actor.crit_rate, float(crit_module.attributes.crit_rate)), "equipped critical-rate modules reach combat runtime")
+	_check(is_equal_approx(actor.crit_damage, 154.0), "equipped critical-damage modules raise the real combat critical multiplier")
+	_check(actor.defense == roundi(float(CharacterCatalogScript.get_definition("sevrin").defense) * 1.02), "equipped defense modules modify the spawned combatant's defense")
+	_check(actor.magic_resistance == roundi(float(CharacterCatalogScript.get_definition("sevrin").magic_resistance) * 1.02), "equipped resistance modules modify the spawned combatant's magic resistance")
+	_check(is_equal_approx(actor.healing_efficiency, 3.0), "equipped healing modules reach the combatant healing modifier")
 	actor.health = 1000
 	battle.run_state.add_to_backpack({"id": &"fragment_probe_armor", "kind": "armor", "name": "复验护甲", "attack": 100, "max_health": 400})
 	battle.run_state.equip_from_backpack(0, actor)
@@ -316,6 +344,15 @@ func _test_equipped_modules_apply_to_battle() -> void:
 	battle.run_state.unequip_slot("armor", actor)
 	_check(actor.attack == 676, "unequipping returns to fragment-scaled attack instead of removing the module")
 	_check(actor.max_health == 3232 and actor.health == 1000, "unequipping scaled HP is symmetric")
+	var physical_before: int = actor.health
+	var physical_expected: int = CombatMathScript.calculate_damage(100, actor.defense, battle.attenuation_k)
+	DamagePipelineScript.apply(battle, "sevrin", 100, "vanguard_00", "fragment_physical_defense_test", "physical")
+	_check(physical_before - actor.health == physical_expected, "fragment defense reduces physical damage through the real battle pipeline")
+	var magic_before: int = actor.health
+	var magic_expected: int = CombatMathScript.calculate_damage(100, actor.magic_resistance, battle.attenuation_k)
+	DamagePipelineScript.apply(battle, "sevrin", 100, "vanguard_00", "fragment_magic_resistance_test", "magical")
+	_check(magic_before - actor.health == magic_expected, "fragment magic resistance reduces magical damage through the real battle pipeline")
+	actor.health = 1000
 	var fields: Dictionary = SessionCodec.decode(JSON.parse_string(JSON.stringify(SessionCodec.encode(SessionCodec.fields(actor)))))
 	var restored := BattleActor.new("sevrin", "player", Vector2i.ZERO, 3200)
 	SessionCodec.apply_fields(restored, fields)
@@ -325,15 +362,93 @@ func _test_equipped_modules_apply_to_battle() -> void:
 	restored_state.add_to_backpack({"id": &"resume_armor", "kind": "armor", "name": "续行护甲", "attack": 100})
 	restored_state.equip_from_backpack(0, restored)
 	_check(restored.attack == 780, "post-resume equipment uses the saved fragment composition")
-	actor.crit_rate = 100.0
-	actor.crit_damage = 200.0
 	var enemy = battle.get_actor("vanguard_00")
-	var before: int = enemy.health
-	DamagePipelineScript.apply(battle, "vanguard_00", 100, "sevrin", "fragment_crit_test", "physical")
-	var expected := CombatMathScript.calculate_damage(200, enemy.defense, battle.attenuation_k)
-	_check(before - enemy.health == expected, "a guaranteed critical strike applies its multiplier before mitigation")
-	actor.healing_efficiency = 10.0
-	_check(actor.scaled_healing_amount(100) == 110, "healing efficiency scales skill healing amounts")
+	var normal_hit_sequence := -1
+	for candidate in range(battle.event_sequence, battle.event_sequence + 10000):
+		var roll_key := "%s|%s|%d|%d|%s" % ["sevrin", "vanguard_00", battle.turn_number, candidate, "fragment_attack_test"]
+		var roll := float(posmod(hash(roll_key), 10000)) / 100.0
+		if roll >= actor.crit_rate:
+			normal_hit_sequence = candidate
+			break
+	_check(normal_hit_sequence >= 0, "test finds a deterministic non-critical sequence for the attack-stat check")
+	if normal_hit_sequence >= 0:
+		battle.event_sequence = normal_hit_sequence
+		var attack_before: int = enemy.health
+		var fragment_raw_damage: int = CombatMathScript.calculate_raw_damage(actor.attack, 1.0)
+		DamagePipelineScript.apply(battle, "vanguard_00", fragment_raw_damage, "sevrin", "fragment_attack_test", "physical")
+		var fragment_expected_damage: int = CombatMathScript.calculate_damage(fragment_raw_damage, enemy.defense, battle.attenuation_k)
+		_check(attack_before - enemy.health == fragment_expected_damage, "fragment-scaled attack is used by the real damage pipeline")
+	var crit_sequence := -1
+	for candidate in range(battle.event_sequence, battle.event_sequence + 10000):
+		var roll_key := "%s|%s|%d|%d|%s" % ["sevrin", "vanguard_00", battle.turn_number, candidate, "fragment_crit_test"]
+		var roll := float(posmod(hash(roll_key), 10000)) / 100.0
+		if roll < actor.crit_rate:
+			crit_sequence = candidate
+			break
+	_check(crit_sequence >= 0, "test finds a deterministic combat sequence inside the equipped fragment critical-rate chance")
+	if crit_sequence >= 0:
+		battle.event_sequence = crit_sequence
+		var before: int = enemy.health
+		DamagePipelineScript.apply(battle, "vanguard_00", 100, "sevrin", "fragment_crit_test", "physical")
+		var expected := CombatMathScript.calculate_damage(roundi(100.0 * actor.crit_damage / 100.0), enemy.defense, battle.attenuation_k)
+		_check(before - enemy.health == expected, "equipped critical rate triggers a real critical hit using equipped critical damage")
+	actor.health = 900
+	var healing_result := HealingPipelineScript.apply(battle, "sevrin", 100, "sevrin", "fragment_healing_test")
+	_check(int(healing_result.get("healing", 0)) == 103 and actor.health == 1003, "equipped healing efficiency increases an actual healing-pipeline result")
+	var healing_target := BattleActorScript.new("healing_target_probe", "player", Vector2i.ZERO, 1000)
+	healing_target.health = 500
+	battle.actors["healing_target_probe"] = healing_target
+	var ally_healing_result := HealingPipelineScript.apply(battle, "healing_target_probe", 100, "sevrin", "fragment_ally_healing_test")
+	_check(int(ally_healing_result.get("healing", 0)) == 103 and healing_target.health == 603, "healing efficiency is taken from the equipped healer when restoring an ally")
+	actor.health = 1000
+	var healing_item_index: int = battle.run_state.backpack.size()
+	var backpack_count_before_heal: int = healing_item_index + 1
+	battle.run_state.add_to_backpack({"kind": "consumable", "name": "fragment healing test potion", "heal": 100})
+	_check(not battle.run_state.use_backpack_item(healing_item_index, battle, actor).is_empty(), "healing consumable can be used through the battle inventory")
+	_check(actor.health == 1103 and battle.run_state.backpack.size() == backpack_count_before_heal - 1, "healing efficiency also affects actual consumable recovery", "health=%d efficiency=%.1f backpack=%d" % [actor.health, actor.healing_efficiency, battle.run_state.backpack.size()])
+	actor.health = actor.max_health - 5
+	var capped_heal := HealingPipelineScript.apply(battle, "sevrin", 100, "sevrin", "fragment_healing_cap_test")
+	_check(int(capped_heal.get("healing", 0)) == 5 and actor.health == actor.max_health, "healing pipeline never restores health beyond maximum")
+	var full_health := HealingPipelineScript.apply(battle, "sevrin", 100, "sevrin", "fragment_healing_full_test")
+	_check(int(full_health.get("healing", 0)) == 0 and actor.health == actor.max_health, "healing a full-health actor has no effect")
+	var no_amount := HealingPipelineScript.apply(battle, "sevrin", 0, "sevrin", "fragment_healing_zero_test")
+	_check(not bool(no_amount.get("healed", false)) and str(no_amount.get("reason", "")) == "non_positive_amount", "healing pipeline rejects zero-value healing")
+	var environmental_heal := HealingPipelineScript.apply(battle, "healing_target_probe", 50, "", "fragment_environmental_heal_test")
+	_check(int(environmental_heal.get("healing", 0)) == 50 and healing_target.health == 653, "environmental healing without a source actor uses its base amount")
+	var downed_result: Dictionary = healing_target.apply_damage_with_result(1000, "true")
+	_check(bool(downed_result.get("hit", false)) and healing_target.is_downed(), "test ally enters the downed state")
+	var blocked_recovery := HealingPipelineScript.apply(battle, "healing_target_probe", 100, "sevrin", "fragment_down_target_test")
+	_check(not bool(blocked_recovery.get("healed", false)) and healing_target.is_downed(), "ordinary healing cannot revive a downed ally")
+	_check(healing_target.revive(100) and healing_target.health == 100, "revival remains an explicit separate operation")
+	_check(battle.statuses.apply_status(&"fragment_integrity_probe", "vanguard_00", "sevrin"), "temporary status can coexist with fragment-derived stats")
+	var cleared_status_count: int = battle.statuses.clear_all()
+	_check(cleared_status_count == 1, "battle status cleanup removes only the temporary status")
+	_check(actor.attack == 676 and actor.defense == roundi(float(CharacterCatalogScript.get_definition("sevrin").defense) * 1.02) and actor.fragment_bonuses.attack == 4.0, "clearing battle statuses preserves fragment-derived attack, defense, and source bonuses", "attack=%d defense=%d bonuses=%s" % [actor.attack, actor.defense, str(actor.fragment_bonuses)])
+	_check(is_equal_approx(actor.crit_rate, 2.5) and is_equal_approx(actor.crit_damage, 154.0) and is_equal_approx(actor.healing_efficiency, 3.0), "clearing battle statuses preserves fragment-derived critical and healing stats")
+	_check(battle.start_encounter(Vector2i(1, 1), [Vector2i(2, 1)], no_obstacles, no_enemy_archetypes, ["sevrin"], no_ally_cells, no_chest_items, 0, no_deployment_cells), "a second encounter can start with the same saved fragment loadout")
+	var second_encounter_actor = battle.get_actor("sevrin")
+	_check(second_encounter_actor.attack == 676 and second_encounter_actor.crit_damage == 154.0, "starting a second encounter reapplies fragments once instead of accumulating old combat bonuses", "attack=%d crit_damage=%.1f" % [second_encounter_actor.attack, second_encounter_actor.crit_damage])
+	_check(second_encounter_actor.defense == roundi(float(CharacterCatalogScript.get_definition("sevrin").defense) * 1.02) and second_encounter_actor.magic_resistance == roundi(float(CharacterCatalogScript.get_definition("sevrin").magic_resistance) * 1.02), "second encounter reconstructs defensive fragment bonuses from the base character sheet")
+	var sakura_attack_module := {
+		"instance_id": "battle_sakura_attack_3_health_4",
+		"size": Catalog.SIZE_MEDIUM,
+		"capacity": 2,
+		"main_stat": "",
+		"sub_stat": "",
+		"attributes": {"attack": 3.0, "health": 4.0},
+		"created_seed": 6010,
+	}
+	_check(Catalog.validate_module(sakura_attack_module), "the second character fixture uses a catalog-valid medium module")
+	var sakura_module_added: bool = store.add_modules([sakura_attack_module])
+	_check(sakura_module_added, "the second character fragment module is valid and added", "module=%s" % str(sakura_attack_module))
+	var sakura_install_result: Dictionary = store.install("sakura", 0, "battle_sakura_attack_3_health_4") if sakura_module_added else {"ok": false, "message": "module add failed"}
+	_check(bool(sakura_install_result.get("ok", false)), "the second character can equip its own fragment module", str(sakura_install_result))
+	_check(store.save(), "the second character fragment loadout is saved")
+	_check(battle.start_encounter(Vector2i(1, 1), [Vector2i(2, 1)], no_obstacles, no_enemy_archetypes, ["sevrin", "sakura"], [Vector2i(1, 2)], no_chest_items, 0, no_deployment_cells), "a multi-character encounter can spawn two independently configured fragment loadouts")
+	var squad_sevrin = battle.get_actor("sevrin")
+	var squad_sakura = battle.get_actor("sakura")
+	_check(squad_sevrin.attack == roundi(650.0 * 1.04) and squad_sakura.attack == roundi(600.0 * 1.03), "each deployed character receives only their own saved fragment bonuses")
+	_check(squad_sevrin.fragment_bonuses.attack == 4.0 and squad_sakura.fragment_bonuses.attack == 3.0, "multi-character encounter snapshots preserve distinct per-character fragment sources")
 	battle.queue_free()
 	Store.default_path_override = ""
 	DirAccess.remove_absolute(path)

@@ -7,6 +7,7 @@ extends RefCounted
 ## - reset() wipes everything cleanly at the end of a run.
 
 const LootCatalogScript = preload("res://scripts/battle/loot_catalog.gd")
+const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
 const TacticalPressureScript = preload("res://scripts/battle/tactical_pressure.gd")
 
 var base_max_health: int = 3200
@@ -232,7 +233,11 @@ func use_backpack_item(index: int, battle, actor) -> String:
 		backpack.remove_at(index)
 		var heal: int = int(item.get("heal", 0))
 		if heal > 0:
-			actor.health = mini(actor.max_health, actor.health + heal)
+			if battle != null:
+				HealingPipelineScript.apply(battle, actor.actor_id, heal, actor.actor_id, "consumable:%s" % str(item.get("id", item.get("name", "unknown"))))
+			else:
+				var scaled_heal: int = actor.scaled_healing_amount(heal)
+				actor.health = mini(actor.max_health, actor.health + scaled_heal)
 			hero_health = actor.health
 		var ap_gain: int = int(item.get("ap_gain", 0))
 		if ap_gain > 0 and battle != null and battle.ap != null:

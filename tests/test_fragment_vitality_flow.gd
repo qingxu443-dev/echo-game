@@ -29,7 +29,7 @@ func _test_fragment_vitality_full_flow() -> void:
 	_check(store.install("sakura", 2, "def3").ok and store.save(), "install the defense module and save the loadout")
 	var run := SpringRun.begin(3)
 	run.party_character_ids.assign(["sakura"])
-	run.relics.assign([&"relic_old_hairpin", &"relic_fallen_petal_sachet"])
+	run.collectibles.assign([&"relic_old_hairpin", &"relic_fallen_petal_sachet"])
 	run.hero_health = 1050
 	run.party_vitals = {"sakura": {"health": 1050, "max_health": 2100}}
 	for cycle in range(3):

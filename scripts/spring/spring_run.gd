@@ -4,6 +4,7 @@ extends RefCounted
 const SaveMigrationScript = preload("res://scripts/spring/spring_run_migration.gd")
 const MIGRATIONS = SaveMigrationScript.MIGRATIONS
 const CollectibleRulesScript = preload("res://scripts/spring/spring_run_collectible_rules.gd")
+const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const GeneratorScript = preload("res://scripts/spring/spring_map_generator.gd")
 const ContentScript = preload("res://scripts/spring/spring_map_content.gd")
 
@@ -27,7 +28,7 @@ const SAVE_PATH := "user://spring_run.json"
 ## v6 replaced the 5x5 template with the generated layered graph. A v5 file has
 ## no node ids to map its position onto, so it is discarded rather than guessed
 ## at - see spring_run_migration.gd.
-const SAVE_VERSION: int = 6
+const SAVE_VERSION: int = 7
 
 ## The hero's battle-side baseline, mirroring `data/characters/sakura.tres`.
 ## §2 makes 樱 the narrative lead of 春之境, and this mode now fights as her
@@ -79,7 +80,6 @@ var supplies: int = 0
 var dew: Dictionary = {"spring": 0, "summer": 0, "autumn": 0, "winter": 0}
 var dew_cap: int = 0
 var memory_pages: int = 0
-var relics: Array[StringName] = []
 ## Stack counts for manually activated collectibles; passive collectibles remain unique.
 var collectible_consumables: Dictionary = {}
 ## Durable battle settlement hand-off, retained until the player confirms the result.
@@ -88,7 +88,7 @@ var pending_battle_settlement: Dictionary = {}
 var settled_battle_ids: Array[String] = []
 
 ## §11.2: health carries from fight to fight and is never restored by winning.
-## The bonus is what relics and epic collectibles add for the rest of the run.
+## The bonus is what permanent stat collectibles add for the rest of the run.
 var hero_max_health: int = HERO_BASE_MAX_HEALTH
 var hero_health: int = HERO_BASE_MAX_HEALTH
 var bonus_max_health: int = 0
@@ -326,12 +326,18 @@ func add_memory_pages(amount: int) -> void:
 	memory_pages = maxi(0, memory_pages + amount)
 
 
-func add_relic(relic_id: StringName) -> bool:
-	return CollectibleRulesScript.add_relic(self, relic_id)
+## 永久属性加成的总和。原「遗物」并入藏品后，这里就是唯一的求和入口——
+## 不再有独立的 relics 数组，也就不会出现"同一件东西记在两个地方"。
+func stat_bonus(stat: String) -> int:
+	var total: int = 0
+	for collectible_id in collectibles:
+		total += CollectibleCatalogScript.stat_amount(collectible_id, stat)
+	return total
 
 
-func grant_random_relic(rng: RandomNumberGenerator) -> StringName:
-	return CollectibleRulesScript.grant_random_relic(self, rng)
+## 随机一件尚未拥有的永久强化藏品（原「随机遗物」）。
+func grant_random_stat(rng: RandomNumberGenerator) -> StringName:
+	return CollectibleRulesScript.grant_random_stat(self, rng)
 
 
 # --- hero vitals (§11.2) -----------------------------------------------------
@@ -406,10 +412,6 @@ func consume_collectible() -> StringName:
 
 func collectible_name(collectible_id: StringName) -> String:
 	return CollectibleRulesScript.collectible_name(collectible_id)
-
-
-func relic_name(relic_id: StringName) -> String:
-	return CollectibleRulesScript.relic_name(relic_id)
 
 
 func apply_collectible_effect(collectible_id: StringName) -> Dictionary:

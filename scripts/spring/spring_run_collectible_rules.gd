@@ -1,27 +1,31 @@
 extends RefCounted
 
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
-const RelicCatalogScript = preload("res://scripts/spring/spring_relic_catalog.gd")
 
 
+## 容量底数 + 所有藏品提供的容量加成。原遗物归乡铃/拾花篮现在是普通藏品，
+## 走同一条求和路径。
 static func effective_dew_cap(run) -> int:
-	return maxi(0, run.dew_cap + RelicCatalogScript.total_bonus(run.relics, "dew_cap"))
+	return maxi(0, run.dew_cap + run.stat_bonus("dew_cap"))
 
 
-static func add_relic(run, relic_id: StringName) -> bool:
-	if relic_id == &"" or not RelicCatalogScript.has_relic(relic_id) or run.relics.has(relic_id):
-		return false
-	run.relics.append(relic_id)
-	run.sync_lead_vitals(false)
-	return true
-
-
-static func grant_random_relic(run, rng: RandomNumberGenerator) -> StringName:
-	var candidates := RelicCatalogScript.candidates_for(run.relics)
+## 随机一件尚未拥有的 stat 类藏品，**发完再返回 id**——和它取代的
+## `grant_random_relic` 同语义。只挑不发的写法会让调用方以为东西已经到手，
+## Boss 与隐藏宝库都踩过这个坑。
+static func grant_random_stat(run, rng: RandomNumberGenerator) -> StringName:
+	var candidates: Array[StringName] = []
+	for raw_id in CollectibleCatalogScript.all_ids():
+		var id := StringName(raw_id)
+		if not CollectibleCatalogScript.is_stat(id):
+			continue
+		if CollectibleCatalogScript.is_consumable(id) or run.collectibles.has(id):
+			continue
+		candidates.append(id)
 	if candidates.is_empty():
 		return &""
+	candidates.sort()
 	var picked := StringName(candidates[rng.randi_range(0, candidates.size() - 1)])
-	return picked if add_relic(run, picked) else &""
+	return picked if grant_collectible(run, picked) else &""
 
 
 static func has_collectible(run, collectible_id: StringName) -> bool:
@@ -40,6 +44,11 @@ static func grant_collectible(run, collectible_id: StringName) -> bool:
 	if run.collectibles.has(collectible_id):
 		return false
 	run.collectibles.append(collectible_id)
+	# 永久强化会抬高上限。不同步的话 `party_vitals` 里留着旧上限，而
+	# `effective_maximum()` 已经算进新加成——读档时两者对不上，血量会被按旧比例
+	# 重算（原 `add_relic` 就是在这里同步的）。
+	if CollectibleCatalogScript.is_stat(collectible_id):
+		run.sync_lead_vitals(false)
 	return true
 
 
@@ -74,10 +83,6 @@ static func consume_collectible(run) -> StringName:
 
 static func collectible_name(collectible_id: StringName) -> String:
 	return CollectibleCatalogScript.name_of(collectible_id)
-
-
-static func relic_name(relic_id: StringName) -> String:
-	return RelicCatalogScript.name_of(relic_id)
 
 
 ## One line for "you got this collectible". Actives wait in the bag; passives

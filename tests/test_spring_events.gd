@@ -318,8 +318,11 @@ func _test_feast_of_hidden_hoard() -> void:
 	var total_collectibles: int = run.collectibles.size()
 	for count in run.collectible_consumables.values():
 		total_collectibles += int(count)
-	_check(total_collectibles == 1, "the hoard yields one collectible")
-	_check(run.relics.size() == 1, "the hidden hoard also grants one unique relic")
+	# 遗物并入藏品之后，宝库给的是「一件普通藏品 + 一件永久强化藏品」，两件都算藏品。
+	_check(total_collectibles == 2, "the hoard yields one ordinary and one permanent-stat collectible",
+		"got %d" % total_collectibles)
+	var hoard_stats: int = run.stat_bonus("max_health") + run.stat_bonus("attack") + run.stat_bonus("defense") + run.stat_bonus("dew_cap")
+	_check(hoard_stats > 0, "the hidden hoard also grants one permanent stat collectible")
 	if not run.collectibles.is_empty():
 		var gained: StringName = run.collectibles[0]
 		match String(gained):

@@ -25,8 +25,8 @@ func _run() -> void:
 	_test_normal_battle_drops_collectibles()
 	_test_active_collectibles_stack_and_use()
 	_test_acquisition_note_matches_the_effect()
-	_test_relics_are_unique_and_raise_dew_capacity()
-	_test_payload_maps_vitals_and_relics()
+	_test_stat_collectibles_are_unique_and_raise_dew_capacity()
+	_test_payload_maps_vitals_and_stat_collectibles()
 	_test_victory_settles()
 	_test_settlement_is_idempotent()
 	_test_defeat_finishes_the_node()
@@ -40,7 +40,7 @@ func _run() -> void:
 	_test_reward_hand_follows_the_fight_seed()
 	_test_the_spring_hero_fights_as_herself()
 	_test_legendary_is_boss_only_and_rare()
-	_test_multi_hero_relics_reach_the_reserve()
+	_test_multi_hero_stats_reach_the_reserve()
 
 
 func _fresh_run(seed_value: int = 5) -> SpringRun:
@@ -122,17 +122,17 @@ func _test_acquisition_note_matches_the_effect() -> void:
 		"an active collectible waits in the bag instead of resolving")
 
 
-func _test_relics_are_unique_and_raise_dew_capacity() -> void:
+func _test_stat_collectibles_are_unique_and_raise_dew_capacity() -> void:
 	var run := _fresh_run()
-	_check(run.add_relic(&"relic_homeward_bell"), "a valid relic can be acquired")
-	_check(not run.add_relic(&"relic_homeward_bell"), "a relic cannot be duplicated")
-	_check(not run.add_relic(&"relic_unknown"), "unknown relic ids are rejected")
+	_check(run.grant_collectible(&"relic_homeward_bell"), "a permanent-stat collectible can be acquired")
+	_check(not run.grant_collectible(&"relic_homeward_bell"), "it cannot be duplicated")
+	_check(not run.grant_collectible(&"relic_unknown"), "unknown ids are rejected")
 	_check(run.effective_dew_cap() == run.dew_cap + 2, "the homeward bell raises shared dew capacity by two")
 	var health_run := _fresh_run()
-	_check(health_run.add_relic(&"relic_spring_charm"), "the spring charm can be acquired")
+	_check(health_run.grant_collectible(&"relic_spring_charm"), "the spring charm can be acquired")
 	_check(health_run.effective_max_health() == SpringRun.HERO_BASE_MAX_HEALTH + 300, "the spring charm raises map-side maximum health")
-	_check(run.add_dew("spring", 2), "the relic's added capacity can be filled")
-	_check(not run.add_dew("winter", 1), "dew cannot exceed the relic-adjusted shared cap")
+	_check(run.add_dew("spring", 2), "the added capacity can be filled")
+	_check(not run.add_dew("winter", 1), "dew cannot exceed the collectible-adjusted shared cap")
 
 
 func _test_prepare_refuses_unknown() -> void:
@@ -146,18 +146,18 @@ func _test_prepare_refuses_unknown() -> void:
 	BridgeScript.clear_pending()
 
 
-func _test_payload_maps_vitals_and_relics() -> void:
+func _test_payload_maps_vitals_and_stat_collectibles() -> void:
 	var run := _fresh_run()
-	run.add_relic(&"relic_spring_charm")
-	run.add_relic(&"relic_old_hairpin")
+	run.grant_collectible(&"relic_spring_charm")
+	run.grant_collectible(&"relic_old_hairpin")
 	run.hero_health = 2000
 	BridgeScript.prepare(run, &"B001", &"battle_1")
 
 	var state := RunStateScript.new()
 	BridgeScript.apply_payload(state, BridgeScript.pending)
 	_check(state.hero_health == 2000, "the hero's current health crosses into the battle")
-	_check(state.effective_max_health() == SpringRun.HERO_BASE_MAX_HEALTH + 300, "the relic raises the battle ceiling")
-	_check(state.effective_attack() == SpringRun.HERO_BASE_ATTACK + 80, "the relic raises the battle attack")
+	_check(state.effective_max_health() == SpringRun.HERO_BASE_MAX_HEALTH + 300, "the stat collectible raises the battle ceiling")
+	_check(state.effective_attack() == SpringRun.HERO_BASE_ATTACK + 80, "the stat collectible raises the battle attack")
 	BridgeScript.clear_pending()
 
 	# Damage taken in battle comes back to the run.
@@ -296,8 +296,10 @@ func _test_boss_closes_the_region() -> void:
 	_check(not bool(transition.get("can_enter", true)), "the locked next floor cannot be entered")
 	_check(str(outcome["message"]).contains("夏之境") and str(outcome["message"]).contains("尚未解锁"),
 		"the player-facing result explains why the next floor cannot open")
-	_check(run.collectibles.size() <= 1, "the boss pays at most one passive collectible")
-	_check(run.relics.size() == 1, "the boss guarantees one unique relic while the pool remains")
+	# 遗物并入藏品之后，Boss 的「必得一件永久强化」也是一件藏品，所以总数不再固定。
+	_check(run.collectibles.size() >= 1, "the boss pays at least one collectible")
+	_check(run.stat_bonus("max_health") + run.stat_bonus("attack") + run.stat_bonus("defense") + run.stat_bonus("dew_cap") > 0,
+		"the boss guarantees one permanent stat collectible while the pool remains")
 
 	# An unlocked next region is not a completed adventure: the current floor
 	# closes, while the map receives an explicit scene-transition request.
@@ -360,7 +362,7 @@ func _test_save_keeps_the_fight_results() -> void:
 	run.hero_health = 1300
 	run.grant_collectible(&"col_petal_purse")
 	run.grant_collectible(&"col_field_ration")
-	run.add_relic(&"relic_homeward_bell")
+	run.grant_collectible(&"relic_homeward_bell")
 	run.battles_won = 2
 	var saved_node: StringName = run.map.places_of(SpringPlace.Kind.BATTLE)[0].id
 	run.complete_node(saved_node)
@@ -374,7 +376,7 @@ func _test_save_keeps_the_fight_results() -> void:
 	_check(restored.hero_health == 1300, "health survives the save")
 	_check(restored.has_collectible(&"col_petal_purse"), "passive collectibles survive the save")
 	_check(int(restored.collectible_consumables.get("col_field_ration", 0)) == 1, "active consumable stacks survive the save")
-	_check(restored.relics.has(&"relic_homeward_bell") and restored.effective_dew_cap() == 2, "relics and their capacity bonus survive the save")
+	_check(restored.collectibles.has(&"relic_homeward_bell") and restored.effective_dew_cap() == 2, "the capacity collectible and its bonus survive the save")
 	_check(restored.battles_won == 2, "the win count survives the save")
 	_check(restored.completed.has(saved_node), "finished nodes survive the save")
 	_check(restored.battle_carry["mods"] == ["heavy_push"], "the battle carry survives the save")
@@ -450,15 +452,15 @@ func _test_reward_hand_follows_the_fight_seed() -> void:
 
 
 ## A reserve that joins mid-run used to fight with its authored sheet while the
-## lead carried the run's relics and health bonus. Both have to reach everyone.
-func _test_multi_hero_relics_reach_the_reserve() -> void:
+## lead carried the run's stat collectibles and health bonus. Both have to reach everyone.
+func _test_multi_hero_stats_reach_the_reserve() -> void:
 	var squad_run := _fresh_run(15)
 	squad_run.party_character_ids = ["sakura", "sevrin"]
-	squad_run.add_relic(&"relic_spring_charm")
-	squad_run.add_relic(&"relic_old_hairpin")
-	squad_run.add_relic(&"relic_fallen_petal_sachet")
+	squad_run.grant_collectible(&"relic_spring_charm")
+	squad_run.grant_collectible(&"relic_old_hairpin")
+	squad_run.grant_collectible(&"relic_fallen_petal_sachet")
 	squad_run.add_bonus_max_health(400)
-	_check(BridgeScript.prepare(squad_run, &"B001", &"battle_1"), "prepare multi-hero spring fight with relics")
+	_check(BridgeScript.prepare(squad_run, &"B001", &"battle_1"), "prepare multi-hero spring fight with stat collectibles")
 	var battle = ControllerScript.new()
 	battle.single_active_party = true
 	battle.run_state = RunStateScript.new()
@@ -473,11 +475,11 @@ func _test_multi_hero_relics_reach_the_reserve() -> void:
 	_check(reserve != null, "reserve actor exists")
 	if reserve != null and sevrin_sheet != null:
 		_check(PartyLoadout.unscaled_max_health(reserve) == sevrin_sheet.max_health + 300 + 400,
-			"reserve inherits spring max_health relic and run bonus_max_health")
+			"reserve inherits the max_health stat collectible and run bonus_max_health")
 		_check(PartyLoadout._unscaled(reserve, "attack", reserve.attack) == sevrin_sheet.attack + 80,
-			"reserve inherits spring attack relic")
+			"reserve inherits the attack stat collectible")
 		_check(PartyLoadout._unscaled(reserve, "defense", reserve.defense) == sevrin_sheet.defense + 60,
-			"reserve inherits spring defense relic")
+			"reserve inherits the defense stat collectible")
 	_check(battle.request_switch_character("sevrin"), "switch to reserve before settling")
 	PartyLoadout.capture(battle)
 	var vitals := {}

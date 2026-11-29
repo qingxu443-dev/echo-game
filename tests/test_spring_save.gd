@@ -26,6 +26,7 @@ func _run() -> void:
 	_test_json_file_round_trip()
 	_test_the_map_rebuilds_identically()
 	_test_collectibles_are_a_set()
+	_test_v6_relics_become_collectibles()
 	_test_old_versions_migrate_forward()
 	_test_newer_version_is_refused()
 	_test_migration_table_has_no_gaps()
@@ -181,8 +182,8 @@ func _test_resources_round_trip() -> void:
 	run.add_dew("spring", 3)
 	run.add_dew("winter", 2)
 	run.memory_pages = 4
-	run.add_relic(&"relic_spring_charm")
-	run.add_relic(&"relic_old_hairpin")
+	run.grant_collectible(&"relic_spring_charm")
+	run.grant_collectible(&"relic_old_hairpin")
 
 	var restored := SpringRun.from_dict(run.to_dict())
 	_check(restored.coins == 47, "coins survive a save")
@@ -191,7 +192,11 @@ func _test_resources_round_trip() -> void:
 	_check(int(restored.dew["spring"]) == 3 and int(restored.dew["winter"]) == 2, "each 花露 keeps its own count")
 	_check(restored.dew_total() == 5, "the 花露 total is still the sum of the four")
 	_check(restored.memory_pages == 4, "记忆残页 survive a save")
-	_check(restored.relics.size() == 2 and restored.relics[1] == &"relic_old_hairpin", "relics keep their order")
+	# 遗物并入藏品后不再有独立数组，两件永久强化就是两件藏品。
+	_check(restored.collectibles.has(&"relic_spring_charm") and restored.collectibles.has(&"relic_old_hairpin"),
+		"permanent stat collectibles survive a save")
+	_check(restored.stat_bonus("max_health") == 300 and restored.stat_bonus("attack") == 80,
+		"and their bonuses are recomputed from the catalog after reload")
 
 
 func _test_progress_round_trip() -> void:
@@ -310,3 +315,34 @@ func _test_collectibles_are_a_set() -> void:
 	base["collectibles"] = ["col_petal_purse", "col_old_map"]
 	_check(SpringSaveValidation.invalid_field(base).is_empty(), "two distinct passives still pass")
 	_check(SpringRun.from_dict(base) != null, "the distinct pair restores")
+
+
+## v7 把「遗物」并进「藏品」。v6 档里它们还在 `resources.relics` 这个独立数组里，
+## 迁移必须把它们搬过去——搬丢了的后果是玩家打了一整局拿到的永久强化凭空消失，
+## 而这正是最不该静默失败的地方。
+func _test_v6_relics_become_collectibles() -> void:
+	var base := SpringRun.begin(3).to_dict()
+	var v6: Dictionary = base.duplicate(true)
+	v6["version"] = 6
+	v6["resources"]["relics"] = ["relic_spring_charm", "relic_homeward_bell"]
+	v6["collectibles"] = ["col_petal_purse"]
+	var restored := SpringRun.from_dict(v6)
+	_check(restored != null, "a v6 save still loads")
+	if restored == null:
+		return
+	_check(restored.collectibles.has(&"relic_spring_charm") and restored.collectibles.has(&"relic_homeward_bell"),
+		"the v6 relics arrive as collectibles")
+	_check(restored.collectibles.has(&"col_petal_purse"), "collectibles the save already had are kept")
+	_check(restored.stat_bonus("max_health") == 300, "the migrated charm still raises the ceiling")
+	_check(restored.stat_bonus("dew_cap") == 2, "the migrated bell still raises the dew capacity")
+	_check(restored.effective_dew_cap() == restored.dew_cap + 2, "and the capacity is actually applied")
+
+	# 重复的 id 不能变成两件——迁移是并集，不是拼接。
+	var duplicated: Dictionary = base.duplicate(true)
+	duplicated["version"] = 6
+	duplicated["resources"]["relics"] = ["relic_spring_charm"]
+	duplicated["collectibles"] = ["relic_spring_charm"]
+	var from_duplicate := SpringRun.from_dict(duplicated)
+	_check(from_duplicate != null, "a v6 save naming the same item twice still loads")
+	if from_duplicate != null:
+		_check(from_duplicate.collectibles.count(&"relic_spring_charm") == 1, "the migration deduplicates")

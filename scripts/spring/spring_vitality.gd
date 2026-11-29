@@ -10,7 +10,7 @@ static func unscaled_maximum(run) -> int:
 	# authored/equipment cap from the currently installed module percentage.
 	if int(row.get("base_max_health", 0)) > 0 and carried == int(row.get("max_health", -1)):
 		carried = int(row.base_max_health)
-	return maxi(1, maxi(run.hero_base_max_health + run.bonus_max_health + SpringRelicCatalog.total_bonus(run.relics, "max_health"), carried))
+	return maxi(1, maxi(run.hero_base_max_health + run.bonus_max_health + run.stat_bonus("max_health"), carried))
 
 
 static func effective_maximum(run) -> int:

@@ -39,7 +39,6 @@ static func image(run: SpringRun) -> Dictionary:
 			"dew": run.dew.duplicate(true),
 			"dew_cap": run.dew_cap,
 			"memory_pages": run.memory_pages,
-			"relics": run.relics.duplicate(),
 			"collectible_consumables": run.collectible_consumables.duplicate(true),
 		},
 		"hero": {
@@ -119,11 +118,6 @@ static func restore(data: Dictionary) -> SpringRun:
 	for key in run.dew:
 		run.dew[key] = int(saved_dew.get(key, 0))
 	run.memory_pages = int(resources.get("memory_pages", 0))
-	run.relics = []
-	for relic_id in resources.get("relics", []):
-		var relic_key := StringName(relic_id)
-		if not run.relics.has(relic_key):
-			run.relics.append(relic_key)
 	run.collectible_consumables = {}
 	var saved_consumables: Dictionary = resources.get("collectible_consumables", {})
 	for item_id in saved_consumables:

@@ -233,7 +233,7 @@ func _test_fresh_run_uses_the_scaled_ceiling() -> void:
 	SpringBattleBridgeScript.clear_pending()
 	await process_frame
 	var relic_run := SpringRunScript.begin(40)
-	relic_run.add_relic(&"relic_spring_charm")
+	relic_run.grant_collectible(&"relic_spring_charm")
 	_check(relic_run.hero_health == base_max, "a relic on a fresh run raises the ceiling without healing")
 	_check(relic_run.hero_max_health == relic_run.effective_max_health(), "the cached ceiling follows the effective one after a relic")
 	FragmentStore.default_path_override = ""

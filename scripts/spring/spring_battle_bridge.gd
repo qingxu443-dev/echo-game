@@ -140,9 +140,11 @@ static func prepare(run, encounter_id: StringName, place_id: StringName, kind: S
 		"carry": run.battle_carry.duplicate(true),
 		# Relic bonuses are read here, not in the battle: the battle layer has no
 		# idea that relics exist.
-		"relic_max_health": SpringRelicCatalog.total_bonus(run.relics, "max_health"),
-		"relic_attack": SpringRelicCatalog.total_bonus(run.relics, "attack"),
-		"relic_defense": SpringRelicCatalog.total_bonus(run.relics, "defense"),
+		# 键名沿用 relic_*：这是战斗层的入参槽位，改名要连带动 party_loadout 与
+		# run_state。春之境这边的概念已经并入藏品，值来自 stat_bonus。
+		"relic_max_health": run.stat_bonus("max_health"),
+		"relic_attack": run.stat_bonus("attack"),
+		"relic_defense": run.stat_bonus("defense"),
 	}
 	return true
 
@@ -328,12 +330,12 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 			# Bosses also guarantee one unique relic while the relic pool remains.
 			var relic_rng := RandomNumberGenerator.new()
 			relic_rng.seed = hash("%d|boss_relic|%d" % [int(result.get("seed", run.seed_value)), run.battles_won])
-			var boss_relic: StringName = run.grant_random_relic(relic_rng)
-			if boss_relic != &"":
-				outcome["message"] += " 获得遗物「%s」。" % run.relic_name(boss_relic)
+			var boss_stat: StringName = run.grant_random_stat(relic_rng)
+			if boss_stat != &"":
+				outcome["message"] += " 获得藏品「%s」。" % run.collectible_name(boss_stat)
 			else:
 				run.add_coins(80)
-				outcome["message"] += " 遗物已收集齐全，换得 80 花钿。"
+				outcome["message"] += " 永久强化藏品已收集齐全，换得 80 花钿。"
 			# §3: the next region requires both a persistent unlock and a real scene.
 			var transition: Dictionary = RegionProgressionScript.resolve_next(
 				RegionProgressionScript.REGION_SPRING,

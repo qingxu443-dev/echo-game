@@ -37,16 +37,17 @@ func _blackflame()->void:
 	var e=b.get_actor("vanguard_00")
 	var hp=e.health
 	_check(b.request_skill(&"dest_lee_blackflame_shot","vanguard_00"),"Blackflame resolves")
-	_check(e.health<hp,"Blackflame deals damage")
+	_check(hp-e.health==Math.calculate_raw_damage(b.get_actor("dest_lee").attack,1.0),"Blackflame deals 100% ATK")
 	var s=b.statuses.get_status(e.actor_id,IGNITION)
 	_check(s!=null and s.stacks==1 and s.enemy_turns_remaining==2,"Blackflame applies one ignition stack")
 	b.queue_free()
 func _black_rain()->void:
 	var b=_battle()
 	var e=b.get_actor("vanguard_00")
+	e.magic_resistance=0
 	var hp=e.health
 	_check(b.request_skill(&"dest_lee_black_rain","",Vector2i(2,1)),"Black Rain aims at empty cell")
-	_check(e.health<hp,"Black Rain hits diamond")
+	_check(hp-e.health==Math.calculate_raw_damage(b.get_actor("dest_lee").attack,0.30),"Black Rain deals 30% ATK")
 	var s=b.statuses.get_status(e.actor_id,IGNITION)
 	_check(s!=null and s.stacks==2,"Black Rain fills ignition to two stacks")
 	b.queue_free()
@@ -78,8 +79,8 @@ func _city_burn()->void:
 	var ah=a.health
 	var zh=z.health
 	_check(b.request_skill(&"dest_lee_city_burn"),"City Burn resolves")
-	_check(ah-a.health==Math.calculate_raw_damage(500,1.5),"direct target gets 100% plus 50% splash")
-	_check(zh-z.health==Math.calculate_raw_damage(500,0.5),"non-target gets one 50% splash")
+	_check(ah-a.health==Math.calculate_raw_damage(500,1.6),"direct target gets 160% ATK")
+	_check(zh-z.health==Math.calculate_raw_damage(500,0.65),"non-target gets one 65% splash")
 	_check(not b.statuses.has_status(a.actor_id,IGNITION),"direct target ignition cleared")
 	b.queue_free()
 func _death_embers()->void:
@@ -110,7 +111,7 @@ func _daybreak()->void:
 	lee.ultimate_energy=5
 	var hp=e.health
 	_check(b.request_skill(&"dest_lee_daybreak_ends","",Vector2i(1,1)),"Daybreak targets own cell")
-	var expected=Math.calculate_raw_damage(500,0.45)*3+Math.calculate_raw_damage(500,0.85)
+	var expected=Math.calculate_raw_damage(500,0.50)*3+Math.calculate_raw_damage(500,1.00)
 	_check(hp-e.health==expected,"Daybreak resolves four rounds")
 	_check(lee.ultimate_energy==0,"Daybreak spends full energy")
 	var s=b.statuses.get_status(e.actor_id,IGNITION)

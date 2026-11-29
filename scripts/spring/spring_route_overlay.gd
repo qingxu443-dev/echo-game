@@ -164,7 +164,7 @@ static func tick_auto_march(view, run, delta: float) -> bool:
 		plan.fail_flash_timer = maxf(0.0, plan.fail_flash_timer - delta)
 	if not plan.is_locked_active() or run.exploration.finished:
 		return false
-	if view.event_open or view.shop_open or not run.reward_choices.is_empty() or run.revive_prompt or view.confirm_end:
+	if view.event_open or view.shop_open or view.collectible_open or not run.reward_choices.is_empty() or run.revive_prompt or view.confirm_end:
 		plan.auto_step_timer = -1.0
 		return false
 	if not plan.has_next_stop():

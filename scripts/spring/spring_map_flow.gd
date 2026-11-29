@@ -31,13 +31,20 @@ func initialize(view) -> void:
 			var pending_run := SpringRun.load_from_file(view.save_path)
 			if pending_run != null and not pending_run.pending_battle_settlement.is_empty():
 				view.run = pending_run
+			elif pending_run != null and not pending_run.exploration.finished:
+				view.run = pending_run
 			else:
+				# An explicit mode selection starts a fresh run after a completed floor.
+				# Merely reopening the map must never silently restart a finished run.
 				view.start_new_run(int(Time.get_unix_time_from_system()) % 100000, req_mode == "hard")
 		else:
 			var restored := SpringRun.load_from_file(view.save_path)
-			if restored != null and (BridgeScript.has_result() or not restored.pending_battle_settlement.is_empty() or not restored.exploration.finished):
+			if restored != null:
 				view.run = restored
-				view.status_message = "已恢复本局：模板 %d · 剩余体力 %d。" % [view.run.template_id, view.run.exploration.stamina]
+				if view.run.exploration.finished:
+					view.status_message = "春之境已完成。下一站：夏之境（当前版本尚未开放）。"
+				else:
+					view.status_message = "已恢复本局：模板 %d · 剩余体力 %d。" % [view.run.template_id, view.run.exploration.stamina]
 			elif not BridgeScript.has_result():
 				view.start_new_run(int(Time.get_unix_time_from_system()) % 100000, false)
 			else:

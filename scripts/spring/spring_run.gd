@@ -4,6 +4,7 @@ extends RefCounted
 const SaveMigrationScript = preload("res://scripts/spring/spring_run_migration.gd")
 const MIGRATIONS = SaveMigrationScript.MIGRATIONS
 const CollectibleRulesScript = preload("res://scripts/spring/spring_run_collectible_rules.gd")
+const ItemRulesScript = preload("res://scripts/spring/spring_item_rules.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const GeneratorScript = preload("res://scripts/spring/spring_map_generator.gd")
@@ -26,6 +27,10 @@ const ContentScript = preload("res://scripts/spring/spring_map_content.gd")
 ## content, which is what "尚未确定" means in practice.
 
 const SAVE_PATH := "user://spring_run.json"
+## 本局所属区域。春之境是唯一已交付的区域，但地图生成、存档和界面都已经按
+## "一个区域一局" 来读它——夏之境接进来时只需要换这个值，而不是再复制一份
+## SpringRun。区域名、场景路径和展示文案统一由 SpringRegionProgression 提供。
+const DEFAULT_REGION := &"spring"
 ## v6 replaced the 5x5 template with the generated layered graph. A v5 file has
 ## no node ids to map its position onto, so it is discarded rather than guessed
 ## at - see spring_run_migration.gd.
@@ -57,6 +62,12 @@ var hero_base_magic_resistance: int = HERO_BASE_MAGIC_RESISTANCE
 
 ## §5.1: 补给 is shared by the whole party, not carried per character.
 var seed_value: int = 0
+
+## Which realm this expedition belongs to. Defaults to 春之境 so every existing
+## save keeps loading; 夏之境 sets it at `begin()` and the map screen, the
+## settlement screen and the ending copy read the name from it instead of
+## hardcoding "春之境".
+var region_id: StringName = DEFAULT_REGION
 
 # --- the map and where the party stands on it (§1.2) -------------------------
 
@@ -140,12 +151,18 @@ var party_character_ids: Array[String] = []
 var party_vitals: Dictionary = {}
 
 
-static func begin(p_seed: int, hard_mode: bool = false) -> SpringRun:
+static func begin(p_seed: int, hard_mode: bool = false, region: StringName = DEFAULT_REGION) -> SpringRun:
 	var run := SpringRun.new()
 	run.seed_value = p_seed
+	run.region_id = region if SpringRegionProgression.has_region(region) else DEFAULT_REGION
 	run._build_map()
 	run.route_plan = SpringRoutePlan.create(hard_mode)
 	return run
+
+
+## 展示用的区域名。界面只读这个，不再各自写死 "春之境"。
+func region_name() -> String:
+	return SpringRegionProgression.display_name_for(region_id)
 
 
 ## Generates the graph and fills it. Split out because `from_dict` must rebuild
@@ -425,51 +442,15 @@ func apply_collectible_effect(collectible_id: StringName) -> Dictionary:
 
 # --- 道具栏 ------------------------------------------------------------------
 
-func item_count() -> int:
-	return items.size()
-
-
-func can_carry_item() -> bool:
-	return items.size() < ItemCatalogScript.MAX_CARRIED
-
-
-func has_item(item_id: StringName) -> bool:
-	return items.has(item_id)
-
-
-## 收进道具栏。满了就返回 false——**不自动替换**，丢哪一件是玩家的决定，
-## 由界面在 `can_carry_item()` 为假时先问，再调用 `replace_item`。
-func add_item(item_id: StringName) -> bool:
-	# 不堆叠：同一件道具只占一个位置，带两件同名既无法区分也没意义。
-	if item_id == &"" or not ItemCatalogScript.has_item(item_id) or not can_carry_item() or items.has(item_id):
-		return false
-	items.append(item_id)
-	return true
-
-
-## 丢掉道具栏里的一件（不结算任何效果）。满栏时先丢再 `add_item`。
-func drop_item(item_id: StringName) -> bool:
-	var index: int = items.find(item_id)
-	if index < 0:
-		return false
-	items.remove_at(index)
-	return true
-
-
-## 满栏拾取：丢一件、拿一件，原子完成——中途失败不会出现"丢了没拿到"。
-func replace_item(drop_id: StringName, gain_id: StringName) -> bool:
-	# 换进一件已经带着的东西会造出重复，而道具栏的"不堆叠"是硬约束。
-	if not items.has(drop_id) or gain_id == &"" or not ItemCatalogScript.has_item(gain_id):
-		return false
-	if items.has(gain_id):
-		return false
-	var index: int = items.find(drop_id)
-	items[index] = gain_id
-	return true
-
-
-func use_item(item_id: StringName) -> Dictionary:
-	return CollectibleRulesScript.use_item(self, item_id)
+## 规则在 spring_item_rules.gd：有上限、不堆叠、满了由玩家决定丢哪件。这一组只碰
+## `items`，留在这里会让本文件继续往 600 行上限上撞。
+func item_count() -> int: return ItemRulesScript.item_count(self)
+func can_carry_item() -> bool: return ItemRulesScript.can_carry_item(self)
+func has_item(item_id: StringName) -> bool: return ItemRulesScript.has_item(self, item_id)
+func add_item(item_id: StringName) -> bool: return ItemRulesScript.add_item(self, item_id)
+func drop_item(item_id: StringName) -> bool: return ItemRulesScript.drop_item(self, item_id)
+func replace_item(drop_id: StringName, gain_id: StringName) -> bool: return ItemRulesScript.replace_item(self, drop_id, gain_id)
+func use_item(item_id: StringName) -> Dictionary: return ItemRulesScript.use_item(self, item_id)
 
 
 ## What to tell the player when a collectible arrives: the applied effect's own

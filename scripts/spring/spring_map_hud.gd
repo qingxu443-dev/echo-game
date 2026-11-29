@@ -14,7 +14,7 @@ static func draw_top_bar(view) -> void:
 	var font := ThemeDB.fallback_font
 	view.draw_rect(Rect2(Vector2.ZERO, Vector2(view.VIEW.x, view.TOP_BAR_H)), Color(0.07, 0.09, 0.10, 0.92), true)
 	view.draw_line(Vector2(0.0, view.TOP_BAR_H), Vector2(view.VIEW.x, view.TOP_BAR_H), P.GOLD * Color(1, 1, 1, 0.45), 1.0)
-	view.draw_string(font, Vector2(36.0, 30.0), "春之境", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, P.GOLD_PALE)
+	view.draw_string(font, Vector2(36.0, 30.0), run.region_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, P.GOLD_PALE)
 	view.draw_string(font, Vector2(36.0, 56.0), run.progress_label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.TEXT_MUTED)
 	view.draw_string(font, Vector2(300.0, 32.0), "路线", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
 	view.draw_string(font, Vector2(300.0, 58.0), "%d 条" % run.map.path_count(), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.CYAN)

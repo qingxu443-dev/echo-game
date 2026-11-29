@@ -20,6 +20,7 @@ func _run() -> void:
 	_test_advance_ages_transient_fx()
 	_test_move_event_sets_hop()
 	_test_damage_event_sets_flash_and_popup()
+	_test_healing_event_spawns_green_popup()
 	_test_loot_event_reports_status()
 	_test_snap_after_camera_rotation()
 	_test_rectangular_board_projection()
@@ -110,6 +111,33 @@ func _test_damage_event_sets_flash_and_popup() -> void:
 	_check(fx.actor_hit_flash.has(target_id), "damage flags a hit flash on the target")
 	_check(fx.floating_popups.size() >= 1, "damage spawns a popup")
 	_check(str(fx.floating_popups[0]["text"]) == "-120", "popup shows the applied damage")
+
+
+func _test_healing_event_spawns_green_popup() -> void:
+	var controller := _fresh_controller()
+	var fx := BattleFxState.new()
+	fx.reset_for_encounter(controller)
+	var target = controller.get_active_character()
+	var status: Array = []
+	var selected: Array = []
+	var handled: bool = fx.on_event("healing_applied", {
+		"actor_id": target.actor_id,
+		"target_id": target.actor_id,
+		"detail": "action=test_heal base=150 scaled=180 applied=120 health=900 max_health=1200",
+	}, controller, status, selected)
+	_check(handled, "healing_applied is consumed by the FX component")
+	_check(fx.floating_popups.size() == 1, "successful healing spawns one popup")
+	_check(str(fx.floating_popups[0]["text"]) == "+120", "healing popup shows actual applied HP")
+	_check(fx.floating_popups[0]["color"] == Palette.HEALING_POPUP, "healing popup uses the shared green healing color")
+	_check(float(fx.floating_popups[0]["duration"]) > 0.0, "healing popup has a visible duration")
+	var count_before: int = fx.floating_popups.size()
+	fx.on_event("healing_applied", {
+		"actor_id": target.actor_id,
+		"target_id": target.actor_id,
+		"detail": "action=test_heal base=150 scaled=180 applied=0 health=1200 max_health=1200",
+	}, controller, status, selected)
+	_check(fx.floating_popups.size() == count_before, "zero effective healing does not spawn a popup")
+	controller.queue_free()
 
 
 func _test_loot_event_reports_status() -> void:

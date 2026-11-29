@@ -57,27 +57,50 @@ const RANDOM_POOL: Array[String] = [
 ]
 
 
+## 三张表合一：春/秋/冬各自一份。查表统一走 `get_event`，否则新区域的事件
+## 会"存在但查不到"——resolve 拿不到条目，玩家点了没反应。
+static func get_event(event_id: StringName) -> Dictionary:
+	var key := String(event_id)
+	if EVENTS.has(key):
+		return EVENTS[key]
+	if EventDataScript.AUTUMN_EVENTS.has(key):
+		return EventDataScript.AUTUMN_EVENTS[key]
+	if EventDataScript.WINTER_EVENTS.has(key):
+		return EventDataScript.WINTER_EVENTS[key]
+	return {}
+
+
+## 某个区域自己那一份事件表。春之境是主表，秋/冬各有一份。
+static func seasonal_events(kind: String) -> Dictionary:
+	match kind:
+		"autumn":
+			return EventDataScript.AUTUMN_EVENTS
+		"winter":
+			return EventDataScript.WINTER_EVENTS
+	return EVENTS
+
+
 static func has_event(event_id: StringName) -> bool:
-	return EVENTS.has(String(event_id))
+	return not get_event(event_id).is_empty()
 
 
 static func title_of(event_id: StringName) -> String:
-	var entry: Dictionary = EVENTS.get(String(event_id), {})
+	var entry: Dictionary = get_event(event_id)
 	return str(entry.get("title", String(event_id)))
 
 
 static func risk_of(event_id: StringName) -> String:
-	var entry: Dictionary = EVENTS.get(String(event_id), {})
+	var entry: Dictionary = get_event(event_id)
 	return str(entry.get("risk", RISK_UNKNOWN))
 
 
 static func body_of(event_id: StringName) -> String:
-	var entry: Dictionary = EVENTS.get(String(event_id), {})
+	var entry: Dictionary = get_event(event_id)
 	return str(entry.get("text", ""))
 
 
 static func option_count(event_id: StringName) -> int:
-	var entry: Dictionary = EVENTS.get(String(event_id), {})
+	var entry: Dictionary = get_event(event_id)
 	return (entry.get("options", []) as Array).size()
 
 
@@ -92,7 +115,7 @@ static func option_hint(event_id: StringName, index: int) -> String:
 
 
 static func _option(event_id: StringName, index: int) -> Dictionary:
-	var entry: Dictionary = EVENTS.get(String(event_id), {})
+	var entry: Dictionary = get_event(event_id)
 	var options: Array = entry.get("options", [])
 	if index < 0 or index >= options.size():
 		return {}

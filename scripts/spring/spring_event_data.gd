@@ -371,3 +371,126 @@ static func has_event(event_id: StringName) -> bool:
 static func get_event(event_id: StringName) -> Dictionary:
 	var entry: Variant = EVENTS.get(String(event_id), {})
 	return entry if entry is Dictionary else {}
+
+## 秋之境：收成、落叶与告别。四件事，每一件都只有"拿一点"或"留一点"。
+const AUTUMN_EVENTS := {
+	"autumn_harvest": {
+		"title": "秋收的田",
+		"risk": RISK_SAFE,
+		"text": "田里的人手不够，稻束还立在雨里。有人朝你喊了一声。",
+		"options": [
+			{"label": "帮着收完", "hint": "换几份补给", "effects": [
+				{"kind": EFFECT_SUPPLIES, "amount": 3},
+			]},
+			{"label": "趁天还没黑赶路", "hint": "什么也不会发生", "effects": []},
+			{"label": "拿走一捆没人看管的", "hint": "能换花钿；被撞见会很难看", "effects": [
+				{"kind": EFFECT_COINS, "amount": 35},
+				{"kind": EFFECT_RISK, "chance": 0.35, "label": "被田主拦住", "effects": [
+					{"kind": EFFECT_SUPPLIES, "amount": -2},
+				]},
+			]},
+		],
+	},
+	"autumn_lantern": {
+		"title": "引路灯",
+		"risk": RISK_UNKNOWN,
+		"text": "一盏灯挂在枯枝上，油快尽了。灯下的石板上刻着字，被霜盖住。",
+		"options": [
+			{"label": "添油，把字读清", "hint": "会记下一些东西", "effects": [
+				{"kind": EFFECT_PAGES, "amount": 2},
+			]},
+			{"label": "把灯取下来带走", "hint": "能换花钿", "effects": [
+				{"kind": EFFECT_COINS, "amount": 25},
+			]},
+			{"label": "让它亮着，继续走", "hint": "什么也不会发生", "effects": []},
+		],
+	},
+	"autumn_frost": {
+		"title": "初霜的早晨",
+		"risk": RISK_SAFE,
+		"text": "草叶上结了一层白。手指冻得不太听话，火折子还能用。",
+		"options": [
+			{"label": "生火暖一暖", "hint": "恢复一些生命", "effects": [
+				{"kind": EFFECT_HEALTH, "amount": 60},
+			]},
+			{"label": "趁霜还没化赶路", "hint": "省下时间换补给", "effects": [
+				{"kind": EFFECT_SUPPLIES, "amount": 1},
+			]},
+		],
+	},
+	"autumn_last_grain": {
+		"title": "最后一捧谷",
+		"risk": RISK_SAFE,
+		"text": "有人在分最后一捧谷子。轮到你时，筐底已经见了光。",
+		"options": [
+			{"label": "取一份", "hint": "得到一滴秋实", "effects": [
+				{"kind": EFFECT_DEW, "dew_kind": "autumn", "amount": 1},
+			]},
+			{"label": "让给后面的人", "hint": "换花钿", "effects": [
+				{"kind": EFFECT_COINS, "amount": 30},
+			]},
+		],
+	},
+}
+
+## 冬之境：寒、绝境与守望。这里的每一件事都更贵。
+const WINTER_EVENTS := {
+	"winter_shelter": {
+		"title": "雪中的空屋",
+		"risk": RISK_UNKNOWN,
+		"text": "屋顶塌了一角，雪从缺口漏进来。屋主不知道去了哪里。",
+		"options": [
+			{"label": "生火过一夜", "hint": "恢复较多生命", "effects": [
+				{"kind": EFFECT_HEALTH, "amount": 90},
+			]},
+			{"label": "搜一搜屋里的东西", "hint": "能拿到花钿与补给", "effects": [
+				{"kind": EFFECT_COINS, "amount": 40},
+				{"kind": EFFECT_SUPPLIES, "amount": 2},
+				{"kind": EFFECT_RISK, "chance": 0.30, "label": "梁木塌下来", "effects": [
+					{"kind": EFFECT_HEALTH, "amount": -40},
+				]},
+			]},
+		],
+	},
+	"winter_frozen_spring": {
+		"title": "冻住的泉",
+		"risk": RISK_SAFE,
+		"text": "泉眼结了冰，冰下还有水在动。凿开要费些力气。",
+		"options": [
+			{"label": "凿开取水", "hint": "得到一滴冬霜", "effects": [
+				{"kind": EFFECT_DEW, "dew_kind": "winter", "amount": 1},
+			]},
+			{"label": "绕开，省下力气", "hint": "换补给", "effects": [
+				{"kind": EFFECT_SUPPLIES, "amount": 2},
+			]},
+		],
+	},
+	"winter_bell": {
+		"title": "雪里的钟",
+		"risk": RISK_UNKNOWN,
+		"text": "半口钟埋在雪里，钟舌还挂着。敲一下，声音传得很远。",
+		"options": [
+			{"label": "敲响它", "hint": "会记下一些东西；也可能引来什么", "effects": [
+				{"kind": EFFECT_PAGES, "amount": 3},
+				{"kind": EFFECT_RISK, "chance": 0.25, "label": "回声引来了东西", "effects": [
+					{"kind": EFFECT_BATTLE, "encounter": "W005"},
+				]},
+			]},
+			{"label": "不敲", "hint": "什么也不会发生", "effects": []},
+		],
+	},
+	"winter_last_light": {
+		"title": "最后一盏灯",
+		"risk": RISK_SAFE,
+		"text": "灯里还剩一点油。天亮之前，它也许是这条路上唯一的光。",
+		"options": [
+			{"label": "添上自己的油", "hint": "换花钿与残页", "effects": [
+				{"kind": EFFECT_COINS, "amount": 20},
+				{"kind": EFFECT_PAGES, "amount": 2},
+			]},
+			{"label": "留着油，走自己的路", "hint": "换补给", "effects": [
+				{"kind": EFFECT_SUPPLIES, "amount": 2},
+			]},
+		],
+	},
+}

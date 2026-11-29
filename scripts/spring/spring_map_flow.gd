@@ -51,7 +51,7 @@ func initialize(view) -> void:
 			if restored != null:
 				view.run = restored
 				if view.run.finished:
-					view.status_message = "春之境已完成。下一站：夏之境（当前版本尚未开放）。"
+					view.status_message = "%s已完成。" % view.run.region_name()
 				else:
 					view.status_message = "已恢复本局：%s。" % view.run.progress_label()
 			elif should_start_fresh_run(req_mode, null, BridgeScript.has_result()):
@@ -150,8 +150,7 @@ func apply_returned_battle(view) -> bool:
 	var transition: Dictionary = outcome.get("region_transition", {})
 	if view.run.pending_hidden_reveal:
 		view.run.pending_hidden_reveal = false
-		if not bool(transition.get("can_enter", false)):
-			view._reveal_hidden_place()
+		view._reveal_hidden_place()
 	var saved := SpringRunStorage.settle(view.run, view.save_path, view.atelier_save_path, int(outcome.get("atelier_shards", 0)))
 	if saved or SpringSaveTransaction.is_pending(view.atelier_save_path):
 		BridgeScript.consume_result()

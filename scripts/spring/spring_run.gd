@@ -187,13 +187,17 @@ func travel_to_region(next_region_id: StringName) -> bool:
 		region_id = previous
 		_build_map()
 		return false
-	# 定轨链属于上一张图，节点 id 在新图上没有意义。
+	# 下面这些要么引用旧图的节点，要么属于"这一季"而不是"这一局"：定轨链、待处理
+	# 事件/结算、这家店的货架（`enter_shop()` 只在 shop 为 null 时开新店，留着它
+	# 新区域就会沿用旧货架，连卖的还是旧区域那味露），以及 §1.6 的"每区域一次"续行。
 	route_plan = SpringRoutePlan.create(route_plan != null and route_plan.hard_mode)
-	# 这几项引用的是旧图的节点或旧图里那场没结算完的战斗，带过去会指向不存在的
-	# 东西。跨区域的资源、藏品、道具、队伍和战绩则原样保留。
 	pending_event = {}
 	pending_battle_settlement = {}
 	revive_prompt = false
+	shop = null
+	shop_price_multiplier = 1.0
+	shop_price_notes.clear()
+	revive_used = false
 	return true
 
 

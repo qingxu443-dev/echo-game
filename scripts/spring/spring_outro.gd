@@ -103,8 +103,11 @@ func _draw() -> void:
 	draw_rect(panel, Color(0.10, 0.14, 0.15, title_alpha))
 	draw_rect(panel, Color(UiPalette.GOLD, 0.6 * title_alpha), false, 1.5)
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(280, 154), "E C H O  /  春之境 · 章节收尾", HORIZONTAL_ALIGNMENT_LEFT, 720, 14, Color(UiPalette.GOLD, title_alpha))
-	var ending := SpringEnding.ending_for("cleared", run.event_log if run != null else {})
+	# 「未尽之春」是一整季的名字，四季都走它；标题不再写死春之境。
+	draw_string(font, Vector2(280, 154), "E C H O  /  未尽之春 · 章节收尾", HORIZONTAL_ALIGNMENT_LEFT, 720, 14, Color(UiPalette.GOLD, title_alpha))
+	# 按本局真正的原因取文案：写死 "cleared" 会让走到终章的一局显示"春之境到此为止"。
+	var reason: String = str(run.finish_reason) if run != null and not str(run.finish_reason).is_empty() else "cleared"
+	var ending := SpringEnding.ending_for(reason, run.event_log if run != null else {})
 	var heading := str(ending.title) if is_complete(run) else "春之境 · 收尾记录待恢复"
 	draw_string(font, Vector2(280, 206), heading, HORIZONTAL_ALIGNMENT_LEFT, 720, 30, Color(UiPalette.GOLD_PALE, title_alpha))
 	if status_message.is_empty():

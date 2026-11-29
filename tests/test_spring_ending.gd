@@ -18,12 +18,12 @@ func _run() -> void:
 
 
 func _test_all_reasons_have_an_ending() -> void:
-	for reason in ["cleared", "defeat", "ended_by_player"]:
+	for reason in ["cleared", "defeat", "ended_by_player", "finale"]:
 		_check(EndingScript.has_ending(reason), "%s has a dedicated ending" % reason)
 
 
 func _test_ending_text_is_complete() -> void:
-	for reason in ["cleared", "defeat", "ended_by_player"]:
+	for reason in ["cleared", "defeat", "ended_by_player", "finale"]:
 		var ending: Dictionary = EndingScript.ending_for(reason)
 		_check(not str(ending.get("title", "")).is_empty(), "%s has a title" % reason)
 		var lines: Array = ending.get("lines", [])
@@ -50,8 +50,13 @@ func _test_unknown_reason_falls_back() -> void:
 
 
 func _test_no_ending_unlocks_next_region() -> void:
-	# 结局文案只描述收束，不得声称进入了夏之境。
+	# 四季都实装了，所以"夏之境尚未解锁"这种说法已经过时：非终章的收束只需要说
+	# 清"终章没开"。终章那一档相反——玩家刚走完四季，文案必须承认这件事。
 	for reason in ["cleared", "defeat", "ended_by_player"]:
 		var ending: Dictionary = EndingScript.ending_for(reason)
 		var joined: String = str(ending.get("title", "")) + " " + str(ending.get("footer", "")) + " " + " ".join(PackedStringArray(ending.get("lines", [])))
-		_check(joined.contains("尚未解锁"), "%s footer still marks later regions locked" % reason)
+		_check(joined.contains("终章尚未开启"), "%s footer keeps the finale closed" % reason)
+	var finale: Dictionary = EndingScript.ending_for("finale")
+	var finale_text: String = str(finale.get("title", "")) + " " + str(finale.get("footer", "")) + " " + " ".join(PackedStringArray(finale.get("lines", [])))
+	_check(finale_text.contains("四季走完"), "the finale ending admits the four seasons were walked")
+	_check(not finale_text.contains("尚未开启"), "the finale ending does not claim the door is still shut")

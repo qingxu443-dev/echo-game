@@ -15,6 +15,7 @@ func _run()->void:
 	_death_embers()
 	_daybreak()
 	_enemy_phase_application()
+	_death_embers_recovery()
 func _battle(roster:Array[String]=["dest_lee"],allies:Array[Vector2i]=[],enemies:Array[Vector2i]=[Vector2i(3,1),Vector2i(6,6)]):
 	var b=B.new()
 	root.add_child(b)
@@ -130,6 +131,33 @@ func _daybreak()->void:
 	_check(lee.ultimate_energy==0,"Daybreak spends full energy")
 	var s=b.statuses.get_status(e.actor_id,IGNITION)
 	_check(s!=null and s.stacks==2,"later rounds refresh ignition")
+	b.queue_free()
+func _death_embers_recovery()->void:
+	var enemies:Array[Vector2i]=[Vector2i(3,1),Vector2i(4,1),Vector2i(6,6)]
+	var b=_battle(["dest_lee"],[],enemies)
+	var lee=b.get_actor("dest_lee")
+	lee.health=650
+	lee.healing_efficiency=500.0
+	for i in range(3):
+		var enemy=b.get_actor("vanguard_%02d"%i)
+		enemy.max_health=5000
+		enemy.health=5000
+		enemy.magic_resistance=0
+		_ignite(b,enemy.actor_id,1)
+	Lee.tick_ignition(b)
+	_check(lee.health==766,"Death Embers restores 6% of missing HP at most twice for ignition DOT")
+	_check(lee.health<lee.max_health,"ignition DOT recovery cannot exceed max HP")
+	_check(lee.healing_efficiency==500.0,"recovery does not rewrite fragment healing efficiency")
+	_check(b.request_skill(&"dest_lee_city_burn"),"City Burn triggers active ignition recovery")
+	_check(lee.health==869,"active ignition detonation has its own two-trigger recovery cap")
+	_check(lee.health<lee.max_health,"active recovery cannot exceed max HP")
+	b.turn_number+=1
+	for i in range(3):
+		var enemy=b.get_actor("vanguard_%02d"%i)
+		enemy.health=5000
+		_ignite(b,enemy.actor_id,1)
+	Lee.tick_ignition(b)
+	_check(lee.health>869,"ignition DOT recovery budget resets on the next enemy turn")
 	b.queue_free()
 func _enemy_phase_application()->void:
 	var b=_battle()

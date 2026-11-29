@@ -143,7 +143,7 @@ func _rebuild() -> void:
 		if module.is_empty():
 			button = _button("槽位 %d · 空" % (index + 1), false)
 		else:
-			var badge := FragmentModuleBadgeScript.new()
+			var badge = FragmentModuleBadgeScript.new()
 			badge.configure(module, true)
 			badge.text = "槽位 %d  ·  %s" % [index + 1, FragmentModuleBadgeScript.icon_text(module)]
 			badge.button_pressed = true

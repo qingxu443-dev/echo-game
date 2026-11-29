@@ -16,6 +16,7 @@ func _run()->void:
 	_daybreak()
 	_enemy_phase_application()
 	_death_embers_recovery()
+	_chest_safety_dot_order_bench_and_armor()
 func _battle(roster:Array[String]=["dest_lee"],allies:Array[Vector2i]=[],enemies:Array[Vector2i]=[Vector2i(3,1),Vector2i(6,6)]):
 	var b=B.new()
 	root.add_child(b)
@@ -172,3 +173,53 @@ func _enemy_phase_application()->void:
 	var s=b.statuses.get_status(e.actor_id,IGNITION)
 	_check(s!=null and s.enemy_turns_remaining==2,"two full enemy phases remain")
 	b.queue_free()
+func _chest_safety_dot_order_bench_and_armor()->void:
+	# 1. Dest Lee AOE & Death Embers must protect friendly Relic Chests while still breaking boss ward_nodes.
+	var b=B.new()
+	root.add_child(b)
+	b.start_encounter(Vector2i(1,1),[Vector2i(2,1),Vector2i(3,1)],[],["boss_thousand_boughs","vanguard"],["dest_lee"],[],[],1)
+	var chest_cell:=Vector2i(1,2)
+	b.beacons[chest_cell]={"id":"test_chest","cell":chest_cell,"health":2,"max_health":2,"opened":false,"loot":{}}
+	var ward_cell:=Vector2i(2,2)
+	b.beacons[ward_cell]={"id":"test_ward","cell":ward_cell,"health":700,"max_health":700,"opened":false,"loot":{},"kind":"ward_node","owner_id":"boss_thousand_boughs_00"}
+	var boss=b.get_actor("boss_thousand_boughs_00")
+	var armor_before:int=boss.armor_layers
+	b.get_actor("dest_lee").ultimate_energy=5
+	_check(b.request_skill(&"dest_lee_daybreak_ends","",Vector2i(2,1)),"Daybreak hits area with chest, ward and boss")
+	_check(int(b.beacons[chest_cell]["health"])==2,"Daybreak does not destroy friendly Relic Chest")
+	_check(int(b.beacons[ward_cell]["health"])<700,"Daybreak damages boss ward_node")
+	_check(boss.armor_layers<armor_before,"Daybreak counts as heavy break against boss armor")
+	b.queue_free()
+
+	# 2. Enemy-phase ignition DOT killing A must NOT swallow B's due ignition DOT.
+	var b2=_battle(["dest_lee"],[],[Vector2i(3,1),Vector2i(4,1)])
+	var ea=b2.get_actor("vanguard_00")
+	var eb=b2.get_actor("vanguard_01")
+	ea.magic_resistance=0
+	eb.magic_resistance=0
+	ea.health=1
+	eb.max_health=5000
+	eb.health=5000
+	_ignite(b2,ea.actor_id,1)
+	_ignite(b2,eb.actor_id,1)
+	b2.phase=b2.BattlePhase.ENEMY
+	Lee.tick_ignition(b2)
+	var expected_dot:=Math.calculate_raw_damage(500,0.25)
+	var expected_ember:=Math.calculate_raw_damage(500,0.80)
+	_check(5000-eb.health==expected_dot+expected_ember,"neighbour keeps due ignition DOT even when earlier enemy triggers Death Embers")
+	b2.queue_free()
+
+	# 3. Benched or defeated Dest Lee does not detonate Death Embers.
+	var b3=_battle(["dest_lee","sakura"],[Vector2i(1,2)],[Vector2i(2,2),Vector2i(3,2),Vector2i(6,6)])
+	b3.set_active_character("sakura")
+	var lee3=b3.get_actor("dest_lee")
+	lee3.is_benched=true
+	var dead3=b3.get_actor("vanguard_00")
+	var near3=b3.get_actor("vanguard_01")
+	near3.magic_resistance=0
+	dead3.health=1
+	_ignite(b3,dead3.actor_id,1)
+	var hp_near3=near3.health
+	_check(b3.request_skill(&"sakura_pierce_blossom",dead3.actor_id),"Sakura kills ignited target while Lee is benched")
+	_check(near3.health==hp_near3,"benched Dest Lee does not fire Death Embers")
+	b3.queue_free()

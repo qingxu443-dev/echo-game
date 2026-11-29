@@ -187,11 +187,11 @@ func _test_settlement_chest_tally() -> void:
 	# Ward nodes live in the same dictionary as relic chests and loot counts are
 	# items, so the settlement header used to be able to say "4 / 2".
 	var stub := BeaconStub.new()
-	stub.beacons[Vector2i(2, 2)] = {"id": "beacon_00", "cell": Vector2i(2, 2), "health": 2, "max_health": 2, "opened": true, "loot": {}}
+	stub.beacons[Vector2i(2, 2)] = {"id": "beacon_00", "cell": Vector2i(2, 2), "health": 0, "max_health": 2, "opened": true, "loot": {}}
 	stub.beacons[Vector2i(3, 3)] = {"id": "beacon_01", "cell": Vector2i(3, 3), "health": 0, "max_health": 2, "opened": false, "loot": {}}
 	stub.beacons[Vector2i(4, 4)] = {"id": "ward_node_00", "cell": Vector2i(4, 4), "health": 3, "max_health": 3, "kind": "ward_node", "loot": {}}
 	var tally: Vector2i = SettlementViewScript.chest_counts(stub)
-	_check(tally == Vector2i(1, 2), "the settlement chest tally counts surviving relic chests and ignores ward nodes", "kept=%d total=%d" % [tally.x, tally.y])
+	_check(tally == Vector2i(1, 2), "the settlement chest tally counts opened victory chests and ignores destroyed chests and ward nodes", "kept=%d total=%d" % [tally.x, tally.y])
 	var empty_tally: Vector2i = SettlementViewScript.chest_counts(BeaconStub.new())
 	_check(empty_tally == Vector2i(0, 0), "an encounter without chests reports no chests instead of dividing loot by zero")
 

@@ -106,12 +106,17 @@ static func _ignite(battle,target,amount:int)->void:
 	if target==null or not target.is_alive():
 		return
 	var lee=_lee(battle)
+	var existing=battle.statuses.get_status(target.actor_id,IGNITION)
+	var due_this_enemy_phase:bool=battle.phase==battle.BattlePhase.ENEMY and existing!=null and existing.enemy_turns_remaining<3
 	if lee==null or not battle.statuses.apply_status(IGNITION,lee.actor_id,target.actor_id,amount,2,-1,&"",&"add"):
 		return
 	var status=battle.statuses.get_status(target.actor_id,IGNITION)
 	if status==null:
 		return
-	status.enemy_turns_remaining=3 if battle.phase==battle.BattlePhase.ENEMY else 2
+	if battle.phase==battle.BattlePhase.ENEMY and not due_this_enemy_phase:
+		status.enemy_turns_remaining=3
+	else:
+		status.enemy_turns_remaining=2
 	battle._emit_event("status_applied",lee.actor_id,target.actor_id,"status=dest_lee_ignition stacks=%d turns=2"%status.stacks)
 static func begin_batch(battle)->void:
 	if battle.ledger.dest_lee_batch_depth==0:
@@ -123,6 +128,9 @@ static func end_batch(battle)->void:
 		_resolve_queue(battle)
 static func on_target_defeated(battle,target,source_id:String,action_id:String)->void:
 	if target==null or target.team!="enemy" or action_id==EMBER_ACTION or not battle.has_passive("dest_lee",&"dest_lee_death_embers"):
+		return
+	var lee=_lee(battle)
+	if lee==null or not lee.is_alive():
 		return
 	var status=battle.statuses.get_status(target.actor_id,IGNITION)
 	if status==null or status.stacks<=0:
@@ -147,7 +155,7 @@ static func _resolve_queue(battle)->void:
 	battle.ledger.dest_lee_chain_hit_targets.clear()
 static func _resolve_ember(battle,death:Dictionary)->void:
 	var lee=_lee(battle)
-	if lee==null:
+	if lee==null or not lee.is_alive():
 		return
 	var center:Vector2i=death.cell
 	var targets:Array=[]
@@ -170,6 +178,8 @@ static func _resolve_ember(battle,death:Dictionary)->void:
 		if target.is_alive():
 			_ignite(battle,target,1)
 	for cell in battle.beacons.keys():
+		if str(battle.beacons[cell].get("kind",""))!="ward_node":
+			continue
 		var dx=absi(cell.x-center.x)
 		var dy=absi(cell.y-center.y)
 		if dx>1 or dy>1 or (dx==0 and dy==0) or not _ray_clear(center,cell,battle.blocked_cells,true):
@@ -180,7 +190,7 @@ static func _resolve_ember(battle,death:Dictionary)->void:
 static func _damage_objects(battle,cells:Dictionary,caster,mult:float,action:String)->void:
 	var raw=M.calculate_raw_damage(caster.attack,mult)
 	for cell in cells.keys():
-		if battle.beacons.has(cell):
+		if battle.beacons.has(cell) and str(battle.beacons[cell].get("kind",""))=="ward_node":
 			battle.damage_beacon_at(cell,raw,caster.actor_id,action,true)
 static func _run_blackflame_shot(battle,skill,target_id:String)->bool:
 	var caster=battle.get_active_character()
@@ -267,6 +277,8 @@ static func _run_city_burn(battle,skill,_target:String="")->bool:
 				_try_ignition_recovery(battle,"active")
 	for center in centers:
 		for cell in battle.beacons.keys():
+			if str(battle.beacons[cell].get("kind",""))!="ward_node":
+				continue
 			var dx=absi(cell.x-center.cell.x)
 			var dy=absi(cell.y-center.cell.y)
 			if dx<=1 and dy<=1 and _ray_clear(center.cell,cell,battle.blocked_cells,true):
@@ -318,6 +330,7 @@ static func tick_ignition(battle)->void:
 	var lee=_lee(battle)
 	if lee==null:
 		return
+	begin_batch(battle)
 	for id in ids:
 		var target=battle.actors.get(id)
 		var status=battle.statuses.get_status(id,IGNITION)
@@ -326,3 +339,4 @@ static func tick_ignition(battle)->void:
 		var mult=TWO_DOT if status.stacks>=2 else ONE_DOT
 		battle._apply_damage(id,M.calculate_raw_damage(lee.attack,mult),lee.actor_id,DOT_ACTION,"magical")
 		_try_ignition_recovery(battle,"dot")
+	end_batch(battle)

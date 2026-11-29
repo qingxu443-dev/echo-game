@@ -351,6 +351,8 @@ static func _draw_floor_status_rings(canvas: CanvasItem, controller, actor_id: S
 		P.draw_iso_ellipse(canvas, base_pos + Vector2(0.0, 1.0), 27.0, 14.5, P.RING_PETAL, false, 2.5)
 	if controller.statuses.has_status(actor_id, &"oathkeeper_mark"):
 		P.draw_iso_ellipse(canvas, base_pos + Vector2(0.0, 1.0), 23.0, 12.0, P.RING_MARK, false, 2.5)
+	if controller.statuses.has_status(actor_id, &"dest_lee_ignition"):
+		P.draw_iso_ellipse(canvas, base_pos + Vector2(0.0, 1.0), 25.0, 13.5, Color("#ff7b3b"), false, 2.5)
 
 
 static func _draw_overhead_badges(canvas: CanvasItem, controller, actor_id: String, top_pos: Vector2, t: float = 0.0) -> void:
@@ -361,6 +363,9 @@ static func _draw_overhead_badges(canvas: CanvasItem, controller, actor_id: Stri
 		tags.append({"text": "印", "color": P.MARK_LABEL})
 	if controller.statuses.has_status(actor_id, &"sakura_petal_mark"):
 		tags.append({"text": "香", "color": P.PETAL_LABEL})
+	var ign = controller.statuses.get_status(actor_id, &"dest_lee_ignition")
+	if ign != null and ign.stacks > 0:
+		tags.append({"text": "燃%d" % ign.stacks, "color": Color("#ff8a4c")})
 	var actor = controller.get_actor(actor_id)
 	var counter_imminent := false
 	if actor != null and actor.team == "enemy":

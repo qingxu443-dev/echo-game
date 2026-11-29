@@ -21,6 +21,8 @@ func _run() -> void:
 	_test_move_event_sets_hop()
 	_test_damage_event_sets_flash_and_popup()
 	_test_healing_event_spawns_green_popup()
+	_test_detail_text_no_longer_drives_fx()
+	_test_real_damage_event_carries_structured_numbers()
 	_test_loot_event_reports_status()
 	_test_snap_after_camera_rotation()
 	_test_rectangular_board_projection()
@@ -106,6 +108,8 @@ func _test_damage_event_sets_flash_and_popup() -> void:
 		"actor_id": target_id,
 		"target_id": target_id,
 		"detail": "applied=120 absorbed=0",
+		"applied": 120,
+		"absorbed": 0,
 	}, controller, status, selected)
 	_check(handled, "damage_applied is consumed by the FX component")
 	_check(fx.actor_hit_flash.has(target_id), "damage flags a hit flash on the target")
@@ -124,6 +128,7 @@ func _test_healing_event_spawns_green_popup() -> void:
 		"actor_id": target.actor_id,
 		"target_id": target.actor_id,
 		"detail": "action=test_heal base=150 scaled=180 applied=120 health=900 max_health=1200",
+		"applied": 120,
 	}, controller, status, selected)
 	_check(handled, "healing_applied is consumed by the FX component")
 	_check(fx.floating_popups.size() == 1, "successful healing spawns one popup")
@@ -135,8 +140,64 @@ func _test_healing_event_spawns_green_popup() -> void:
 		"actor_id": target.actor_id,
 		"target_id": target.actor_id,
 		"detail": "action=test_heal base=150 scaled=180 applied=0 health=1200 max_health=1200",
+		"applied": 0,
 	}, controller, status, selected)
 	_check(fx.floating_popups.size() == count_before, "zero effective healing does not spawn a popup")
+	controller.queue_free()
+
+
+## The FX layer must read numbers from structured event fields. The old parser
+## pulled `applied=` out of the `detail` string, so any wording change silently
+## zeroed the floating numbers with no test noticing.
+func _test_detail_text_no_longer_drives_fx() -> void:
+	var controller := _fresh_controller()
+	var fx := BattleFxState.new()
+	fx.reset_for_encounter(controller)
+	var target_id: String = ""
+	for key in controller.actors:
+		target_id = String(key)
+		break
+	var status: Array = []
+	var selected: Array = []
+	fx.on_event("damage_applied", {
+		"actor_id": target_id,
+		"target_id": target_id,
+		"detail": "applied=120 absorbed=0",
+	}, controller, status, selected)
+	_check(fx.floating_popups.is_empty(), "a detail line without structured fields no longer spawns a damage number")
+	controller.queue_free()
+
+
+## End-to-end pin: a real attack has to publish `applied` as a number on the event,
+## so the FX layer never has to look at the text.
+func _test_real_damage_event_carries_structured_numbers() -> void:
+	# A controlled encounter: the vanguard starts adjacent so Oathblade can land.
+	var controller = ControllerScript.new()
+	root.add_child(controller)
+	_check(controller.start_encounter(Vector2i(1, 1), [Vector2i(2, 1)]), "probe encounter starts")
+	controller.beacons.clear()
+	var fx := BattleFxState.new()
+	fx.reset_for_encounter(controller)
+	var events: Array = []
+	controller.battle_event.connect(func(event): events.append(event.duplicate(true)))
+	var enemy = controller.get_actor("vanguard_00")
+	_check(controller.request_skill(&"oathblade", "vanguard_00"), "the probe attack resolves")
+
+	var damage_event: Dictionary = {}
+	for event in events:
+		if str(event.get("type", "")) == "damage_applied":
+			damage_event = event
+			break
+	_check(not damage_event.is_empty(), "the attack publishes a damage_applied event")
+	_check(damage_event.has("applied") and int(damage_event["applied"]) > 0, "the event carries the applied damage as a number", "applied=%s" % str(damage_event.get("applied")))
+	_check(damage_event.has("absorbed") and int(damage_event["absorbed"]) >= 0, "the event carries absorbed damage as a number")
+	_check(damage_event.has("raw") and int(damage_event["raw"]) >= int(damage_event["applied"]), "raw damage is published alongside the applied value")
+
+	var status: Array = []
+	var selected: Array = []
+	fx.on_event("damage_applied", damage_event, controller, status, selected)
+	_check(fx.floating_popups.size() == 1, "the structured event still drives one damage popup")
+	_check(str(fx.floating_popups[0]["text"]) == "-%d" % int(damage_event["applied"]), "the popup prints the structured applied value")
 	controller.queue_free()
 
 

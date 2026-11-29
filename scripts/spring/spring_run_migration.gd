@@ -4,6 +4,12 @@ extends RefCounted
 ## 版本迁移表：键是「从这一版升上去」，值是把该版数据改写成下一版的函数。
 ## 加版本时只加一行；缺一行会让旧档加载失败并报出确切版本，而不是静默读错
 ## 字段——静默读错是最坏的一种：玩家看到的是血量翻倍或资源归零。
+##
+## **没有 5 → 6 这一行，是有意的。** v6 把 5×5 模板换成了每局生成的分层图，
+## 旧档里只有「体力 + 格子坐标」，没有节点 id，任何换算都是编造——玩家可能
+## 被扔进一场必败的战斗，或者站在一个不存在的层上。所以 v5 的春之境档一律
+## 拒绝（`migrate_to_current` 返回 "no migration from version 5"），由
+## `SpringRun.from_dict` 给出「地图已重做，请重新开始本局」。
 const MIGRATIONS := {
 	1: "_migrate_v1_to_v2",
 	2: "_migrate_v2_to_v3",
@@ -39,7 +45,7 @@ static func _migrate_v1_to_v2(data: Dictionary, _defaults: Dictionary) -> Dictio
 
 
 static func _migrate_v2_to_v3(data: Dictionary, _defaults: Dictionary) -> Dictionary:
-	# v3 把探索者从 瑟弗林（3600 血）换成 樱（当时 1800，现为 2100）。v2 存档带着旧上限，
+	# v3 把探索者从 瑟弗林（3600 血）换成 樱（1800）。v2 存档带着旧上限，
 	# 留着会让樱以两倍血量开局——这是唯一一次「照读不误比丢弃更糟」。
 	var result: Dictionary = data.duplicate(true)
 	var hero: Dictionary = result.get("hero", {})
@@ -53,7 +59,7 @@ static func _migrate_v3_to_v4(data: Dictionary, defaults: Dictionary) -> Diction
 	result["party_character_ids"] = []
 	var hero: Dictionary = result.get("hero", {})
 	hero["character_id"] = str(defaults.get("hero_character_id", "sakura"))
-	hero["base_max_health"] = int(defaults.get("base_max_health", 2100))
+	hero["base_max_health"] = int(defaults.get("base_max_health", 1800))
 	hero["base_attack"] = int(defaults.get("base_attack", 520))
 	hero["base_defense"] = int(defaults.get("base_defense", 180))
 	hero["base_magic_resistance"] = int(defaults.get("base_magic_resistance", 111))

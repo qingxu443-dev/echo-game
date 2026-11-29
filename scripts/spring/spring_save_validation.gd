@@ -2,7 +2,7 @@ class_name SpringSaveValidation
 extends RefCounted
 
 const SECTIONS := [
-	"exploration", "hidden", "resources", "hero", "battle_carry",
+	"map", "resources", "hero", "battle_carry",
 	"event_choices", "pending_event", "event_log", "price", "shop", "route_plan", "party_vitals", "pending_battle_settlement",
 ]
 
@@ -11,15 +11,13 @@ static func invalid_field(data: Dictionary) -> String:
 	for key in SECTIONS:
 		if not data.get(key, {}) is Dictionary:
 			return key
-	for key in ["version", "template_id", "seed", "battles_won"]:
+	for key in ["version", "seed", "battles_won"]:
 		if not _whole_number(data.get(key, 0)):
 			return key
 	for key in ["collectibles", "reward_choices", "party_character_ids", "settled_battle_ids"]:
 		if not _list_of(data.get(key, []), TYPE_STRING):
 			return key
 
-	if not _is_text(data.get("random_event", "")):
-		return "random_event"
 	for choice in data.get("reward_choices", []):
 		if not SpringCollectibleCatalog.has_collectible(StringName(choice)):
 			return "reward_choices"
@@ -33,19 +31,23 @@ static func invalid_field(data: Dictionary) -> String:
 		if not SpringCollectibleCatalog.has_collectible(StringName(owned)) or seen_collectibles.has(owned):
 			return "collectibles"
 		seen_collectibles[owned] = true
-	var exploration: Dictionary = data.get("exploration", {})
-	if exploration.has("position") and not _point(exploration["position"]):
-		return "exploration.position"
-	var stamina = exploration.get("stamina", 0)
-	if not _whole_number(stamina) or stamina < 0 or stamina > ExplorationState.STAMINA_MAX:
-		return "exploration.stamina"
-	if not _list_of(exploration.get("completed", []), TYPE_STRING):
-		return "exploration.completed"
 
-	var hidden: Dictionary = data.get("hidden", {})
-	var hidden_cell = hidden.get("cell", [0, 0])
-	if not _point(hidden_cell, not bool(hidden.get("revealed", false))):
-		return "hidden.cell"
+	var map: Dictionary = data.get("map", {})
+	for key in ["graph_version", "content_version", "layer"]:
+		if not _whole_number(map.get(key, 0)):
+			return "map." + key
+	for key in ["current_node", "finish_reason"]:
+		if not _is_text(map.get(key, "")):
+			return "map." + key
+	for key in ["visited", "completed"]:
+		if not _list_of(map.get(key, []), TYPE_STRING):
+			return "map." + key
+	for key in ["hidden_revealed", "pending_hidden_reveal", "finished"]:
+		if not map.get(key, false) is bool:
+			return "map." + key
+	var layer: int = int(map.get("layer", -1))
+	if layer < -1 or layer >= SpringMapGenerator.LAYER_COUNT:
+		return "map.layer"
 
 	var resources: Dictionary = data.get("resources", {})
 	for key in ["coins", "supplies", "dew_cap", "memory_pages"]:
@@ -144,25 +146,17 @@ static func invalid_field(data: Dictionary) -> String:
 		if not _whole_number(shop.get(key, 0)):
 			return "shop." + key
 
+	# Waypoints are node ids now, not grid cells (§1.8): the chain is a list of
+	# ids the run walks, so the only thing to check is that they are text.
 	var route: Dictionary = data.get("route_plan", {})
 	var waypoints = route.get("waypoints", [])
 	var cursor = route.get("cursor", 0)
 	if not waypoints is Array or not _whole_number(cursor) or cursor < 0 or cursor > waypoints.size():
 		return "route_plan"
 	for waypoint in waypoints:
-		if not _point(waypoint):
+		if not _is_text(waypoint):
 			return "route_plan.waypoints"
 	return ""
-
-
-static func _point(value: Variant, allow_unset: bool = false) -> bool:
-	if not value is Array or value.size() != 2:
-		return false
-	if not _whole_number(value[0]) or not _whole_number(value[1]):
-		return false
-	if allow_unset and value[0] == 0 and value[1] == 0:
-		return true
-	return value[0] >= 1 and value[0] <= SpringMapTemplate.SIZE and value[1] >= 1 and value[1] <= SpringMapTemplate.SIZE
 
 
 static func _whole_number(value: Variant) -> bool:

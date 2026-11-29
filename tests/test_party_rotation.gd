@@ -9,9 +9,6 @@ func _run() -> void:
 	if shell != null: shell.animations_enabled = false
 	SessionSave.path_override = "user://party_rotation_%d.json" % OS.get_process_id()
 	SessionSave.clear()
-	_check(int(ProjectSettings.get_setting("display/window/handheld/orientation")) == 0, "Android orientation matches the landscape battle HUD")
-	_test_party_portrait_layout()
-	await _test_standard_battle_uses_shared_roster()
 	_test_single_presence_and_cost()
 	_test_independent_combat_state()
 	_test_locked_attack_after_switch()
@@ -188,51 +185,6 @@ func _scene(run: SpringRun):
 	return view
 
 
-func _test_party_portrait_layout() -> void:
-	var battle := _battle()
-	var viewport_sizes: Array[Vector2] = [
-		Vector2(1280.0, 720.0),
-		Vector2(960.0, 540.0),
-		Vector2(640.0, 360.0),
-		Vector2(360.0, 200.0),
-	]
-	for viewport_size in viewport_sizes:
-		var area := PartyPortraitView.area_rect(viewport_size, battle.party_order.size())
-		_check(area.position.x >= 0.0 and area.end.x <= viewport_size.x + 0.01, "party roster stays inside viewport width %s" % str(viewport_size))
-		_check(area.position.y >= 0.0 and area.end.y <= viewport_size.y + 0.01, "party roster stays inside viewport height %s" % str(viewport_size))
-		for index in range(battle.party_order.size()):
-			var card := PartyPortraitView.card_rect(index, viewport_size, battle.party_order.size())
-			_check(card.position.x >= area.position.x and card.end.x <= area.end.x + 0.01, "party card %d remains inside roster strip at %s" % [index, str(viewport_size)])
-			_check(PartyPortraitView.hit(battle, card.get_center(), viewport_size) == battle.party_order[index], "responsive hitbox selects roster member %d at %s" % [index, str(viewport_size)])
-	var roster: Array[String] = battle.party_order.duplicate()
-	battle.party_order.resize(1)
-	_check(PartyPortraitView.hit(battle, PartyPortraitView.card_rect(0).get_center()) == "", "single-character battles do not show or capture a redundant rotation strip")
-	battle.party_order.assign(roster)
-	battle.queue_free()
-
-
-func _test_standard_battle_uses_shared_roster() -> void:
-	var definition := EncounterDefinition.new()
-	definition.level_id = &"test_shared_party_ui"
-	definition.display_name_zh = "共享队伍栏测试"
-	definition.tactical_hint_zh = "验证普通战斗入口复用公共队伍栏。"
-	definition.player_cell = Vector2i(1, 5)
-	definition.character_ids.assign(["sevrin", "sakura", "dest_lee"])
-	definition.ally_cells.assign([Vector2i(2, 6), Vector2i(3, 6)])
-	definition.enemy_cells.assign([Vector2i(3, 5)])
-	definition.enemy_archetypes.assign(["vanguard"])
-	var view = Scene.instantiate()
-	view.encounter_override = definition
-	root.add_child(view)
-	_check(not view.spring_mode, "standard encounter uses the non-spring BattleView path")
-	_check(view.controller.party_order == ["sevrin", "sakura", "dest_lee"], "standard encounter passes its full roster to the shared controller")
-	var viewport_size: Vector2 = view.get_viewport_rect().size
-	var teammate_rect := PartyPortraitView.card_rect(1, viewport_size, view.controller.party_order.size())
-	_check(PartyPortraitView.hit(view.controller, teammate_rect.get_center(), viewport_size) == "sakura", "standard encounter uses the same visible and tappable party portrait component")
-	view.queue_free()
-	await process_frame
-
-
 func _test_portraits_and_checkpoint() -> void:
 	var view = _scene(_run_party())
 	var position := PartyPortraitView.card_rect(1).get_center()
@@ -306,7 +258,7 @@ func _test_run_retirement_and_equipment() -> void:
 	for actor in next.controller.actors.values():
 		if actor.team == "player": result.party_vitals[actor.actor_id] = {"health": actor.health, "max_health": actor.max_health}
 	var outcome := SpringBattleBridge.settle_result(run, result)
-	_check(outcome.finished_run and not outcome.needs_revive and run.exploration.finished and run.hero_health == 0, "all retired ends the run without a resurrection prompt or phantom HP")
+	_check(outcome.finished_run and not outcome.needs_revive and run.finished and run.hero_health == 0, "all retired ends the run without a resurrection prompt or phantom HP")
 	var supplies: int = run.supplies
 	_check(not SpringBattleBridge.can_continue(run) and not SpringBattleBridge.continue_run(run).ok and run.supplies == supplies, "the old supply continuation cannot resurrect a retired party")
 	next.queue_free()

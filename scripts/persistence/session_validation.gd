@@ -37,13 +37,16 @@ static func battle_fields_error(data: Dictionary) -> String:
 	return _fx_error(data.get("fx", {}))
 
 
-static func map_ui_error(ui: Variant, template: SpringMapTemplate) -> String:
+static func map_ui_error(ui: Variant, run: SpringRun) -> String:
 	if not ui is Dictionary: return "ui: expected Dictionary"
 	var script: Script = load("res://scripts/spring/spring_map_view.gd")
 	var error := SessionCodec.fields_error(script, _select(ui, PlaySession.MAP_UI))
 	if not error.is_empty(): return error
-	var cell: Vector2i = ui.get("selected_cell", Vector2i(-1, -1))
-	if cell != Vector2i(-1, -1) and not template.is_inside(cell): return "selected_cell: out of range"
+	# The selection is a node id now (§1.2). An id the rebuilt map does not know
+	# is the only thing that can be wrong with it - empty means "nothing picked".
+	var node_id := StringName(str(ui.get("selected_node", "")))
+	if node_id != &"" and (run == null or run.map == null or run.map.node(node_id) == null):
+		return "selected_node: unknown node"
 	if int(ui.get("shop_tab", 0)) not in [0, 1, 2]: return "shop_tab: out of range"
 	if int(ui.get("shop_sell_page", 0)) < 0: return "shop_sell_page: negative"
 	return ""

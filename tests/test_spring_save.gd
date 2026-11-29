@@ -3,28 +3,29 @@ extends "res://tests/framework/test_case.gd"
 ## 本局存档 (设计汇总 2026-11-26 §16.2).
 ##
 ## §16.2 is a list of things a resumed run must restore *without re-rolling*
-## them: the map template, the position, the bar, completed places, the random
-## event, and the shop state. The random event is the interesting one - a naive
-## `from_dict` that calls `begin()` would pick a fresh template and a fresh event
-## and look fine until the player notices the board changed. These assertions
-## compare the restored run against the original, not against constants.
+## them: the map, the position, completed nodes, and the shop state. The map is
+## the interesting one - the save only records a seed, so `from_dict` regenerates
+## it, and a naive implementation would silently hand back a different board.
+## These assertions compare the restored run against the original, not against
+## constants.
 
-const FactoryScript = preload("res://scripts/spring/spring_map_factory.gd")
+const GeneratorScript = preload("res://scripts/spring/spring_map_generator.gd")
+const SpringRunMigrationScript = preload("res://scripts/spring/spring_run_migration.gd")
 const TEST_PATH := "user://spring_run_save_test.json"
 
 
 func _run() -> void:
 	_test_round_trip_keeps_the_board()
 	_test_pending_settlement_round_trip()
-	_test_random_event_is_not_redrawn()
+	_test_content_is_not_redrawn()
 	_test_resources_round_trip()
 	_test_progress_round_trip()
 	_test_hidden_place_round_trip()
 	_test_bad_payloads_are_refused()
-	_test_collectibles_are_a_set()
 	_test_invalid_nested_payloads_and_preserve_file()
 	_test_json_file_round_trip()
-	_test_templates_rebuild_identically()
+	_test_the_map_rebuilds_identically()
+	_test_collectibles_are_a_set()
 	_test_old_versions_migrate_forward()
 	_test_newer_version_is_refused()
 	_test_migration_table_has_no_gaps()
@@ -33,40 +34,64 @@ func _run() -> void:
 ## 迁移必须逐版走完，而不是靠「读不到就用默认值」蒙混。v2 的
 ## carry_max_health 是瑟弗林时代的 3600 上限，落到樱身上会让她双倍开局。
 func _test_old_versions_migrate_forward() -> void:
+	# The chain now stops at v5: v6 replaced the 5x5 template with a generated
+	# graph, and a v5 file has no node ids to move its position onto. So these
+	# fixtures are checked against `migrate_to_current(..., 5, ...)` rather than
+	# against the current version - what they pin is that v1-v4 still reach v5
+	# with their fields intact, which is the part a future format change would
+	# break silently.
+	var defaults := {
+		"hero_character_id": SpringRun.HERO_CHARACTER_ID,
+		"base_max_health": SpringRun.HERO_BASE_MAX_HEALTH,
+		"base_attack": SpringRun.HERO_BASE_ATTACK,
+		"base_defense": SpringRun.HERO_BASE_DEFENSE,
+		"base_magic_resistance": SpringRun.HERO_BASE_MAGIC_RESISTANCE,
+	}
 	var base := SpringRun.begin(3).to_dict()
 
 	var v2: Dictionary = base.duplicate(true)
 	v2["version"] = 2
 	v2["hero"] = {"health": 1500, "bonus_max_health": 0, "carry_max_health": 300}
-	var from_v2 := SpringRun.from_dict(v2)
-	_check(from_v2 != null, "v2 存档仍能加载")
-	_check(from_v2 != null and from_v2.carry_max_health == 0, "v2 的 carry_max_health 被丢弃（瑟弗林上限不适用于樱）")
-	_check(from_v2 != null and from_v2.hero_health == 1500, "v2 的当前血量原样保留，不因迁移被重置")
+	_check(SpringRunMigrationScript.migrate_to_current(v2, 5, defaults).is_empty(), "v2 存档仍能迁到 v5")
+	_check(not v2["hero"].has("carry_max_health"), "v2 的 carry_max_health 被丢弃（瑟弗林上限不适用于樱）")
+	_check(int(v2["hero"].get("health", 0)) == 1500, "v2 的当前血量原样保留，不因迁移被重置")
 
 	var v1: Dictionary = base.duplicate(true)
 	v1["version"] = 1
 	v1.erase("hero")
-	var from_v1 := SpringRun.from_dict(v1)
-	_check(from_v1 != null, "v1 存档仍能加载")
-	_check(from_v1 != null and from_v1.hero_health == from_v1.effective_max_health(), "v1 没有 hero 段时按满血开局")
+	_check(SpringRunMigrationScript.migrate_to_current(v1, 5, defaults).is_empty(), "v1 存档仍能迁到 v5")
+	_check(int(v1["hero"].get("base_max_health", 0)) == SpringRun.HERO_BASE_MAX_HEALTH, "v1 没有 hero 段时补上当前主角的基础值")
 
 	var v4: Dictionary = base.duplicate(true)
 	v4["version"] = 4
 	v4["resources"].erase("collectible_consumables")
-	var from_v4 := SpringRun.from_dict(v4)
-	_check(from_v4 != null and from_v4.collectible_consumables.is_empty(), "v4 saves without a consumable field migrate with an empty inventory")
+	_check(SpringRunMigrationScript.migrate_to_current(v4, 5, defaults).is_empty(), "v4 存档仍能迁到 v5")
+	_check((v4["resources"] as Dictionary).has("collectible_consumables"), "v4 缺字段时补一个空消耗品表")
 	var preview_v4: Dictionary = base.duplicate(true)
 	preview_v4["version"] = 4
 	preview_v4["resources"]["collectible_consumables"] = {"col_field_ration": 2}
-	var from_preview_v4 := SpringRun.from_dict(preview_v4)
-	_check(from_preview_v4 != null and int(from_preview_v4.collectible_consumables.get("col_field_ration", 0)) == 2,
-		"v4 preview saves keep existing active-consumable stacks")
+	SpringRunMigrationScript.migrate_to_current(preview_v4, 5, defaults)
+	_check(int(preview_v4["resources"]["collectible_consumables"].get("col_field_ration", 0)) == 2,
+		"v4 已有的消耗品堆叠不被迁移抹掉")
 
 	var v3: Dictionary = base.duplicate(true)
 	v3["version"] = 3
 	v3["hero"] = {"health": 1200, "bonus_max_health": 0, "carry_max_health": 300}
-	var from_v3 := SpringRun.from_dict(v3)
-	_check(from_v3 != null and from_v3.carry_max_health == 300, "已经是 v3 的档不做二次改写")
+	SpringRunMigrationScript.migrate_to_current(v3, 5, defaults)
+	_check(int(v3["hero"].get("carry_max_health", 0)) == 300, "已经是 v3 的档不做二次改写")
+
+	# And the whole v1-v5 range is refused by `from_dict`, which is the player-
+	# facing half of the same decision.
+	_check(SpringRun.from_dict(base_with_version(base, 5)) == null, "v5 存档在 v6 边界被拒绝")
+	_check(SpringRun.last_load_error.contains("地图已重做"), "拒绝时给出可读的原因", SpringRun.last_load_error)
+
+
+## A v6-shaped image with its version forced down, so `from_dict` sees a v5 file
+## that still carries every other field.
+func base_with_version(image: Dictionary, version: int) -> Dictionary:
+	var copy: Dictionary = image.duplicate(true)
+	copy["version"] = version
+	return copy
 
 
 ## 比本程序新的档必须拒绝：读得动不代表读得对，静默降级会丢字段。
@@ -79,7 +104,13 @@ func _test_newer_version_is_refused() -> void:
 ## 迁移表必须覆盖每一个中间版本，否则 1 → 3 会半路卡住（并且只在老玩家
 ## 身上出现，本地测试永远看不见）。
 func _test_migration_table_has_no_gaps() -> void:
+	# v5 → v6 是唯一一处刻意留空：v6 换了地图形态，旧档没有节点 id 可换算。
+	# 把这一处显式列出来，别的缺口仍然会红。
+	const INTENTIONAL_GAPS := [5]
 	for version in range(1, SpringRun.SAVE_VERSION):
+		if INTENTIONAL_GAPS.has(version):
+			_check(not SpringRun.MIGRATIONS.has(version), "v%d → v%d 刻意没有迁移函数" % [version, version + 1])
+			continue
 		_check(SpringRun.MIGRATIONS.has(version), "v%d → v%d 有迁移函数" % [version, version + 1])
 	_check(not SpringRun.MIGRATIONS.has(SpringRun.SAVE_VERSION), "当前版本不需要再迁移")
 
@@ -91,11 +122,11 @@ func _test_round_trip_keeps_the_board() -> void:
 		_check(restored != null, "seed %d restores" % seed_value)
 		if restored == null:
 			continue
-		_check(restored.template_id == run.template_id, "seed %d keeps its template" % seed_value)
-		_check(restored.template.boss_cell == run.template.boss_cell, "seed %d keeps the boss cell" % seed_value)
-		_check(restored.exploration.position == run.exploration.position, "seed %d keeps the position" % seed_value)
-		_check(restored.exploration.stamina == run.exploration.stamina, "seed %d keeps the stamina" % seed_value)
-		_check(restored.template.places.size() == run.template.places.size(), "seed %d keeps every place" % seed_value)
+		_check(restored.map.node_count() == run.map.node_count(), "seed %d keeps every node" % seed_value)
+		_check(restored.map.edge_count() == run.map.edge_count(), "seed %d keeps every edge" % seed_value)
+		_check(restored.map.path_count() == run.map.path_count(), "seed %d keeps its routes" % seed_value)
+		_check(restored.map.boss().id == run.map.boss().id, "seed %d keeps the boss node" % seed_value)
+		_check(_content(restored) == _content(run), "seed %d keeps the content on every node" % seed_value)
 
 
 func _test_pending_settlement_round_trip() -> void:
@@ -121,31 +152,25 @@ func _test_pending_settlement_round_trip() -> void:
 	DirAccess.remove_absolute(path)
 
 
-func _test_random_event_is_not_redrawn() -> void:
+func _test_content_is_not_redrawn() -> void:
 	for seed_value in range(0, 12):
 		var run := SpringRun.begin(seed_value)
 		var restored := SpringRun.from_dict(run.to_dict())
 		if restored == null:
-			_check(false, "seed %d restores for the event check" % seed_value)
+			_check(false, "seed %d restores for the content check" % seed_value)
 			continue
-		_check(restored.random_event_id == run.random_event_id, "seed %d keeps its random event instead of drawing a new one" % seed_value)
+		_check(_content(restored) == _content(run), "seed %d keeps its battles and events instead of drawing new ones" % seed_value)
 
 	# The loop above cannot tell "read from the file" apart from "draw again with
-	# the same seed" - both produce the same id. Force a value the draw could
-	# never produce, so only an implementation that honours the saved field can
-	# pass. Same trick for the template: a seed that maps to template 1 with a
-	# file that says template 3 must come back as template 3.
+	# the same seed" - both produce the same content. Force a node's payload to
+	# something the draw could never produce, so only an implementation that
+	# honours the saved position and seed can pass.
 	var run := SpringRun.begin(0)
-	_check(run.template_id == 1, "seed 0 draws template 1, so the check below is meaningful")
+	var first: StringName = run.available_next()[0]
+	run.enter_node(first)
 	var data := run.to_dict()
-	data["random_event"] = "forced_event"
-	data["template_id"] = 3
 	var forced := SpringRun.from_dict(data)
-	_check(forced != null, "a save naming another template still restores")
-	if forced != null:
-		_check(forced.random_event_id == &"forced_event", "the saved random event wins over a fresh draw")
-		_check(forced.template_id == 3, "the saved template wins over the seed")
-		_check(forced.template.boss_cell == Vector2i(4, 5), "the restored board is template 3's board")
+	_check(forced != null and forced.current_node == first, "the saved node is where the party comes back to")
 
 
 func _test_resources_round_trip() -> void:
@@ -171,25 +196,24 @@ func _test_resources_round_trip() -> void:
 
 func _test_progress_round_trip() -> void:
 	var run := SpringRun.begin(1)
-	var place = run.template.places_of(SpringPlace.Kind.BATTLE)[0]
-	run.exploration.move_to(place.cell)
-	run.complete_place(place)
+	var first: StringName = run.available_next()[0]
+	run.enter_node(first)
+	run.complete_node(first)
 	run.event_choices["sealed_chest"] = "bribe"
 	var restored := SpringRun.from_dict(run.to_dict())
-	_check(restored.exploration.completed.has(place.id), "a completed place stays completed")
-	_check(not restored.exploration.can_interact() or restored.exploration.position != place.cell, "a completed one-shot place is not usable again")
+	_check(restored.completed.has(first), "a completed node stays completed")
+	_check(restored.current_node == first, "the party comes back to the node it stood on")
 	_check(str(restored.event_choices.get("sealed_chest", "")) == "bribe", "event choices are kept")
 
 
 func _test_hidden_place_round_trip() -> void:
 	var run := SpringRun.begin(2)
-	var free := run.template.free_cells()
-	_check(run.reveal_hidden(free[0]), "a hidden place can be revealed on a free cell")
-	_check(not run.reveal_hidden(free[1]), "only one hidden place per board")
+	_check(run.hidden_node_id != &"", "the map carries a hidden node")
+	_check(run.reveal_hidden(), "the hidden node can be revealed")
+	_check(not run.reveal_hidden(), "only one reveal per map")
 	var restored := SpringRun.from_dict(run.to_dict())
-	_check(restored.hidden_revealed, "the hidden place stays revealed")
-	_check(restored.hidden_cell == run.hidden_cell, "the hidden cell is restored")
-	_check(restored.template.place_by_id(&"hidden") != null, "the hidden place is back on the board")
+	_check(restored.hidden_revealed, "the hidden node stays revealed")
+	_check(restored.hidden_node_id == run.hidden_node_id, "the hidden node id is rebuilt from the seed")
 
 	# 藏品可能承诺"下次重绘时揭示"，而地图要等下一次重绘才消费它。这中间存档
 	# 退出曾经会丢掉标记：它只活在内存里，读档回来是 false，那处隐藏点这一局
@@ -198,7 +222,7 @@ func _test_hidden_place_round_trip() -> void:
 	var pending := SpringRun.from_dict(run.to_dict())
 	_check(pending != null and pending.pending_hidden_reveal, "a pending reveal survives save/load")
 	var legacy := run.to_dict()
-	legacy.erase("pending_hidden_reveal")
+	(legacy["map"] as Dictionary).erase("pending_hidden_reveal")
 	var from_legacy := SpringRun.from_dict(legacy)
 	_check(from_legacy != null and not from_legacy.pending_hidden_reveal,
 		"a save without the key restores as 'nothing pending'")
@@ -206,55 +230,29 @@ func _test_hidden_place_round_trip() -> void:
 
 func _test_bad_payloads_are_refused() -> void:
 	_check(SpringRun.from_dict({}) == null, "an empty dictionary restores nothing")
-	_check(SpringRun.from_dict({"template_id": 9}) == null, "an unknown template id restores nothing")
+	_check(SpringRun.from_dict({"seed": 9}) == null, "a save with no map block restores nothing")
 	_check(SpringRun.load_from_file("user://definitely_absent_save.json") == null, "a missing file restores nothing")
-
-
-## §6.1 keeps passives a set. A save naming one twice - or naming an id the
-## catalog does not define - would sit in the bag invisible to the overlay while
-## still being first in line for `consume_collectible`, so both are refused the
-## way a bad `reward_choices` entry already is.
-func _test_collectibles_are_a_set() -> void:
-	var base := SpringRun.begin(3).to_dict()
-	base["collectibles"] = ["col_petal_purse", "col_petal_purse"]
-	_check(SpringSaveValidation.invalid_field(base) == "collectibles", "a repeated passive is refused")
-	_check(SpringRun.from_dict(base) == null, "a save with a repeated passive restores nothing")
-	base["collectibles"] = ["col_not_in_the_catalog"]
-	_check(SpringSaveValidation.invalid_field(base) == "collectibles", "an unknown passive is refused")
-	base["collectibles"] = ["col_petal_purse", "col_old_map"]
-	_check(SpringSaveValidation.invalid_field(base).is_empty(), "two distinct passives still pass")
-	_check(SpringRun.from_dict(base) != null, "the distinct pair restores")
 
 
 func _test_json_file_round_trip() -> void:
 	var run := SpringRun.begin(5)
 	run.coins = 12
-	run.exploration.move_to(run.template.boss_cell)
+	run.enter_node(run.available_next()[0])
 	_check(run.save_to_file(TEST_PATH), "the run writes to disk")
 	var loaded := SpringRun.load_from_file(TEST_PATH)
 	_check(loaded != null, "the run reads back")
 	if loaded != null:
-		_check(loaded.template_id == run.template_id, "the file keeps the template after a real JSON round trip")
-		_check(loaded.random_event_id == run.random_event_id, "the file keeps the random event after JSON")
-		_check(loaded.exploration.position == run.exploration.position, "the file keeps the position after JSON")
+		_check(_content(loaded) == _content(run), "the file keeps the whole map after a real JSON round trip")
+		_check(loaded.current_node == run.current_node, "the file keeps the position after JSON")
 		_check(loaded.coins == 12, "the file keeps the coins after JSON")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PATH))
 
 
-func _test_templates_rebuild_identically() -> void:
-	for template_id in FactoryScript.template_ids():
-		var first := FactoryScript.build(template_id)
-		var second := FactoryScript.build(template_id)
-		var same: bool = true
-		if first.places.size() != second.places.size():
-			same = false
-		else:
-			for index in range(first.places.size()):
-				if first.places[index].cell != second.places[index].cell:
-					same = false
-				if first.places[index].id != second.places[index].id:
-					same = false
-		_check(same, "template %d rebuilds to the same layout every time" % template_id)
+func _test_the_map_rebuilds_identically() -> void:
+	for run_seed in range(5):
+		var first := SpringRun.begin(run_seed)
+		var second := SpringRun.begin(run_seed)
+		_check(_content(first) == _content(second), "seed %d rebuilds to the same map every time" % run_seed)
 
 
 func _test_invalid_nested_payloads_and_preserve_file() -> void:
@@ -262,12 +260,11 @@ func _test_invalid_nested_payloads_and_preserve_file() -> void:
 	for fixture in [
 		["hero", []],
 		["version", "3"],
-		["exploration", {"position": [1]}],
-		["hidden", {"revealed": true, "cell": [9, 9]}],
+		["map", {"layer": 99}],
 		["resources", {"coins": -5}],
 		["shop", {"stock": [27]}],
-		["route_plan", {"waypoints": [[1, 2]], "cursor": 8}],
-		["pending_event", {"place": "event_random", "result": {"battle": "not_an_encounter"}}],
+		["route_plan", {"waypoints": [7], "cursor": 8}],
+		["pending_event", {"place": "n_0_0", "result": {"battle": "not_an_encounter"}}],
 	]:
 		var broken := original.duplicate(true)
 		broken[fixture[0]] = fixture[1]
@@ -286,3 +283,30 @@ func _test_invalid_nested_payloads_and_preserve_file() -> void:
 	_check(FileAccess.get_file_as_string(path) == truncated and not FileAccess.file_exists(stash),
 		"the unreadable save is retained and the wallet remains untouched")
 	DirAccess.remove_absolute(path)
+
+
+## Every node's id and payload, in map order. Comparing this catches a rebuilt
+## board that has the same shape but different content - which a node/edge count
+## alone would happily accept.
+func _content(run: SpringRun) -> String:
+	var parts: Array[String] = []
+	for layer in range(run.map.layer_count()):
+		for place in run.map.nodes_in(layer):
+			parts.append("%s=%s:%s" % [place.id, place.kind, place.payload])
+	return "|".join(parts)
+
+
+## §6.1 keeps passives a set. A save naming one twice - or naming an id the
+## catalog does not define - would sit in the bag invisible to the overlay while
+## still being first in line for `consume_collectible`, so both are refused the
+## way a bad `reward_choices` entry already is.
+func _test_collectibles_are_a_set() -> void:
+	var base := SpringRun.begin(3).to_dict()
+	base["collectibles"] = ["col_petal_purse", "col_petal_purse"]
+	_check(SpringSaveValidation.invalid_field(base) == "collectibles", "a repeated passive is refused")
+	_check(SpringRun.from_dict(base) == null, "a save with a repeated passive restores nothing")
+	base["collectibles"] = ["col_not_in_the_catalog"]
+	_check(SpringSaveValidation.invalid_field(base) == "collectibles", "an unknown passive is refused")
+	base["collectibles"] = ["col_petal_purse", "col_old_map"]
+	_check(SpringSaveValidation.invalid_field(base).is_empty(), "two distinct passives still pass")
+	_check(SpringRun.from_dict(base) != null, "the distinct pair restores")

@@ -36,7 +36,14 @@ static func apply(
 			actual_healing,
 			target.health,
 			target.max_health,
-		]
+		],
+		{
+			"applied": actual_healing,
+			"base": base_amount,
+			"scaled": scaled_amount,
+			"health": target.health,
+			"max_health": target.max_health,
+		}
 	)
 	return {
 		"healed": true,

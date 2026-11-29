@@ -11,7 +11,8 @@ extends "res://tests/framework/test_case.gd"
 
 const CatalogScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
 const EnemyCatalogScript = preload("res://scripts/battle/enemy_catalog.gd")
-const FactoryScript = preload("res://scripts/spring/spring_map_factory.gd")
+const ContentScript = preload("res://scripts/spring/spring_map_content.gd")
+const GeneratorScript = preload("res://scripts/spring/spring_map_generator.gd")
 
 
 func _run() -> void:
@@ -24,8 +25,7 @@ func _run() -> void:
 	_test_build_is_deterministic()
 	_test_ranged_stand_behind_melee()
 	_test_unknown_id_is_refused()
-	_test_templates_do_not_share_fights()
-	_test_boss_ids_match_the_map()
+	_test_a_generated_map_only_uses_known_fights()
 
 
 func _test_pool_sizes() -> void:
@@ -209,23 +209,23 @@ func _test_unknown_id_is_refused() -> void:
 	_check(CatalogScript.status_of(&"boss_petalfall") == "boss", "the boss reports as a boss")
 
 
-func _test_templates_do_not_share_fights() -> void:
-	# §13: the three templates never repeat a fight between them.
-	var seen: Dictionary = {}
-	for template_id in FactoryScript.template_ids():
-		var spec: Dictionary = FactoryScript.TEMPLATE_SPECS[template_id]
-		for battle_id in spec["battles"]:
-			_check(not seen.has(String(battle_id)), "fight %s is not shared with another template" % battle_id)
-			seen[String(battle_id)] = true
-			_check(CatalogScript.has_encounter(StringName(battle_id)), "template %d only assigns known fights" % template_id)
-		_check(CatalogScript.has_encounter(StringName(str(spec["elite_id"]))), "template %d assigns a known elite" % template_id)
-	_check(seen.size() == 12, "the three templates use twelve distinct fights")
+func _test_a_generated_map_only_uses_known_fights() -> void:
+	# The templates are gone; content now comes from the pools. What must still
+	# hold is that every id a map hands the battle layer is one the catalog knows.
+	var problems: Array[String] = []
+	for run_seed in range(40):
+		var map: SpringRunMap = GeneratorScript.generate(run_seed)
+		ContentScript.fill(map, run_seed)
+		for place in map.all_nodes():
+			if place.kind == SpringPlace.Kind.SHOP or place.kind == SpringPlace.Kind.REST:
+				continue
+			if place.kind == SpringPlace.Kind.EVENT or place.kind == SpringPlace.Kind.HIDDEN:
+				continue
+			if not CatalogScript.has_encounter(place.payload):
+				problems.append("seed %d %s -> %s" % [run_seed, place.id, place.payload])
+	_check(problems.is_empty(), "every map only assigns known fights", str(problems.slice(0, 4)))
 
-
-func _test_boss_ids_match_the_map() -> void:
-	# The map factory names the boss a place points at; the catalog must agree.
-	for template_id in FactoryScript.template_ids():
-		var spec: Dictionary = FactoryScript.TEMPLATE_SPECS[template_id]
-		var boss_id: String = str(spec["boss_id"])
-		_check(CatalogScript.has_encounter(StringName(boss_id)), "the map's boss id %s exists in the catalog" % boss_id)
-		_check(CatalogScript.title_of(StringName(boss_id)) == str(spec["boss_title"]), "the map's boss title %s matches" % boss_id)
+	var sample: SpringRunMap = GeneratorScript.generate(20261129)
+	ContentScript.fill(sample, 20261129)
+	var boss: SpringPlace = sample.boss()
+	_check(CatalogScript.status_of(boss.payload) == "boss", "the boss node carries a boss, not an ordinary fight", String(boss.payload))

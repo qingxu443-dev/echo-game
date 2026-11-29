@@ -4,21 +4,30 @@ extends RefCounted
 const SaveMigrationScript = preload("res://scripts/spring/spring_run_migration.gd")
 const MIGRATIONS = SaveMigrationScript.MIGRATIONS
 const CollectibleRulesScript = preload("res://scripts/spring/spring_run_collectible_rules.gd")
+const GeneratorScript = preload("res://scripts/spring/spring_map_generator.gd")
+const ContentScript = preload("res://scripts/spring/spring_map_content.gd")
 
-## One 春之境 expedition: the board, the explorer on it, and the resources that
-## survive from place to place (设计汇总 2026-11-26 §4, §5, §16.2).
+## One 春之境 expedition: the generated map, where the party stands on it, and
+## the resources that survive from node to node (分层图重设计 2026-11-29 §1).
 ##
 ## Kept separate from run_state.gd on purpose. run_state holds what a single
 ## battle needs (gear, mods, the backpack); SpringRun holds what the map needs.
 ## §4 forbids the two modes from sharing their in-run resources, so sharing one
 ## state object would quietly break that rule.
 ##
+## The map itself is NOT stored here as data - only the seed is. `map` is rebuilt
+## from `seed_value` on load, which is what makes "same seed, same map" the
+## persistence rule instead of a hope (§1.9).
+##
 ## Resource amounts that the document leaves open - starting supplies, 四时花露
 ## capacity - are NOT invented here. They start at zero and are injected by
 ## content, which is what "尚未确定" means in practice.
 
 const SAVE_PATH := "user://spring_run.json"
-const SAVE_VERSION: int = 5
+## v6 replaced the 5x5 template with the generated layered graph. A v5 file has
+## no node ids to map its position onto, so it is discarded rather than guessed
+## at - see spring_run_migration.gd.
+const SAVE_VERSION: int = 6
 
 ## The hero's battle-side baseline, mirroring `data/characters/sakura.tres`.
 ## §2 makes 樱 the narrative lead of 春之境, and this mode now fights as her
@@ -32,6 +41,10 @@ const HERO_BASE_MAGIC_RESISTANCE: int = 120
 ## The character sheet the spring battles deploy.
 const HERO_CHARACTER_ID: String = "sakura"
 
+## Why the last load returned nothing, in words the map screen can show. Empty
+## when the load succeeded, or when there was simply no file to load.
+static var last_load_error: String = ""
+
 ## The run lead follows the first character in its snapshotted squad. These
 ## values are captured from the character sheet so SpringRun stays battle-agnostic.
 var hero_character_id: String = HERO_CHARACTER_ID
@@ -42,9 +55,23 @@ var hero_base_magic_resistance: int = HERO_BASE_MAGIC_RESISTANCE
 
 ## §5.1: 补给 is shared by the whole party, not carried per character.
 var seed_value: int = 0
-var template_id: int = 1
-var template: SpringMapTemplate
-var exploration: ExplorationState
+
+# --- the map and where the party stands on it (§1.2) -------------------------
+
+## Rebuilt from `seed_value`; never serialised field by field.
+var map: SpringRunMap
+## Empty until the player picks one of the entry nodes.
+var current_node: StringName = &""
+## The path walked so far, oldest first. `current_node` is its last element.
+var visited: Array[StringName] = []
+## Node id -> true. One-shot nodes stay marked once finished (§1.2); shops are
+## never added here, since they may be entered again.
+var completed: Dictionary = {}
+## The one hidden node this map carries (§1.7). Resolved from the map, not saved.
+var hidden_node_id: StringName = &""
+var hidden_revealed: bool = false
+var finished: bool = false
+var finish_reason: String = ""
 
 var coins: int = 0
 var supplies: int = 0
@@ -96,16 +123,11 @@ var revive_used: bool = false
 ## Event id -> {"option": int, "log": [...]}. §16.2 asks for the choices.
 var event_log: Dictionary = {}
 ## Set when a collectible promises a reveal; the map consumes it on the next
-## redraw, because only the map knows which cells are still free.
+## redraw, because only the map knows whether the hidden node is still unseen.
 var pending_hidden_reveal: bool = false
 
-## §10.3: drawn once per run and recorded, so a resumed run never re-rolls it.
-var random_event_id: StringName = &""
 ## Event id -> the option the player picked. Persisted per §16.2.
 var event_choices: Dictionary = {}
-## At most one hidden place per board (§9.1). Empty until revealed (§9.2).
-var hidden_cell: Vector2i = Vector2i.ZERO
-var hidden_revealed: bool = false
 var route_plan: SpringRoutePlan = SpringRoutePlan.create(false)
 ## Party roster is snapshotted when an expedition first enters battle.
 var party_character_ids: Array[String] = []
@@ -116,34 +138,131 @@ var party_vitals: Dictionary = {}
 static func begin(p_seed: int, hard_mode: bool = false) -> SpringRun:
 	var run := SpringRun.new()
 	run.seed_value = p_seed
-	run.template_id = SpringMapFactory.template_for_seed(p_seed)
-	run.template = SpringMapFactory.build(run.template_id)
-	run.exploration = ExplorationState.create(run.template)
-	run.random_event_id = run._draw_random_event()
+	run._build_map()
 	run.route_plan = SpringRoutePlan.create(hard_mode)
 	return run
 
 
-func _draw_random_event() -> StringName:
-	var candidates := SpringMapFactory.random_candidates(template_id)
-	if candidates.is_empty():
-		return &""
-	var index: int = posmod(seed_value * 7 + 3, candidates.size())
-	return StringName(candidates[index])
+## Generates the graph and fills it. Split out because `from_dict` must rebuild
+## exactly the same map without going through a fresh-run path.
+func _build_map() -> void:
+	map = GeneratorScript.generate(seed_value)
+	ContentScript.fill(map, seed_value)
+	current_node = &""
+	visited = []
+	completed = {}
+	finished = false
+	finish_reason = ""
+	hidden_revealed = false
+	hidden_node_id = &""
+	var hidden: Array = map.places_of(SpringPlace.Kind.HIDDEN)
+	if not hidden.is_empty():
+		hidden_node_id = hidden[0].id
 
 
-func random_event_place() -> SpringPlace:
-	return template.place_by_id(&"event_random")
+# --- movement (§1.2) ---------------------------------------------------------
+
+func node_here() -> SpringPlace:
+	if current_node == &"" or map == null:
+		return null
+	return map.node(current_node)
 
 
-## The random slot's label follows the run's draw, not the template's placeholder.
+func layer_here() -> int:
+	if map == null or current_node == &"":
+		return -1
+	return map.layer_of(current_node)
+
+
+## The nodes the player may step onto right now. Before the first move that is
+## the entry layer; afterwards it is the next layer's neighbours. A hidden node
+## stays out of the list until a reveal has been earned (§1.7).
+func available_next() -> Array[StringName]:
+	var found: Array[StringName] = []
+	if map == null or finished:
+		return found
+	var candidates: Array = map.entry_nodes() if current_node == &"" else map.next_of(current_node)
+	for entry in candidates:
+		var node: SpringPlace = entry if entry is SpringPlace else map.node(entry)
+		if node == null:
+			continue
+		if node.kind == SpringPlace.Kind.HIDDEN and not hidden_revealed:
+			continue
+		found.append(node.id)
+	return found
+
+
+func can_enter(node_id: StringName) -> bool:
+	return available_next().has(node_id)
+
+
+## Moves one layer forward. Atomic: either the step happens or nothing changes.
+## Deliberately does not require the previous node to be finished - leaving a
+## shop or an unresolved overlay is the flow's business, not the map's.
+func enter_node(node_id: StringName) -> bool:
+	if not can_enter(node_id):
+		return false
+	current_node = node_id
+	visited.append(node_id)
+	return true
+
+
+func is_completed(node_id: StringName) -> bool:
+	return completed.has(node_id)
+
+
+## Called after a one-shot node resolves. The boss ends the run (§1.2).
+func complete_node(node_id: StringName) -> void:
+	if node_id == &"":
+		return
+	completed[node_id] = true
+	var node: SpringPlace = map.node(node_id) if map != null else null
+	if node != null and node.kind == SpringPlace.Kind.BOSS:
+		finish_run("cleared")
+
+
+func complete_here() -> void:
+	complete_node(current_node)
+
+
+## §8.2: the remaining route is discarded, never carried forward.
+##
+## Deliberately not guarded on `finished`: the last reason wins, which is what
+## the old exploration state did and what the end-panel tests expect. A defeat
+## that arrives after a clear must be able to say "defeat" rather than silently
+## keeping the earlier verdict.
+func finish_run(reason: String) -> void:
+	finished = true
+	finish_reason = reason
+
+
+## "第 3 / 10 层" for the HUD, or the entry label before the first move.
+func progress_label() -> String:
+	if map == null:
+		return ""
+	if current_node == &"":
+		return "入口 · 共 %d 层" % map.layer_count()
+	return "第 %d / %d 层" % [layer_here() + 1, map.layer_count()]
+
+
 func title_of(place: SpringPlace) -> String:
 	if place == null:
 		return ""
-	if place.id == &"event_random" and not String(random_event_id).is_empty():
-		return SpringMapFactory.event_title(String(random_event_id))
 	return place.title_zh
 
+
+# --- hidden node (§1.7) ------------------------------------------------------
+
+## Reveals the map's hidden node. Returns false when there is nothing left to
+## reveal, which is what the caller turns into "地图上已经没有能藏东西的地方了".
+func reveal_hidden() -> bool:
+	if hidden_revealed or hidden_node_id == &"":
+		return false
+	hidden_revealed = true
+	return true
+
+
+# --- resources (§5) ----------------------------------------------------------
 
 func dew_total() -> int:
 	var total: int = 0
@@ -279,6 +398,10 @@ func use_collectible(collectible_id: StringName) -> Dictionary:
 	return CollectibleRulesScript.use_collectible(self, collectible_id)
 
 
+## What to tell the player when a collectible arrives: the applied effect's own
+## words for a passive, "kept in the bag" for an active. Lives in the rules
+## module so the map, the shop and the battle bridge cannot describe the same
+## acquisition three different ways.
 func collectible_acquisition_note(collectible_id: StringName) -> String:
 	return CollectibleRulesScript.collectible_acquisition_note(self, collectible_id)
 
@@ -337,12 +460,23 @@ func apply_shop_price_modifier(multiplier: float, note: String = "") -> void:
 
 ## Rolls stock on first arrival and reuses it afterwards (§7.2). The price
 ## modifier is consumed here - it prices this shop and no other.
+##
+## The seed folds in the node the party stands on, so two shops on one map do
+## not stock the same shelf (4.2 asks for independent stock).
 func enter_shop() -> SpringShop:
 	if shop == null:
-		shop = SpringShop.create(seed_value + template_id * 131, shop_price_multiplier)
+		shop = SpringShop.create(seed_value + _node_salt(), shop_price_multiplier)
 		shop_price_multiplier = 1.0
 		shop_price_notes.clear()
 	return shop
+
+
+## A stable small integer per node, so the same node always stocks the same
+## shelf across a reload.
+func _node_salt() -> int:
+	if current_node == &"" or map == null:
+		return 0
+	return map.layer_of(current_node) * 131 + map.node(current_node).slot * 17
 
 
 ## Called when the player walks away: the shop object (and its stock, purchase
@@ -353,226 +487,18 @@ func leave_shop() -> void:
 	shop_price_notes.clear()
 
 
-## Finishes a place and closes the exhausted-turn window if that is what the
-## player was doing when the bar emptied.
-func complete_place(place: SpringPlace) -> void:
-	if place == null:
-		return
-	exploration.mark_completed(place.id)
-
-
-func reveal_hidden(cell: Vector2i) -> bool:
-	if hidden_revealed:
-		return false
-	return _place_hidden(cell)
-
-
-## Reveals the first free cell in layout order. Both the map view and the battle
-## hand-off need this: `hidden_cell` is still (0, 0) until something is placed,
-## so revealing "the saved cell" there would silently drop the reveal.
-func reveal_first_hidden_cell() -> bool:
-	for cell in SpringMapFactory.LAYOUT_ORDER:
-		if reveal_hidden(cell):
-			return true
-	return false
-
-
-## Shared by the reveal path and the save path. Split out because a restore sets
-## `hidden_revealed` from the file before rebuilding the place, and the public
-## entry point refuses to run once that flag is true.
-func _place_hidden(cell: Vector2i) -> bool:
-	if not template.is_inside(cell) or template.is_occupied(cell):
-		return false
-	hidden_cell = cell
-	hidden_revealed = true
-	var place := SpringPlace.create(&"hidden", SpringPlace.Kind.HIDDEN, cell, "隐秘之地", &"hidden_event")
-	template.add_place(place)
-	return true
-
-
 # --- persistence (§16.2) -----------------------------------------------------
+##
+## The image itself lives in spring_run_save.gd; this file only forwards. The
+## split keeps "how a run is played" and "how a run is stored" from growing into
+## each other, and keeps both modules inside the line budget.
 
 func to_dict() -> Dictionary:
-	return {
-		"version": SAVE_VERSION,
-		"seed": seed_value,
-		"template_id": template_id,
-		"exploration": exploration.to_dict(),
-		"random_event": String(random_event_id),
-		"event_choices": event_choices.duplicate(true),
-		"hidden": {
-			"cell": [hidden_cell.x, hidden_cell.y],
-			"revealed": hidden_revealed,
-		},
-		# A collectible can promise a reveal that the map consumes on its next
-		# redraw. Saving between the promise and the redraw used to drop it: the
-		# flag lived only in memory, so quitting after the reward settled lost the
-		# hidden place for the rest of the run.
-		"pending_hidden_reveal": pending_hidden_reveal,
-		"resources": {
-			"coins": coins,
-			"supplies": supplies,
-			"dew": dew.duplicate(true),
-			"dew_cap": dew_cap,
-			"memory_pages": memory_pages,
-			"relics": relics.duplicate(),
-			"collectible_consumables": collectible_consumables.duplicate(true),
-		},
-		"hero": {
-			"health": hero_health,
-			"bonus_max_health": bonus_max_health,
-			"carry_max_health": carry_max_health,
-			"character_id": hero_character_id,
-			"base_max_health": hero_base_max_health,
-			"base_attack": hero_base_attack,
-			"base_defense": hero_base_defense,
-			"base_magic_resistance": hero_base_magic_resistance,
-		},
-		"collectibles": _names_to_strings(collectibles),
-		"battle_carry": battle_carry.duplicate(true),
-		"battles_won": battles_won,
-		"pending_event": pending_event.duplicate(true),
-		"reward_choices": _names_to_strings(reward_choices),
-		"revive_prompt": revive_prompt,
-		"revive_used": revive_used,
-		"event_log": event_log.duplicate(true),
-		"price": {
-			"multiplier": shop_price_multiplier,
-			"notes": shop_price_notes.duplicate(),
-		},
-		# §16.2: stock, remaining counts, purchase records and used services all
-		# travel with the save.
-		"shop": {} if shop == null else shop.to_dict(),
-		"route_plan": {} if route_plan == null else route_plan.to_dict(),
-		"party_character_ids": party_character_ids.duplicate(),
-		"party_vitals": party_vitals.duplicate(true),
-		"pending_battle_settlement": pending_battle_settlement.duplicate(true),
-		"settled_battle_ids": settled_battle_ids.duplicate(),
-	}
-
-
-static func _names_to_strings(values: Array) -> Array[String]:
-	var result: Array[String] = []
-	for value in values:
-		result.append(String(value))
-	return result
+	return SpringRunSave.image(self)
 
 
 static func from_dict(data: Dictionary) -> SpringRun:
-	var invalid := SpringSaveValidation.invalid_field(data)
-	if not invalid.is_empty():
-		push_warning("SpringRun.from_dict: invalid field %s" % invalid)
-		return null
-	data = data.duplicate(true)
-	if data.has("battle_carry"): data.battle_carry = PartyLoadout.canonical_json_carry(data.battle_carry)
-	var settlement: Dictionary = data.get("pending_battle_settlement", {})
-	if settlement.get("result", {}).has("carry"):
-		settlement.result.carry = PartyLoadout.canonical_json_carry(settlement.result.carry)
-	# 先把旧档推到当前版本，再读任何字段。迁移表放在文件末尾，加版本时只加
-	# 一行；以前是一串 `if version < N` 散在读字段的逻辑中间，第三个版本
-	# 进来时已经很难看出「哪一段属于哪一次升级」。
-	var migration_defaults := {
-		"hero_character_id": HERO_CHARACTER_ID,
-		"base_max_health": HERO_BASE_MAX_HEALTH,
-		"base_attack": HERO_BASE_ATTACK,
-		"base_defense": HERO_BASE_DEFENSE,
-		"base_magic_resistance": HERO_BASE_MAGIC_RESISTANCE,
-	}
-	var version_problem: String = SaveMigrationScript.migrate_to_current(data, SAVE_VERSION, migration_defaults)
-	if not version_problem.is_empty():
-		push_error("SpringRun.from_dict: %s" % version_problem)
-		return null
-
-	var template_id_value: int = int(data.get("template_id", 0))
-	if not SpringMapFactory.has_template(template_id_value):
-		return null
-	var run := SpringRun.new()
-	run.seed_value = int(data.get("seed", 0))
-	run.template_id = template_id_value
-	run.template = SpringMapFactory.build(template_id_value)
-	run.exploration = ExplorationState.create(run.template)
-	run.exploration.restore_from_dict(data.get("exploration", {}))
-
-	# Restored, never redrawn: §16.2 forbids re-rolling the map, the events or the
-	# shop stock when a run is resumed.
-	var saved_event: String = str(data.get("random_event", ""))
-	run.random_event_id = StringName(saved_event) if not saved_event.is_empty() else run._draw_random_event()
-	run.event_choices = data.get("event_choices", {}).duplicate(true)
-
-	var hidden: Dictionary = data.get("hidden", {})
-	var hidden_cell_data: Array = hidden.get("cell", [0, 0])
-	run.hidden_cell = Vector2i(int(hidden_cell_data[0]), int(hidden_cell_data[1]))
-	run.hidden_revealed = false
-	if bool(hidden.get("revealed", false)) and run.template.place_by_id(&"hidden") == null:
-		run._place_hidden(run.hidden_cell)
-	run.pending_hidden_reveal = bool(data.get("pending_hidden_reveal", false))
-
-	var resources: Dictionary = data.get("resources", {})
-	run.coins = int(resources.get("coins", 0))
-	run.supplies = int(resources.get("supplies", 0))
-	run.dew_cap = int(resources.get("dew_cap", 0))
-	var saved_dew: Dictionary = resources.get("dew", {})
-	for key in run.dew:
-		run.dew[key] = int(saved_dew.get(key, 0))
-	run.memory_pages = int(resources.get("memory_pages", 0))
-	run.relics = []
-	for relic_id in resources.get("relics", []):
-		var relic_key := StringName(relic_id)
-		if not run.relics.has(relic_key):
-			run.relics.append(relic_key)
-	run.collectible_consumables = {}
-	var saved_consumables: Dictionary = resources.get("collectible_consumables", {})
-	for item_id in saved_consumables:
-		var item_key := StringName(item_id)
-		var item_count: int = int(saved_consumables[item_id])
-		if SpringCollectibleCatalog.is_consumable(item_key) and item_count > 0:
-			run.collectible_consumables[String(item_key)] = item_count
-
-	# Everything below arrived with save version 2. A version-1 file simply has no
-	# such keys, and each default matches what version 1 meant, so old saves load.
-	# Anything version-specific has already been handled by _migrate_to_current.
-	var hero: Dictionary = data.get("hero", {})
-	run.hero_character_id = str(hero.get("character_id", HERO_CHARACTER_ID))
-	run.hero_base_max_health = maxi(1, int(hero.get("base_max_health", HERO_BASE_MAX_HEALTH)))
-	run.hero_base_attack = maxi(0, int(hero.get("base_attack", HERO_BASE_ATTACK)))
-	run.hero_base_defense = maxi(0, int(hero.get("base_defense", HERO_BASE_DEFENSE)))
-	run.hero_base_magic_resistance = maxi(0, int(hero.get("base_magic_resistance", HERO_BASE_MAGIC_RESISTANCE)))
-	run.bonus_max_health = maxi(0, int(hero.get("bonus_max_health", 0)))
-	run.carry_max_health = maxi(0, int(hero.get("carry_max_health", 0)))
-	var saved_max := int(data.get("party_vitals", {}).get(run.hero_character_id, {}).get("max_health", run.effective_max_health()))
-	run.hero_health = clampi(int(hero.get("health", run.effective_max_health())), 1, maxi(saved_max, run.effective_max_health()))
-	run.hero_max_health = run.effective_max_health()
-	for collectible_id in data.get("collectibles", []):
-		run.collectibles.append(StringName(collectible_id))
-	var carry: Dictionary = data.get("battle_carry", {})
-	if not carry.is_empty():
-		run.battle_carry = carry.duplicate(true)
-	run.battles_won = int(data.get("battles_won", 0))
-	run.pending_event = data.get("pending_event", {}).duplicate(true)
-	if not run.pending_event.is_empty() and run.template.place_by_id(StringName(run.pending_event["place"])) == null:
-		push_warning("SpringRun.from_dict: invalid field pending_event.place")
-		return null
-	for choice in data.get("reward_choices", []):
-		run.reward_choices.append(StringName(choice))
-	run.revive_prompt = bool(data.get("revive_prompt", false))
-	run.revive_used = bool(data.get("revive_used", false))
-	run.event_log = data.get("event_log", {}).duplicate(true)
-	var price: Dictionary = data.get("price", {})
-	run.shop_price_multiplier = float(price.get("multiplier", 1.0))
-	for note in price.get("notes", []):
-		run.shop_price_notes.append(str(note))
-	var shop_data: Dictionary = data.get("shop", {})
-	if not shop_data.is_empty():
-		run.shop = SpringShop.from_dict(shop_data)
-	run.route_plan = SpringRoutePlan.from_dict(data.get("route_plan", {}))
-	for character_id in data.get("party_character_ids", []):
-		run.party_character_ids.append(str(character_id))
-	run.party_vitals = data.get("party_vitals", {}).duplicate(true)
-	run.pending_battle_settlement = data.get("pending_battle_settlement", {}).duplicate(true)
-	for battle_id in data.get("settled_battle_ids", []):
-		run.settled_battle_ids.append(str(battle_id))
-	run.sync_lead_vitals()
-	return run
+	return SpringRunSave.restore(data)
 
 
 func save_to_file(path: String) -> bool:
@@ -585,6 +511,7 @@ func save_to_file(path: String) -> bool:
 
 
 static func load_from_file(path: String) -> SpringRun:
+	last_load_error = ""
 	if not FileAccess.file_exists(path):
 		return null
 	var file := FileAccess.open(path, FileAccess.READ)
@@ -593,5 +520,6 @@ static func load_from_file(path: String) -> SpringRun:
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	file.close()
 	if typeof(parsed) != TYPE_DICTIONARY:
+		last_load_error = "存档无法解析。"
 		return null
 	return from_dict(parsed)

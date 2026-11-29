@@ -92,7 +92,14 @@ static func apply(
 		elif target.team == "player":
 			battle.damage_taken += applied
 
-	battle._emit_event("damage_applied", source_actor_id, target_actor_id, "action=%s type=%s public_intent=%s critical=%s raw=%d absorbed=%d applied=%d health=%d shield=%d" % [action_id, damage_type, str(is_public_intent), str(damage_result.get("was_critical", false)), amount, int(damage_result.get("absorbed", 0)), applied, target.health, target.shield])
+	battle._emit_event("damage_applied", source_actor_id, target_actor_id, "action=%s type=%s public_intent=%s critical=%s raw=%d absorbed=%d applied=%d health=%d shield=%d" % [action_id, damage_type, str(is_public_intent), str(damage_result.get("was_critical", false)), amount, int(damage_result.get("absorbed", 0)), applied, target.health, target.shield], {
+		"applied": applied,
+		"absorbed": int(damage_result.get("absorbed", 0)),
+		"raw": amount,
+		"critical": bool(damage_result.get("was_critical", false)),
+		"health": target.health,
+		"shield": target.shield,
+	})
 
 	if target.is_defeated():
 		# Snapshot death-time statuses before generic defeat cleanup removes them.

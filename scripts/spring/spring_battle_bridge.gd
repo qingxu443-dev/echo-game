@@ -248,7 +248,7 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 	if carry.get("single_active_party", false) and int(result.get("hero_health", 1)) <= 0: run.hero_health = 0
 
 	if place_id != &"":
-		run.exploration.mark_completed(place_id)
+		run.complete_node(place_id)
 
 	if not won:
 		var pity_shards: int = 20
@@ -256,12 +256,12 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 		outcome["message"] = "这一处失守了（带回 %d 工坊残晶）。" % pity_shards
 		if carry.get("single_active_party", false):
 			run.revive_prompt = false
-			run.exploration.finish("defeat")
+			run.finish_run("defeat")
 			outcome["finished_run"] = true
 			outcome["message"] += "全员退场，本局不可复用已死亡角色。"
 		elif run.revive_used:
 			outcome["message"] += "本区域的续行已经用过，冒险到此为止。"
-			run.exploration.finish("defeat")
+			run.finish_run("defeat")
 			outcome["finished_run"] = true
 		else:
 			run.revive_prompt = true
@@ -341,7 +341,7 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 					outcome["message"] += " %s已解锁，但区域内容尚未开放，本次探索结束。" % str(transition.get("next_region_name", "下一层"))
 				_:
 					outcome["message"] += " 下一层：%s尚未解锁，当前探索结束。" % str(transition.get("next_region_name", "后续区域"))
-			run.exploration.finish("cleared")
+			run.finish_run("cleared")
 			outcome["finished_run"] = not bool(transition.get("can_enter", false))
 		_:
 			pass
@@ -396,12 +396,12 @@ static func roll_reward_choices(run, source: String, count: int, seed_value: int
 ## §11.3: one continuation per area, paid in supplies, health restored to 30%.
 ## Atomic: supplies leave only when the heal actually applies.
 static func can_continue(run) -> bool:
-	return run != null and not run.battle_carry.get("single_active_party", false) and not run.revive_used and not run.exploration.finished and run.supplies >= CONTINUE_SUPPLY_COST
+	return run != null and not run.battle_carry.get("single_active_party", false) and not run.revive_used and not run.finished and run.supplies >= CONTINUE_SUPPLY_COST
 
 
 static func continue_run(run) -> Dictionary:
 	var outcome := {"ok": false, "message": ""}
-	if run == null or run.exploration.finished or run.battle_carry.get("single_active_party", false):
+	if run == null or run.finished or run.battle_carry.get("single_active_party", false):
 		outcome["message"] = "本次探索已经结束。"
 		return outcome
 	if run.revive_used:

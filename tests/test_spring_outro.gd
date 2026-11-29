@@ -58,7 +58,7 @@ func _test_completed_map_does_not_restart() -> void:
 	SpringBattleBridge.last_result = {}
 	SpringBattleBridge.requested_mode = ""
 	var run := SpringRun.begin(3)
-	run.exploration.finish("cleared")
+	run.finish_run("cleared")
 	run.settled_battle_ids.assign(["completed-boss"])
 	_check(run.save_to_file(run_path) and AtelierStash.save_state({"shards": 80, "loadout": ["item_dusk_potion"]}, stash_path), "seed a durably completed expedition and untouched packed supplies")
 	var before_run := FileAccess.get_file_as_string(run_path)
@@ -67,7 +67,7 @@ func _test_completed_map_does_not_restart() -> void:
 	map.save_path = run_path
 	map.atelier_save_path = stash_path
 	root.add_child(map)
-	_check(map.run != null and map.run.exploration.finished and map.run.seed_value == 3, "reopening a completed map retains its finish flag and original seed")
+	_check(map.run != null and map.run.finished and map.run.seed_value == 3, "reopening a completed map retains its finish flag and original seed")
 	_check(map.destination == OUTRO_PATH, "completed Spring routes to the explicit outro rather than a new expedition")
 	_check(FileAccess.get_file_as_string(run_path) == before_run and FileAccess.get_file_as_string(stash_path) == before_wallet, "automatic return never replaces completed progress or consumes packed supplies")
 	map.queue_free()
@@ -78,18 +78,18 @@ func _test_completed_map_does_not_restart() -> void:
 	map.save_path = run_path
 	map.atelier_save_path = stash_path
 	root.add_child(map)
-	_check(not map.run.exploration.finished and map.destination.is_empty(), "explicit new expedition still starts normally")
+	_check(not map.run.finished and map.destination.is_empty(), "explicit new expedition still starts normally")
 	_check(AtelierStash.read_state(stash_path).loadout.is_empty(), "only explicit departure transfers the next packed supplies")
 	map.queue_free()
 	await process_frame
-	run.exploration.finish("defeat")
+	run.finish_run("defeat")
 	run.save_to_file(run_path)
 	before_run = FileAccess.get_file_as_string(run_path)
 	map = MapProbe.new()
 	map.save_path = run_path
 	map.atelier_save_path = stash_path
 	root.add_child(map)
-	_check(map.run.exploration.finished and map.run.exploration.finish_reason == "defeat" and map.destination.is_empty(), "finished defeat keeps the existing end panel rather than silently restarting")
+	_check(map.run.finished and map.run.finish_reason == "defeat" and map.destination.is_empty(), "finished defeat keeps the existing end panel rather than silently restarting")
 	_check(FileAccess.get_file_as_string(run_path) == before_run, "reading a finished defeat never replaces its checkpoint")
 	map.queue_free()
 	await process_frame
@@ -98,7 +98,7 @@ func _test_completed_map_does_not_restart() -> void:
 func _test_boss_confirmation_route() -> void:
 	var run := SpringRun.begin(7)
 	var boss: SpringPlace
-	for place in run.template.places:
+	for place in run.map.all_nodes():
 		if place.kind == SpringPlace.Kind.BOSS: boss = place
 	var result := {"result": "victory", "kind": "boss", "place": str(boss.id), "hero_health": run.hero_health, "hero_max_health": run.hero_max_health, "seed": 7, "loot": []}
 	run.pending_battle_settlement = {"id": "outro-boss-once", "phase": "pending", "result": result}
@@ -107,7 +107,7 @@ func _test_boss_confirmation_route() -> void:
 	view.run_path = run_path
 	view.atelier_path = stash_path
 	root.add_child(view)
-	_check(view.prepared and view.run.exploration.finished and view.run.exploration.finish_reason == "cleared", "actual settlement prepares Boss clear as a finished run")
+	_check(view.prepared and view.run.finished and view.run.finish_reason == "cleared", "actual settlement prepares Boss clear as a finished run")
 	var pending_map := MapProbe.new()
 	pending_map.save_path = run_path
 	pending_map.atelier_save_path = stash_path
@@ -149,8 +149,7 @@ func _test_outro_animation_and_exit() -> void:
 	var shell = root.get_node("GameShell")
 	shell._scene_changed()
 	_check(view.status_message.is_empty() and not view.ready_to_exit(), "closing scene starts its reveal animation from the confirmed Boss clear")
-	_check(view.NOTICE.contains("夏之境") and view.NOTICE.contains("尚未制作") and view.EXIT_NOTICE.contains("返回「未尽之春」主题界面"), "current content boundary and explicit exit are stated to the player")
-	_check(view.THEME_PATH == "res://scenes/spring/spring_theme.tscn", "the closing presentation returns to the 未尽之春 chapter theme screen")
+	_check(view.NOTICE.contains("夏之境") and view.NOTICE.contains("尚未制作") and view.EXIT_NOTICE.contains("返回标题"), "current content boundary and explicit exit are stated to the player")
 	view._process(view.DURATION + 1)
 	_check(view.ready_to_exit() and view.destination.is_empty() and not view.leaving, "finished animation waits for player acknowledgement instead of starting another run")
 	view.elapsed = 0.1
@@ -176,7 +175,7 @@ func _test_outro_animation_and_exit() -> void:
 	_check(not view.leaving and view.attempts == 1 and not view.status_message.is_empty(), "failed return to title keeps a readable retry state")
 	_check(FileAccess.file_exists(SessionSave.path()) and FileAccess.get_file_as_string(run_path) == before_run and FileAccess.get_file_as_string(stash_path) == before_wallet, "failed navigation preserves checkpoint, rewards and suspend data")
 	view._gui_input(touch)
-	_check(view.leaving and view.destination == view.THEME_PATH and view.attempts == 2, "fitted touch exit returns to the 未尽之春 theme screen only after acknowledgement")
+	_check(view.leaving and view.destination == view.TITLE_PATH and view.attempts == 2, "fitted touch exit returns to title only after acknowledgement")
 	_check(not FileAccess.file_exists(SessionSave.path()) and FileAccess.get_file_as_string(run_path) == before_run and FileAccess.get_file_as_string(stash_path) == before_wallet, "successful exit clears stale suspend state while keeping completed run and wallet intact")
 	view._gui_input(touch)
 	_check(view.attempts == 2, "repeated exit input cannot schedule a second scene change")
@@ -204,12 +203,12 @@ func _test_redirect_waits_for_entry() -> void:
 	var shell = root.get_node("GameShell")
 	shell.stage = "waiting"
 	var before_message := map.status_message
-	map.flow._redirect_after_entry(map, SpringOutro.THEME_PATH, "测试安全回流")
+	map.flow._redirect_after_entry(map, SpringOutro.TITLE_PATH, "测试安全回流")
 	await process_frame
 	_check(current_scene == map and map.status_message == before_message, "entry-time redirect waits for the existing shell transition instead of failing busy")
 	shell.stage = ""
 	shell.animations_enabled = false
 	for _i in range(4): await process_frame
-	_check(current_scene != map and current_scene.scene_file_path == SpringOutro.THEME_PATH, "deferred redirect reaches its scene once the opening handoff is idle")
+	_check(current_scene != map and current_scene.scene_file_path == SpringOutro.TITLE_PATH, "deferred redirect reaches its scene once the opening handoff is idle")
 	current_scene.queue_free()
 	await process_frame

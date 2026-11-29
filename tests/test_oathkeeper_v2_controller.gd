@@ -23,6 +23,7 @@ func _run() -> void:
 	_test_guard_counters_each_independent_enemy_intent()
 	_test_guard_counters_area_hit_once_per_intent()
 	_test_knockback_shifts_active_telegraphs()
+	_test_resolved_telegraphs_ignore_knockback()
 	_report()
 
 
@@ -360,6 +361,24 @@ func _test_knockback_shifts_active_telegraphs() -> void:
 	for i in range(planned_affected.size()):
 		_check(sweep_intent.affected_cells.find(planned_affected[i] + Vector2i(1, 0)) != -1, "sweep cell %d shifts by the same vector" % i)
 	sweep.queue_free()
+
+
+## The other half of the telegraph-shift rule: only an ACTIVE intent follows its
+## owner. A resolved one keeps the tiles the resolver already consumed, so a late
+## knockback cannot rewrite a telegraph that has already fired.
+func _test_resolved_telegraphs_ignore_knockback() -> void:
+	var battle = ControllerScript.new()
+	root.add_child(battle)
+	battle.start_encounter(Vector2i(1, 1), [Vector2i(2, 1)])
+	battle.beacons.clear()
+	var intent = battle.intents[0]
+	var planned: Vector2i = intent.target_cell
+	intent.mark_resolved()
+
+	KnockbackService.shift_intents(battle, "vanguard_00", Vector2i(1, 0))
+	_check(intent.state == IntentScript.IntentState.RESOLVED, "the fired telegraph stays resolved")
+	_check(intent.target_cell == planned, "a resolved telegraph no longer follows its owner")
+	battle.queue_free()
 
 
 ## The taunt's promise: a melee aimed at the tile the player abandoned is pulled

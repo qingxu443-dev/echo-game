@@ -2,12 +2,12 @@ class_name SpringOutro
 extends Control
 
 const SCENE_PATH := "res://scenes/spring/spring_outro.tscn"
-const THEME_PATH := "res://scenes/spring/spring_theme.tscn"
+const TITLE_PATH := "res://scenes/menu/main_menu.tscn"
 const VIEW := Vector2(1280, 720)
 const EXIT_BUTTON := Rect2(480, 620, 320, 52)
 const DURATION := 3.2
 const NOTICE := "夏之境尚未制作，后续内容暂未开放。"
-const EXIT_NOTICE := "本次旅程暂告一段落，请返回「未尽之春」主题界面。"
+const EXIT_NOTICE := "本次旅程到此结束，请先返回标题。"
 
 var run_path := SpringRun.SAVE_PATH
 var run: SpringRun
@@ -17,14 +17,14 @@ var leaving := false
 
 
 static func is_complete(candidate: SpringRun) -> bool:
-	return candidate != null and candidate.exploration.finished and candidate.exploration.finish_reason == "cleared"
+	return candidate != null and candidate.finished and candidate.finish_reason == "cleared"
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	run = SpringRun.load_from_file(run_path)
 	if not is_complete(run) or not run.pending_battle_settlement.is_empty():
-		status_message = "暂时无法读取已确认的春之境通关记录。\n原存档已保留，请返回「未尽之春」主题界面后重试结算。"
+		status_message = "暂时无法读取已确认的春之境通关记录。\n原存档已保留，请返回标题后重试结算。"
 		elapsed = DURATION
 	queue_redraw()
 
@@ -43,7 +43,7 @@ func _input(event: InputEvent) -> void:
 	if SceneTravel.intercept(self, event) or leaving: return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_SPACE]:
 		if not ready_to_exit(): elapsed = DURATION
-		else: _return_to_theme()
+		else: _return_to_title()
 		get_viewport().set_input_as_handled()
 
 
@@ -60,16 +60,16 @@ func _gui_input(event: InputEvent) -> void:
 		point = event.position
 	if not pressed: return
 	if not ready_to_exit(): elapsed = DURATION
-	elif EXIT_BUTTON.has_point(GameplayHudLayout.map_fit(size).affine_inverse() * point): _return_to_theme()
+	elif EXIT_BUTTON.has_point(GameplayHudLayout.map_fit(size).affine_inverse() * point): _return_to_title()
 	queue_redraw()
 	accept_event()
 
 
-func _return_to_theme() -> void:
+func _return_to_title() -> void:
 	if leaving: return
-	var error := _change_scene(THEME_PATH)
+	var error := _change_scene(TITLE_PATH)
 	if error != OK:
-		status_message = "暂时无法返回「未尽之春」主题界面，通关结果仍已保留。\n请再次点击返回，或稍后重试。"
+		status_message = "暂时无法返回标题，通关结果仍已保留。\n请再次点击返回，或稍后重试。"
 		queue_redraw()
 		return
 	leaving = true
@@ -117,5 +117,5 @@ func _draw() -> void:
 		draw_multiline_string(font, Vector2(280, 285), status_message, HORIZONTAL_ALIGNMENT_LEFT, 720, 18, 3, UiPalette.WARN)
 	draw_rect(EXIT_BUTTON, UiPalette.BUTTON_BG if ready_to_exit() else UiPalette.PANEL)
 	draw_rect(EXIT_BUTTON, UiPalette.GOLD if ready_to_exit() else UiPalette.PANEL_BORDER, false, 1)
-	var label := "返回未尽之春  [Enter]" if ready_to_exit() else "点击 / 空格 跳过过场"
+	var label := "返回标题  [Enter]" if ready_to_exit() else "点击 / 空格 跳过过场"
 	draw_string(font, EXIT_BUTTON.position + Vector2(40, 34), label, HORIZONTAL_ALIGNMENT_LEFT, 260, 18, UiPalette.BUTTON_TEXT)

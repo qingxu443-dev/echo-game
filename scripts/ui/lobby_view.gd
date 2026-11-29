@@ -91,13 +91,12 @@ func refresh_save_summary() -> void:
 		return
 	atelier_state = AtelierStashScript.load_state()
 	var restored := SpringRun.load_from_file(SpringRun.SAVE_PATH)
-	if restored != null and not restored.exploration.finished:
+	if restored != null and not restored.finished:
 		spring_resume_info = {
 			"active": true,
 			"hard_mode": restored.route_plan != null and restored.route_plan.hard_mode,
-			"template_id": restored.template_id,
-			"stamina": restored.exploration.stamina,
-			"stamina_max": ExplorationState.STAMINA_MAX,
+			"layer": restored.layer_here() + 1,
+			"layers": restored.map.layer_count(),
 		}
 
 func _show_dialogue(speaker: String, text: String, duration: float = 5.5) -> void:
@@ -421,7 +420,7 @@ func _draw_minimal_hud(font: Font, sx: float, sy: float) -> void:
 	draw_rect(pill, Color(0.10, 0.16, 0.20, 0.78) if has_resume else Color(0.09, 0.09, 0.12, 0.64), true)
 	draw_rect(pill, Color("#8fc7dc") if has_resume else Color(0.84, 0.72, 0.48, 0.35), false, 1.2)
 	var mode_tag := "困难定轨" if bool(spring_resume_info.get("hard_mode", false)) else "普通"
-	var pill_text := "未尽之春（%s）· 体力 %d/%d" % [mode_tag, int(spring_resume_info.get("stamina", 0)), int(spring_resume_info.get("stamina_max", 10))] if has_resume else "黄昏时分  ·  营地待机中"
+	var pill_text := "未尽之春（%s）· 第 %d/%d 层" % [mode_tag, int(spring_resume_info.get("layer", 1)), int(spring_resume_info.get("layers", 10))] if has_resume else "黄昏时分  ·  营地待机中"
 	draw_string(font, pill.position + Vector2(16.0 * sx, 23.0 * sy), pill_text, HORIZONTAL_ALIGNMENT_LEFT, pill.size.x - 24.0 * sx, roundi(12.5 * sy), Color("#dcf4fc") if has_resume else Color("#dfd6c6"))
 
 	roster_nav.draw(self, font, sx, sy)
@@ -566,7 +565,7 @@ func _draw_map_card(font: Font, index: int, sx: float, sy: float, alpha: float) 
 		draw_rect(tag_r, Color(0.13, 0.25, 0.32, 0.9 * alpha), true)
 		draw_rect(tag_r, Color(0.56, 0.78, 0.86, 0.8 * alpha), false, 1.0)
 		var mode_tag := "困难定轨" if bool(spring_resume_info.get("hard_mode", false)) else "普通"
-		draw_string(font, tag_r.position + Vector2(12.0 * sx, 19.0 * sy), "进行中（%s）· 体力 %d/%d" % [mode_tag, int(spring_resume_info.get("stamina", 0)), int(spring_resume_info.get("stamina_max", 10))], HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(11.5 * sy), Color(0.88, 0.97, 1.0, alpha))
+		draw_string(font, tag_r.position + Vector2(12.0 * sx, 19.0 * sy), "进行中（%s）· 第 %d/%d 层" % [mode_tag, int(spring_resume_info.get("layer", 1)), int(spring_resume_info.get("layers", 10))], HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(11.5 * sy), Color(0.88, 0.97, 1.0, alpha))
 	elif is_spring:
 		draw_string(font, Vector2(r.position.x + 22.0 * sx, r.end.y - 82.0 * sy), "困难定轨：长按一笔画路线必达首领", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 40.0 * sx, roundi(11.5 * sy), Color(0.95, 0.62, 0.56, alpha))
 

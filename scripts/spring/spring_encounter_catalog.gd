@@ -47,6 +47,32 @@ const ENCOUNTERS := {
 }
 
 ## §14 elite table. 1-2 elites plus 2-3 ordinary enemies, 3-5 total.
+## 秋之境：用春之境只在精英战里出现的硬单位做常规敌人，所以同样的层数下
+## 每一场都更贵。这是"秋之境自己的遭遇池"，不是春之境换个标签。
+const AUTUMN_ENCOUNTERS := {
+	"A001": {"title": "初霜", "difficulty": DIFFICULTY_EASY, "roster": ["petal_warrior", "petal_warrior", "withered_guard"]},
+	"A002": {"title": "霜叶行者", "difficulty": DIFFICULTY_NORMAL, "roster": ["crimson_sword_guard", "petal_warrior", "petal_warrior"]},
+	"A003": {"title": "枯枝哨卫", "difficulty": DIFFICULTY_NORMAL, "roster": ["hundred_bloom_sniper", "withered_guard", "petal_archer"]},
+	"A004": {"title": "落果之阵", "difficulty": DIFFICULTY_NORMAL, "roster": ["rotten_blossom_witch", "petal_warrior", "spring_blight"]},
+	"A005": {"title": "晚照猎队", "difficulty": DIFFICULTY_NORMAL, "roster": ["gale_blade", "wind_ranger", "petal_archer"]},
+	"A006": {"title": "秋实守卫", "difficulty": DIFFICULTY_HARD, "roster": ["sakura_beast", "withered_guard", "petal_warrior"]},
+	"A007": {"title": "霜刃巡行", "difficulty": DIFFICULTY_HARD, "roster": ["crimson_sword_guard", "crimson_sword_guard", "hundred_bloom_sniper"]},
+	"A008": {"title": "腐花低语", "difficulty": DIFFICULTY_HARD, "roster": ["rotten_blossom_witch", "rotten_blossom_witch", "spring_blight"]},
+	"A009": {"title": "满山红叶", "difficulty": DIFFICULTY_HARD, "roster": ["gale_blade", "sakura_beast", "petal_archer", "petal_warrior"]},
+}
+
+## 冬之境：四季里最硬的一池，古木壁垒与风刃开始成群出现。
+const WINTER_ENCOUNTERS := {
+	"W001": {"title": "初雪", "difficulty": DIFFICULTY_EASY, "roster": ["petal_archer", "petal_warrior", "withered_guard"]},
+	"W002": {"title": "冻土哨兵", "difficulty": DIFFICULTY_NORMAL, "roster": ["ancient_bulwark", "petal_warrior", "petal_archer"]},
+	"W003": {"title": "雪线伏击", "difficulty": DIFFICULTY_NORMAL, "roster": ["hundred_bloom_sniper", "wind_ranger", "petal_warrior"]},
+	"W004": {"title": "寒刃突袭", "difficulty": DIFFICULTY_NORMAL, "roster": ["crimson_sword_guard", "gale_blade", "petal_archer"]},
+	"W005": {"title": "长夜守望", "difficulty": DIFFICULTY_HARD, "roster": ["ancient_bulwark", "withered_guard", "spring_blight"]},
+	"W006": {"title": "雪原兽影", "difficulty": DIFFICULTY_HARD, "roster": ["sakura_beast", "sakura_beast", "petal_warrior"]},
+	"W007": {"title": "霜夜围猎", "difficulty": DIFFICULTY_HARD, "roster": ["gale_blade", "hundred_bloom_sniper", "crimson_sword_guard", "petal_archer"]},
+	"W008": {"title": "尽头之墙", "difficulty": DIFFICULTY_HARD, "roster": ["ancient_bulwark", "ancient_bulwark", "rotten_blossom_witch", "petal_warrior"]},
+}
+
 const ELITES := {
 	"E-B001": {"title": "绯樱巡狩", "roster": ["crimson_sword_guard", "petal_warrior", "petal_warrior", "petal_archer"]},
 	"E-B002": {"title": "百花围猎", "roster": ["hundred_bloom_sniper", "wind_ranger", "petal_warrior", "petal_archer"]},
@@ -140,6 +166,10 @@ static func _entry(encounter_id: StringName) -> Dictionary:
 	var key := String(encounter_id)
 	if ENCOUNTERS.has(key):
 		return ENCOUNTERS[key]
+	if AUTUMN_ENCOUNTERS.has(key):
+		return AUTUMN_ENCOUNTERS[key]
+	if WINTER_ENCOUNTERS.has(key):
+		return WINTER_ENCOUNTERS[key]
 	if ELITES.has(key):
 		return ELITES[key]
 	if BOSSES.has(key):

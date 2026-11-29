@@ -136,12 +136,13 @@ static func _autumn_profile() -> Dictionary:
 		"hidden_layers": AUTUMN_HIDDEN_LAYERS,
 		"layer_spec": AUTUMN_LAYER_SPEC,
 		"bands": AUTUMN_BANDS,
-		"anchor_event": SPRING_ANCHOR_EVENT,
-		"reveal_only_event": SPRING_REVEAL_ONLY_EVENT,
-		"battle_pool": _sorted(EncounterScript.ENCOUNTERS.keys()),
+		# 秋之境没有"没有寄出的信"——那是春之境的锚点，塞进别的季节就是错的故事。
+		"anchor_event": "",
+		"reveal_only_event": "",
+		"battle_pool": _sorted(EncounterScript.AUTUMN_ENCOUNTERS.keys()),
 		"elite_pool": _sorted(EncounterScript.ELITES.keys()),
 		"boss_pool": ["boss_thousand_boughs"],
-		"event_pool": _event_pool(),
+		"event_pool": _event_pool(EventScript.seasonal_events("autumn")),
 	}
 
 
@@ -153,12 +154,12 @@ static func _winter_profile() -> Dictionary:
 		"hidden_layers": WINTER_HIDDEN_LAYERS,
 		"layer_spec": WINTER_LAYER_SPEC,
 		"bands": WINTER_BANDS,
-		"anchor_event": SPRING_ANCHOR_EVENT,
-		"reveal_only_event": SPRING_REVEAL_ONLY_EVENT,
-		"battle_pool": _sorted(EncounterScript.ENCOUNTERS.keys()),
+		"anchor_event": "",
+		"reveal_only_event": "",
+		"battle_pool": _sorted(EncounterScript.WINTER_ENCOUNTERS.keys()),
 		"elite_pool": _sorted(EncounterScript.ELITES.keys()),
 		"boss_pool": ["boss_spring_echo"],
-		"event_pool": _event_pool(),
+		"event_pool": _event_pool(EventScript.seasonal_events("winter")),
 	}
 
 
@@ -204,7 +205,7 @@ static func _spring_profile() -> Dictionary:
 		"battle_pool": _sorted(EncounterScript.ENCOUNTERS.keys()),
 		"elite_pool": _sorted(EncounterScript.ELITES.keys()),
 		"boss_pool": _sorted(EncounterScript.BOSSES.keys()),
-		"event_pool": _event_pool(),
+		"event_pool": _event_pool(EventScript.EVENTS),
 	}
 
 
@@ -230,14 +231,14 @@ static func _placeholder_profile(region: StringName) -> Dictionary:
 		"elite_pool": _sorted(EncounterScript.ELITES.keys()),
 		# 每局只刷一个 Boss（与春之境同构）；夏之境最终要有三个候选，这里先放一个。
 		"boss_pool": ["boss_petalfall"],
-		"event_pool": _event_pool(),
+		"event_pool": _event_pool(EventScript.EVENTS),
 	}
 
 
 ## Anchors and reveal-only events are placed by the map rules, not drawn at random.
-static func _event_pool() -> Array:
+static func _event_pool(table: Dictionary) -> Array:
 	var pool: Array = []
-	for event_id in _sorted(EventScript.EVENTS.keys()):
+	for event_id in _sorted(table.keys()):
 		if event_id == SPRING_REVEAL_ONLY_EVENT or event_id == SPRING_ANCHOR_EVENT:
 			continue
 		pool.append(event_id)

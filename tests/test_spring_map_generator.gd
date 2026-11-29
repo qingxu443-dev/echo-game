@@ -23,6 +23,7 @@ func _run() -> void:
 	_test_every_invariant_holds_across_seeds()
 	_test_layer_count_and_boss_position()
 	_test_layer_node_counts_stay_in_their_range()
+	_test_every_map_carries_one_hidden_node()
 	_test_edges_only_go_one_layer_forward()
 	_test_kind_quotas_match_the_skeleton()
 	_test_anchor_layers_are_all_combat()
@@ -82,7 +83,12 @@ func _test_layer_node_counts_stay_in_their_range() -> void:
 	for run_seed in range(SAMPLE_SEEDS):
 		var map := GeneratorScript.generate(run_seed)
 		for layer in range(spec.size()):
-			var count: int = map.nodes_in(layer).size()
+			# The hidden node is an extra slot on its layer, not part of the pool.
+			var hidden_here: int = 0
+			for place in map.nodes_in(layer):
+				if place.kind == SpringPlace.Kind.HIDDEN:
+					hidden_here += 1
+			var count: int = map.nodes_in(layer).size() - hidden_here
 			if count < int(spec[layer]["min"]) or count > int(spec[layer]["max"]):
 				problems.append("seed %d layer %d has %d" % [run_seed, layer, count])
 	_check(problems.is_empty(), "every layer stays inside its node range", str(problems.slice(0, 4)))
@@ -90,6 +96,24 @@ func _test_layer_node_counts_stay_in_their_range() -> void:
 	var bounds := GeneratorScript.node_bounds()
 	var total: int = GeneratorScript.generate(20261129).node_count()
 	_check(total >= bounds.x and total <= bounds.y, "the node total stays inside the skeleton bounds", "got %d in %d..%d" % [total, bounds.x, bounds.y])
+
+
+func _test_every_map_carries_one_hidden_node() -> void:
+	var layers: Dictionary = {}
+	for run_seed in range(SAMPLE_SEEDS):
+		var map := GeneratorScript.generate(run_seed)
+		var hidden: Array = map.places_of(SpringPlace.Kind.HIDDEN)
+		if hidden.size() != 1:
+			_check(false, "seed %d carries exactly one hidden node" % run_seed, "got %d" % hidden.size())
+			return
+		layers[hidden[0].layer] = true
+	_check(true, "every seed carries exactly one hidden node")
+	var allowed: bool = true
+	for layer in layers.keys():
+		if not GeneratorScript.HIDDEN_LAYERS.has(layer):
+			allowed = false
+	_check(allowed, "the hidden node only ever sits on an allowed layer", str(layers.keys()))
+	_check(layers.size() >= 3, "the hidden node is not pinned to one layer", str(layers.keys()))
 
 
 func _test_edges_only_go_one_layer_forward() -> void:

@@ -139,8 +139,9 @@ func apply_returned_battle(view) -> bool:
 	if view.run.completed.has(StringName(result.get("place", ""))):
 		BridgeScript.consume_result()
 		return false
-	var next_scene_path := RegionProgressionScript.scene_path_for(RegionProgressionScript.REGION_SUMMER)
-	var scene_available: bool = not next_scene_path.is_empty() and ResourceLoader.exists(next_scene_path)
+	# 按本局所在区域往后推。这里原本写死查夏之境的场景：在秋之境打完首领时，
+	# 判定的是夏之境那张图在不在，等于把真正的下一站跳过不查。
+	var scene_available: bool = RegionProgressionScript.next_scene_available(view.run.region_id)
 	var outcome: Dictionary = BridgeScript.settle_result(
 		view.run, result, RegionProgressionScript.get_unlocked_region_ids(), scene_available
 	)
@@ -160,7 +161,13 @@ func apply_returned_battle(view) -> bool:
 		return false
 	if bool(transition.get("can_enter", false)):
 		RegionProgressionScript.set_pending_transition(view.run, transition)
-		var error := change_scene(view, next_scene_path)
+		# 走 `resolve_next` 给出的场景路径：它已经按本局所在区域算过下一站，
+		# 不要再自己拼一遍，否则两处判定可能对不上。
+		var next_path: String = str(transition.get("scene_path", ""))
+		if next_path.is_empty():
+			next_path = RegionProgressionScript.scene_path_for(
+				RegionProgressionScript.next_region_of(view.run.region_id))
+		var error := change_scene(view, next_path)
 		if error == OK:
 			return true
 		RegionProgressionScript.clear_pending_transition()

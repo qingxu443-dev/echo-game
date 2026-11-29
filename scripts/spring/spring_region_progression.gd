@@ -148,6 +148,18 @@ static func resolve_next(
 	}
 
 
+## 当前区域的下一站。空表示这一局没有下一站（终章由 `settle_result` 特判收尾）。
+static func next_region_of(region_id: StringName) -> StringName:
+	return StringName(str(NEXT_REGION.get(String(region_id), "")))
+
+
+## 下一站的地图场景是否真的存在。**必须按本局所在区域往后推**：写死某个区域，
+## 在别的区域里就会去查一张不相干的场景，把"缺场景"这类问题掩盖成"可进"。
+static func next_scene_available(region_id: StringName) -> bool:
+	var next_path := scene_path_for(next_region_of(region_id))
+	return not next_path.is_empty() and ResourceLoader.exists(next_path)
+
+
 static func set_pending_transition(run, transition: Dictionary) -> void:
 	pending_transition = {
 		"run": run,

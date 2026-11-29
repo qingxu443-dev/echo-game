@@ -24,6 +24,7 @@ func _run() -> void:
 	_test_implemented_regions()
 	_test_every_declared_region_scene_exists()
 	_test_spring_can_hand_off_to_summer()
+	_test_scene_check_follows_the_current_region()
 	_test_spring_profile_matches_the_old_tables()
 	_test_pools_cover_every_catalogue_entry()
 	_test_region_without_a_profile_refuses_to_generate()
@@ -62,6 +63,25 @@ func _test_spring_can_hand_off_to_summer() -> void:
 		RealmScript.SPRING, [RealmScript.SPRING, RealmScript.SUMMER], ResourceLoader.exists(next_path))
 	_check(bool(outcome.get("can_enter", false)), "解锁后的春之境能交接到夏之境", str(outcome.get("status")))
 	_check(str(outcome.get("next_region_name", "")) == "夏之境", "交接目标报的是夏之境")
+
+
+## 场景判定必须按**本局所在区域**往后推。它曾经写死查夏之境的场景：在秋之境打完首领时
+## 判定的是夏之境那张图，真正的下一站（冬之境）根本没被查过。
+func _test_scene_check_follows_the_current_region() -> void:
+	var expected := {
+		"spring": "summer",
+		"summer": "autumn",
+		"autumn": "winter",
+	}
+	for region in expected.keys():
+		_check(String(ProgressionScript.next_region_of(StringName(region))) == expected[region],
+			"%s 的下一站是 %s" % [region, expected[region]])
+		_check(ProgressionScript.next_scene_available(StringName(region)),
+			"%s 之后有可进的场景" % region)
+	_check(String(ProgressionScript.next_region_of(RealmScript.WINTER)) == "finale",
+		"冬之境之后是终章")
+	_check(not ProgressionScript.next_scene_available(RealmScript.WINTER),
+		"终章不是地图，所以没有场景可查——它由结算特判收尾")
 
 
 func _test_spring_profile_matches_the_old_tables() -> void:

@@ -243,7 +243,12 @@ func _draw() -> void:
 		if is_terminal_region_outcome(outcome):
 			draw_rect(Rect2(124.0, 454.0, 980.0, 76.0), Color("#263a40"), true)
 			draw_rect(Rect2(124.0, 454.0, 980.0, 76.0), Color("#d9bd82"), false, 1.5)
-			draw_string(font, Vector2(148.0, 484.0), "下一地区：夏之境", HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color("#f0dfb8"))
+			# 标题必须和下面那句提示指同一个区域：写死"夏之境"的话，等到夏之境开放、
+			# 玩家在夏之境收尾时，标题会说夏之境、提示却说秋之境。
+			var next_label: String = str(outcome.get("region_transition", {}).get("next_region_name", ""))
+			if next_label.is_empty():
+				next_label = "下一地区"
+			draw_string(font, Vector2(148.0, 484.0), "下一地区：%s" % next_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color("#f0dfb8"))
 			draw_string(font, Vector2(148.0, 512.0), terminal_region_notice(outcome), HORIZONTAL_ALIGNMENT_LEFT, 900.0, 16, Color("#bdcfd0"))
 		if not run.reward_choices.is_empty():
 			# 首领的三选一只能在这里挑：打赢首领同时 `finish_run("cleared")`，结算页

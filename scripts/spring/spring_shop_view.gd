@@ -19,16 +19,20 @@ const TAB_H: float = 34.0
 const TAB_GAP: float = 8.0
 const TAB_LEFT: float = 176.0
 const ROW_TOP: float = 196.0
-const ROW_H: float = 62.0
-const ROW_GAP: float = 8.0
+## Six rows have to end above the status line, and the status line above the
+## footer at 592. At the old 62 + 8 pitch the sixth row ran from 546 to 608 and
+## was drawn under the footer buttons and through the status text, so the shelf
+## was only readable for five items. 56 + 5 puts the last row at 501..557.
+const ROW_H: float = 56.0
+const ROW_GAP: float = 5.0
 const ROW_LEFT: float = 176.0
 const ROW_WIDTH: float = 928.0
 const ROWS_PER_PAGE: int = 6
 const FOOTER_Y: float = 592.0
+const MESSAGE_Y: float = 578.0
 const REFRESH_BTN := Rect2(176.0, 592.0, 240.0, 44.0)
 const PAGE_PREV_BTN := Rect2(700.0, 592.0, 100.0, 44.0)
 const PAGE_NEXT_BTN := Rect2(808.0, 592.0, 100.0, 44.0)
-const ACTION_BTN := Rect2(960.0, 592.0, 144.0, 44.0)
 
 const TAB_BUY: int = 0
 const TAB_SELL: int = 1
@@ -86,7 +90,7 @@ static func draw(canvas: CanvasItem, shop, run, tab: int, sell_page: int, messag
 			_draw_service(canvas, font, shop, run)
 
 	if not message.is_empty():
-		canvas.draw_string(font, Vector2(176.0, 566.0), message, HORIZONTAL_ALIGNMENT_LEFT, 928.0, 15, P.TEXT_BODY)
+		canvas.draw_string(font, Vector2(176.0, MESSAGE_Y), message, HORIZONTAL_ALIGNMENT_LEFT, 928.0, 15, P.TEXT_BODY)
 
 
 static func _draw_buy(canvas: CanvasItem, font: Font, shop, run) -> void:

@@ -22,6 +22,7 @@ func _run() -> void:
 	_test_template_two_anchors_the_letter()
 	_test_shop_is_repeatable()
 	_test_hidden_places_come_from_free_cells()
+	_test_reveal_picks_a_real_cell()
 	_test_random_pool_excludes_fixed_events()
 	_test_layout_order_covers_the_board()
 
@@ -121,6 +122,16 @@ func _test_hidden_places_come_from_free_cells() -> void:
 		if template.is_occupied(cell) or cell == template.start_cell:
 			all_free = false
 	_check(all_free, "free cells never include a place or the start")
+
+
+func _test_reveal_picks_a_real_cell() -> void:
+	var run := SpringRun.begin(11)
+	_check(run.hidden_cell == Vector2i.ZERO and not run.hidden_revealed, "a fresh run has no hidden place yet")
+	_check(run.reveal_first_hidden_cell(), "a pending reveal finds a free cell")
+	_check(run.hidden_revealed and run.hidden_cell.x >= 1 and run.hidden_cell.y >= 1,
+		"the revealed cell is a real board cell, never the unset origin")
+	_check(run.template.place_by_id(&"hidden") != null, "the hidden place exists after the reveal")
+	_check(not run.reveal_first_hidden_cell(), "a second reveal is refused")
 
 
 func _test_random_pool_excludes_fixed_events() -> void:

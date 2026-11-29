@@ -550,15 +550,15 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 		EFFECT_COLLECTIBLE:
 			var wanted: int = int(effect.get("count", 1))
 			if bool(effect.get("consume_one", false)):
-				run.consume_collectible()
+				# The option reads "trade one of your collectibles", so the log must
+				# name what left: the bag is a stack and this is the only record.
+				var given: StringName = run.consume_collectible()
+				if given != &"":
+					log.append("交出藏品「%s」。" % run.collectible_name(given))
 			for _i in range(wanted):
 				var gained: StringName = run.grant_random_collectible(rng)
 				if gained != &"":
-					var effect_note: String = "已收纳，可在藏品栏中选择使用。"
-					if not SpringCollectibleCatalog.is_consumable(gained):
-						var applied: Dictionary = run.apply_collectible_effect(gained)
-						effect_note = str(applied.get("message", "效果已结算。"))
-					log.append("获得藏品「%s」：%s" % [run.collectible_name(gained), effect_note])
+					log.append("获得藏品「%s」：%s" % [run.collectible_name(gained), run.collectible_acquisition_note(gained)])
 				else:
 					var fallback_coins: int = 20
 					run.add_coins(fallback_coins)

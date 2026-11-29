@@ -291,11 +291,7 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 			if not normal_pool.is_empty():
 				var normal_reward: StringName = normal_pool[0]
 				if run.grant_collectible(normal_reward):
-					var effect_note: String = "已收纳，可在藏品栏中选择使用。"
-					if not SpringCollectibleCatalog.is_consumable(normal_reward):
-						var normal_effect: Dictionary = run.apply_collectible_effect(normal_reward)
-						effect_note = str(normal_effect.get("message", "效果已结算。"))
-					outcome["message"] = "普通战斗获得藏品「%s」：%s" % [run.collectible_name(normal_reward), effect_note]
+					outcome["message"] = "普通战斗获得藏品「%s」：%s" % [run.collectible_name(normal_reward), run.collectible_acquisition_note(normal_reward)]
 			else:
 				run.add_coins(20)
 				outcome["message"] = "普通战斗胜利。普通藏品已收集齐全，换得 20 花钿。"
@@ -318,11 +314,7 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 			if not boss_pool.is_empty():
 				var boss_reward: StringName = boss_pool[0]
 				if run.grant_collectible(boss_reward):
-					var boss_effect_note: String = "已收纳，可在藏品栏中选择使用。"
-					if not SpringCollectibleCatalog.is_consumable(boss_reward):
-						var boss_effect: Dictionary = run.apply_collectible_effect(boss_reward)
-						boss_effect_note = str(boss_effect.get("message", "效果已结算。"))
-					outcome["message"] = "击败了首领。获得藏品「%s」：%s" % [run.collectible_name(boss_reward), boss_effect_note]
+					outcome["message"] = "击败了首领。获得藏品「%s」：%s" % [run.collectible_name(boss_reward), run.collectible_acquisition_note(boss_reward)]
 			else:
 				run.add_coins(60)
 				outcome["message"] = "击败了首领。藏品已收集齐全，换得 60 花钿。"

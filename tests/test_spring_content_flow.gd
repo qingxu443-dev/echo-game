@@ -24,6 +24,7 @@ func _run() -> void:
 	_test_prepare_refuses_unknown()
 	_test_normal_battle_drops_collectibles()
 	_test_active_collectibles_stack_and_use()
+	_test_acquisition_note_matches_the_effect()
 	_test_relics_are_unique_and_raise_dew_capacity()
 	_test_payload_maps_vitals_and_relics()
 	_test_victory_settles()
@@ -104,6 +105,19 @@ func _test_active_collectibles_stack_and_use() -> void:
 	var refused: Dictionary = run.use_collectible(&"col_medicinal_pouch")
 	_check(not bool(refused.get("ok", false)), "a full-health use is refused")
 	_check(int(run.collectible_consumables.get("col_medicinal_pouch", 0)) == 1, "a refused use does not consume the item")
+
+
+func _test_acquisition_note_matches_the_effect() -> void:
+	var run := _fresh_run()
+	run.dew_cap = 0
+	_check(run.collectible_acquisition_note(&"col_spring_vial") == "已收纳，但效果未能生效。",
+		"a passive whose effect cannot apply does not claim it was not consumed")
+	run.dew_cap = 10
+	_check(run.collectible_acquisition_note(&"col_spring_vial").begins_with("获得 3 滴春露"),
+		"a passive that applies reports its own effect")
+	_check(run.dew_total() == 3, "the note and the applied effect come from the same call")
+	_check(run.collectible_acquisition_note(&"col_medicinal_pouch") == "已收纳，可在藏品栏中选择使用。",
+		"an active collectible waits in the bag instead of resolving")
 
 
 func _test_relics_are_unique_and_raise_dew_capacity() -> void:

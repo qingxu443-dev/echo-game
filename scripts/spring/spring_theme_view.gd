@@ -19,6 +19,9 @@ const PAGE_HOME := "home"
 const PAGE_COLLECTIBLES := "collectibles"
 const PAGE_ENEMIES := "enemies"
 const PAGE_STORY := "story"
+## How many list rows one page shows. Drawing, clicking and keyboard scrolling
+## all have to agree on this or the list starts answering for rows it never drew.
+const ROWS_VISIBLE: int = 8
 
 
 var page: String = PAGE_HOME
@@ -244,12 +247,12 @@ func transition_to_map(requested: String) -> bool:
 	return true
 
 
-func _collectible_row_rect(index: int) -> Rect2:
+func _list_row_rect(index: int) -> Rect2:
 	return _r(66, 198 + float(index - list_scroll) * 44.0, 410, 38)
 
 
-func _enemy_row_rect(index: int) -> Rect2:
-	return _r(66, 198 + float(index - list_scroll) * 44.0, 410, 38)
+func _visible_rows(entries: Array) -> int:
+	return mini(ROWS_VISIBLE, maxi(0, entries.size() - list_scroll))
 
 
 func _category_rect(index: int, enemy: bool = false) -> Rect2:
@@ -261,10 +264,8 @@ func _move_selection(direction: int) -> void:
 	if count <= 0:
 		return
 	selected_index = clampi(selected_index + direction, 0, count - 1)
-	if selected_index < list_scroll:
-		list_scroll = selected_index
-	elif selected_index >= list_scroll + 8:
-		list_scroll = selected_index - 7
+	if selected_index < list_scroll: list_scroll = selected_index
+	elif selected_index >= list_scroll + ROWS_VISIBLE: list_scroll = selected_index - (ROWS_VISIBLE - 1)
 	queue_redraw()
 
 
@@ -309,7 +310,7 @@ func _gui_input(event: InputEvent) -> void:
 			return
 		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN and page in [PAGE_COLLECTIBLES, PAGE_ENEMIES]:
 			var count := filtered_collectibles().size() if page == PAGE_COLLECTIBLES else filtered_enemies().size()
-			list_scroll = mini(maxi(0, count - 8), list_scroll + 1)
+			list_scroll = mini(maxi(0, count - ROWS_VISIBLE), list_scroll + 1)
 			queue_redraw()
 			accept_event()
 			return
@@ -370,9 +371,10 @@ func _handle_click(point: Vector2) -> void:
 				queue_redraw()
 				return
 		var entries := filtered_collectibles()
-		for i in range(entries.size()):
-			if _collectible_row_rect(i).has_point(point):
-				selected_index = i
+		for i in range(_visible_rows(entries)):
+			var index := list_scroll + i
+			if _list_row_rect(index).has_point(point):
+				selected_index = index
 				queue_redraw()
 				return
 	elif page == PAGE_ENEMIES:
@@ -384,9 +386,10 @@ func _handle_click(point: Vector2) -> void:
 				queue_redraw()
 				return
 		var entries := filtered_enemies()
-		for i in range(entries.size()):
-			if _enemy_row_rect(i).has_point(point):
-				selected_index = i
+		for i in range(_visible_rows(entries)):
+			var index := list_scroll + i
+			if _list_row_rect(index).has_point(point):
+				selected_index = index
 				queue_redraw()
 				return
 
@@ -475,10 +478,9 @@ func _draw_collectibles(font: Font, sx: float, sy: float) -> void:
 		_draw_button(font, rect, ["全部", "藏品", "遗物"][i], collectible_filter == ["全部", "藏品", "遗物"][i], sx, sy, 11)
 	_draw_panel(_r(54, 188, 432, 390), Color("#211923"), Color("#875a68"))
 	_draw_panel(_r(508, 188, 716, 390), Color("#211923"), Color("#875a68"))
-	var visible_count := mini(8, maxi(0, entries.size() - list_scroll))
-	for i in range(visible_count):
+	for i in range(_visible_rows(entries)):
 		var index := list_scroll + i
-		var row := _collectible_row_rect(index)
+		var row := _list_row_rect(index)
 		var entry: Dictionary = entries[index]
 		var selected := index == selected_index
 		draw_rect(row, Color("#4a2735") if selected else Color("#2b202a"), true)
@@ -510,10 +512,9 @@ func _draw_enemies(font: Font, sx: float, sy: float) -> void:
 	var entries := filtered_enemies()
 	_draw_panel(_r(54, 188, 432, 390), Color("#211923"), Color("#875a68"))
 	_draw_panel(_r(508, 188, 716, 390), Color("#211923"), Color("#875a68"))
-	var visible_count := mini(8, maxi(0, entries.size() - list_scroll))
-	for i in range(visible_count):
+	for i in range(_visible_rows(entries)):
 		var index := list_scroll + i
-		var row := _enemy_row_rect(index)
+		var row := _list_row_rect(index)
 		var entry: Dictionary = entries[index]
 		var definition: EnemyDefinition = entry.definition
 		var selected := index == selected_index

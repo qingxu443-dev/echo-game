@@ -19,6 +19,7 @@ func _run() -> void:
 	_test_every_option_resolves_when_affordable()
 	_test_unaffordable_option_touches_nothing()
 	_test_logs_report_actual_changes()
+	_test_traded_collectible_is_named()
 	_test_named_effects_land_where_the_document_says()
 	_test_economic_events_price_the_next_shop()
 	_test_health_floor_is_one()
@@ -114,6 +115,24 @@ func _test_logs_report_actual_changes() -> void:
 	_check(not bool(CatalogScript.resolve(poor, &"lost_traveler", 2)["ok"]), "a broke traveller cannot lose the satchel")
 	_check(poor.supplies == 1 and poor.collectibles.is_empty() and poor.collectible_consumables.is_empty(),
 		"the refused satchel grants nothing")
+
+
+## The collector's second option trades one of your own collectibles for two
+## better ones. The bag is a stack, so the log has to name what left it - the
+## player has no other way to learn which entry the trade took.
+func _test_traded_collectible_is_named() -> void:
+	var run := _fresh_run()
+	_check(run.grant_collectible(&"col_petal_purse"), "the collector needs something to trade for")
+	var owned: StringName = run.collectibles.back()
+	var result: Dictionary = CatalogScript.resolve(run, &"mysterious_collector", 1)
+	_check(bool(result.get("ok", false)), "trading a collectible resolves")
+	var expected := "交出藏品「%s」。" % run.collectible_name(owned)
+	var named := false
+	for line in result.get("log", []):
+		if str(line) == expected:
+			named = true
+	_check(named, "the trade log names the collectible it took")
+	_check(not run.collectibles.has(owned), "the traded collectible left the bag")
 
 
 func _test_named_effects_land_where_the_document_says() -> void:

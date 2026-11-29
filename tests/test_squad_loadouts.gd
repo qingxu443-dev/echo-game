@@ -20,7 +20,7 @@ func _run() -> void:
 	await _test_party_vitals_enter_the_battle_scene()
 	await _test_fragment_health_bonus_stacks_on_saved_vitals()
 	_test_continue_uses_scaled_member_maximum()
-	_test_fresh_run_uses_the_scaled_ceiling()
+	await _test_fresh_run_uses_the_scaled_ceiling()
 	_test_legacy_scaled_snapshot_is_not_double_scaled()
 	_cleanup()
 
@@ -215,6 +215,16 @@ func _test_fresh_run_uses_the_scaled_ceiling() -> void:
 	_check(run.hero_max_health == expected and run.hero_health == expected, "the first sync lifts a full-health lead to the scaled ceiling")
 	run.hero_health = 100
 	_check(run.heal_fraction(0.5) == roundi(float(expected) * 0.5), "map healing before the first battle reaches the scaled ceiling")
+	run.party_character_ids.assign(["sakura"])
+	run.hero_health = run.hero_max_health
+	_check(SpringBattleBridgeScript.prepare(run, &"B001", &"battle_1"), "a fresh run with a module enters its first battle")
+	var view = load("res://scenes/main/main.tscn").instantiate()
+	root.add_child(view)
+	_check(view.controller.actors.sakura.max_health == expected, "the first battle shows the same scaled ceiling the map uses")
+	_check(view.controller.actors.sakura.health == expected, "a full-health lead enters the first battle full, not short by the module")
+	view.queue_free()
+	SpringBattleBridgeScript.clear_pending()
+	await process_frame
 	var relic_run := SpringRunScript.begin(40)
 	relic_run.add_relic(&"relic_spring_charm")
 	_check(relic_run.hero_health == base_max, "a relic on a fresh run raises the ceiling without healing")

@@ -80,6 +80,18 @@ static func relic_name(relic_id: StringName) -> String:
 	return RelicCatalogScript.name_of(relic_id)
 
 
+## One line for "you got this collectible". Actives wait in the bag; passives
+## resolve now, and a passive whose effect could not apply must not borrow the
+## active-use wording ("this one was not consumed").
+static func collectible_acquisition_note(run, collectible_id: StringName) -> String:
+	if CollectibleCatalogScript.is_consumable(collectible_id):
+		return "已收纳，可在藏品栏中选择使用。"
+	var applied: Dictionary = apply_collectible_effect(run, collectible_id)
+	if bool(applied.get("ok", false)):
+		return str(applied.get("message", "效果已结算。"))
+	return "已收纳，但效果未能生效。"
+
+
 static func apply_collectible_effect(run, collectible_id: StringName) -> Dictionary:
 	if CollectibleCatalogScript.is_consumable(collectible_id):
 		return {"ok": false, "message": "这件藏品需要主动使用。"}

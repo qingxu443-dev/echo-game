@@ -279,6 +279,10 @@ func use_collectible(collectible_id: StringName) -> Dictionary:
 	return CollectibleRulesScript.use_collectible(self, collectible_id)
 
 
+func collectible_acquisition_note(collectible_id: StringName) -> String:
+	return CollectibleRulesScript.collectible_acquisition_note(self, collectible_id)
+
+
 # --- battle carry (§11.2) ----------------------------------------------------
 
 func battle_backpack() -> Array:
@@ -361,6 +365,16 @@ func reveal_hidden(cell: Vector2i) -> bool:
 	if hidden_revealed:
 		return false
 	return _place_hidden(cell)
+
+
+## Reveals the first free cell in layout order. Both the map view and the battle
+## hand-off need this: `hidden_cell` is still (0, 0) until something is placed,
+## so revealing "the saved cell" there would silently drop the reveal.
+func reveal_first_hidden_cell() -> bool:
+	for cell in SpringMapFactory.LAYOUT_ORDER:
+		if reveal_hidden(cell):
+			return true
+	return false
 
 
 ## Shared by the reveal path and the save path. Split out because a restore sets

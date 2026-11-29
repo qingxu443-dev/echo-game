@@ -12,6 +12,7 @@ func _run() -> void:
 	_test_lobby_routes_to_theme()
 	await _test_compendium_uses_live_catalogs()
 	await _test_enemy_roster_is_complete()
+	await _test_click_only_selects_a_drawn_row()
 	await _test_navigation_and_map_handoff()
 
 
@@ -72,6 +73,32 @@ func _test_enemy_roster_is_complete() -> void:
 		var definition: EnemyDefinition = entry.definition
 		_check(definition.is_valid(), "enemy profile is valid: " + str(definition.archetype_id))
 		_check(not definition.actions.is_empty(), "enemy has at least one declared action: " + str(definition.archetype_id))
+	view.queue_free()
+	await process_frame
+
+
+## The list paints at most eight rows, but the click test used to walk every
+## entry: with twelve compendium entries a click in the empty space under the
+## eighth row selected the ninth, which was never drawn, so the detail panel
+## jumped to an entry the player could not see.
+func _test_click_only_selects_a_drawn_row() -> void:
+	var view = ThemeScript.new()
+	root.add_child(view)
+	await process_frame
+	view.size = Vector2(1280.0, 720.0)
+	view.open_page(ThemeScript.PAGE_COLLECTIBLES)
+	view.collectible_filter = "全部"
+	var entries: Array[Dictionary] = view.filtered_collectibles()
+	_check(entries.size() > ThemeScript.ROWS_VISIBLE, "the full compendium is longer than one page")
+	_check(view._visible_rows(entries) == ThemeScript.ROWS_VISIBLE, "a full list fills the viewport")
+	view.list_scroll = entries.size() - 2
+	_check(view._visible_rows(entries) == 2, "the last page only offers the rows that exist")
+	view.list_scroll = 0
+	view.selected_index = 0
+	view._handle_click(view._list_row_rect(ThemeScript.ROWS_VISIBLE).get_center())
+	_check(view.selected_index == 0, "a click below the drawn rows selects nothing")
+	view._handle_click(view._list_row_rect(3).get_center())
+	_check(view.selected_index == 3, "a drawn row still selects")
 	view.queue_free()
 	await process_frame
 

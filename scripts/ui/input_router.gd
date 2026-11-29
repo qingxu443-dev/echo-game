@@ -42,12 +42,18 @@ static func translate(event: InputEvent) -> Dictionary:
 		return {}
 
 	if event is InputEventMouseButton:
-		# Godot can synthesize a mouse click from the same Android touch that
-		# already arrived as InputEventScreenTouch. The second event used to
-		# toggle the just-selected skill off immediately.
-		if DisplayServer.is_touchscreen_available():
-			return {}
+		# Godot synthesizes a mouse click from the same touch that already arrived
+		# as InputEventScreenTouch, and marks it with DEVICE_ID_EMULATION. Dropping
+		# exactly that event keeps one tap = one intent, and leaves a real mouse
+		# alone on a touch-capable device.
+		#
+		# The capability test that used to sit here could not do that job: on
+		# desktop it answers "is touch being faked *from* the mouse", so the
+		# synthesized click survived and one physical touch reached the board twice
+		# (once through SkillTouchInput, once as this tap).
 		var click := event as InputEventMouseButton
+		if click.device == InputEvent.DEVICE_ID_EMULATION:
+			return {}
 		if not click.pressed:
 			return {}
 		if click.button_index == MOUSE_BUTTON_LEFT:

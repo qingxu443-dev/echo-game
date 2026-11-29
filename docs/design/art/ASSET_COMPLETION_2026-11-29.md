@@ -84,7 +84,6 @@
 
 | 项 | 现状 |
 |---|---|
-| 发行包图标 | `export_presets.cfg` 的 `application/icon` 仍为空，包使用引擎默认图标 |
 | `dest_lee_back.png` | 636×1196，`.tres` 改指 `dest_lee_back_v2.png` 后只剩"命名约定回退"这一条路径可达，实际不会被绘制 |
 | 春水煎／旅人茶 | 尚无专属美术，经 `ItemArtView.ALIASES` 借用同题材图标 |
 | 三张 Boss 参考图 | `art-boss_*.png` 为同一战斗界面截图，仅换 Boss 贴图，作为参考信息量有限 |

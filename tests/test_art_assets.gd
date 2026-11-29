@@ -43,6 +43,7 @@ func _run() -> void:
 	_check(ItemArtView.texture_for("../../ui/main_menu_background") == null, "custom item id cannot select arbitrary resource art")
 	_check(ItemArtView.texture_for("unknown_old_item") == null, "unknown legacy items keep a text-only fallback")
 	_test_rank_scale()
+	_test_app_icon()
 	_test_facing()
 
 func _is_cutout(texture: Texture2D) -> bool:
@@ -75,6 +76,21 @@ func _test_rank_scale() -> void:
 	_check(wide_elite.y > ordinary.y, "a wide elite silhouette still stands taller than a common soldier", "%.1f vs %.1f" % [wide_elite.y, ordinary.y])
 	actor.team = "player"
 	_check(ActorArtLayout.standee_size(actor, Vector2(128, 256)) == ordinary, "enemy rank never resizes player art")
+
+## The project and the Windows preset both pointed at nothing, so builds shipped with
+## the engine's default icon. Pin both, so the wiring cannot quietly disappear again.
+func _test_app_icon() -> void:
+	var project_icon: String = str(ProjectSettings.get_setting("application/config/icon", ""))
+	_check(not project_icon.is_empty(), "the project declares a window icon")
+	if not project_icon.is_empty():
+		var texture := TextureCache.get_texture(project_icon)
+		_check(texture != null, "the project icon loads: " + project_icon)
+		if texture != null:
+			_check(texture.get_width() == texture.get_height(), "the project icon is square")
+	var preset := FileAccess.get_file_as_string("res://export_presets.cfg")
+	_check(not preset.is_empty(), "the export preset is readable from the project")
+	_check(not preset.contains('application/icon=""'), "the Windows preset ships an app icon")
+
 
 func _test_facing() -> void:
 	var old_quadrant := UiPalette.camera_quadrant

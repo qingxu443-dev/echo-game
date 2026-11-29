@@ -5,7 +5,6 @@ const SaveMigrationScript = preload("res://scripts/spring/spring_run_migration.g
 const MIGRATIONS = SaveMigrationScript.MIGRATIONS
 const CollectibleRulesScript = preload("res://scripts/spring/spring_run_collectible_rules.gd")
 const ItemRulesScript = preload("res://scripts/spring/spring_item_rules.gd")
-const CarryScript = preload("res://scripts/spring/spring_run_carry.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const GeneratorScript = preload("res://scripts/spring/spring_map_generator.gd")
@@ -152,44 +151,13 @@ var party_character_ids: Array[String] = []
 var party_vitals: Dictionary = {}
 
 
-## 新开一局。`region` 必须是已有地图与内容档案的区域——夏之境只能靠
-## `travel_to_region()` 进入，不能凭空开局，否则会得到一张"标着夏之境的春之境"。
 static func begin(p_seed: int, hard_mode: bool = false, region: StringName = DEFAULT_REGION) -> SpringRun:
-	if not RealmContent.is_implemented(region):
-		push_error("SpringRun.begin: region '%s' has no content profile" % String(region))
-		return null
 	var run := SpringRun.new()
 	run.seed_value = p_seed
-	run.region_id = region
+	run.region_id = region if SpringRegionProgression.has_region(region) else DEFAULT_REGION
 	run._build_map()
 	run.route_plan = SpringRoutePlan.create(hard_mode)
 	return run
-
-
-## 同一局接着走：地图按新区域重掷，区域内的进度清零，跨区域的东西留下。
-##
-## 返回 false 表示这个区域还没有地图与内容档案——本局保持原样，绝不拿春之境的
-## 骨架冒充。夏之境接进来时这里不需要改，`RealmContent` 加一份档案即可。
-func travel_to_region(next_region_id: StringName) -> bool:
-	# 同一区域也放行：那等于把这张图重掷一次，调用方不必先判断自己在哪里。
-	if not RealmContent.is_implemented(next_region_id):
-		return false
-	var previous := region_id
-	region_id = next_region_id
-	_build_map()
-	if map == null:
-		# 档案说实现、出图却失败：退回原区域，宁可让这一局停在原地。
-		region_id = previous
-		_build_map()
-		return false
-	# 定轨链属于上一张图，节点 id 在新图上没有意义。
-	route_plan = SpringRoutePlan.create(route_plan != null and route_plan.hard_mode)
-	# 这几项引用的是旧图的节点或旧图里那场没结算完的战斗，带过去会指向不存在的
-	# 东西。跨区域的资源、藏品、道具、队伍和战绩则原样保留。
-	pending_event = {}
-	pending_battle_settlement = {}
-	revive_prompt = false
-	return true
 
 
 ## 展示用的区域名。界面只读这个，不再各自写死 "春之境"。
@@ -200,13 +168,8 @@ func region_name() -> String:
 ## Generates the graph and fills it. Split out because `from_dict` must rebuild
 ## exactly the same map without going through a fresh-run path.
 func _build_map() -> void:
-	map = GeneratorScript.generate(seed_value, region_id)
-	if map == null:
-		# 未实现的区域会走到这里；调用方本该先问 `RealmContent.is_implemented()`，
-		# 这里再挡一次，避免留下一个"能开局但地图是空的"的局。
-		push_error("SpringRun: no map for region '%s'" % String(region_id))
-		return
-	ContentScript.fill(map, seed_value, region_id)
+	map = GeneratorScript.generate(seed_value)
+	ContentScript.fill(map, seed_value)
 	current_node = &""
 	visited = []
 	completed = {}
@@ -385,6 +348,14 @@ func add_memory_pages(amount: int) -> void:
 	memory_pages = maxi(0, memory_pages + amount)
 
 
+## 花掉记忆残页。原子：不够就一分不动，调用方拿返回值决定要不要继续。
+func spend_memory_pages(amount: int) -> bool:
+	if amount < 0 or memory_pages < amount:
+		return false
+	memory_pages -= amount
+	return true
+
+
 ## 永久属性加成的总和。原「遗物」并入藏品后，这里就是唯一的求和入口——
 ## 不再有独立的 relics 数组，也就不会出现"同一件东西记在两个地方"。
 func stat_bonus(stat: String) -> int:
@@ -500,13 +471,44 @@ func collectible_acquisition_note(collectible_id: StringName) -> String:
 
 # --- battle carry (§11.2) ----------------------------------------------------
 
-## 逻辑在 spring_run_carry.gd：出发时的背包快照与回来时的写回规则，连那条
-## "不要自己再造一个 payload" 的约束一起搬了过去。
-func battle_backpack() -> Array: return CarryScript.backpack(self)
-func add_battle_item(item: Dictionary) -> void: CarryScript.add_item(self, item)
-func remove_battle_item(index: int) -> bool: return CarryScript.remove_item(self, index)
-func apply_battle_payload(payload: Dictionary) -> void: CarryScript.apply_payload(self, payload)
+func battle_backpack() -> Array:
+	if not battle_carry.has("backpack"):
+		battle_carry["backpack"] = []
+	return battle_carry["backpack"]
 
+
+func add_battle_item(item: Dictionary) -> void:
+	if item.is_empty():
+		return
+	battle_backpack().append(item.duplicate(true))
+
+
+func remove_battle_item(index: int) -> bool:
+	var bag: Array = battle_backpack()
+	if index < 0 or index >= bag.size():
+		return false
+	bag.remove_at(index)
+	return true
+
+
+## Writes back what the fight left behind. Health is clamped to the run's max,
+## because gear sold or lost mid-fight can shrink the ceiling.
+##
+## The matching outbound snapshot is SpringBattleBridge.prepare(): it carries
+## `hero_unscaled_max_health` alongside `hero_max_health`, and that raw value is
+## what becomes the next `carry_max_health`. A payload without it would write the
+## already-scaled ceiling into the carry and scale the fragments a second time on
+## the following fight, which is why there is no local "battle_payload()" here any
+## more — one caller, one shape.
+func apply_battle_payload(payload: Dictionary) -> void:
+	if payload.has("hero_max_health"):
+		carry_max_health = maxi(0, int(payload.get("hero_unscaled_max_health", payload["hero_max_health"])))
+	if payload.has("bonus_max_health"):
+		bonus_max_health = maxi(0, int(payload["bonus_max_health"]))
+	if payload.has("carry"):
+		battle_carry = (payload["carry"] as Dictionary).duplicate(true)
+	if payload.has("hero_health"):
+		hero_health = clampi(int(payload["hero_health"]), 1, maxi(effective_max_health(), int(payload.get("hero_max_health", 1))))
 
 
 # --- shop (§7.3) -------------------------------------------------------------

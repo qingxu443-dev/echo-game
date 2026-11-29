@@ -21,6 +21,7 @@ func _run() -> void:
 	_test_progress_round_trip()
 	_test_hidden_place_round_trip()
 	_test_bad_payloads_are_refused()
+	_test_collectibles_are_a_set()
 	_test_invalid_nested_payloads_and_preserve_file()
 	_test_json_file_round_trip()
 	_test_templates_rebuild_identically()
@@ -207,6 +208,22 @@ func _test_bad_payloads_are_refused() -> void:
 	_check(SpringRun.from_dict({}) == null, "an empty dictionary restores nothing")
 	_check(SpringRun.from_dict({"template_id": 9}) == null, "an unknown template id restores nothing")
 	_check(SpringRun.load_from_file("user://definitely_absent_save.json") == null, "a missing file restores nothing")
+
+
+## §6.1 keeps passives a set. A save naming one twice - or naming an id the
+## catalog does not define - would sit in the bag invisible to the overlay while
+## still being first in line for `consume_collectible`, so both are refused the
+## way a bad `reward_choices` entry already is.
+func _test_collectibles_are_a_set() -> void:
+	var base := SpringRun.begin(3).to_dict()
+	base["collectibles"] = ["col_petal_purse", "col_petal_purse"]
+	_check(SpringSaveValidation.invalid_field(base) == "collectibles", "a repeated passive is refused")
+	_check(SpringRun.from_dict(base) == null, "a save with a repeated passive restores nothing")
+	base["collectibles"] = ["col_not_in_the_catalog"]
+	_check(SpringSaveValidation.invalid_field(base) == "collectibles", "an unknown passive is refused")
+	base["collectibles"] = ["col_petal_purse", "col_old_map"]
+	_check(SpringSaveValidation.invalid_field(base).is_empty(), "two distinct passives still pass")
+	_check(SpringRun.from_dict(base) != null, "the distinct pair restores")
 
 
 func _test_json_file_round_trip() -> void:

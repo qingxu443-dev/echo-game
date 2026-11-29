@@ -23,6 +23,16 @@ static func invalid_field(data: Dictionary) -> String:
 	for choice in data.get("reward_choices", []):
 		if not SpringCollectibleCatalog.has_collectible(StringName(choice)):
 			return "reward_choices"
+	# §6.1 keeps passives as a set: one entry per collectible. A save that names an
+	# id the catalog does not define would sit in the bag invisible to the overlay
+	# while still being first in line for `consume_collectible`, and a repeat would
+	# let one reward be spent twice, so both are rejected here the way a bad
+	# `reward_choices` entry already is.
+	var seen_collectibles := {}
+	for owned in data.get("collectibles", []):
+		if not SpringCollectibleCatalog.has_collectible(StringName(owned)) or seen_collectibles.has(owned):
+			return "collectibles"
+		seen_collectibles[owned] = true
 	var exploration: Dictionary = data.get("exploration", {})
 	if exploration.has("position") and not _point(exploration["position"]):
 		return "exploration.position"

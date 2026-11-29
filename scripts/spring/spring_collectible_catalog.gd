@@ -35,14 +35,6 @@ const COLLECTIBLES := {
 		"name": "守庭印", "desc": "本局最大生命 +250。", "rarity": RARITY_EPIC,
 		"pool": "boss", "type": "passive", "effect": {"kind": "stat", "stat": "max_health", "amount": 250},
 	},
-	"col_field_ration": {
-		"name": "行军口粮", "desc": "主动使用：获得 2 份补给。", "rarity": RARITY_COMMON,
-		"pool": "any", "type": "consumable", "effect": {"kind": "supplies", "amount": 2},
-	},
-	"col_medicinal_pouch": {
-		"name": "草药急救包", "desc": "主动使用：恢复 300 点生命。", "rarity": RARITY_RARE,
-		"pool": "any", "type": "consumable", "effect": {"kind": "heal", "amount": 300},
-	},
 	"col_traveler_coin": {
 		"name": "旅人铜板", "desc": "获得 40 花钿。", "rarity": RARITY_COMMON,
 		"pool": "any", "type": "passive", "effect": {"kind": "coins", "amount": 40},
@@ -54,13 +46,6 @@ const COLLECTIBLES := {
 	"col_ink_stone": {
 		"name": "残砚", "desc": "获得 3 页记忆残页。", "rarity": RARITY_RARE,
 		"pool": "any", "type": "passive", "effect": {"kind": "pages", "amount": 3},
-	},
-	"col_silk_bandage": {
-		"name": "丝帛绷带", "desc": "主动使用：恢复 500 点生命。", "rarity": RARITY_RARE,
-		# Boss pool on purpose: the elite hand needs three distinct candidates, and
-		# a third repeatable consumable would make the "too few left, compensate"
-		# branch unreachable - which is exactly the state §14 asks the code to handle.
-		"pool": "boss", "type": "consumable", "effect": {"kind": "heal", "amount": 500},
 	},
 	"col_petalfall_crown": {
 		"name": "凋樱冠冕", "desc": "本局最大生命 +400。", "rarity": RARITY_EPIC,

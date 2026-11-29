@@ -14,6 +14,7 @@ extends RefCounted
 
 const GeneratorScript = preload("res://scripts/spring/spring_map_generator.gd")
 const ContentScript = preload("res://scripts/spring/spring_map_content.gd")
+const SpringItemCatalog = preload("res://scripts/spring/spring_item_catalog.gd")
 
 
 static func image(run: SpringRun) -> Dictionary:
@@ -39,7 +40,7 @@ static func image(run: SpringRun) -> Dictionary:
 			"dew": run.dew.duplicate(true),
 			"dew_cap": run.dew_cap,
 			"memory_pages": run.memory_pages,
-			"collectible_consumables": run.collectible_consumables.duplicate(true),
+			"items": names_to_strings(run.items),
 		},
 		"hero": {
 			"health": run.hero_health,
@@ -118,13 +119,14 @@ static func restore(data: Dictionary) -> SpringRun:
 	for key in run.dew:
 		run.dew[key] = int(saved_dew.get(key, 0))
 	run.memory_pages = int(resources.get("memory_pages", 0))
-	run.collectible_consumables = {}
-	var saved_consumables: Dictionary = resources.get("collectible_consumables", {})
-	for item_id in saved_consumables:
-		var item_key := StringName(item_id)
-		var item_count: int = int(saved_consumables[item_id])
-		if SpringCollectibleCatalog.is_consumable(item_key) and item_count > 0:
-			run.collectible_consumables[String(item_key)] = item_count
+	# 道具栏有上限，所以读档时也要截断：迁移过的旧档可能塞了超过 3 件。
+	run.items = []
+	for raw_item in resources.get("items", []):
+		var item_key := StringName(raw_item)
+		if run.items.size() >= SpringItemCatalog.MAX_CARRIED:
+			break
+		if SpringItemCatalog.has_item(item_key) and not run.items.has(item_key):
+			run.items.append(item_key)
 
 	var hero: Dictionary = data.get("hero", {})
 	run.hero_character_id = str(hero.get("character_id", SpringRun.HERO_CHARACTER_ID))

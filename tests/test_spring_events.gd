@@ -49,6 +49,8 @@ func _test_pool_shape() -> void:
 		var risk: String = CatalogScript.risk_of(key)
 		_check([CatalogScript.RISK_SAFE, CatalogScript.RISK_UNKNOWN, CatalogScript.RISK_DANGER, CatalogScript.RISK_HIGH].has(risk),
 			"%s carries one of the four risk labels" % event_id)
+	for event_id in CatalogScript.RANDOM_POOL:
+		_check(CatalogScript.has_event(StringName(event_id)), "the random pool only names known events (%s)" % event_id)
 
 
 func _test_every_option_resolves_when_affordable() -> void:
@@ -111,7 +113,7 @@ func _test_logs_report_actual_changes() -> void:
 	poor.supplies = 1
 	_check(not CatalogScript.can_afford(poor, &"lost_traveler", 2), "the satchel needs two supplies")
 	_check(not bool(CatalogScript.resolve(poor, &"lost_traveler", 2)["ok"]), "a broke traveller cannot lose the satchel")
-	_check(poor.supplies == 1 and poor.collectibles.is_empty() and poor.collectible_consumables.is_empty(),
+	_check(poor.supplies == 1 and poor.collectibles.is_empty() and poor.items.is_empty(),
 		"the refused satchel grants nothing")
 
 
@@ -261,37 +263,19 @@ func _test_collectibles_never_duplicate() -> void:
 	var run := _fresh_run()
 	var satchel: Dictionary = CatalogScript.resolve(run, &"lost_traveler", 2)
 	_check(bool(satchel["ok"]), "the traveller's satchel resolves")
-	var satchel_total: int = run.collectibles.size()
-	for count in run.collectible_consumables.values():
-		satchel_total += int(count)
-	_check(satchel_total == 1, "the satchel yields exactly one collectible")
+	_check(run.collectibles.size() == 1, "the satchel yields exactly one collectible")
 	if not run.collectibles.is_empty():
 		var owned: StringName = run.collectibles[0]
 		_check(not run.grant_collectible(owned), "the same passive collectible cannot be granted twice")
-	else:
-		var active_id := StringName(run.collectible_consumables.keys()[0])
-		_check(run.grant_collectible(active_id), "an active consumable can be acquired more than once")
-		_check(int(run.collectible_consumables[String(active_id)]) == 2, "the second active copy stacks")
 
-	# Active consumables are also valid exchange currency for the collector.
-	var active_trade := _fresh_run()
-	active_trade.grant_collectible(&"col_field_ration")
-	_check(CatalogScript.can_afford(active_trade, &"mysterious_collector", 1), "the collector accepts an active consumable")
-	var trade_result: Dictionary = CatalogScript.resolve(active_trade, &"mysterious_collector", 1)
-	_check(bool(trade_result.get("ok", false)), "an active consumable can be exchanged")
-	var after_trade: int = active_trade.collectibles.size()
-	for count in active_trade.collectible_consumables.values():
-		after_trade += int(count)
-	_check(after_trade == 2, "the exchange consumes one item and grants two")
-
-	# Once all unique passive items are owned, only stackable active items remain.
+	# 藏品池集齐之后就没有可给的了——道具拆出去之后，这里不再有"可重复获得"的
+	# 东西兜底，所以抽到空是正确结果而不是缺陷。
 	var exhausted := _fresh_run()
 	for collectible_id in CollectibleCatalogScript.candidates_for("event"):
 		exhausted.grant_collectible(StringName(collectible_id))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
-	var repeatable: StringName = exhausted.grant_random_collectible(rng)
-	_check(CollectibleCatalogScript.is_consumable(repeatable), "an exhausted passive pool only yields a repeatable consumable")
+	_check(exhausted.grant_random_collectible(rng) == &"", "an exhausted pool yields nothing rather than a duplicate")
 
 	# Elite draws never contain the epic (§14).
 	for candidate_id in CollectibleCatalogScript.candidates_for("elite"):
@@ -315,12 +299,9 @@ func _test_feast_of_hidden_hoard() -> void:
 	var result: Dictionary = CatalogScript.resolve(run, &"hidden_hoard", 0)
 	_check(bool(result["ok"]), "the hidden hoard opens")
 	_check(run.coins >= coins_before + 40, "the hoard pays 40 coins plus any immediate coin collectible")
-	var total_collectibles: int = run.collectibles.size()
-	for count in run.collectible_consumables.values():
-		total_collectibles += int(count)
-	# 遗物并入藏品之后，宝库给的是「一件普通藏品 + 一件永久强化藏品」，两件都算藏品。
-	_check(total_collectibles == 2, "the hoard yields one ordinary and one permanent-stat collectible",
-		"got %d" % total_collectibles)
+	# 遗物并入藏品之后，宝库给的是「一件普通藏品 + 一件永久强化藏品」。
+	_check(run.collectibles.size() == 2, "the hoard yields one ordinary and one permanent-stat collectible",
+		"got %d" % run.collectibles.size())
 	var hoard_stats: int = run.stat_bonus("max_health") + run.stat_bonus("attack") + run.stat_bonus("defense") + run.stat_bonus("dew_cap")
 	_check(hoard_stats > 0, "the hidden hoard also grants one permanent stat collectible")
 	if not run.collectibles.is_empty():
@@ -337,4 +318,4 @@ func _test_feast_of_hidden_hoard() -> void:
 			"col_petal_purse":
 				_check(run.coins >= coins_before + 100, "passive coin collectibles apply when obtained")
 	else:
-		_check(not run.collectible_consumables.is_empty(), "active collectibles are stored for later use")
+		_check(run.collectibles.is_empty(), "an empty hoard hands out nothing")

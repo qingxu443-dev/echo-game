@@ -17,6 +17,8 @@ const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const CollectibleOverlayViewScript = preload("res://scripts/spring/spring_collectible_overlay_view.gd")
 const EndingScript = preload("res://scripts/spring/spring_ending.gd")
 const RouteOverlayScript = preload("res://scripts/spring/spring_route_overlay.gd")
+const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
+const HudScript = preload("res://scripts/spring/spring_map_hud.gd")
 const CanvasScript = preload("res://scripts/spring/spring_map_canvas.gd")
 
 const MENU_SCENE_PATH := "res://scenes/lobby/lobby.tscn"
@@ -32,6 +34,9 @@ const CONFIRM_YES := Rect2(520.0, 408.0, 116.0, 40.0)
 const CONFIRM_NO := Rect2(648.0, 408.0, 116.0, 40.0)
 const RETURN_BTN := Rect2(566.0, 540.0, 148.0, 44.0)
 const COLLECTIBLES_BTN := GameplayHudLayout.MAP_COLLECTIBLES
+const ITEMS_BTN := GameplayHudLayout.MAP_ITEMS
+const ITEM_PANEL := Rect2(360.0, 150.0, 560.0, 380.0)
+const ITEMS_CLOSE := Rect2(824.0, 166.0, 72.0, 32.0)
 const COLLECTIBLES_CLOSE := Rect2(884.0, 126.0, 76.0, 34.0)
 const COLLECTIBLE_PANEL := Rect2(300.0, 100.0, 680.0, 520.0)
 const REVIVE_YES := Rect2(520.0, 392.0, 180.0, 46.0)
@@ -58,6 +63,10 @@ var shop_tab: int = 0
 var shop_sell_page: int = 0
 var shop_message: String = ""
 var collectible_open: bool = false
+## 道具栏面板。和藏品分开：两者是两套规则（被动永久 vs 一次性带三件）。
+var items_open: bool = false
+## 满栏拾取时正在等待玩家决定的那件道具；空表示没有待决拾取。
+var pending_item: StringName = &""
 ## The rest node is a choice (§1.3), so it needs a panel rather than resolving
 ## on arrival. Transient: quitting mid-choice leaves the node unfinished, and
 ## the player is offered the same choice when they come back.
@@ -153,6 +162,10 @@ func _draw() -> void:
 		ShopViewScript.draw(self, run.shop, run, shop_tab, shop_sell_page, shop_message)
 	elif not run.reward_choices.is_empty():
 		CollectibleOverlayViewScript.draw_reward_choices(self)
+	elif pending_item != &"":
+		CollectibleOverlayViewScript.draw_item_pickup(self)
+	elif items_open:
+		CollectibleOverlayViewScript.draw_items(self)
 	elif rest_open:
 		_draw_rest()
 	elif collectible_open:
@@ -175,28 +188,7 @@ func _draw_petals() -> void:
 		draw_circle(pos, radius, Color(0.95, 0.86, 0.90, float(petal["alpha"])))
 
 func _draw_top_bar() -> void:
-	draw_rect(Rect2(Vector2.ZERO, Vector2(VIEW.x, TOP_BAR_H)), Color(0.07, 0.09, 0.10, 0.92), true)
-	draw_line(Vector2(0.0, TOP_BAR_H), Vector2(VIEW.x, TOP_BAR_H), P.GOLD * Color(1, 1, 1, 0.45), 1.0)
-	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(36.0, 30.0), "春之境", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, P.GOLD_PALE)
-	draw_string(font, Vector2(36.0, 56.0), run.progress_label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.TEXT_MUTED)
-
-	draw_string(font, Vector2(300.0, 32.0), "路线", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
-	draw_string(font, Vector2(300.0, 58.0), "%d 条" % run.map.path_count(), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.CYAN)
-
-	draw_string(font, Vector2(420.0, 32.0), "花钿", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
-	draw_string(font, Vector2(420.0, 58.0), str(run.coins), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.GOLD_LIGHT)
-	draw_string(font, Vector2(520.0, 32.0), "补给", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
-	draw_string(font, Vector2(520.0, 58.0), str(run.supplies), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_STRONG)
-	draw_string(font, Vector2(620.0, 32.0), "四时花露", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
-	draw_string(font, Vector2(620.0, 58.0), "%d / %d" % [run.dew_total(), run.effective_dew_cap()], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_BODY)
-	draw_string(font, Vector2(760.0, 32.0), "记忆残页", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
-	draw_string(font, Vector2(760.0, 58.0), str(run.memory_pages), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_BODY)
-	draw_string(font, Vector2(880.0, 32.0), "藏品", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
-	draw_string(font, Vector2(880.0, 58.0), str(run.collectibles.size()), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_BODY)
-	draw_rect(COLLECTIBLES_BTN, P.BUTTON_BG, true)
-	draw_rect(COLLECTIBLES_BTN, P.BUTTON_BORDER, false, 1.2)
-	draw_string(font, COLLECTIBLES_BTN.position + Vector2(22.0, 25.0), "藏品", HORIZONTAL_ALIGNMENT_LEFT, COLLECTIBLES_BTN.size.x - 28.0, 14, P.BUTTON_TEXT)
+	HudScript.draw_top_bar(self)
 
 func _draw_edges() -> void:
 	CanvasScript.draw_edges(self, run)
@@ -205,22 +197,7 @@ func _draw_nodes() -> void:
 	CanvasScript.draw_nodes(self, run)
 
 func _draw_bottom_bar() -> void:
-	draw_rect(Rect2(Vector2(0.0, BOTTOM_BAR_Y), Vector2(VIEW.x, VIEW.y - BOTTOM_BAR_Y)), Color(0.07, 0.09, 0.10, 0.94), true)
-	draw_line(Vector2(0.0, BOTTOM_BAR_Y), Vector2(VIEW.x, BOTTOM_BAR_Y), P.GOLD * Color(1, 1, 1, 0.35), 1.0)
-	var font := ThemeDB.fallback_font
-
-	var here: String = _node_label(run.node_here())
-	draw_string(font, Vector2(36.0, 664.0), "当前位置  %s" % here, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_BODY)
-	draw_string(font, Vector2(36.0, 690.0), status_message, HORIZONTAL_ALIGNMENT_LEFT, 510.0, 12, P.TEXT_MUTED)
-	if RouteOverlayScript.draw_bottom_controls(self, run):
-		return
-	if not run.finished:
-		var chosen: SpringPlace = run.map.node(selected_node) if selected_node != &"" else null
-		_draw_button(GO_BTN, "前往所选", chosen != null and run.can_enter(selected_node))
-		_draw_button(END_BTN, "结束探索", true)
-
-	if _can_interact_here():
-		_draw_button(ENTER_BTN, "进入 · %s" % run.title_of(run.node_here()), true)
+	HudScript.draw_bottom_bar(self)
 
 ## A one-shot node may be entered once; a shop may be entered again (§1.3).
 func _can_interact_here() -> bool:
@@ -294,6 +271,16 @@ func _gui_input(event: InputEvent) -> void:
 		if RETURN_BTN.has_point(point):
 			SceneTravel.change(get_tree(), MENU_SCENE_PATH)
 		return
+	if pending_item != &"":
+		CollectibleOverlayViewScript.handle_item_pickup_tap(self, point)
+		queue_redraw()
+		accept_event()
+		return
+	if items_open:
+		CollectibleOverlayViewScript.handle_item_tap(self, point)
+		queue_redraw()
+		accept_event()
+		return
 	if collectible_open:
 		CollectibleOverlayViewScript.handle_collectible_tap(self, point)
 		queue_redraw()
@@ -346,6 +333,11 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 		return
 
+	if ITEMS_BTN.has_point(point):
+		items_open = true
+		queue_redraw()
+		accept_event()
+		return
 	if COLLECTIBLES_BTN.has_point(point):
 		collectible_open = true
 		queue_redraw()
@@ -575,6 +567,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			return
 		if shop_open:
 			_close_shop()
+			queue_redraw()
+			accept_event()
+			return
+		if pending_item != &"":
+			pending_item = &""
+			status_message = "没有丢掉任何东西，新道具留在原地。"
+			queue_redraw()
+			accept_event()
+			return
+		if items_open:
+			items_open = false
 			queue_redraw()
 			accept_event()
 			return

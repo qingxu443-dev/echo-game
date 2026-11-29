@@ -47,6 +47,14 @@ static func prepare_actor(battle, actor, index: int) -> void:
 	else:
 		for key in ["base_max_health", "base_attack", "base_defense", "base_magic_resistance", "bonus_max_health", "equipped_weapon", "equipped_armor"]:
 			if row.has(key): role.set(key, row[key].duplicate(true) if row[key] is Dictionary else row[key])
+		# Spring relics and the run's health bonus belong to every party member,
+		# not just the lead - a reserve that joined later would otherwise fight
+		# with the authored sheet while the lead carried the run's upgrades.
+		if state.relic_max_health != 0 or state.relic_attack != 0 or state.relic_defense != 0:
+			role.base_max_health = actor.max_health + state.relic_max_health
+			role.base_attack = actor.attack + state.relic_attack
+			role.base_defense = actor.defense + state.relic_defense
+		role.bonus_max_health = maxi(role.bonus_max_health, state.bonus_max_health)
 		role.hero_health = role.effective_max_health()
 	role.apply_to_actor(actor)
 	var updated := {}

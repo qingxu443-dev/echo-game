@@ -25,6 +25,8 @@ func _run() -> void:
 	_test_deterministic_stock()
 	_test_rows_clear_the_footer()
 	_test_shelves_cover_the_whole_roster()
+	_test_roster_filters_cross_character_upgrades()
+	_test_rest_service_heals_wounded_reserve()
 
 
 func _fresh_run(seed_value: int = 21) -> SpringRun:
@@ -354,3 +356,42 @@ func _test_shelves_cover_the_whole_roster() -> void:
 			if not reachable.has(str(item_id)):
 				missing.append(str(item_id))
 	_check(missing.is_empty(), "every sellable sheet can reach a shelf (missing: %s)" % str(missing))
+
+
+## A shop stocked for a solo squad used to offer three Sevrin-only skill mods
+## nobody could use, and could leave a slot empty when the drawn category ran dry.
+func _test_roster_filters_cross_character_upgrades() -> void:
+	for s in range(1, 12):
+		var run := _fresh_run(s)
+		run.party_character_ids = ["sakura"]
+		var shop: SpringShop = run.enter_shop()
+		_check(shop.stock.size() == SpringShop.SLOT_COUNT, "sakura-only shop still fills all six slots (seed=%d)" % s)
+		for entry in shop.stock:
+			var item: Dictionary = LootCatalogScript.get_item(StringName(str(entry["id"])))
+			if not item.is_empty():
+				_check(LootCatalogScript.is_item_usable_by_roster(item, ["sakura"]),
+					"sakura-only shop never stocks unusable item %s" % str(entry["id"]))
+	var state := RunState.new()
+	state.reset()
+	var rewards: Array[Dictionary] = state.roll_rewards(3, ["sakura"])
+	for reward in rewards:
+		_check(not RunState.SEVRIN_ONLY_MODS.has(reward["id"]),
+			"sakura-only reward roll excludes Sevrin-only mod %s" % str(reward["id"]))
+
+
+## The rest service used to look only at the lead, so a wounded reserve was
+## refused while a retired one would have been "healed" to life.
+func _test_rest_service_heals_wounded_reserve() -> void:
+	var run := _fresh_run(9)
+	run.hero_health = run.effective_max_health()
+	run.party_vitals = {
+		run.hero_character_id: {"health": run.hero_health, "max_health": run.effective_max_health()},
+		"sevrin": {"health": 1000, "max_health": 3200},
+		"dest_lee": {"health": 0, "max_health": 2200},
+	}
+	var shop: SpringShop = run.enter_shop()
+	_check(shop.can_use_service(SpringShop.SERVICE_REST, run), "rest is offered when a living reserve is wounded")
+	var res: Dictionary = shop.use_service(SpringShop.SERVICE_REST, run)
+	_check(bool(res["ok"]), "rest succeeds for a wounded reserve")
+	_check(int(run.party_vitals["sevrin"]["health"]) > 1000, "rest heals the wounded living reserve")
+	_check(int(run.party_vitals["dest_lee"]["health"]) == 0, "rest never revives a retired reserve")

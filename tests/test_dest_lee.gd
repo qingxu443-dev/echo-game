@@ -29,9 +29,22 @@ func _sheet()->void:
 	_check(C.has_definition("dest_lee"),"Dest Lee registered")
 	var s=C.get_definition("dest_lee")
 	_check(s.max_health==1650 and s.attack==500 and s.defense==145 and s.magic_resistance==110,"approved panel")
+	var skills=R.active_skills_for_character("dest_lee")
 	_check(R.skills_for_character("dest_lee").size()==5,"five ordered slots")
-	for sk in R.active_skills_for_character("dest_lee"):
+	var blackflame=null
+	var black_rain=null
+	var daybreak=null
+	for sk in skills:
 		_check(Runtime.supports(sk.executor_id),"executor exists: "+String(sk.skill_id))
+		if sk.skill_id==&"dest_lee_blackflame_shot":
+			blackflame=sk
+		elif sk.skill_id==&"dest_lee_black_rain":
+			black_rain=sk
+		elif sk.skill_id==&"dest_lee_daybreak_ends":
+			daybreak=sk
+	_check(blackflame!=null and is_equal_approx(blackflame.damage_multiplier,1.0),"Blackflame catalog multiplier is 100%")
+	_check(black_rain!=null and is_equal_approx(black_rain.damage_multiplier,0.30),"Black Rain catalog multiplier is 30%")
+	_check(daybreak!=null and daybreak.hit_multipliers==[0.50,0.50,0.50,1.00],"Daybreak catalog rounds are 50/50/50/100%")
 func _blackflame()->void:
 	var b=_battle()
 	var e=b.get_actor("vanguard_00")

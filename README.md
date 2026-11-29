@@ -168,6 +168,8 @@ doc-index: ok
 
 ## 仓库结构
 
+当前版本终点：[春之境通关收尾](docs/engineering/quality/SPRING_OUTRO_2026-11-29.md)。Boss 奖励确认后播放过场，提示夏之境尚未制作并等待主动返回标题，已完成档不再自动开启新局。
+
 最近界面修复：[HUD 控件遮挡与缩放命中检查](docs/engineering/quality/HUD_LAYOUT_2026-11-29.md)，含藏品/暂停分栏、侧栏/弹层占位与原生截图。
 
 最近存档专项：[2026-11-29 存档审计与暂停保存修复](docs/engineering/quality/SAVE_AUDIT_2026-11-29.md)，含持久化关系、邮箱旧快照编辑与配置原子保存的跟进、回归与尚存边界。测试规模以 [工程基线](docs/engineering/quality/BASELINE.md) 和机器下限为准。

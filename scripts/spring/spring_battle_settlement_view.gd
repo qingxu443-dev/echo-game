@@ -16,6 +16,7 @@ var record: Dictionary = {}
 var outcome: Dictionary = {}
 var status_message := ""
 var prepared := false
+var leaving := false
 
 
 func _ready() -> void:
@@ -81,8 +82,9 @@ func _prepare_once() -> void:
 
 
 func _confirm_and_return() -> void:
+	if leaving: return
 	if run == null or record.is_empty():
-		_change_scene(MAP_SCENE_PATH)
+		_navigate_back()
 		return
 	if not prepared:
 		_prepare_once()
@@ -113,9 +115,18 @@ func _confirm_and_return() -> void:
 		if not next_path.is_empty() and ResourceLoader.exists(next_path):
 			var next_error := _change_scene(next_path)
 			if next_error == OK:
+				leaving = true
 				return
 			RegionProgressionScript.clear_pending_transition()
-	_change_scene(MAP_SCENE_PATH)
+	_navigate_back()
+
+
+func _navigate_back() -> void:
+	var target := SpringOutro.SCENE_PATH if SpringOutro.is_complete(run) else MAP_SCENE_PATH
+	if _change_scene(target) == OK: leaving = true
+	else:
+		status_message = "结算已保留，但返回界面未能载入，请再次点击重试。"
+		queue_redraw()
 
 
 func _change_scene(path: String) -> Error:
@@ -124,6 +135,7 @@ func _change_scene(path: String) -> Error:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
+		if event.device == InputEvent.DEVICE_ID_EMULATION: return
 		var mouse := event as InputEventMouseButton
 		if mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
 			_handle_confirm(mouse.position)
@@ -170,4 +182,5 @@ func _draw() -> void:
 	draw_rect(RETURN_BUTTON, Color("#8c7150"), true)
 	draw_rect(RETURN_BUTTON, Color("#d9bd82"), false, 2.0)
 	var button_label := "返回春之境" if prepared and status_message.is_empty() else ("重试保存并返回" if prepared else "返回")
+	if prepared and status_message.is_empty() and SpringOutro.is_complete(run): button_label = "观看春之境收尾"
 	draw_string(font, Vector2(RETURN_BUTTON.position.x + 32.0, RETURN_BUTTON.position.y + 34.0), button_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#fff7e7"))

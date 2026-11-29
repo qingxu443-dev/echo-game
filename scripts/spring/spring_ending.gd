@@ -8,7 +8,7 @@ extends RefCounted
 ## 呈现的是**留白的收束**：承认这一程走到终点，把选择留在樱自己手里。
 ##
 ## 文案与表现分离：本脚本只持有可测试的数据，spring_map_view 仅负责绘制。
-## 不新增场景、不引入素材、不改动任何结局规则或后续区域解锁状态。
+## 本脚本不创建场景。SpringOutro 负责版本收尾过场；候选结局与区域解锁规则不变。
 
 const MemoryThreadScript = preload("res://scripts/spring/spring_memory_thread.gd")
 

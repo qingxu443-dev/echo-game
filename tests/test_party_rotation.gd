@@ -9,6 +9,7 @@ func _run() -> void:
 	if shell != null: shell.animations_enabled = false
 	SessionSave.path_override = "user://party_rotation_%d.json" % OS.get_process_id()
 	SessionSave.clear()
+	_check(int(ProjectSettings.get_setting("display/window/handheld/orientation")) == 0, "Android orientation matches the landscape battle HUD")
 	_test_single_presence_and_cost()
 	_test_independent_combat_state()
 	_test_locked_attack_after_switch()

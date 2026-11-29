@@ -170,6 +170,10 @@ static func tick_auto_march(view, run, delta: float) -> bool:
 	if not plan.has_next_stop():
 		plan.auto_step_timer = -1.0
 		return false
+	var next_cost: int = run.exploration.cost_to(plan.next_stop())
+	if run.exploration.stamina < next_cost:
+		view.status_message = "困难模式路线暂停：下一站需要 %d 点体力，当前剩余 %d 点。请在当前地点恢复体力，或结束本次探索。" % [next_cost, run.exploration.stamina]
+		return false
 	if plan.auto_step_timer < 0.0:
 		plan.auto_step_timer = SpringRoutePlan.AUTO_STEP_DELAY
 		return false

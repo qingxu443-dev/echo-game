@@ -48,6 +48,9 @@ func _test_module_badge_mapping() -> void:
 
 func _test_warehouse_delete_protection_and_persistence() -> void:
 	var path := "user://fragment_delete_test_%d.json" % OS.get_process_id()
+	var absolute_path := ProjectSettings.globalize_path(path)
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(absolute_path)
 	var store = Store.load_store(path)
 	var module := Catalog.create_small(_rng(4104), "delete_test_module")
 	var modules: Array[Dictionary] = [module]
@@ -62,7 +65,7 @@ func _test_warehouse_delete_protection_and_persistence() -> void:
 	_check(store.save(), "warehouse deletion persists to disk")
 	var loaded = Store.load_store(path)
 	_check(loaded != null and loaded.modules.is_empty(), "deleted module stays absent after reloading the inventory")
-	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(absolute_path)
 
 
 func _test_fragment_filter_combinations() -> void:

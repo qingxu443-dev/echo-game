@@ -28,7 +28,6 @@ const REGION_SCENE_PATHS := {
 	"summer": "res://scenes/summer/summer_map.tscn",
 	"autumn": "res://scenes/autumn/autumn_map.tscn",
 	"winter": "res://scenes/winter/winter_map.tscn",
-	"finale": "res://scenes/finale/finale.tscn",
 }
 
 ## Static handoff survives change_scene_to_file, just like the battle bridge.

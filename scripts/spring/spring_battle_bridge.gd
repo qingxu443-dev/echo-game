@@ -321,13 +321,34 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 				run.add_coins(80)
 				outcome["message"] += " 永久强化藏品已收集齐全，换得 80 花钿。"
 			# §3: the next region requires both a persistent unlock and a real scene.
+			# 从**本局所在的区域**往后推，而不是写死春之境：跨区域旅行上线后，
+			# 写死会让"清完夏之境的首领"算出"下一站夏之境"，原地打转。
 			var transition: Dictionary = RegionProgressionScript.resolve_next(
-				RegionProgressionScript.REGION_SPRING,
+				run.region_id,
 				unlocked_region_ids,
 				next_region_scene_available,
 				run
 			)
 			outcome["region_transition"] = transition
+			# 终章不是一张地图，是集齐四时花露之后的收尾：走到冬季尽头、四味齐了
+			# 就以 "finale" 收局，而不是去 travel 一个没有地图的区域。
+			if StringName(str(transition.get("next_region", ""))) == RealmContent.FINALE:
+				if run.has_all_four_dew():
+					transition["status"] = "finale"
+					outcome["region_transition"] = transition
+					run.finish_run("finale")
+					outcome["finished_run"] = true
+					outcome["message"] += " 四时花露已集齐，终章开启。"
+				else:
+					# 提前 return 了，所以下面那条 match 里的 dew_incomplete 文案
+					# 走不到——这里必须自己把原因说出来。
+					var missing_names: Array[String] = []
+					for dew_kind in run.missing_dew_kinds():
+						missing_names.append(RealmContent.dew_name_of(str(dew_kind)))
+					outcome["message"] += " 终章需要集齐四时花露，还差：%s。" % "、".join(PackedStringArray(missing_names))
+					run.finish_run("cleared")
+					outcome["finished_run"] = true
+				return outcome
 			# 「同一局接着走」：能进下一层就把这一局带过去，而不是结束它。`can_enter`
 			# 只说明"解锁了且场景存在"，内容档案有没有到位由 `travel_to_region` 再判一次。
 			var travelled: bool = false

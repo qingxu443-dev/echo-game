@@ -17,7 +17,7 @@ var leaving := false
 
 
 static func is_complete(candidate: SpringRun) -> bool:
-	return candidate != null and candidate.finished and candidate.finish_reason == "cleared"
+	return candidate != null and candidate.finished and candidate.finish_reason in ["cleared", "finale"]
 
 
 func _ready() -> void:

@@ -415,3 +415,8 @@ func _test_seasonal_event_tables_are_sound() -> void:
 	var result: Dictionary = CatalogScript.resolve(run, &"summer_well", 0)
 	_check(bool(result.get("ok", false)), "the summer well resolves")
 	_check(int(run.dew.get("summer", 0)) == before + 1, "the well hands over a drop of 夏辉")
+	# 日志曾经写死"春露"，于是夏/秋/冬的事件都在说错话。
+	_check("夏辉 +1" in str(result.get("log", [])), "the log names the kind it actually granted", str(result.get("log", [])))
+	var autumn := _fresh_run()
+	var autumn_result: Dictionary = CatalogScript.resolve(autumn, &"autumn_last_grain", 0)
+	_check("秋实 +1" in str(autumn_result.get("log", [])), "autumn's log names 秋实", str(autumn_result.get("log", [])))

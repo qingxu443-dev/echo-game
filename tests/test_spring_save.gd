@@ -26,6 +26,7 @@ func _run() -> void:
 	_test_the_region_travels_with_the_run()
 	_test_travelling_to_the_next_region_keeps_the_run()
 	_test_every_playable_region_is_named_and_saves()
+	_test_travel_resets_region_scoped_state()
 	_test_invalid_nested_payloads_and_preserve_file()
 	_test_json_file_round_trip()
 	_test_the_map_rebuilds_identically()
@@ -266,6 +267,31 @@ func _test_the_region_travels_with_the_run() -> void:
 	_check(SpringSaveValidation.invalid_field(bogus) == "region", "an unknown region is refused")
 	_check(SpringRun.begin(3, false, &"nowhere") == null, "an unknown region cannot start a run")
 
+
+## 跨区域只带走"资源"，不带走"这一家店"和"这一季的续行"：商店的库存、购买记录、
+## 刷新次数和它卖的那一味露都属于旧区域；§1.6 的续行是每区域一次。
+## 两者漏掉的后果都很具体——新区域第一家店沿用旧货架（连春露都还是春露），
+## 以及春天用掉续行后，后面三季一次都没有。
+func _test_travel_resets_region_scoped_state() -> void:
+	var run := SpringRun.begin(21, false, &"spring")
+	run.add_coins(400)
+	var spring_shop = run.enter_shop()
+	_check(spring_shop != null, "the fixture visits a shop")
+	run.leave_shop()
+	run.revive_used = true
+	_check(run.travel_to_region(&"summer"), "the handoff to summer goes through")
+	_check(run.shop == null, "the old region's shelf is dropped on handoff")
+	_check(run.revive_used == false, "the continue is granted again in the new region")
+	var summer_shop = run.enter_shop()
+	_check(summer_shop != null and not is_same(summer_shop, spring_shop),
+		"the first summer shop is a new shop, not spring's shelf")
+	var dew_id := ""
+	for entry in summer_shop.stock:
+		if str(entry.get("category", "")) == SpringShop.CATEGORY_DEW:
+			dew_id = str(entry.get("id", ""))
+			break
+	if not dew_id.is_empty():
+		_check(dew_id == "dew_summer", "the new shop sells the new region's dew", dew_id)
 
 ## `SpringRegionProgression.REGION_NAMES` 不只是显示名表：`has_region()`、存档校验
 ## 和解锁读写都问它。秋/冬落地时只加了档案与场景、忘了加名字，于是进了秋之境

@@ -215,7 +215,8 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 			var dew_kind: String = str(effect.get("dew_kind", "spring"))
 			var dew_amount: int = int(effect.get("amount", 0))
 			if run.add_dew(dew_kind, dew_amount):
-				log.append("春露 +%d。" % dew_amount)
+				# 露有四味，写死"春露"会让夏/秋/冬的事件说错话。
+				log.append("%s +%d。" % [RealmContent.dew_name_of(dew_kind), dew_amount])
 			else:
 				# §5.4: full storage must be announced, never silently dropped.
 				log.append("四时花露已满，这一份没能收下。")

@@ -383,6 +383,12 @@ func _test_boss_closes_the_region() -> void:
 	_check(not bool(available_outcome.get("finished_run", true)), "the adventure is not over after a handoff")
 	_check(String(available_run.region_id) == "summer", "the same run is now standing in 夏之境")
 	_check(str(available_transition.get("scene_path", "")).ends_with("summer_map.tscn"), "the transition carries the next region scene path")
+	# 按钮文案跟着本局所在的区域：交接之后"返回春之境"是错的（此刻人已经在夏之境）。
+	_check(SettlementViewScript.return_button_label(available_outcome, available_run) == "返回夏之境",
+		"the button names the region the run stands in now")
+	var finale_outcome := {"region_transition": {"status": "finale", "from_region": "winter"}}
+	_check(SettlementViewScript.return_button_label(finale_outcome) == "观看终章",
+		"the finale has its own button label instead of a seasonal outro")
 
 	# The boss pool may include the epic, the elite pool may not.
 	var boss_candidates: Array[String] = CollectibleCatalogScript.candidates_for("boss")

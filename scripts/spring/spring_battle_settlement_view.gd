@@ -31,8 +31,19 @@ static func post_settlement_scene_path(result: Dictionary) -> String:
 	return SpringOutroScript.SCENE_PATH if is_terminal_region_outcome(result) else MAP_SCENE_PATH
 
 
-static func return_button_label(result: Dictionary) -> String:
-	return "观看春之境收尾" if is_terminal_region_outcome(result) else "返回春之境"
+## 按钮上的区域名跟着本局走：走到夏/秋/冬之后还写"返回春之境"就是在说错话。
+## `run` 可选——给了就用它**现在**所在的区域（交接之后是新区域），没给则退回到
+## 交接记录里的 `from_region`，这样纯数据调用方也不用先造一个 run。
+static func return_button_label(result: Dictionary, run = null) -> String:
+	var transition: Dictionary = result.get("region_transition", {})
+	if str(transition.get("status", "")) == "finale":
+		return "观看终章"
+	var region_name: String = str(run.region_name()) if run != null else ""
+	if region_name.is_empty():
+		region_name = RegionProgressionScript.display_name_for(StringName(str(transition.get("from_region", ""))))
+	if region_name.is_empty():
+		region_name = "春之境"
+	return "观看%s收尾" % region_name if is_terminal_region_outcome(result) else "返回%s" % region_name
 
 
 var run_path: String = SpringRunScript.SAVE_PATH
@@ -53,7 +64,7 @@ func _ready() -> void:
 func _load_or_prepare() -> void:
 	run = SpringRunScript.load_from_file(run_path)
 	if run == null:
-		status_message = "无法读取春之境存档。原始战果未被覆盖，请返回后重试。"
+		status_message = "无法读取本局存档。原始战果未被覆盖，请返回后重试。"
 		queue_redraw()
 		return
 	record = run.pending_battle_settlement.duplicate(true)
@@ -88,8 +99,9 @@ func _prepare_once() -> void:
 	var transition: Dictionary = outcome.get("region_transition", {})
 	if run.pending_hidden_reveal:
 		run.pending_hidden_reveal = false
-		if not bool(transition.get("can_enter", false)):
-			run.reveal_hidden()
+		# 交接之后这张图已经是新区域了：把玩家挣到的"标出一处地方"落在新图上，
+		# 而不是因为换了地图就静默丢掉。
+		run.reveal_hidden()
 	record["phase"] = "prepared"
 	record["outcome"] = {
 		"message": str(outcome.get("message", "")),
@@ -136,7 +148,7 @@ func _confirm_and_return() -> void:
 		if _change_scene(post_settlement_scene_path(outcome)) == OK:
 			leaving = true
 		else:
-			status_message = "春之境已完成，但大厅未能载入，请再次点击重试。"
+			status_message = "本局已完成，但大厅未能载入，请再次点击重试。"
 			queue_redraw()
 		return
 	var transition: Dictionary = outcome.get("region_transition", {})
@@ -197,6 +209,11 @@ func _pick_reward(point: Vector2) -> void:
 		else:
 			status_message = "这件藏品已不再可领取。"
 		run.reward_choices.clear()
+		# 褪色旧图这类藏品只是把"欠一次揭示"记在 run 上；地图上的领奖路径会立刻
+		# 兑现，结算页这条也得兑，否则它要等到下一次事件或战斗才生效。
+		if run.pending_hidden_reveal:
+			run.pending_hidden_reveal = false
+			run.reveal_hidden()
 		queue_redraw()
 		return
 
@@ -241,6 +258,6 @@ func _draw() -> void:
 		draw_multiline_string(font, Vector2(124.0, 555.0), status_message, HORIZONTAL_ALIGNMENT_LEFT, 820.0, 15, 2, Color("#d99a86"))
 	draw_rect(RETURN_BUTTON, Color("#8c7150"), true)
 	draw_rect(RETURN_BUTTON, Color("#d9bd82"), false, 2.0)
-	var button_label := return_button_label(outcome) if prepared and status_message.is_empty() else ("重试保存并返回" if prepared else "返回")
-	if prepared and status_message.is_empty() and not is_terminal_region_outcome(outcome) and SpringOutroScript.is_complete(run): button_label = "观看春之境收尾"
+	var button_label := return_button_label(outcome, run) if prepared and status_message.is_empty() else ("重试保存并返回" if prepared else "返回")
+	if prepared and status_message.is_empty() and not is_terminal_region_outcome(outcome) and SpringOutroScript.is_complete(run): button_label = "观看%s收尾" % run.region_name()
 	draw_string(font, Vector2(RETURN_BUTTON.position.x + 32.0, RETURN_BUTTON.position.y + 34.0), button_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#fff7e7"))

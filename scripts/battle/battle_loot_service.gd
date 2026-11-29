@@ -1,6 +1,8 @@
 class_name BattleLootService
 extends RefCounted
 
+const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
+
 ## Encounter-local chest benefits and equipment transfers. BattleController owns
 ## the actor/object tables and events; this collaborator has no static state or
 ## knowledge of exploration, persistent rewards, or UI.
@@ -29,7 +31,7 @@ static func grant_chest_buff_to_enemy(battle, source_actor_id: String, chest: Di
 		recipient.shield = mini(recipient.max_health, recipient.shield + add_shield)
 	var add_heal: int = int(loot.get("enemy_heal", 0)) * 2
 	if add_heal > 0:
-		recipient.health = mini(recipient.max_health, recipient.health + add_heal)
+		HealingPipelineScript.apply(battle, recipient.actor_id, add_heal, recipient.actor_id, "enemy_chest_heal")
 	if bool(loot.get("enemy_charge", false)) and recipient.skill_charge_max > 0:
 		recipient.skill_charge = recipient.skill_charge_max
 	var verb: String = "吸收了"

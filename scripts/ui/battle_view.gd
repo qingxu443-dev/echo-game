@@ -421,10 +421,12 @@ func _handle_tap(position: Vector2) -> void:
 		queue_redraw()
 		return
 
-	for index in range(skill_bar.size()):
-		if SkillBarViewScript.skill_rect(index, skill_scroll_offset).has_point(position):
-			_on_skill_pressed(index)
-			return
+	if _is_skill_dock_point(position):
+		for index in range(skill_bar.size()):
+			var skill_rect := SkillBarViewScript.skill_rect(index, skill_scroll_offset)
+			if skill_rect.position.x >= Palette.SKILL_FIRST_X and skill_rect.end.x <= Palette.END_TURN_RECT.position.x - 8.0 and skill_rect.has_point(position):
+				_on_skill_pressed(index)
+				return
 
 	if Palette.END_TURN_RECT.has_point(position):
 		_end_player_turn()

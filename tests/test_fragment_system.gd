@@ -361,6 +361,21 @@ func _test_equipped_modules_apply_to_battle() -> void:
 	restored_state.equip_from_backpack(0, restored)
 	_check(restored.attack == 780, "post-resume equipment uses the saved fragment composition")
 	var enemy = battle.get_actor("vanguard_00")
+	var normal_hit_sequence := -1
+	for candidate in range(battle.event_sequence, battle.event_sequence + 10000):
+		var roll_key := "%s|%s|%d|%d|%s" % ["sevrin", "vanguard_00", battle.turn_number, candidate, "fragment_attack_test"]
+		var roll := float(posmod(hash(roll_key), 10000)) / 100.0
+		if roll >= actor.crit_rate:
+			normal_hit_sequence = candidate
+			break
+	_check(normal_hit_sequence >= 0, "test finds a deterministic non-critical sequence for the attack-stat check")
+	if normal_hit_sequence >= 0:
+		battle.event_sequence = normal_hit_sequence
+		var attack_before: int = enemy.health
+		var fragment_raw_damage: int = CombatMathScript.calculate_raw_damage(actor.attack, 1.0)
+		DamagePipelineScript.apply(battle, "vanguard_00", fragment_raw_damage, "sevrin", "fragment_attack_test", "physical")
+		var fragment_expected_damage: int = CombatMathScript.calculate_damage(fragment_raw_damage, enemy.defense, battle.attenuation_k)
+		_check(attack_before - enemy.health == fragment_expected_damage, "fragment-scaled attack is used by the real damage pipeline")
 	var crit_sequence := -1
 	for candidate in range(battle.event_sequence, battle.event_sequence + 10000):
 		var roll_key := "%s|%s|%d|%d|%s" % ["sevrin", "vanguard_00", battle.turn_number, candidate, "fragment_crit_test"]

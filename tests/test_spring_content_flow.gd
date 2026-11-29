@@ -33,6 +33,7 @@ func _run() -> void:
 	_test_region_unlock_persistence()
 	_test_save_keeps_the_fight_results()
 	_test_baseline_matches_the_hero_sheet()
+	_test_reward_hand_follows_the_fight_seed()
 	_test_the_spring_hero_fights_as_herself()
 
 
@@ -51,7 +52,7 @@ func _result(overrides: Dictionary) -> Dictionary:
 		"result": "victory",
 		"kind": BridgeScript.KIND_BATTLE,
 		"place": "battle_1",
-		# 樱的档案是 2100 血（§2 把她定为这个模式的主角）。
+		# 樱的档案是 1800 血（§2 把她定为这个模式的主角）。
 		"hero_health": 1200,
 		"hero_max_health": 2100,
 		"carry": {"mods": [], "equipped_weapon": {}, "equipped_armor": {}, "backpack": []},
@@ -382,3 +383,31 @@ func _test_the_spring_hero_fights_as_herself() -> void:
 	_check(enemy.health < before, "穿花 lands damage", "before=%d after=%d" % [before, enemy.health])
 	_check(not battle.request_skill(&"oathblade", enemy.actor_id), "she cannot borrow 瑟弗林's 誓刃")
 	battle.queue_free()
+
+
+## The settlement derives every reward roll from `result["seed"]` - four readers
+## in SpringBattleBridge depend on it (normal / elite / boss hands and the boss
+## relic). Dropping the key does not fail loudly: it falls back to the map seed,
+## which silently decouples the payout from the fight that produced it. This
+## pins the wiring end to end.
+func _test_reward_hand_follows_the_fight_seed() -> void:
+	var first := _fresh_run()
+	var first_outcome: Dictionary = BridgeScript.settle_result(
+		first, _result({"kind": BridgeScript.KIND_ELITE, "place": "elite", "seed": 111}))
+	var first_hand: Array = first_outcome.get("reward_choices", [])
+	_check(first_hand.size() == 3, "an elite win still offers three choices", "got %d" % first_hand.size())
+
+	# A different fight seed must roll a different hand.
+	var second := _fresh_run()
+	var second_outcome: Dictionary = BridgeScript.settle_result(
+		second, _result({"kind": BridgeScript.KIND_ELITE, "place": "elite", "seed": 222}))
+	var second_hand: Array = second_outcome.get("reward_choices", [])
+	_check(first_hand != second_hand, "two fights with different seeds roll different reward hands",
+		"both=%s" % str(first_hand))
+
+	# ... and the same seed must replay exactly, so the roll is reproducible.
+	var replay := _fresh_run()
+	var replay_outcome: Dictionary = BridgeScript.settle_result(
+		replay, _result({"kind": BridgeScript.KIND_ELITE, "place": "elite", "seed": 111}))
+	_check(replay_outcome.get("reward_choices", []) == first_hand,
+		"the same seed replays the same reward hand")

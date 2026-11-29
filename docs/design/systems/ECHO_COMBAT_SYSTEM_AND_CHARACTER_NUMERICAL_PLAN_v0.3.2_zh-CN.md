@@ -9,6 +9,16 @@
 
 ---
 
+> **历史提示（2026-11-29）**：本文档是**五人队伍 / 全队共享 5 AP** 时期的设计基准。
+> 队伍与 AP 口径已被取代——当前实现是 `team_ap = 3`、单场上阵一人（可换人）。
+> 现行规则请看 [`CORE_COMBAT_RULES_v0.1`](CORE_COMBAT_RULES_v0.1_zh-CN.md)、
+> [`ECHO_SYSTEM_LAWS_v1.0`](ECHO_SYSTEM_LAWS_v1.0_zh-CN.md) 与
+> [`SINGLE_ACTIVE_PARTY_2026-11-28`](../../engineering/quality/SINGLE_ACTIVE_PARTY_2026-11-28.md)；
+> 伤害管线、状态与角色结构部分仍可参考。
+> 可变数字（套件数 / 断言数）以 [`tests/framework/baseline.json`](../../../tests/framework/baseline.json) 为准，本文不复制。
+
+---
+
 ## 文档说明与版本关系
 
 本文档整合以下内容：
@@ -182,7 +192,7 @@ ECHO采用网格战棋式回合制战斗。战斗强调：
 
 ### 10.3.1 实施注记：三个钩子没有调用方，真伤走得更短
 
-> 核对日期 2026-11-26，`main` @ `27f9e46`，18 套件 824 断言（历史快照；当前基线为 19 套件 863 断言，见 `docs/engineering/quality/BASELINE.md`）。
+> 核对日期 2026-11-26，`main` @ `27f9e46`，18 套件 824 断言（历史快照；覆盖下限见 `tests/framework/baseline.json`，逐套件明细见 [`BASELINE`](../../engineering/quality/BASELINE.md)）。
 
 10.3 列的八个环节在 `BattleActor.apply_damage_with_result` 中**代码仍在**，但其中三个环节的输入参数**当前恒为空值**——它们各自唯一的传入来源随 v1 技能组在 PR #22 中一并移除：
 

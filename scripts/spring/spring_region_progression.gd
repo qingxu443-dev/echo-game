@@ -13,13 +13,22 @@ const REGION_NAMES := {
 	"summer": "夏之境",
 }
 
+## 四季顺序固定，冬季之后是终章。终章不是普通区域，见 `resolve_next` 的闸。
 const NEXT_REGION := {
 	"spring": "summer",
+	"summer": "autumn",
+	"autumn": "winter",
+	"winter": "finale",
 }
 
+## 场景路径先登记、场景文件后补：`scene_available` 由 `ResourceLoader.exists`
+## 实测，所以缺场景时交接会如实降级成 content_unavailable，而不是走进一张空图。
 const REGION_SCENE_PATHS := {
 	"spring": "res://scenes/spring/spring_map.tscn",
 	"summer": "res://scenes/summer/summer_map.tscn",
+	"autumn": "res://scenes/autumn/autumn_map.tscn",
+	"winter": "res://scenes/winter/winter_map.tscn",
+	"finale": "res://scenes/finale/finale.tscn",
 }
 
 ## Static handoff survives change_scene_to_file, just like the battle bridge.
@@ -82,7 +91,8 @@ static func unlock_region(region_id: StringName, save_path: String = UNLOCK_SAVE
 static func resolve_next(
 	region_id: StringName,
 	unlocked_region_ids: Array = [],
-	scene_available: bool = false
+	scene_available: bool = false,
+	run = null
 ) -> Dictionary:
 	var next_id := StringName(str(NEXT_REGION.get(String(region_id), "")))
 	if next_id == &"":
@@ -97,6 +107,20 @@ static func resolve_next(
 			"scene_path": "",
 		}
 
+	# 终章的闸：四时花露没集齐就进不去（用户 2026-11-29 定）。这一条要排在
+	# "场景在不在"之前——否则玩家会被告知"内容尚未开放"，而真正的原因是差两滴露。
+	if next_id == RealmContent.FINALE and run != null and not run.has_all_four_dew():
+		return {
+			"from_region": region_id,
+			"next_region": next_id,
+			"next_region_name": str(REGION_NAMES.get(String(next_id), String(next_id))),
+			"status": "dew_incomplete",
+			"is_unlocked": unlocked_region_ids.has(next_id),
+			"scene_available": scene_available,
+			"can_enter": false,
+			"scene_path": scene_path_for(next_id),
+			"missing_dew": run.missing_dew_kinds(),
+		}
 	var unlocked: bool = unlocked_region_ids.has(next_id)
 	var status := "locked"
 	if unlocked:

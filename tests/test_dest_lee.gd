@@ -45,7 +45,7 @@ func _blackflame()->void:
 func _black_rain()->void:
 	var b=_battle()
 	var e=b.get_actor("vanguard_00")
-	e.magic_resistance=0
+	e.magic_resistance=150
 	var hp=e.health
 	_check(b.request_skill(&"dest_lee_black_rain","",Vector2i(2,1)),"Black Rain aims at empty cell")
 	_check(hp-e.health==Math.calculate_damage(Math.calculate_raw_damage(b.get_actor("dest_lee").attack,0.30),150),"Black Rain deals 30% ATK")
@@ -57,8 +57,8 @@ func _dot()->void:
 	var lee=b.get_actor("dest_lee")
 	var a=b.get_actor("vanguard_00")
 	var z=b.get_actor("vanguard_01")
-	a.magic_resistance=150
-	z.magic_resistance=150
+	a.magic_resistance=0
+	z.magic_resistance=0
 	_ignite(b,a.actor_id,1)
 	_ignite(b,z.actor_id,2)
 	var ah=a.health
@@ -74,8 +74,8 @@ func _city_burn()->void:
 	var b=_battle(roster,allies,enemies)
 	var a=b.get_actor("vanguard_00")
 	var z=b.get_actor("vanguard_01")
-	a.magic_resistance=0
-	z.magic_resistance=0
+	a.magic_resistance=150
+	z.magic_resistance=150
 	_ignite(b,a.actor_id,1)
 	var ah=a.health
 	var zh=z.health

@@ -438,7 +438,11 @@ func _test_equipped_modules_apply_to_battle() -> void:
 		"attributes": {"attack": 5.0},
 		"created_seed": 6010,
 	}
-	_check(store.add_modules([sakura_attack_module]) and store.install("sakura", 0, "battle_sakura_attack_5").ok and store.save(), "a second character receives an independent fragment loadout")
+	var sakura_module_added: bool = store.add_modules([sakura_attack_module])
+	_check(sakura_module_added, "the second character fragment module is valid and added", "module=%s" % str(sakura_attack_module))
+	var sakura_install_result: Dictionary = store.install("sakura", 0, "battle_sakura_attack_5") if sakura_module_added else {"ok": false, "message": "module add failed"}
+	_check(bool(sakura_install_result.get("ok", false)), "the second character can equip its own fragment module", str(sakura_install_result))
+	_check(store.save(), "the second character fragment loadout is saved")
 	_check(battle.start_encounter(Vector2i(1, 1), [Vector2i(2, 1)], no_obstacles, no_enemy_archetypes, ["sevrin", "sakura"], [Vector2i(1, 2)], no_chest_items, 0, no_deployment_cells), "a multi-character encounter can spawn two independently configured fragment loadouts")
 	var squad_sevrin = battle.get_actor("sevrin")
 	var squad_sakura = battle.get_actor("sakura")

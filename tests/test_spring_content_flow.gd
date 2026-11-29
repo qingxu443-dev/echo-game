@@ -324,7 +324,7 @@ func _test_finished_spring_does_not_restart_implicitly() -> void:
 	var terminal_outcome: Dictionary = BridgeScript.settle_result(_fresh_run(), _result({"kind": BridgeScript.KIND_BOSS, "place": "boss"}))
 	_check(SettlementViewScript.is_terminal_region_outcome(terminal_outcome), "a spring boss clear without an available summer scene is a terminal region handoff")
 	_check(SettlementViewScript.return_button_label(terminal_outcome) == "返回大厅", "the final summer-unavailable screen sends the player to the lobby")
-	_check(SettlementViewScript.post_settlement_scene_path(terminal_outcome).ends_with("lobby.tscn"), "confirming the final region result does not reopen the spring map")
+	_check(SettlementViewScript.post_settlement_scene_path(terminal_outcome) == SettlementViewScript.SpringOutro.SCENE_PATH, "confirming the final region result opens the closing presentation")
 	_check(SettlementViewScript.terminal_region_notice(terminal_outcome).contains("尚未开放"), "the final screen explicitly says summer is not yet open")
 
 

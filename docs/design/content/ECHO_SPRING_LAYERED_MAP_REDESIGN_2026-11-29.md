@@ -167,12 +167,25 @@ L0      L1      L2      L3      L4      L5      L6      L7      L8      L9
 graph = generate(run_seed)
 
 rng = RandomNumberGenerator.new()
-rng.seed = hash("spring_graph_v%d|%d" % [GRAPH_VERSION, run_seed])
+rng.seed = mix(run_seed, GRAPH_VERSION, attempt)     # 纯 int64 运算，见下
 ```
 
 - 同一 `run_seed` + 同一 `GRAPH_VERSION` → **逐字节相同**的图。这是存档、测试、复现的前提。
 - 生成过程**不得**依赖时间、帧率、节点顺序等外部状态。
 - 所有随机取值必须走这一个 `rng`，按固定顺序调用（顺序变了图就变了，所以调用顺序视为接口的一部分）。
+- **层内洗牌不能用 `Array.shuffle()`**：它抽的是全局 RNG，正是上面那条禁止的外部状态。必须自己写 Fisher-Yates，从 `rng` 里取下标。
+
+**种子混入为什么不用 `hash()`**：`hash("spring_graph_v1|123")` 写起来最短，但它的返回值是引擎实现细节。哪天 Godot 换了字符串哈希，所有旧档会重建出另一张图，而 `GRAPH_VERSION` 拦不住——版本号没变，图却变了。改成显式整数运算后，这个值只由本文件决定：
+
+```gdscript
+static func graph_seed(run_seed: int, attempt: int) -> int:
+    var value := (run_seed * 0x9E3779B1 + GRAPH_VERSION * 0x85EBCA77 + attempt * 0xC2B2AE3D) & 0x7FFFFFFFFFFFFFFF
+    value = value ^ (value >> 15)
+    value = (value * 0x2545F491) & 0x7FFFFFFFFFFFFFFF
+    return value ^ (value >> 13)
+```
+
+掩码到 64 位正数是必要的：`>>` 对负数是算术右移，不先归正会得到负数种子。
 
 ### 2.2 层数与节点数
 
@@ -384,7 +397,7 @@ for i in range(m):
 ```
 func generate(run_seed: int) -> SpringRunMap:
     for attempt in range(MAX_ATTEMPTS):
-        rng.seed = hash("spring_graph_v1|%d|%d" % [run_seed, attempt])
+        rng.seed = graph_seed(run_seed, attempt)   # 2.1
         layers = build_layers(rng)          # 2.2 层与节点数
         assign_types(layers, rng)           # 2.3 必选 + 可选池 + 层内洗牌
         connect(layers, rng)                # 2.4 三步连边
@@ -395,6 +408,8 @@ func generate(run_seed: int) -> SpringRunMap:
 ```
 
 `attempt` 参与 seed 计算，保证重试也是确定性的——同一个 `run_seed` 无论重试几次，最终得到的图完全一致。
+
+**实现备注**：兜底图（`_degraded()`）刻意**不消费种子**，用固定种子生成。理由是一张"所有边全连"的图本来就只是"规则坏了"的信号，让它每次长得一样，反而好认——玩家截图或日志里一出现就能定位。
 
 ### 2.7 内容分配
 
@@ -493,7 +508,7 @@ C  战#0 → 战#0 → 战#1 → 战#1 → 战#0 → 战#1 → 商#2 → 战#1 �
 | `scripts/spring/spring_map_template.gd` | **删除**。5×5 网格与 `SIZE`/`START_CELL`/`manhattan` 全部作废 |
 | `scripts/spring/spring_map_factory.gd` | **重写**为 `spring_map_generator.gd`：程序化生成，替代 3 套手写模板 |
 | `scripts/spring/exploration_state.gd` | **删除**。体力、逐格移动、`awaiting_finish` 全部作废 |
-| `scripts/spring/spring_place.gd` | 字段 `cell: Vector2i` → `layer: int` + `slot: int`；`Kind` 增加 `REST`；去掉 `HIDDEN` 的独立 kind（改为节点的 `revealed` 标志） |
+| `scripts/spring/spring_place.gd` | **P1 已改**：`Kind` 增加 `REST`；新增 `layer: int` / `slot: int` 与 `create_in_layer()`。`cell: Vector2i` 暂时保留（旧视图还在用），P6 删除 |
 | `scripts/spring/spring_route_plan.gd` | `waypoints: Array[Vector2i]` → `Array[String]`（节点 id）；`total_cost` 删除；`ends_at_boss` 改为"最后一个 id 是 Boss 节点" |
 | `scripts/spring/spring_map_view.gd` | 渲染从"5×5 网格"改为"分层节点图"；点击格子 → 点击节点；删除体力条与移动动画 |
 | `scripts/spring/spring_route_overlay.gd` | 拖拽笔画 → 点击串联（困难模式） |
@@ -551,6 +566,15 @@ C  战#0 → 战#0 → 战#1 → 战#1 → 战#0 → 战#1 → 商#2 → 战#1 �
 | **P6 清理** | 删除 `spring_map_template.gd`、`spring_map_factory.gd` 与相关测试；文档 §8/§9 加指针 | 全套件 + 十道文档守卫 |
 
 P1 与 P2 可以并行（P1 只依赖数据结构），P3 必须在 P2 之后。
+
+**进度**：
+
+| 阶段 | 状态 | 落地物 |
+| --- | --- | --- |
+| P1 | **已完成** | `scripts/spring/spring_run_map.gd`、`scripts/spring/spring_map_generator.gd`、`tests/test_spring_map_generator.gd`（覆盖确定性、十条不变量、锚定层下限、类型配额、度数上限、非法连边拒绝） |
+| P2–P6 | 未开始 | — |
+
+P1 落地时改了两处设计稿没写死的东西，已在 §2.1 / §2.6 补上说明：种子混入用显式整数运算而非 `hash()`；兜底图不消费种子。
 
 ---
 

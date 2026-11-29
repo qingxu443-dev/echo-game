@@ -219,8 +219,6 @@ func heal_hero(amount: int) -> int:
 	return hero_health - before
 
 
-## §10.1: an event may hurt, but it may not end the run by itself - the floor is
-## one point, and losing the last point stays a battle's job.
 func damage_hero(amount: int) -> int:
 	if amount <= 0:
 		return 0
@@ -233,7 +231,13 @@ func damage_hero(amount: int) -> int:
 
 
 func heal_fraction(fraction: float) -> int:
-	return heal_hero(int(round(float(effective_max_health()) * fraction)))
+	if fraction <= 0.0:
+		return 0
+	sync_lead_vitals()
+	var before: int = hero_health
+	hero_health = mini(effective_max_health(), hero_health + int(round(float(effective_max_health()) * fraction)))
+	sync_lead_vitals(true)
+	return (hero_health - before) + SpringVitality.heal_reserves(self, 0, fraction)
 
 
 func add_bonus_max_health(amount: int) -> void:
@@ -335,7 +339,7 @@ func apply_shop_price_modifier(multiplier: float, note: String = "") -> void:
 ## modifier is consumed here - it prices this shop and no other.
 func enter_shop() -> SpringShop:
 	if shop == null:
-		shop = SpringShop.create(seed_value + template_id * 131, shop_price_multiplier)
+		shop = SpringShop.create(seed_value + template_id * 131, shop_price_multiplier, SpringVitality.active_roster(self))
 		shop_price_multiplier = 1.0
 		shop_price_notes.clear()
 	return shop
@@ -363,6 +367,17 @@ func reveal_hidden(cell: Vector2i) -> bool:
 	return _place_hidden(cell)
 
 
+func reveal_hidden_first_open() -> bool:
+	if hidden_revealed:
+		return false
+	if hidden_cell != Vector2i.ZERO and _place_hidden(hidden_cell):
+		return true
+	for cell in SpringMapFactory.LAYOUT_ORDER:
+		if _place_hidden(cell):
+			return true
+	return false
+
+
 ## Shared by the reveal path and the save path. Split out because a restore sets
 ## `hidden_revealed` from the file before rebuilding the place, and the public
 ## entry point refuses to run once that flag is true.
@@ -371,6 +386,7 @@ func _place_hidden(cell: Vector2i) -> bool:
 		return false
 	hidden_cell = cell
 	hidden_revealed = true
+	pending_hidden_reveal = false
 	var place := SpringPlace.create(&"hidden", SpringPlace.Kind.HIDDEN, cell, "隐秘之地", &"hidden_event")
 	template.add_place(place)
 	return true

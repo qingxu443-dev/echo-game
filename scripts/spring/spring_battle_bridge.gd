@@ -150,12 +150,18 @@ static func prepare(run, encounter_id: StringName, place_id: StringName, kind: S
 ## Fills a fresh RunState from `pending`. Kept separate from the battle view so a
 ## test can assert the mapping without touching a scene.
 static func apply_payload(run_state, payload: Dictionary) -> void:
+	var r_hp: int = int(payload.get("relic_max_health", 0))
+	var r_atk: int = int(payload.get("relic_attack", 0))
+	var r_def: int = int(payload.get("relic_defense", 0))
 	run_state.reset(
-		int(payload.get("hero_base_max_health", SpringRun.HERO_BASE_MAX_HEALTH)) + int(payload.get("relic_max_health", 0)),
-		int(payload.get("hero_base_attack", SpringRun.HERO_BASE_ATTACK)) + int(payload.get("relic_attack", 0)),
-		int(payload.get("hero_base_defense", SpringRun.HERO_BASE_DEFENSE)) + int(payload.get("relic_defense", 0)),
+		int(payload.get("hero_base_max_health", SpringRun.HERO_BASE_MAX_HEALTH)) + r_hp,
+		int(payload.get("hero_base_attack", SpringRun.HERO_BASE_ATTACK)) + r_atk,
+		int(payload.get("hero_base_defense", SpringRun.HERO_BASE_DEFENSE)) + r_def,
 		int(payload.get("hero_base_magic_resistance", SpringRun.HERO_BASE_MAGIC_RESISTANCE))
 	)
+	run_state.relic_max_health = r_hp
+	run_state.relic_attack = r_atk
+	run_state.relic_defense = r_def
 	run_state.bonus_max_health = int(payload.get("bonus_max_health", 0))
 	run_state.hero_max_health = run_state.effective_max_health()
 	run_state.hero_health = clampi(int(payload.get("hero_health", run_state.hero_max_health)), 1, run_state.hero_max_health)
@@ -229,7 +235,7 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 		var owner: String = str(carry.get("party_owner_id", run.hero_character_id))
 		var sheet = CharacterCatalogScript.get_definition(owner)
 		if sheet != null:
-			run.bonus_max_health = int(carry.get("party_loadouts", {}).get(owner, {}).get("bonus_max_health", 0))
+			run.bonus_max_health = maxi(run.bonus_max_health, int(carry.get("party_loadouts", {}).get(owner, {}).get("bonus_max_health", 0)))
 			run.hero_character_id = owner
 			run.hero_base_max_health = sheet.max_health
 			run.hero_base_attack = sheet.attack

@@ -36,6 +36,10 @@ static func start(view: Node, design: CustomLevelData) -> bool:
 
 
 static func _apply(actor: BattleActor, unit: Dictionary) -> void:
+	actor.fragment_bonuses.clear()
+	actor.crit_rate = 0.0
+	actor.crit_damage = 150.0
+	actor.healing_efficiency = 0.0
 	actor.max_health = int(unit.health)
 	actor.health = actor.max_health
 	for key in ["attack", "defense", "magic_resistance", "shield", "move_steps", "skill_damage", "skill_charge", "skill_charge_max", "armor_layers"]:

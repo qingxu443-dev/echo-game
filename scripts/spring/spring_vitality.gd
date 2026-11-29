@@ -106,3 +106,55 @@ static func change_bonus(run, amount: int) -> void:
 	if amount > 0: run.hero_health += amount
 	run.hero_health = clampi(run.hero_health, 1 if run.hero_health > 0 else 0, effective_maximum(run))
 	sync(run)
+
+
+static func any_wounded(run) -> bool:
+	if run.hero_health < run.effective_max_health():
+		return true
+	for cid in run.party_vitals:
+		if str(cid) == run.hero_character_id:
+			continue
+		var row: Dictionary = run.party_vitals[cid]
+		var hp: int = int(row.get("health", 0))
+		var cap: int = int(row.get("max_health", 0))
+		if hp > 0 and hp < cap:
+			return true
+	return false
+
+
+static func heal_reserves(run, amount: int, fraction: float = -1.0) -> int:
+	var total := 0
+	for cid in run.party_vitals:
+		if str(cid) == run.hero_character_id:
+			continue
+		var row: Dictionary = run.party_vitals[cid]
+		var hp: int = int(row.get("health", 0))
+		var cap: int = int(row.get("max_health", 0))
+		if hp <= 0 or hp >= cap:
+			continue
+		var delta: int = int(round(float(cap) * fraction)) if fraction > 0.0 else amount
+		var after: int = mini(cap, hp + maxi(0, delta))
+		if after > hp:
+			row["health"] = after
+			total += after - hp
+	return total
+
+
+static func active_roster(run) -> Array[String]:
+	var ids: Array[String] = []
+	for cid in run.party_character_ids:
+		var sid := str(cid)
+		if not sid.is_empty() and not ids.has(sid):
+			ids.append(sid)
+	for cid in run.party_vitals:
+		var sid := str(cid)
+		if not sid.is_empty() and not ids.has(sid):
+			ids.append(sid)
+	var loadouts: Dictionary = run.battle_carry.get("party_loadouts", {})
+	for cid in loadouts:
+		var sid := str(cid)
+		if not sid.is_empty() and not ids.has(sid):
+			ids.append(sid)
+	if not run.hero_character_id.is_empty() and not ids.has(run.hero_character_id):
+		ids.append(run.hero_character_id)
+	return ids

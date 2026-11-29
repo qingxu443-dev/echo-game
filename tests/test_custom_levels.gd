@@ -193,10 +193,19 @@ func _test_play_and_suspend() -> void:
 		if actor.team == "enemy": actor.health = 0; actor._is_defeated = true
 	resumed.controller._check_battle_end()
 	_check(resumed.controller.phase == BattleController.BattlePhase.FINISHED, "custom play uses the real victory rules")
+	resumed._process(0.016)
+	_check(resumed.toolbar != null and resumed.toolbar.visible, "custom battle toolbar stays visible on settlement so touch users can return to the editor")
 	_check(FileAccess.get_file_as_string(wallet_path) == before, "custom victory cannot mint persistent shards")
 	_check(CustomLevelBridge.design.to_dict() == design.to_dict(), "playing and winning never mutate the editor's source layout")
 	resumed._begin_fresh_run()
 	_check(resumed.controller.get_actor("vanguard_00").health == 4321, "restart rebuilds the same authored values")
+	var custom_hero: BattleActor = resumed.controller.get_active_character()
+	_check(custom_hero.fragment_bonuses.is_empty(), "custom play clears lobby fragment bonuses on authored heroes")
+	resumed.run_state.add_to_backpack({"id": &"custom_probe_armor", "kind": "armor", "name": "试玩护甲", "max_health": 200})
+	resumed.run_state.equip_from_backpack(0, custom_hero)
+	_check(custom_hero.max_health == 2468 + 200, "equipping chest gear in custom play adds exact unscaled stats")
+	resumed.run_state.unequip_slot("armor", custom_hero)
+	_check(custom_hero.max_health == 2468, "unequipping chest gear in custom play returns to exact authored stats")
 	var key := InputEventKey.new()
 	key.keycode = KEY_F2
 	key.pressed = true

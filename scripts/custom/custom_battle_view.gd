@@ -29,7 +29,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
-	if toolbar != null: toolbar.visible = not inventory_open and controller.phase != controller.BattlePhase.FINISHED
+	if toolbar != null: toolbar.visible = not inventory_open
 
 
 func custom_definition() -> Dictionary:

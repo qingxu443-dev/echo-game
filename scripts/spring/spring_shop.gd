@@ -57,13 +57,15 @@ var purchases: Array[Dictionary] = []
 var sales: Array[Dictionary] = []
 var services_done: Array[String] = []
 var refresh_count: int = 0
+var roster: Array[String] = []
 
 
-static func create(p_seed: int, p_multiplier: float = 1.0) -> SpringShop:
+static func create(p_seed: int, p_multiplier: float = 1.0, p_roster: Array[String] = []) -> SpringShop:
 	var shop := SpringShop.new()
 	shop.seed_value = p_seed
 	shop.price_multiplier = p_multiplier
 	shop.refresh_count = 0
+	shop.roster = p_roster.duplicate()
 	shop._roll_stock()
 	return shop
 
@@ -73,6 +75,8 @@ static func from_dict(data: Dictionary) -> SpringShop:
 	shop.seed_value = int(data.get("seed", 0))
 	shop.price_multiplier = float(data.get("price_multiplier", 1.0))
 	shop.refresh_count = int(data.get("refresh_count", 0))
+	for cid in data.get("roster", []):
+		shop.roster.append(str(cid))
 	for entry in data.get("stock", []):
 		shop.stock.append((entry as Dictionary).duplicate(true))
 	for item_id in data.get("sold_out", []):
@@ -91,6 +95,7 @@ func to_dict() -> Dictionary:
 		"seed": seed_value,
 		"price_multiplier": price_multiplier,
 		"refresh_count": refresh_count,
+		"roster": roster.duplicate(),
 		"stock": stock.duplicate(true),
 		"sold_out": sold_out.duplicate(),
 		"purchases": purchases.duplicate(true),
@@ -122,7 +127,10 @@ func _roll_stock() -> void:
 			category = _pick_category(rng)
 		var entry := _make_entry(category, rng, used)
 		if entry.is_empty():
-			entry = _make_entry(_pick_category(rng), rng, used)
+			for fallback in ["gear", "consumable", "upgrade", "supply"]:
+				entry = _make_entry(fallback, rng, used)
+				if not entry.is_empty():
+					break
 		if entry.is_empty():
 			continue
 		entry["slot"] = index
@@ -180,6 +188,8 @@ func _pool_for(category: String) -> Array[Dictionary]:
 	for item_id in _catalog_ids():
 		var item: Dictionary = LootCatalogScript.get_item(item_id)
 		if item.is_empty():
+			continue
+		if not roster.is_empty() and not LootCatalogScript.is_item_usable_by_roster(item, roster):
 			continue
 		var kind: String = str(item.get("kind", ""))
 		match category:
@@ -340,7 +350,7 @@ func can_use_service(service_id: String, run) -> bool:
 		return false
 	if services_done.has(service_id):
 		return false
-	if run.hero_health >= run.effective_max_health():
+	if not SpringVitality.any_wounded(run):
 		return false
 	return run.coins >= SERVICE_REST_COST
 
@@ -355,7 +365,7 @@ func use_service(service_id: String, run) -> Dictionary:
 	if services_done.has(service_id):
 		result["message"] = "这项服务已经用过了。"
 		return result
-	if run.hero_health >= run.effective_max_health():
+	if not SpringVitality.any_wounded(run):
 		result["message"] = "生命已满，不需要疗养。"
 		return result
 	if not run.spend_coins(SERVICE_REST_COST):

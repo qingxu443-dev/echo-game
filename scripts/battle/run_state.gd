@@ -14,6 +14,9 @@ var base_max_health: int = 3200
 var base_attack: int = 650
 var base_defense: int = 360
 var base_magic_resistance: int = 230
+var relic_max_health: int = 0
+var relic_attack: int = 0
+var relic_defense: int = 0
 
 var bonus_max_health: int = 0
 var hero_max_health: int = 3200
@@ -85,6 +88,9 @@ func reset(p_max_health: int = 3200, p_attack: int = 650, p_defense: int = 360, 
 	base_attack = maxi(1, p_attack)
 	base_defense = maxi(0, p_defense)
 	base_magic_resistance = maxi(0, p_mres)
+	relic_max_health = 0
+	relic_attack = 0
+	relic_defense = 0
 	bonus_max_health = 0
 	hero_max_health = base_max_health
 	hero_health = base_max_health
@@ -325,10 +331,13 @@ func apply_to_actor(actor) -> void:
 	actor.magic_resistance = effective_magic_resistance()
 
 
-func roll_rewards(count: int = 3) -> Array[Dictionary]:
+func roll_rewards(count: int = 3, roster: Array[String] = []) -> Array[Dictionary]:
+	const SEVRIN_ONLY: Array[StringName] = [&"heavy_push", &"shatter_slam", &"deep_judgment", &"shock_shield", &"wide_verdict"]
 	var candidates: Array[Dictionary] = []
 	for item in REWARD_POOL:
 		var mid: StringName = item["id"]
+		if not roster.is_empty() and SEVRIN_ONLY.has(mid) and not roster.has("sevrin"):
+			continue
 		if bool(item["repeatable"]) or not has_mod(mid):
 			candidates.append(item)
 	candidates.shuffle()

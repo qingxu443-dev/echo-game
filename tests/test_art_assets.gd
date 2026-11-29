@@ -31,6 +31,9 @@ func _run() -> void:
 	for id in LootCatalog.all_ids(): ids[String(id)] = true
 	for recipe in AtelierStash.RECIPES: ids[str(recipe.id)] = true
 	for id in SpringCollectibleCatalog.all_ids(): ids[id] = true
+	# The item bar is its own catalogue: leaving it out is what let five consumables
+	# ship without icons when #178 split them out of the collectible list.
+	for id in SpringItemCatalog.all_ids(): ids[id] = true
 	for id in ids:
 		var icon := ItemArtView.texture_for(id)
 		_check(icon != null, id + " inventory icon loads")

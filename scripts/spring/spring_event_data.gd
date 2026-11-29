@@ -19,7 +19,8 @@ const EFFECT_DEW: String = "dew"
 const EFFECT_HEALTH: String = "health"
 const EFFECT_SHOP_PRICE: String = "shop_price"
 const EFFECT_COLLECTIBLE: String = "collectible"
-const EFFECT_RELIC: String = "relic"
+## 原「遗物」效果。遗物已并入藏品，所以它现在就是"发一件永久强化藏品"。
+const EFFECT_STAT_COLLECTIBLE: String = "stat"
 ## 一次性道具（v8 起与藏品分家）。给了具体的 `item_id` 就发那件，否则随机一件。
 const EFFECT_ITEM: String = "item"
 const EFFECT_BATTLE: String = "battle"
@@ -323,7 +324,7 @@ const EVENTS := {
 				"effects": [
 					{"kind": EFFECT_COINS, "amount": 40},
 					{"kind": EFFECT_COLLECTIBLE, "count": 1},
-					{"kind": EFFECT_RELIC, "random": true},
+					{"kind": EFFECT_STAT_COLLECTIBLE, "random": true},
 				],
 			},
 			{

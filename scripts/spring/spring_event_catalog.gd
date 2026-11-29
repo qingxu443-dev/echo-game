@@ -36,7 +36,7 @@ const EFFECT_DEW: String = EventDataScript.EFFECT_DEW
 const EFFECT_HEALTH: String = EventDataScript.EFFECT_HEALTH
 const EFFECT_SHOP_PRICE: String = EventDataScript.EFFECT_SHOP_PRICE
 const EFFECT_COLLECTIBLE: String = EventDataScript.EFFECT_COLLECTIBLE
-const EFFECT_RELIC: String = EventDataScript.EFFECT_RELIC
+const EFFECT_STAT_COLLECTIBLE: String = EventDataScript.EFFECT_STAT_COLLECTIBLE
 const EFFECT_ITEM: String = EventDataScript.EFFECT_ITEM
 const EFFECT_BATTLE: String = EventDataScript.EFFECT_BATTLE
 const EFFECT_REVEAL_HIDDEN: String = EventDataScript.EFFECT_REVEAL_HIDDEN
@@ -249,7 +249,7 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 					# 满栏不是"没拿到"，是"还欠一个决定"：交给地图界面问玩家丢哪件。
 					run.pending_item_pickup = gained_item
 					log.append("道具栏已满：「%s」要先丢一件才能带走。" % ItemCatalogScript.name_of(gained_item))
-		EFFECT_RELIC:
+		EFFECT_STAT_COLLECTIBLE:
 			var relic_id: StringName = StringName(str(effect.get("relic_id", "")))
 			if bool(effect.get("random", false)):
 				relic_id = run.grant_random_stat(rng)
@@ -259,7 +259,7 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 				log.append("获得藏品「%s」。" % run.collectible_name(relic_id))
 			else:
 				run.add_coins(40)
-				log.append("遗物已收集齐全，换得 40 花钿。")
+				log.append("永久强化藏品已收集齐全，换得 40 花钿。")
 		EFFECT_BATTLE:
 			var encounter: StringName = StringName(str(effect.get("encounter", "")))
 			if encounter != &"":

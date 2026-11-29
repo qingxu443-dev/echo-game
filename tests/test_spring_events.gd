@@ -31,6 +31,7 @@ func _run() -> void:
 	_test_feast_of_hidden_hoard()
 	_test_a_full_bag_keeps_the_pending_pickup()
 	_test_a_duplicate_item_never_asks_to_swap()
+	_test_the_hoard_fallback_speaks_of_collectibles()
 
 
 func _fresh_run(seed_value: int = 7) -> SpringRun:
@@ -362,3 +363,16 @@ func _test_a_duplicate_item_never_asks_to_swap() -> void:
 	_check(not run.replace_item(&"item_field_ration", &"item_spring_draught"),
 		"swapping in an item you already carry is refused")
 	_check(run.items.count(&"item_spring_draught") == 1, "and it does not create a duplicate slot")
+
+
+## 宝库的"随机永久强化"在池子见底时折算成花钿。这条兜底提示原本写的是「遗物」——
+## 遗物系统早就并入藏品了，玩家不该在界面上再看到这个词。
+func _test_the_hoard_fallback_speaks_of_collectibles() -> void:
+	var run := _fresh_run()
+	for raw_id in CollectibleCatalogScript.all_ids():
+		run.grant_collectible(StringName(raw_id))
+	var result: Dictionary = CatalogScript.resolve(run, &"hidden_hoard", 0)
+	_check(bool(result["ok"]), "the hoard still opens with everything owned")
+	var joined: String = " ".join(PackedStringArray(result.get("log", [])))
+	_check(not joined.is_empty(), "the hoard still says something")
+	_check(not joined.contains("遗物"), "the fallback no longer calls them relics: " + joined)

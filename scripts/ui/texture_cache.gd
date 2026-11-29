@@ -1,0 +1,46 @@
+class_name TextureCache
+extends RefCounted
+
+## Shared texture loader for the presentation layer.
+##
+## BoardObjectsView, HudView and PartyPortraitView all draw the same portraits and
+## standees. Before this module, the other two called
+## `BoardObjectsView._load_cached_texture()` directly - a private function on a
+## sibling view - so the layer had a sideways dependency that only existed by
+## accident, and a rename would have broken portraits with no compile error.
+##
+## Misses are cached too: a missing sprite costs one filesystem probe per session
+## instead of one per frame.
+
+static var _cache: Dictionary = {}
+
+
+## Returns the texture for `path`, or null when it cannot be loaded. Repeated calls
+## with the same path always hand back the same instance.
+static func get_texture(path: String) -> Texture2D:
+	if _cache.has(path):
+		return _cache[path]
+	var loaded: Texture2D = null
+	if ResourceLoader.exists(path, "Texture2D"):
+		var res := ResourceLoader.load(path)
+		if res is Texture2D:
+			loaded = res
+	if loaded == null:
+		# Assets that exist on disk but were never imported still have to draw.
+		var abs_path := ProjectSettings.globalize_path(path)
+		if FileAccess.file_exists(abs_path):
+			var img := Image.load_from_file(abs_path)
+			if img != null and not img.is_empty():
+				loaded = ImageTexture.create_from_image(img)
+	_cache[path] = loaded
+	return loaded
+
+
+## Drops every cached texture. Only for tests and for tooling that rewrites assets
+## at runtime; the game itself never needs to.
+static func clear() -> void:
+	_cache.clear()
+
+
+static func cached_path_count() -> int:
+	return _cache.size()

@@ -171,6 +171,7 @@ func _build_characters(root: VBoxContainer) -> void:
 
 	var card_scroll := ScrollContainer.new()
 	card_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	card_scroll.scroll_deadzone = 8
 	card_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	card_scroll.custom_minimum_size.y = 70
 	root.add_child(card_scroll)
@@ -187,6 +188,7 @@ func _build_characters(root: VBoxContainer) -> void:
 	var detail_scroll := ScrollContainer.new()
 	detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	detail_scroll.scroll_deadzone = 8
 	root.add_child(detail_scroll)
 	var detail := VBoxContainer.new()
 	detail.add_theme_constant_override("separation", 10)

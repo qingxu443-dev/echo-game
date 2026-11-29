@@ -2,10 +2,12 @@ class_name LobbyRosterNav
 extends RefCounted
 
 const OverlayScript = preload("res://scripts/ui/roster_manager_overlay.gd")
+const WarehouseScript = preload("res://scripts/ui/fragment_warehouse_overlay.gd")
 const MailServiceScript = preload("res://scripts/meta/communications_mail_service.gd")
 const COMMUNICATIONS_SCENE_PATH := "res://scenes/lobby/communications_terminal.tscn"
 
 var overlay
+var warehouse
 var hover_roster: bool = false
 var hover_fragments: bool = false
 var hover_squads: bool = false
@@ -17,6 +19,8 @@ var mail_pending_count: int = 0
 func install(view: Control) -> void:
 	overlay = OverlayScript.new()
 	view.add_child(overlay)
+	warehouse = WarehouseScript.new()
+	view.add_child(warehouse)
 
 
 func _roster_rect(view) -> Rect2:
@@ -46,7 +50,7 @@ func announce_new_mail(view) -> void:
 
 
 func update_hover(view, point: Vector2) -> void:
-	if overlay != null and overlay.visible:
+	if (overlay != null and overlay.visible) or (warehouse != null and warehouse.visible):
 		return
 	var next_roster := _roster_rect(view).has_point(point)
 	var next_fragments := _fragment_rect(view).has_point(point)
@@ -61,7 +65,13 @@ func update_hover(view, point: Vector2) -> void:
 
 
 func handle_key(event: InputEvent) -> bool:
-	if overlay == null or not overlay.visible or not event is InputEventKey or not event.pressed or event.echo:
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return false
+	if warehouse != null and warehouse.visible:
+		if event.keycode == KEY_ESCAPE:
+			warehouse.hide()
+		return true
+	if overlay == null or not overlay.visible:
 		return false
 	if event.keycode == KEY_ESCAPE:
 		overlay.hide()
@@ -69,6 +79,8 @@ func handle_key(event: InputEvent) -> bool:
 
 
 func handle_click(view, point: Vector2) -> bool:
+	if warehouse != null and warehouse.visible:
+		return true
 	if overlay != null and overlay.visible:
 		return true
 	if view.prep_open or view.map_selector_open:
@@ -77,7 +89,7 @@ func handle_click(view, point: Vector2) -> bool:
 		overlay.open_characters()
 		return true
 	if _fragment_rect(view).has_point(point):
-		overlay.open_fragments()
+		warehouse.open()
 		return true
 	if _squads_rect(view).has_point(point):
 		overlay.open_squads()
@@ -94,7 +106,7 @@ func handle_click(view, point: Vector2) -> bool:
 func draw(view, font: Font, sx: float, sy: float) -> void:
 	var entries := [
 		{"rect": _roster_rect(view), "label": "角色", "hover": hover_roster},
-		{"rect": _fragment_rect(view), "label": "残片", "hover": hover_fragments},
+		{"rect": _fragment_rect(view), "label": "残片仓库", "hover": hover_fragments},
 		{"rect": _squads_rect(view), "label": "编队", "hover": hover_squads},
 		{"rect": _communications_rect(view), "label": "通讯", "hover": hover_communications},
 	]

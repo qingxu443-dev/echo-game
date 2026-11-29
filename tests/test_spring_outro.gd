@@ -149,7 +149,8 @@ func _test_outro_animation_and_exit() -> void:
 	var shell = root.get_node("GameShell")
 	shell._scene_changed()
 	_check(view.status_message.is_empty() and not view.ready_to_exit(), "closing scene starts its reveal animation from the confirmed Boss clear")
-	_check(view.NOTICE.contains("夏之境") and view.NOTICE.contains("尚未制作") and view.EXIT_NOTICE.contains("返回标题"), "current content boundary and explicit exit are stated to the player")
+	_check(view.NOTICE.contains("夏之境") and view.NOTICE.contains("尚未制作") and view.EXIT_NOTICE.contains("返回「未尽之春」主题界面"), "current content boundary and explicit exit are stated to the player")
+	_check(view.THEME_PATH == "res://scenes/spring/spring_theme.tscn", "the closing presentation returns to the 未尽之春 chapter theme screen")
 	view._process(view.DURATION + 1)
 	_check(view.ready_to_exit() and view.destination.is_empty() and not view.leaving, "finished animation waits for player acknowledgement instead of starting another run")
 	view.elapsed = 0.1
@@ -175,7 +176,7 @@ func _test_outro_animation_and_exit() -> void:
 	_check(not view.leaving and view.attempts == 1 and not view.status_message.is_empty(), "failed return to title keeps a readable retry state")
 	_check(FileAccess.file_exists(SessionSave.path()) and FileAccess.get_file_as_string(run_path) == before_run and FileAccess.get_file_as_string(stash_path) == before_wallet, "failed navigation preserves checkpoint, rewards and suspend data")
 	view._gui_input(touch)
-	_check(view.leaving and view.destination == view.TITLE_PATH and view.attempts == 2, "fitted touch exit returns to title only after acknowledgement")
+	_check(view.leaving and view.destination == view.THEME_PATH and view.attempts == 2, "fitted touch exit returns to the 未尽之春 theme screen only after acknowledgement")
 	_check(not FileAccess.file_exists(SessionSave.path()) and FileAccess.get_file_as_string(run_path) == before_run and FileAccess.get_file_as_string(stash_path) == before_wallet, "successful exit clears stale suspend state while keeping completed run and wallet intact")
 	view._gui_input(touch)
 	_check(view.attempts == 2, "repeated exit input cannot schedule a second scene change")
@@ -203,12 +204,12 @@ func _test_redirect_waits_for_entry() -> void:
 	var shell = root.get_node("GameShell")
 	shell.stage = "waiting"
 	var before_message := map.status_message
-	map.flow._redirect_after_entry(map, SpringOutro.TITLE_PATH, "测试安全回流")
+	map.flow._redirect_after_entry(map, SpringOutro.THEME_PATH, "测试安全回流")
 	await process_frame
 	_check(current_scene == map and map.status_message == before_message, "entry-time redirect waits for the existing shell transition instead of failing busy")
 	shell.stage = ""
 	shell.animations_enabled = false
 	for _i in range(4): await process_frame
-	_check(current_scene != map and current_scene.scene_file_path == SpringOutro.TITLE_PATH, "deferred redirect reaches its scene once the opening handoff is idle")
+	_check(current_scene != map and current_scene.scene_file_path == SpringOutro.THEME_PATH, "deferred redirect reaches its scene once the opening handoff is idle")
 	current_scene.queue_free()
 	await process_frame

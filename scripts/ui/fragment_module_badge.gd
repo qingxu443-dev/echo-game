@@ -4,6 +4,7 @@ extends Button
 const Catalog = preload("res://scripts/fragments/fragment_catalog.gd")
 
 signal uninstall_requested
+signal details_requested(module_data: Dictionary, can_uninstall: bool)
 
 var module_data: Dictionary = {}
 var allow_uninstall: bool = false
@@ -71,26 +72,19 @@ static func detail_text(module: Dictionary) -> String:
 
 
 func _show_details() -> void:
-	if allow_uninstall:
-		var dialog := ConfirmationDialog.new()
-		dialog.title = "模块详情"
-		dialog.dialog_text = detail_text(module_data) + "\n\n确认按钮可卸下此模块。"
-		dialog.ok_button_text = "卸下模块"
-		dialog.cancel_button_text = "保留"
-		add_child(dialog)
-		dialog.confirmed.connect(func():
-			uninstall_requested.emit()
-			dialog.queue_free()
-		)
-		dialog.canceled.connect(dialog.queue_free)
-		dialog.close_requested.connect(dialog.queue_free)
-		dialog.popup_centered(Vector2i(340, 240))
-	else:
-		var dialog := AcceptDialog.new()
-		dialog.title = "模块详情"
-		dialog.dialog_text = detail_text(module_data)
-		dialog.ok_button_text = "知道了"
-		add_child(dialog)
-		dialog.popup_centered(Vector2i(340, 220))
-		dialog.confirmed.connect(dialog.queue_free)
-		dialog.close_requested.connect(dialog.queue_free)
+	if not allow_uninstall:
+		details_requested.emit(module_data.duplicate(true), false)
+		return
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "模块详情"
+	dialog.dialog_text = detail_text(module_data) + "\n\n确认按钮可卸下此模块。"
+	dialog.ok_button_text = "卸下模块"
+	dialog.cancel_button_text = "保留"
+	add_child(dialog)
+	dialog.confirmed.connect(func():
+		uninstall_requested.emit()
+		dialog.queue_free()
+	)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.close_requested.connect(dialog.queue_free)
+	dialog.popup_centered(Vector2i(340, 240))

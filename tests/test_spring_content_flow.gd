@@ -168,18 +168,16 @@ func _test_payload_maps_vitals_and_relics() -> void:
 
 func _test_victory_settles() -> void:
 	var run := _fresh_run()
-	var stamina_before: int = run.exploration.stamina
 	var coins_before: int = run.coins
-	var position_before: Vector2i = run.exploration.position
+	var node_before: StringName = run.current_node
 	BridgeScript.last_result = _result({"chests_saved": 3})
 
 	var outcome: Dictionary = BridgeScript.settle(run)
 	_check(not BridgeScript.has_result(), "settling consumes the result")
-	_check(run.exploration.completed.has(&"battle_1"), "a win finishes the node")
+	_check(run.completed.has(&"battle_1"), "a win finishes the node")
 	_check(run.battles_won == 1, "the win is counted")
 	_check(run.coins == coins_before + 3 * BridgeScript.CHEST_COINS, "three surviving chests pay 30 coins")
-	_check(run.exploration.stamina == stamina_before, "a fight costs no exploration stamina (§11.2)")
-	_check(run.exploration.position == position_before, "a fight returns to the same cell (§11.2)")
+	_check(run.current_node == node_before, "a fight leaves the party on the same node (§11.2)")
 	_check(str(outcome["message"]).contains("藏品"), "the outcome reports the guaranteed ordinary collectible")
 	_check(run.hero_health == 1200, "the win carries the hero's health back")
 
@@ -209,11 +207,11 @@ func _test_defeat_finishes_the_node() -> void:
 	var run := _fresh_run()
 	BridgeScript.last_result = _result({"result": "defeat", "hero_health": 1, "chests_saved": 0})
 	var outcome: Dictionary = BridgeScript.settle(run)
-	_check(run.exploration.completed.has(&"battle_1"), "a lost node is marked done, not retryable (§11.3)")
+	_check(run.completed.has(&"battle_1"), "a lost node is marked done, not retryable (§11.3)")
 	_check(run.battles_won == 0, "a loss does not count as a win")
 	_check(run.coins == 100, "a loss pays nothing")
 	_check(not bool(outcome.get("finished_run", false)), "the first loss leaves the run alive")
-	_check(not run.exploration.finished, "the run is not over yet")
+	_check(not run.finished, "the run is not over yet")
 	var restored := SpringRun.from_dict(run.to_dict())
 	_check(restored.revive_prompt and not restored.revive_used, "a restored defeat still requires the continuation decision")
 	_check(str(outcome["message"]).contains("补给"), "the outcome points at the continuation")
@@ -279,17 +277,15 @@ func _test_elite_offers_three() -> void:
 
 func _test_boss_closes_the_region() -> void:
 	var run := _fresh_run()
-	run.exploration.stamina = 4
-	run.exploration.mark_completed(&"battle_1")
-	BridgeScript.last_result = _result({"kind": BridgeScript.KIND_BOSS, "place": "boss"})
+	run.complete_node(&"battle_1")
+	var boss_node: SpringPlace = run.map.boss()
+	BridgeScript.last_result = _result({"kind": BridgeScript.KIND_BOSS, "place": String(boss_node.id)})
 	var outcome: Dictionary = BridgeScript.settle(run)
 	var transition: Dictionary = outcome.get("region_transition", {})
-	_check(run.exploration.completed.has(&"boss"), "the boss node is finished")
-	_check(run.exploration.finished, "beating the boss ends 春之境 (§3)")
-	_check(run.exploration.finish_reason == "cleared", "a boss victory is a clear, not a defeat")
-	_check(run.exploration.stamina == 0, "remaining exploration stamina is discarded at the floor boundary")
-	_check(not run.exploration.can_interact(), "the player cannot keep exploring after the boss")
-	_check(not run.exploration.can_move_to(run.exploration.position + Vector2i.RIGHT), "the finished floor rejects further movement")
+	_check(run.completed.has(boss_node.id), "the boss node is finished")
+	_check(run.finished, "beating the boss ends 春之境 (§3)")
+	_check(run.finish_reason == "cleared", "a boss victory is a clear, not a defeat")
+	_check(run.available_next().is_empty(), "the finished run offers no further steps")
 	_check(bool(outcome["finished_run"]), "the outcome reports the current exploration as finished")
 	_check(String(transition.get("from_region", "")) == "spring", "the transition starts from 春之境")
 	_check(String(transition.get("next_region", "")) == "summer", "the next floor is 夏之境")
@@ -303,13 +299,13 @@ func _test_boss_closes_the_region() -> void:
 	# An unlocked next region is not a completed adventure: the current floor
 	# closes, while the map receives an explicit scene-transition request.
 	var available_run := _fresh_run()
-	available_run.exploration.stamina = 3
-	var available_result := _result({"kind": BridgeScript.KIND_BOSS, "place": "boss"})
+	var available_boss: SpringPlace = available_run.map.boss()
+	var available_result := _result({"kind": BridgeScript.KIND_BOSS, "place": String(available_boss.id)})
 	var available_outcome: Dictionary = BridgeScript.settle_result(available_run, available_result, [&"spring", &"summer"], true)
 	var available_transition: Dictionary = available_outcome.get("region_transition", {})
 	_check(bool(available_transition.get("can_enter", false)), "an unlocked region with an available scene can be entered")
 	_check(str(available_transition.get("status", "")) == "available", "the transition distinguishes an enterable region")
-	_check(available_run.exploration.finished and available_run.exploration.stamina == 0, "the spring floor closes and discards its stamina before handoff")
+	_check(available_run.finished, "the spring floor closes before handoff")
 	_check(not bool(available_outcome.get("finished_run", true)), "entering the next region does not mark the whole adventure complete")
 	_check(str(available_transition.get("scene_path", "")).ends_with("summer_map.tscn"), "the transition carries the next region scene path")
 
@@ -325,7 +321,7 @@ func _test_boss_closes_the_region() -> void:
 
 func _test_finished_spring_does_not_restart_implicitly() -> void:
 	var finished_run := _fresh_run()
-	finished_run.exploration.finish("cleared")
+	finished_run.finish_run("cleared")
 	_check(not MapFlowScript.should_start_fresh_run("", finished_run), "reopening a finished spring map does not silently create a new run")
 	_check(MapFlowScript.should_start_fresh_run("normal", finished_run), "explicit normal-mode selection starts a fresh run after completion")
 	_check(MapFlowScript.should_start_fresh_run("hard", finished_run), "explicit hard-mode selection starts a fresh run after completion")
@@ -363,7 +359,8 @@ func _test_save_keeps_the_fight_results() -> void:
 	run.grant_collectible(&"col_field_ration")
 	run.add_relic(&"relic_homeward_bell")
 	run.battles_won = 2
-	run.exploration.mark_completed(&"battle_1")
+	var saved_node: StringName = run.map.places_of(SpringPlace.Kind.BATTLE)[0].id
+	run.complete_node(saved_node)
 	run.battle_carry["mods"] = ["heavy_push"]
 	run.add_battle_item({"id": &"weapon_oath_greatsword", "kind": "weapon", "name": "誓约重剑"})
 
@@ -376,7 +373,7 @@ func _test_save_keeps_the_fight_results() -> void:
 	_check(int(restored.collectible_consumables.get("col_field_ration", 0)) == 1, "active consumable stacks survive the save")
 	_check(restored.relics.has(&"relic_homeward_bell") and restored.effective_dew_cap() == 2, "relics and their capacity bonus survive the save")
 	_check(restored.battles_won == 2, "the win count survives the save")
-	_check(restored.exploration.completed.has(&"battle_1"), "finished nodes survive the save")
+	_check(restored.completed.has(saved_node), "finished nodes survive the save")
 	_check(restored.battle_carry["mods"] == ["heavy_push"], "the battle carry survives the save")
 	_check(restored.battle_carry["backpack"].size() == 1, "the backpack survives the save")
 

@@ -36,7 +36,7 @@ func _cleanup() -> void:
 
 func _corruptions() -> Array:
 	return [
-		["run", "hero", []], ["run", "template_id", 99], ["run", "version", SpringRun.SAVE_VERSION + 1],
+		["run", "hero", []], ["run", "map", "layer"], ["run", "version", SpringRun.SAVE_VERSION + 1],
 		["atelier", "shards", "140"], ["atelier", "shards", -1], ["atelier", "shards", 1.5],
 		["atelier", "loadout", "item_dusk_potion"], ["atelier", "loadout", ["item_dusk_potion", "unknown_paid_item"]],
 		["atelier", "loadout", [27]],
@@ -93,12 +93,13 @@ func _test_wallet_read_and_write() -> void:
 func _test_valid_recovery() -> void:
 	_seed()
 	var data := _images()
-	data.run.version = 2
-	data.run.hero.carry_max_health = 3600
+	# A recovery journal carries a run image at the current version. Version
+	# migration is a separate concern with its own suite; what this checks is that
+	# the transaction writes a run the normal loader accepts, unchanged.
 	SaveFile.write_json(SpringSaveTransaction.journal_path(stash_path), data)
-	_check(SpringSaveTransaction.recover(run_path, stash_path), "valid legacy run can complete recovery")
+	_check(SpringSaveTransaction.recover(run_path, stash_path), "a valid journal can complete recovery")
 	var restored := SpringRun.load_from_file(run_path)
-	_check(restored != null and restored.coins == 37 and restored.carry_max_health == 0, "normal loader retains legacy migration semantics")
+	_check(restored != null and restored.coins == 37, "the recovered run reads back with its resources intact")
 	_check(AtelierStash.read_state(stash_path) == data.atelier and not SpringSaveTransaction.is_pending(stash_path), "valid recovery writes the intended wallet and clears its journal")
 	var before := FileAccess.get_file_as_string(stash_path)
 	_check(SpringSaveTransaction.recover(run_path, stash_path) and FileAccess.get_file_as_string(stash_path) == before, "completed recovery is idempotent")

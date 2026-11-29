@@ -1,6 +1,14 @@
 extends Control
 
-## 春之境 map screen (设计汇总 2026-11-26 §8.4).
+## 春之境 map screen (分层图重设计 2026-11-29 §1.4 / §2.8).
+##
+## The whole graph is on screen at once - that is the point of the redesign: the
+## player is supposed to plan a route before the first step, so nothing may be
+## hidden behind a scroll or a fog. Only the hidden node waits for a reveal.
+##
+## Drawing is immediate-mode. Node positions come from the layer/slot the
+## generator assigned, so the same seed always lays out identically and a
+## screenshot is a valid bug report.
 const P = preload("res://scripts/ui/theme_palette.gd")
 const EventViewScript = preload("res://scripts/spring/spring_event_view.gd")
 const ShopViewScript = preload("res://scripts/spring/spring_shop_view.gd")
@@ -9,19 +17,17 @@ const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const CollectibleOverlayViewScript = preload("res://scripts/spring/spring_collectible_overlay_view.gd")
 const EndingScript = preload("res://scripts/spring/spring_ending.gd")
 const RouteOverlayScript = preload("res://scripts/spring/spring_route_overlay.gd")
+const CanvasScript = preload("res://scripts/spring/spring_map_canvas.gd")
 
 const MENU_SCENE_PATH := "res://scenes/lobby/lobby.tscn"
 const VIEW: Vector2 = Vector2(1280.0, 720.0)
-
-const CELL_SIZE: float = 88.0
-const CELL_GAP: float = 12.0
-const GRID_ORIGIN := Vector2(396.0, 136.0)
 
 const TOP_BAR_H: float = 76.0
 const BOTTOM_BAR_Y: float = 636.0
 
 const END_BTN := Rect2(1040.0, 648.0, 196.0, 44.0)
 const GO_BTN := Rect2(824.0, 648.0, 196.0, 44.0)
+const ENTER_BTN := Rect2(612.0, 648.0, 196.0, 44.0)
 const CONFIRM_YES := Rect2(520.0, 408.0, 116.0, 40.0)
 const CONFIRM_NO := Rect2(648.0, 408.0, 116.0, 40.0)
 const RETURN_BTN := Rect2(566.0, 540.0, 148.0, 44.0)
@@ -33,7 +39,7 @@ const REVIVE_NO := Rect2(724.0, 392.0, 180.0, 46.0)
 
 var flow: SpringMapFlow = SpringMapFlow.new()
 var run: SpringRun
-var selected_cell: Vector2i = Vector2i(-1, -1)
+var selected_node: StringName = &""
 var status_message: String = ""
 var confirm_end: bool = false
 var elapsed: float = 0.0
@@ -88,18 +94,18 @@ func _process(delta: float) -> void:
 	RouteOverlayScript.tick_auto_march(self, run, delta)
 	queue_redraw()
 
-func cell_rect(cell: Vector2i) -> Rect2:
-	return Rect2(
-		GRID_ORIGIN + Vector2(float(cell.x - 1) * (CELL_SIZE + CELL_GAP), float(cell.y - 1) * (CELL_SIZE + CELL_GAP)),
-		Vector2(CELL_SIZE, CELL_SIZE)
-	)
+# --- geometry ----------------------------------------------------------------
 
-func cell_at(point: Vector2) -> Vector2i:
-	for row in range(1, SpringMapTemplate.SIZE + 1):
-		for col in range(1, SpringMapTemplate.SIZE + 1):
-			if cell_rect(Vector2i(row, col)).has_point(point):
-				return Vector2i(row, col)
-	return Vector2i(-1, -1)
+## Layout lives in spring_map_canvas.gd; the screen keeps one-line forwards so
+## input and drawing still read as if the geometry were local.
+func node_center(place: SpringPlace) -> Vector2:
+	return CanvasScript.node_center(run, place)
+
+func node_rect(place: SpringPlace) -> Rect2:
+	return CanvasScript.node_rect(run, place)
+
+func node_at(point: Vector2) -> SpringPlace:
+	return CanvasScript.node_at(run, point)
 
 func _to_view(point: Vector2) -> Vector2:
 	_compute_fit()
@@ -113,6 +119,8 @@ func _compute_fit() -> void:
 func get_pause_button_rect() -> Rect2:
 	return get_global_transform() * (GameplayHudLayout.map_fit(size) * GameplayHudLayout.MAP_PAUSE)
 
+# --- drawing -----------------------------------------------------------------
+
 func _draw() -> void:
 	_compute_fit()
 	draw_set_transform(_offset, 0.0, Vector2(_scale, _scale))
@@ -124,14 +132,12 @@ func _draw() -> void:
 	_draw_petals()
 	_draw_top_bar()
 	RouteOverlayScript.draw_mode_badge(self, run)
-	_draw_grid()
-	RouteOverlayScript.draw_route_on_grid(self, self, run, elapsed)
-	if run.route_plan == null or not run.route_plan.hard_mode:
-		_draw_selection()
+	_draw_edges()
+	_draw_nodes()
 	_draw_bottom_bar()
 	if confirm_end:
 		_draw_confirm()
-	if run.exploration.finished:
+	if run.finished:
 		_draw_finished()
 	if event_open:
 		EventViewScript.draw(self, run, _event_id_for(event_place), event_result)
@@ -146,7 +152,7 @@ func _draw() -> void:
 
 func _draw_background() -> void:
 	draw_rect(Rect2(Vector2.ZERO, VIEW), Color("#12171a"), true)
-	# Soft spring light in the upper third; keeps the flat grid from reading cold.
+	# Soft spring light in the upper third; keeps the flat graph from reading cold.
 	for index in range(6):
 		var alpha: float = 0.020 - float(index) * 0.003
 		var inset := float(index) * 46.0
@@ -163,91 +169,59 @@ func _draw_top_bar() -> void:
 	draw_line(Vector2(0.0, TOP_BAR_H), Vector2(VIEW.x, TOP_BAR_H), P.GOLD * Color(1, 1, 1, 0.45), 1.0)
 	var font := ThemeDB.fallback_font
 	draw_string(font, Vector2(36.0, 30.0), "春之境", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, P.GOLD_PALE)
-	draw_string(font, Vector2(36.0, 56.0), "模板 %d · 未尽之春" % run.template_id, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.TEXT_MUTED)
+	draw_string(font, Vector2(36.0, 56.0), run.progress_label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.TEXT_MUTED)
 
-	var exploration := run.exploration
-	var stamina_ratio: float = float(exploration.stamina) / float(ExplorationState.STAMINA_MAX)
-	var stamina_color: Color = P.CYAN if stamina_ratio > 0.3 else Color("#d98f6a")
-	draw_string(font, Vector2(300.0, 32.0), "探索体力", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
-	draw_string(font, Vector2(300.0, 58.0), "%d / %d" % [exploration.stamina, ExplorationState.STAMINA_MAX], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, stamina_color)
+	draw_string(font, Vector2(300.0, 32.0), "路线", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
+	draw_string(font, Vector2(300.0, 58.0), "%d 条" % run.map.path_count(), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.CYAN)
 
-	# Ten pips make the remaining distance legible without reading the number.
-	for index in range(ExplorationState.STAMINA_MAX):
-		var pip := Rect2(Vector2(392.0 + float(index) * 14.0, 44.0), Vector2(10.0, 10.0))
-		var filled: bool = index < exploration.stamina
-		draw_rect(pip, stamina_color if filled else Color(0.20, 0.23, 0.24), true)
-
-	draw_string(font, Vector2(580.0, 32.0), "花钿", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
-	draw_string(font, Vector2(580.0, 58.0), str(run.coins), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.GOLD_LIGHT)
-	draw_string(font, Vector2(680.0, 32.0), "补给", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
-	draw_string(font, Vector2(680.0, 58.0), str(run.supplies), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_STRONG)
-	draw_string(font, Vector2(780.0, 32.0), "四时花露", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
-	draw_string(font, Vector2(780.0, 58.0), "%d / %d" % [run.dew_total(), run.effective_dew_cap()], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_BODY)
-	draw_string(font, Vector2(900.0, 32.0), "记忆残页", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
-	draw_string(font, Vector2(900.0, 58.0), str(run.memory_pages), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_BODY)
-	draw_string(font, Vector2(1020.0, 32.0), "遗物", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
-	draw_string(font, Vector2(1020.0, 58.0), str(run.relics.size()), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_BODY)
+	draw_string(font, Vector2(420.0, 32.0), "花钿", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
+	draw_string(font, Vector2(420.0, 58.0), str(run.coins), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.GOLD_LIGHT)
+	draw_string(font, Vector2(520.0, 32.0), "补给", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
+	draw_string(font, Vector2(520.0, 58.0), str(run.supplies), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_STRONG)
+	draw_string(font, Vector2(620.0, 32.0), "四时花露", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
+	draw_string(font, Vector2(620.0, 58.0), "%d / %d" % [run.dew_total(), run.effective_dew_cap()], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_BODY)
+	draw_string(font, Vector2(760.0, 32.0), "记忆残页", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
+	draw_string(font, Vector2(760.0, 58.0), str(run.memory_pages), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_BODY)
+	draw_string(font, Vector2(880.0, 32.0), "遗物", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
+	draw_string(font, Vector2(880.0, 58.0), str(run.relics.size()), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_BODY)
 	draw_rect(COLLECTIBLES_BTN, P.BUTTON_BG, true)
 	draw_rect(COLLECTIBLES_BTN, P.BUTTON_BORDER, false, 1.2)
 	draw_string(font, COLLECTIBLES_BTN.position + Vector2(22.0, 25.0), "藏品", HORIZONTAL_ALIGNMENT_LEFT, COLLECTIBLES_BTN.size.x - 28.0, 14, P.BUTTON_TEXT)
 
-func _draw_grid() -> void:
-	var font := ThemeDB.fallback_font
-	draw_rect(Rect2(GRID_ORIGIN - Vector2(14.0, 14.0), Vector2(5.0 * CELL_SIZE + 4.0 * CELL_GAP + 28.0, 5.0 * CELL_SIZE + 4.0 * CELL_GAP + 28.0)), Color(0.09, 0.11, 0.12, 0.85), true)
-	for row in range(1, SpringMapTemplate.SIZE + 1):
-		for col in range(1, SpringMapTemplate.SIZE + 1):
-			var cell := Vector2i(row, col)
-			var rect := cell_rect(cell)
-			var place := run.template.place_at(cell)
-			var is_here: bool = cell == run.exploration.position
-			draw_rect(rect, _cell_fill(place, is_here), true)
-			draw_rect(rect, _cell_border(place, is_here), false, 1.4)
-			if place == null:
-				draw_string(font, rect.position + Vector2(rect.size.x * 0.5 - 6.0, rect.size.y * 0.5 + 6.0), "·", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.30, 0.33, 0.33))
-				continue
-			var done: bool = place.one_shot and run.exploration.completed.has(place.id)
-			var glyph_color: Color = _glyph_color(place.kind)
-			if done:
-				glyph_color = P.TEXT_DISABLED
-			draw_string(font, rect.position + Vector2(rect.size.x * 0.5 - 13.0, 40.0), place.glyph(), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, glyph_color)
-			var label: String = run.title_of(place)
-			draw_string(font, rect.position + Vector2(8.0, 66.0), label, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 16.0, 11, P.TEXT_DISABLED if done else P.TEXT_BODY)
-			if done:
-				draw_string(font, rect.position + Vector2(rect.size.x - 20.0, 20.0), "✓", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_MUTED)
+func _draw_edges() -> void:
+	CanvasScript.draw_edges(self, run)
 
-func _draw_selection() -> void:
-	if not run.template.is_inside(selected_cell):
-		return
-	var cost: int = run.exploration.cost_to(selected_cell)
-	var affordable: bool = run.exploration.can_afford(selected_cell) and not run.exploration.finished
-	var path := run.exploration.path_to(selected_cell)
-	for cell in path:
-		var rect := cell_rect(cell)
-		draw_rect(rect.grow(-22.0), (P.GOLD if affordable else Color(0.55, 0.30, 0.26)) * Color(1, 1, 1, 0.22), true)
-	var rect := cell_rect(selected_cell)
-	draw_rect(rect.grow(2.0), P.GOLD if affordable else Color("#8a4b42"), false, 2.0)
-	var font := ThemeDB.fallback_font
-	var hint: String = "前往 · %d 体力" % cost if affordable else "体力不足 · 需要 %d 点" % cost
-	draw_string(font, Vector2(rect.position.x, rect.position.y - 8.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.GOLD_PALE if affordable else Color("#c98a7a"))
+func _draw_nodes() -> void:
+	CanvasScript.draw_nodes(self, run)
 
 func _draw_bottom_bar() -> void:
 	draw_rect(Rect2(Vector2(0.0, BOTTOM_BAR_Y), Vector2(VIEW.x, VIEW.y - BOTTOM_BAR_Y)), Color(0.07, 0.09, 0.10, 0.94), true)
 	draw_line(Vector2(0.0, BOTTOM_BAR_Y), Vector2(VIEW.x, BOTTOM_BAR_Y), P.GOLD * Color(1, 1, 1, 0.35), 1.0)
 	var font := ThemeDB.fallback_font
 
-	var here: String = _place_label(run.exploration.position)
+	var here: String = _node_label(run.node_here())
 	draw_string(font, Vector2(36.0, 664.0), "当前位置  %s" % here, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_BODY)
 	draw_string(font, Vector2(36.0, 690.0), status_message, HORIZONTAL_ALIGNMENT_LEFT, 510.0, 12, P.TEXT_MUTED)
 	if RouteOverlayScript.draw_bottom_controls(self, run):
 		return
-	if not run.exploration.finished:
-		_draw_button(GO_BTN, "前往所选", run.template.is_inside(selected_cell) and run.exploration.can_move_to(selected_cell))
+	if not run.finished:
+		var chosen: SpringPlace = run.map.node(selected_node) if selected_node != &"" else null
+		_draw_button(GO_BTN, "前往所选", chosen != null and run.can_enter(selected_node))
 		_draw_button(END_BTN, "结束探索", true)
 
-	if run.exploration.can_interact():
-		var place := run.exploration.place_here()
-		var label: String = "进入 · %s" % run.title_of(place)
-		_draw_button(Rect2(612.0, 648.0, 196.0, 44.0), label, true)
+	if _can_interact_here():
+		_draw_button(ENTER_BTN, "进入 · %s" % run.title_of(run.node_here()), true)
+
+## A one-shot node may be entered once; a shop may be entered again (§1.3).
+func _can_interact_here() -> bool:
+	if run == null or run.finished:
+		return false
+	var place: SpringPlace = run.node_here()
+	if place == null:
+		return false
+	if place.one_shot and run.completed.has(place.id):
+		return false
+	return true
 
 func _draw_button(rect: Rect2, label: String, enabled: bool) -> void:
 	var bg: Color = P.BUTTON_BG if enabled else P.PANEL_DISABLED
@@ -265,7 +239,7 @@ func _draw_confirm() -> void:
 	draw_rect(panel, P.GOLD, false, 2.0)
 	var font := ThemeDB.fallback_font
 	draw_string(font, panel.position + Vector2(28.0, 46.0), "结束春之境探索？", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.GOLD_PALE)
-	draw_string(font, panel.position + Vector2(28.0, 82.0), "剩余体力 %d 点将作废，不转移至下一区域。" % run.exploration.stamina, HORIZONTAL_ALIGNMENT_LEFT, panel.size.x - 56.0, 13, P.TEXT_BODY)
+	draw_string(font, panel.position + Vector2(28.0, 82.0), "本局的进度将作废，不转移至下一区域。", HORIZONTAL_ALIGNMENT_LEFT, panel.size.x - 56.0, 13, P.TEXT_BODY)
 	_draw_button(CONFIRM_YES, "确认结束", true)
 	_draw_button(CONFIRM_NO, "取消", true)
 
@@ -273,14 +247,14 @@ func _draw_finished() -> void:
 	draw_rect(Rect2(Vector2.ZERO, VIEW), P.OVERLAY_SCRIM, true)
 	# 留白式结局：文案来自 SpringEnding（可测试），这里只负责绘制。平定一局有多行
 	# 收束文字，其余结束较短；面板按行数伸缩，按钮用常量定位、始终贴在面板下方。
-	var ending: Dictionary = EndingScript.ending_for(run.exploration.finish_reason, run.event_log)
+	var ending: Dictionary = EndingScript.ending_for(run.finish_reason, run.event_log)
 	var lines: Array = ending.get("lines", [])
 	var panel_h: float = 148.0 + 24.0 * float(lines.size())
 	var panel := Rect2(390.0, 250.0, 500.0, panel_h)
 	draw_rect(panel, P.OVERLAY_BG, true)
 	draw_rect(panel, P.GOLD, false, 2.0)
 	var font := ThemeDB.fallback_font
-	var color: Color = P.WARN if run.exploration.finish_reason == "defeat" else P.GOLD_PALE
+	var color: Color = P.WARN if run.finish_reason == "defeat" else P.GOLD_PALE
 	draw_string(font, panel.position + Vector2(28.0, 40.0), str(ending.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, color)
 	for index in range(lines.size()):
 		draw_string(font, panel.position + Vector2(28.0, 76.0 + 24.0 * float(index)), str(lines[index]), HORIZONTAL_ALIGNMENT_LEFT, panel.size.x - 56.0, 13, P.TEXT_BODY)
@@ -288,51 +262,12 @@ func _draw_finished() -> void:
 	draw_string(font, panel.position + Vector2(28.0, panel_h - 30.0), footer, HORIZONTAL_ALIGNMENT_LEFT, panel.size.x - 56.0, 12, P.TEXT_MUTED)
 	_draw_button(RETURN_BTN, "返回大厅", true)
 
-func _cell_fill(place: SpringPlace, is_here: bool) -> Color:
+func _node_label(place: SpringPlace) -> String:
 	if place == null:
-		return Color(0.12, 0.14, 0.14, 0.9) if not is_here else Color(0.18, 0.19, 0.15, 0.95)
-	match place.kind:
-		SpringPlace.Kind.BOSS:
-			return Color(0.26, 0.18, 0.16, 0.95)
-		SpringPlace.Kind.ELITE:
-			return Color(0.22, 0.17, 0.24, 0.95)
-		SpringPlace.Kind.BATTLE:
-			return Color(0.19, 0.16, 0.15, 0.95)
-		SpringPlace.Kind.EVENT:
-			return Color(0.15, 0.19, 0.20, 0.95)
-		SpringPlace.Kind.SHOP:
-			return Color(0.16, 0.19, 0.16, 0.95)
-		_:
-			return Color(0.17, 0.17, 0.17, 0.95)
-
-func _cell_border(place: SpringPlace, is_here: bool) -> Color:
-	if is_here:
-		return P.GOLD
-	if place == null:
-		return Color(0.20, 0.22, 0.22)
-	return _glyph_color(place.kind) * Color(1, 1, 1, 0.55)
-
-func _glyph_color(kind: int) -> Color:
-	match kind:
-		SpringPlace.Kind.BOSS:
-			return P.GOLD_LIGHT
-		SpringPlace.Kind.ELITE:
-			return Color("#c8a0d8")
-		SpringPlace.Kind.BATTLE:
-			return Color("#d8a08a")
-		SpringPlace.Kind.EVENT:
-			return P.CYAN
-		SpringPlace.Kind.SHOP:
-			return Color("#a8c89a")
-		SpringPlace.Kind.HIDDEN:
-			return P.TEXT_FAINT
-	return P.TEXT_BODY
-
-func _place_label(cell: Vector2i) -> String:
-	var place := run.template.place_at(cell)
-	if place == null:
-		return "空地 (%d,%d)" % [cell.x, cell.y]
+		return "尚未出发"
 	return run.title_of(place)
+
+# --- input -------------------------------------------------------------------
 
 func _gui_input(event: InputEvent) -> void:
 	if RouteOverlayScript.handle_gui_event(self, run, event):
@@ -377,15 +312,15 @@ func _gui_input(event: InputEvent) -> void:
 	if confirm_end:
 		if CONFIRM_YES.has_point(point):
 			confirm_end = false
-			run.exploration.end_exploration()
-			status_message = "已结束探索。剩余体力作废。"
+			run.finish_run("ended_by_player")
+			status_message = "已结束探索。"
 			_save()
 		elif CONFIRM_NO.has_point(point):
 			confirm_end = false
 		queue_redraw()
 		accept_event()
 		return
-	if run.exploration.finished:
+	if run.finished:
 		if RETURN_BTN.has_point(point):
 			# The run is over, so the save has nothing left to resume (§5.3).
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
@@ -406,7 +341,7 @@ func _gui_input(event: InputEvent) -> void:
 		queue_redraw()
 		accept_event()
 		return
-	if run.exploration.can_interact() and Rect2(612.0, 648.0, 196.0, 44.0).has_point(point):
+	if _can_interact_here() and ENTER_BTN.has_point(point):
 		_enter_here()
 		queue_redraw()
 		accept_event()
@@ -417,37 +352,43 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 		return
 
-	var cell := cell_at(point)
-	if cell != Vector2i(-1, -1):
-		selected_cell = cell
-		status_message = "选中 %s · 距离 %d 格" % [_place_label(cell), run.exploration.cost_to(cell)]
-		if cell == run.exploration.position and run.exploration.can_interact():
-			_enter_here()
+	var node := node_at(point)
+	if node != null:
+		selected_node = node.id
+		if node.id == run.current_node:
+			status_message = "%s · %s" % [run.title_of(node), run.progress_label()]
+			if _can_interact_here():
+				_enter_here()
+		elif run.can_enter(node.id):
+			status_message = "选中 %s · 前往后进入第 %d 层" % [run.title_of(node), node.layer + 1]
+		else:
+			status_message = "%s · 这一层还没走到。" % run.title_of(node)
 	queue_redraw()
 	accept_event()
 
 func _try_move() -> void:
-	if not run.template.is_inside(selected_cell):
-		status_message = "先在地图上选择一个地点。"
+	if selected_node == &"":
+		status_message = "先在地图上选择一个节点。"
 		return
-	if not run.exploration.can_afford(selected_cell):
-		status_message = "体力不足：需要 %d 点，剩余 %d 点。" % [run.exploration.cost_to(selected_cell), run.exploration.stamina]
+	if not run.can_enter(selected_node):
+		status_message = "这个节点现在到不了。"
 		return
-	if not run.exploration.move_to(selected_cell):
-		status_message = "无法移动。"
+	var target: SpringPlace = run.map.node(selected_node)
+	if not run.enter_node(selected_node):
+		status_message = "无法前进。"
 		return
-	status_message = "抵达 %s · 剩余体力 %d" % [_place_label(run.exploration.position), run.exploration.stamina]
+	status_message = "抵达 %s · %s" % [run.title_of(target), run.progress_label()]
 	_save()
 
 func _save() -> bool:
 	return flow.save(self)
 
 func _enter_here() -> void:
-	var place := run.exploration.place_here()
+	var place := run.node_here()
 	if place == null:
 		return
-	if place.one_shot and run.exploration.completed.has(place.id):
-		status_message = "该地点已完成。"
+	if place.one_shot and run.completed.has(place.id):
+		status_message = "该节点已完成。"
 		return
 	match place.kind:
 		SpringPlace.Kind.BATTLE:
@@ -462,6 +403,21 @@ func _enter_here() -> void:
 			_open_shop()
 		SpringPlace.Kind.HIDDEN:
 			_open_event(place)
+		SpringPlace.Kind.REST:
+			_rest_here()
+
+## §1.3: a rest node is resolved on the spot. It heals half the missing health,
+## and falls back to supplies when the party is already whole - a node that does
+## nothing is worse than one that gives something small.
+func _rest_here() -> void:
+	var healed: int = run.heal_fraction(0.5)
+	if healed > 0:
+		status_message = "在此休整，恢复了 %d 点生命。" % healed
+	else:
+		run.add_supplies(3)
+		status_message = "在此休整，补给了 3 份补给。"
+	run.complete_node(run.current_node)
+	_save()
 
 func _start_battle(place: SpringPlace, kind: String) -> void:
 	flow.start_battle(self, place, kind)
@@ -478,11 +434,8 @@ func _open_event(place: SpringPlace) -> void:
 func _event_id_for(place: SpringPlace) -> StringName:
 	if place == null:
 		return &""
-	# The random slot carries no identity of its own: the run drew one (§10.3).
-	if place.id == &"event_random":
-		return run.random_event_id
-	# The hidden place resolves to a hoard, which is the one event that only
-	# exists through a reveal.
+	# The hidden node always resolves to the hoard, which is the one event that
+	# only exists through a reveal (§1.7).
 	if place.kind == SpringPlace.Kind.HIDDEN:
 		return &"hidden_hoard"
 	return place.payload
@@ -494,7 +447,7 @@ func _apply_returned_battle() -> bool:
 	return flow.apply_returned_battle(self)
 
 func _reveal_hidden_place() -> void:
-	if run.reveal_first_hidden_cell():
+	if run.reveal_hidden():
 		status_message += " 地图上多出一处「隐秘之地」。"
 		return
 	status_message += " 地图上已经没有能藏东西的地方了。"
@@ -584,7 +537,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			return
 		if confirm_end:
 			confirm_end = false
-		elif not run.exploration.finished:
+		elif not run.finished:
 			confirm_end = true
 		queue_redraw()
 		accept_event()

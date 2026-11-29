@@ -50,24 +50,24 @@ func _test_map_flow_failures() -> void:
 	map.atelier_save_path = WALLET
 	root.add_child(map)
 	map.set_process(false)
-	var event_place = map.run.template.places_of(SpringPlace.Kind.EVENT)[0]
+	var event_place = map.run.map.places_of(SpringPlace.Kind.EVENT)[0]
 	map.event_place = event_place
 	map.event_result = {"battle": "MISSING_ENCOUNTER"}
 	map.event_open = true
 	map.run.pending_event = {"place": String(event_place.id), "result": map.event_result}
 	map._close_event()
 	_check(map.event_open and not map.run.pending_event.is_empty(), "missing ambush keeps event open and pending")
-	_check(not map.run.exploration.completed.has(event_place.id), "missing ambush cannot complete and discard its place")
+	_check(not map.run.completed.has(event_place.id), "missing ambush cannot complete and discard its place")
 	map.run.pending_event.clear()
 	map.event_result = {}
 	map.event_open = false
-	var place = map.run.template.places_of(SpringPlace.Kind.BATTLE)[0]
-	map.run.exploration.move_to(place.cell)
+	var place = map.run.map.places_of(SpringPlace.Kind.BATTLE)[0]
+	map.run.current_node = place.id
 	var calls := {"count": 0}
 	map.flow.scene_change = func(_tree, _path, _label): calls.count += 1; return ERR_CANT_OPEN
 	map._start_battle(place, SpringBattleBridge.KIND_BATTLE)
 	_check(calls.count == 1 and not SpringBattleBridge.has_pending(), "failed scene travel clears transient battle handoff")
-	_check(FileAccess.file_exists(CHECKPOINT) and not map.run.exploration.completed.has(place.id), "failed travel preserves the saved run and unfinished fight")
+	_check(FileAccess.file_exists(CHECKPOINT) and not map.run.completed.has(place.id), "failed travel preserves the saved run and unfinished fight")
 	map.save_path = "user://coordination-missing-parent/checkpoint.json"
 	map._start_battle(place, SpringBattleBridge.KIND_BATTLE)
 	_check(calls.count == 1 and not SpringBattleBridge.has_pending(), "failed checkpoint prevents any scene travel")

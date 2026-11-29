@@ -82,13 +82,13 @@ func _prepare_once() -> void:
 		RegionProgressionScript.get_unlocked_region_ids(),
 		scene_available
 	)
-	if not run.pending_event.is_empty() and run.exploration.completed.has(StringName(run.pending_event.get("place", ""))):
+	if not run.pending_event.is_empty() and run.completed.has(StringName(run.pending_event.get("place", ""))):
 		run.pending_event.clear()
 	var transition: Dictionary = outcome.get("region_transition", {})
 	if run.pending_hidden_reveal:
 		run.pending_hidden_reveal = false
 		if not bool(transition.get("can_enter", false)):
-			run.reveal_first_hidden_cell()
+			run.reveal_hidden()
 	record["phase"] = "prepared"
 	record["outcome"] = {
 		"message": str(outcome.get("message", "")),

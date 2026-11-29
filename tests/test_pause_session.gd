@@ -144,10 +144,9 @@ func _test_reinforcement_scaling_roundtrip(legacy: bool) -> void:
 func _test_spring_and_map_roundtrip() -> void:
 	var run := SpringRun.begin(12)
 	var place: SpringPlace
-	for candidate in run.template.places:
-		if candidate.kind == SpringPlace.Kind.BATTLE:
-			place = candidate
-			break
+	for candidate in run.map.places_of(SpringPlace.Kind.BATTLE):
+		place = candidate
+		break
 	_check(SpringBattleBridge.prepare(run, place.payload, place.id), "spring fight captures its original parent map")
 	var view := BattleScene.instantiate()
 	root.add_child(view)
@@ -170,7 +169,8 @@ func _test_spring_and_map_roundtrip() -> void:
 	await process_frame
 	SpringBattleBridge.clear_pending()
 	SpringBattleBridge.restore_map = false
-	var data := {"scene": "map", "run": run.to_dict(), "ui": {"shop_open": true, "shop_tab": 2, "selected_cell": Vector2i(2, 3)}}
+	var picked: StringName = run.map.nodes_in(2)[0].id
+	var data := {"scene": "map", "run": run.to_dict(), "ui": {"shop_open": true, "shop_tab": 2, "selected_node": String(picked)}}
 	_check(SessionSave.write(data), "map and open-shop state are saved")
 	_check(SessionSave.stage() == SessionSave.MAP_PATH, "map resume chooses the map scene")
 	var map: Node = load(SessionSave.MAP_PATH).instantiate()
@@ -179,8 +179,8 @@ func _test_spring_and_map_roundtrip() -> void:
 	root.add_child(map)
 	current_scene = map
 	shell.open_pause()
-	_check(map.run.seed_value == 12 and map.run.exploration.stamina == run.exploration.stamina, "map resume keeps its seed and stamina")
-	_check(map.shop_open and map.shop_tab == 2 and map.selected_cell == Vector2i(2, 3), "map resume preserves open shop and selected location")
+	_check(map.run.seed_value == 12 and map.run.current_node == run.current_node, "map resume keeps its seed and position")
+	_check(map.shop_open and map.shop_tab == 2 and map.selected_node == picked, "map resume preserves open shop and selected node")
 	shell.resume()
 	map.queue_free()
 	await process_frame
@@ -206,10 +206,9 @@ func _test_return_to_title_actions() -> void:
 	_check(SessionSave.write(old_save), "an earlier suspend slot exists before unsaved exit")
 	var before := FileAccess.get_file_as_string(SessionSave.path())
 	var run := SpringRun.begin(12)
-	for place in run.template.places:
-		if place.kind == SpringPlace.Kind.BATTLE:
-			SpringBattleBridge.prepare(run, place.payload, place.id)
-			break
+	for place in run.map.places_of(SpringPlace.Kind.BATTLE):
+		SpringBattleBridge.prepare(run, place.payload, place.id)
+		break
 	var battle := BattleScene.instantiate()
 	root.add_child(battle)
 	current_scene = battle

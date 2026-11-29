@@ -1,7 +1,7 @@
 class_name PlaySession
 extends RefCounted
 
-const MAP_UI: Array[String] = ["selected_cell", "confirm_end", "shop_open", "shop_tab", "shop_sell_page", "shop_message", "status_message"]
+const MAP_UI: Array[String] = ["selected_node", "confirm_end", "shop_open", "shop_tab", "shop_sell_page", "shop_message", "status_message"]
 static var last_error := ""
 
 

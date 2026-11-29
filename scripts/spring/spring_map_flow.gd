@@ -5,6 +5,7 @@ const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const RegionProgressionScript = preload("res://scripts/spring/spring_region_progression.gd")
 const EventCatalogScript = preload("res://scripts/spring/spring_event_catalog.gd")
 const EncounterCatalogScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
+const RouteOverlayScript = preload("res://scripts/spring/spring_route_overlay.gd")
 
 static func should_start_fresh_run(requested_mode: String, restored_run, has_battle_result: bool = false) -> bool:
 	if has_battle_result:
@@ -12,7 +13,7 @@ static func should_start_fresh_run(requested_mode: String, restored_run, has_bat
 	if restored_run != null and not restored_run.pending_battle_settlement.is_empty():
 		return false
 	if requested_mode in ["hard", "normal"]:
-		return restored_run == null or restored_run.exploration.finished
+		return restored_run == null or restored_run.finished
 	return restored_run == null
 
 
@@ -49,12 +50,15 @@ func initialize(view) -> void:
 			var restored := SpringRun.load_from_file(view.save_path)
 			if restored != null:
 				view.run = restored
-				if view.run.exploration.finished:
+				if view.run.finished:
 					view.status_message = "春之境已完成。下一站：夏之境（当前版本尚未开放）。"
 				else:
-					view.status_message = "已恢复本局：模板 %d · 剩余体力 %d。" % [view.run.template_id, view.run.exploration.stamina]
+					view.status_message = "已恢复本局：%s。" % view.run.progress_label()
 			elif should_start_fresh_run(req_mode, null, BridgeScript.has_result()):
+				var refusal: String = SpringRun.last_load_error
 				view.start_new_run(int(Time.get_unix_time_from_system()) % 100000, false)
+				if not refusal.is_empty():
+					view.status_message = refusal + "本局已重新开始。"
 			else:
 				view.status_message = "战前存档无法读取，保留待结算结果。"
 	if view.run != null and not view.run.pending_battle_settlement.is_empty():
@@ -67,7 +71,7 @@ func initialize(view) -> void:
 		_redirect_after_entry(view, SpringOutro.SCENE_PATH, "春之境 · 此程暂歇")
 		return
 	if not view.run.pending_event.is_empty():
-		view.event_place = view.run.template.place_by_id(StringName(view.run.pending_event["place"]))
+		view.event_place = view.run.map.node(StringName(view.run.pending_event["place"]))
 		view.event_result = view.run.pending_event["result"]
 		view.event_open = view.event_place != null
 
@@ -93,15 +97,19 @@ func _redirect_when_idle(view_ref: WeakRef, path: String, label: String) -> void
 		view = view_ref.get_ref()
 
 func start_new_run(view, seed_value: int, hard_mode: bool = false) -> void:
-	view.run = SpringRunStorage.start(seed_value, hard_mode, view.save_path, view.atelier_save_path)
+	# Hard mode needs the chain picker that the redesign has not built yet (§1.8).
+	# Refusing it here, loudly, beats half-supporting it: a run that silently
+	# ignores the requested mode is worse than one that says so.
+	var refused_hard: bool = hard_mode and not RouteOverlayScript.is_available()
+	view.run = SpringRunStorage.start(seed_value, hard_mode and not refused_hard, view.save_path, view.atelier_save_path)
 	if view.run == null:
 		view.status_message = "无法读取或写入出征存档，原存档已保留。"
 		return
-	view.selected_cell = Vector2i(-1, -1)
-	if hard_mode:
-		view.status_message = "【困难·一笔画】长按棋盘拖动连接任意数量节点，结尾必须落于「王」！"
+	view.selected_node = &""
+	if refused_hard:
+		view.status_message = RouteOverlayScript.BADGE_TEXT + "。"
 	else:
-		view.status_message = "抵达 %s。点击地点查看路程与体力消耗。" % view._place_label(view.run.template.start_cell)
+		view.status_message = "开局了。整张地图都看得见，先规划再迈步。"
 	view.confirm_end = false
 
 func save(view) -> bool:
@@ -131,7 +139,7 @@ func apply_returned_battle(view) -> bool:
 	if view.run == null or not BridgeScript.has_result():
 		return false
 	var result: Dictionary = BridgeScript.last_result
-	if view.run.exploration.completed.has(StringName(result.get("place", ""))):
+	if view.run.completed.has(StringName(result.get("place", ""))):
 		BridgeScript.consume_result()
 		return false
 	var next_scene_path := RegionProgressionScript.scene_path_for(RegionProgressionScript.REGION_SUMMER)
@@ -140,7 +148,7 @@ func apply_returned_battle(view) -> bool:
 		view.run, result, RegionProgressionScript.get_unlocked_region_ids(), scene_available
 	)
 	view.status_message = str(outcome.get("message", view.status_message))
-	if not view.run.pending_event.is_empty() and view.run.exploration.completed.has(StringName(view.run.pending_event["place"])):
+	if not view.run.pending_event.is_empty() and view.run.completed.has(StringName(view.run.pending_event["place"])):
 		view.run.pending_event.clear()
 	var transition: Dictionary = outcome.get("region_transition", {})
 	if view.run.pending_hidden_reveal:
@@ -191,7 +199,7 @@ func close_event(view) -> void:
 		launch(view, battle_id, view.event_place.id, kind)
 		return
 	if view.event_place != null:
-		view.run.complete_place(view.event_place)
+		view.run.complete_node(view.event_place.id)
 	view.event_open = false
 	view.event_result = {}
 	view.run.pending_event.clear()
@@ -229,7 +237,7 @@ func handle_revive_tap(view, point: Vector2) -> void:
 		return
 	if view.REVIVE_NO.has_point(point):
 		view.run.revive_prompt = false
-		view.run.exploration.finish("defeat")
+		view.run.finish_run("defeat")
 		view._save()
 
 

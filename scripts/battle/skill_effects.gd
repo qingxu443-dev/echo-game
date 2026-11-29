@@ -85,8 +85,8 @@ static func _run_absolute_guard(battle, _skill, _target_actor_id: String) -> boo
 
 # --- shared attack -----------------------------------------------------------
 
-## Shared normal attack: adjacent single target, damage only. Characters with an
-## extra rider (Sakura's mark) use their own executor instead.
+## Shared normal attack: single target inside the skill's own range, damage only.
+## Characters with an extra rider (Sakura's mark) use their own executor instead.
 static func _basic_attack(battle, skill, target_actor_id: String) -> bool:
 	var caster = battle.get_active_character()
 	if not _can_cast(battle, caster, skill):
@@ -94,7 +94,10 @@ static func _basic_attack(battle, skill, target_actor_id: String) -> bool:
 	var target = battle.actors.get(target_actor_id)
 	if target == null or target.team != "enemy" or not target.is_alive():
 		return false
-	if GridRulesScript.manhattan_distance(caster.cell, target.cell) != 1:
+	# Reach comes from the skill definition. This used to hardcode "distance == 1",
+	# so a ranged basic attack would have been refused with no error anywhere - the
+	# shared executor is exactly where such a character would land.
+	if not can_aim(battle, skill, target):
 		return false
 	if not battle.ap.spend(skill.ap_cost):
 		return false

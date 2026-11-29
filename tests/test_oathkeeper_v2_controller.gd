@@ -5,6 +5,8 @@ const ActorScript = preload("res://scripts/actors/battle_actor.gd")
 const IntentScript = preload("res://scripts/battle/battle_intent.gd")
 const IntentPlannerScript = preload("res://scripts/battle/intent_planner.gd")
 const IntentResolverScript = preload("res://scripts/battle/intent_resolver.gd")
+const SkillEffectsScript = preload("res://scripts/battle/skill_effects.gd")
+const SkillDefinitionScript = preload("res://scripts/battle/skill_definition.gd")
 
 
 func _run() -> void:
@@ -24,6 +26,7 @@ func _run() -> void:
 	_test_guard_counters_area_hit_once_per_intent()
 	_test_knockback_shifts_active_telegraphs()
 	_test_resolved_telegraphs_ignore_knockback()
+	_test_basic_attack_reads_skill_range()
 	_report()
 
 
@@ -379,6 +382,39 @@ func _test_resolved_telegraphs_ignore_knockback() -> void:
 	_check(intent.state == IntentScript.IntentState.RESOLVED, "the fired telegraph stays resolved")
 	_check(intent.target_cell == planned, "a resolved telegraph no longer follows its owner")
 	battle.queue_free()
+
+
+## The shared basic-attack executor reads reach from the skill definition. It used
+## to hardcode `manhattan_distance != 1`, so a ranged basic attack would have been
+## refused with no error anywhere - the skill would simply never fire.
+func _test_basic_attack_reads_skill_range() -> void:
+	var battle = ControllerScript.new()
+	root.add_child(battle)
+	battle.start_encounter(Vector2i(1, 1), [Vector2i(3, 1)])
+	battle.beacons.clear()
+	var enemy = battle.get_actor("vanguard_00")
+	_check(enemy != null, "the probe encounter spawns its enemy")
+
+	var melee = _probe_basic_attack(&"probe_melee", 1, 1)
+	_check(not SkillEffectsScript._basic_attack(battle, melee, "vanguard_00"), "a one-cell basic attack refuses a target two cells away")
+
+	var ranged = _probe_basic_attack(&"probe_ranged", 1, 2)
+	var health_before: int = enemy.health
+	_check(SkillEffectsScript._basic_attack(battle, ranged, "vanguard_00"), "a two-cell basic attack reaches the same target")
+	_check(enemy.health < health_before, "the ranged basic attack deals its damage")
+	battle.queue_free()
+
+
+func _probe_basic_attack(skill_id: StringName, min_range: int, max_range: int):
+	var skill = SkillDefinitionScript.new()
+	skill.skill_id = skill_id
+	skill.ap_cost = 1
+	skill.target_mode = SkillDefinitionScript.TARGET_ACTOR
+	skill.min_range = min_range
+	skill.max_range = max_range
+	skill.damage_type = SkillDefinitionScript.DAMAGE_PHYSICAL
+	skill.damage_multiplier = 1.0
+	return skill
 
 
 ## The taunt's promise: a melee aimed at the tile the player abandoned is pulled

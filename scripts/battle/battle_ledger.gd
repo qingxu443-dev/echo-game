@@ -40,6 +40,11 @@ var dest_lee_batch_depth: int = 0
 var dest_lee_death_queue: Array[Dictionary] = []
 var dest_lee_chain_active: bool = false
 var dest_lee_chain_hit_targets: Dictionary = {}
+## Death Embers: separate per-enemy-turn recovery budgets for ignition DOT and Lee's detonation.
+var dest_lee_ignition_dot_heal_turn: int = -1
+var dest_lee_ignition_dot_heal_count: int = 0
+var dest_lee_ignition_active_heal_turn: int = -1
+var dest_lee_ignition_active_heal_count: int = 0
 
 
 ## 每场遭遇开始时清空全部账本。旧版分散在 BattleFlow.start_encounter 的
@@ -63,6 +68,10 @@ func reset_for_encounter() -> void:
 	dest_lee_death_queue.clear()
 	dest_lee_chain_active = false
 	dest_lee_chain_hit_targets.clear()
+	dest_lee_ignition_dot_heal_turn = -1
+	dest_lee_ignition_dot_heal_count = 0
+	dest_lee_ignition_active_heal_turn = -1
+	dest_lee_ignition_active_heal_count = 0
 
 
 ## 反击去重现在按 intent_id 在意图解析阶段完成；保留空回合钩子以兼容 BattleFlow。

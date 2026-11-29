@@ -204,7 +204,10 @@ func damage_beacon_at(cell: Vector2i, amount: int, source_actor_id: String, acti
 	var dmg: int = maxi(1, amount) if use_amount_for_chests or str(b.get("kind", "")) == "ward_node" else 1
 	b["health"] = maxi(0, int(b["health"]) - dmg)
 	beacons[cell] = b
-	_emit_event("beacon_damaged", source_actor_id, str(b["id"]), "action=%s cell=%s applied=%d health=%d" % [action_id, str(cell), dmg, int(b["health"])])
+	_emit_event("beacon_damaged", source_actor_id, str(b["id"]), "action=%s cell=%s applied=%d health=%d" % [action_id, str(cell), dmg, int(b["health"])], {
+		"applied": dmg,
+		"health": int(b["health"]),
+	})
 	if int(b["health"]) <= 0:
 		_emit_event("beacon_destroyed", source_actor_id, str(b["id"]), "cell=%s" % str(cell))
 		# 春之结界 (§15.2): breaking a node permanently cancels the defense it
@@ -527,13 +530,20 @@ func _resolve_absolute_guard_counter(intent) -> void:
 	IntentResolverScript.absolute_guard_counter(self, intent)
 
 
-func _emit_event(event_type: String, actor_id: String, target_id: String, detail: String) -> void:
+## `fields` carries the numbers a consumer needs (applied, absorbed, raw, ...).
+## `detail` stays as the human/log line, but nothing has to parse it any more:
+## the presentation layer used to read `applied=` back out of this string, so any
+## wording change silently broke the floating numbers.
+func _emit_event(event_type: String, actor_id: String, target_id: String, detail: String, fields: Dictionary = {}) -> void:
 	event_sequence += 1
-	battle_event.emit({
+	var event := {
 		"sequence": event_sequence,
 		"turn": turn_number,
 		"type": event_type,
 		"actor_id": actor_id,
 		"target_id": target_id,
 		"detail": detail
-	})
+	}
+	for key in fields:
+		event[key] = fields[key]
+	battle_event.emit(event)

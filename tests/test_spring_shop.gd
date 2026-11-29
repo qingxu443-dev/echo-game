@@ -24,6 +24,7 @@ func _run() -> void:
 	_test_save_round_trip()
 	_test_deterministic_stock()
 	_test_rows_clear_the_footer()
+	_test_shelves_cover_the_whole_roster()
 
 
 func _fresh_run(seed_value: int = 21) -> SpringRun:
@@ -328,3 +329,28 @@ func _test_rows_clear_the_footer() -> void:
 			_check(not row.intersects(button), "row %d clears the footer button at %s" % [index, button])
 		_check(row.end.y < SpringShopView.MESSAGE_Y, "row %d ends above the status line" % index)
 	_check(SpringShopView.MESSAGE_Y < SpringShopView.REFRESH_BTN.position.y, "the status line sits above the footer")
+
+
+## The shop used to keep a hand-written copy of the loot ids, and it went stale:
+## `upg_deep_judgment` shipped as a chest drop but never appeared on a shelf.
+## The shelves now ask the roster directly, so this guards the wiring rather
+## than a list - but it still catches "the pool silently ignores a category".
+func _test_shelves_cover_the_whole_roster() -> void:
+	var ids: Array[StringName] = LootCatalogScript.all_ids()
+	_check(ids.size() == LootCatalogScript.item_count(), "the roster reports one id per sheet")
+	var reachable := {}
+	# Roll enough shops that every category is drawn many times over.
+	for seed_value in range(1, 25):
+		var shop := SpringShop.create(seed_value)
+		for entry in shop.stock:
+			reachable[str(entry["id"])] = true
+	var missing: Array[String] = []
+	for item_id in ids:
+		var item: Dictionary = LootCatalogScript.get_item(item_id)
+		var kind := str(item.get("kind", ""))
+		# Supplies come from a bundle id, not a sheet, so sheets must all appear.
+		if kind == LootCatalog.KIND_WEAPON or kind == LootCatalog.KIND_ARMOR \
+				or kind == LootCatalog.KIND_CONSUMABLE or kind == LootCatalog.KIND_SKILL_UPGRADE:
+			if not reachable.has(str(item_id)):
+				missing.append(str(item_id))
+	_check(missing.is_empty(), "every sellable sheet can reach a shelf (missing: %s)" % str(missing))

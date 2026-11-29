@@ -62,6 +62,20 @@ static func current_seed() -> int:
 	return _rng.seed
 
 
+## Where the generator has got to inside its stream. A suspended battle has to
+## resume the same drop sequence, not restart it from the seed.
+static func current_state() -> int:
+	return _rng.state
+
+
+## Restores both halves of a suspended generator. Seed first, then state:
+## assigning `state` alone re-derives nothing, and assigning `seed` rewinds the
+## stream to its first draw, so the order is not cosmetic.
+static func restore_rng(seed_value: int, state: int) -> void:
+	_rng.seed = seed_value
+	_rng.state = state
+
+
 static func roll_random_item() -> Dictionary:
 	if _definitions.is_empty():
 		return {}
@@ -102,6 +116,17 @@ static func get_item(item_id: StringName) -> Dictionary:
 
 static func item_count() -> int:
 	return _definitions.size()
+
+
+## Every id the roster carries, in declaration order. Callers that need "all the
+## loot" (the shop's shelves, for one) must ask here instead of re-listing the
+## ids: a second hand-written copy silently goes stale the moment an item is
+## added, and nothing fails - the new item just never shows up in that pool.
+static func all_ids() -> Array[StringName]:
+	var result: Array[StringName] = []
+	for definition in _definitions:
+		result.append(definition.id)
+	return result
 
 
 ## Every sheet must stay valid, or a typo in one .tres silently ships a broken

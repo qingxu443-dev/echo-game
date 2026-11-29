@@ -140,7 +140,7 @@ project.godot → scenes/menu/main_menu.tscn → scenes/lobby/lobby.tscn
 | `encounter_definition.gd` | 单关数据与布阵自洽校验 | 只描述配置，不持有运行时状态 |
 | `level_catalog.gd` | 三关 `.tres` 的固定播放顺序 | 不使用随机布阵与目录扫描 |
 | `run_state.gd` | 领队的跨关血量与武器/护甲槽、共享背包、技能铭文强化与 `reset()` 清空 | 不是每名队员独立装备；穿脱指向领队，消耗品指向当前角色，不能把其生命覆盖进领队存档 |
-| `loot_catalog.gd` | 遗迹宝箱战利品名册：显式引用 13 张 `data/loot/*.tres`，`to_dict()` 维持字典契约；掉落 RNG 可播种（默认种子 0 供无头可复现，新局按时间播种并记入 `run_state.loot_seed`） | 玩家与敌人共享同一份物品属性结构，保证对称抢宝规则 |
+| `loot_catalog.gd` | 遗迹宝箱战利品名册：显式引用 14 张 `data/loot/*.tres`，`to_dict()` 维持字典契约；掉落 RNG 可播种（默认种子 0 供无头可复现，新局按时间播种）；`seed_rng` / `current_seed` / `current_state` / `restore_rng` 是 RNG 的唯一出入口，暂停存档也走它们 | 玩家与敌人共享同一份物品属性结构，保证对称抢宝规则 |
 | `loot_item_definition.gd` | 单件战利品数据（Resource）：类别、名称、描述、装备数值、消耗效果、铭文 `mod_id` 与敌方偷取载荷 `enemy_*` | 纯数据；改数值只动 `data/loot/*.tres` |
 
 ### 角色层（`scripts/battle/`）

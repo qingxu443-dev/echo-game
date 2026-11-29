@@ -230,6 +230,18 @@ func apply_loadout(character_id: String, instance_ids: Array[String]) -> Diction
 	return {"ok": true, "message": "构筑已应用。"}
 
 
+func remove_module(instance_id: String) -> Dictionary:
+	if instance_id.is_empty() or module_by_id(instance_id).is_empty():
+		return {"ok": false, "message": "找不到该残片。"}
+	if _is_equipped_elsewhere(instance_id):
+		return {"ok": false, "message": "该残片仍处于装备状态，请先卸下后再删除。"}
+	for index in range(modules.size()):
+		if str(modules[index].get("instance_id", "")) == instance_id:
+			modules.remove_at(index)
+			return {"ok": true, "message": "残片已删除。"}
+	return {"ok": false, "message": "删除失败，库存未发生变化。"}
+
+
 func add_modules(new_modules: Array[Dictionary]) -> bool:
 	var known := {}
 	for module in modules:

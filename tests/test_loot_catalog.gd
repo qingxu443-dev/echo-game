@@ -58,4 +58,23 @@ func _run() -> void:
 	LootCatalogScript.seed_rng(0)
 	_check(LootCatalogScript.current_seed() == 0, "the default headless seed is zero")
 
+	# A suspended battle stores seed + state and restores both. Restoring the
+	# seed alone would rewind the stream to its first draw, so the resumed
+	# fight would hand out the drops the player already collected.
+	LootCatalogScript.seed_rng(909090)
+	for i in range(3):
+		LootCatalogScript.roll_random_item()
+	var saved_seed := LootCatalogScript.current_seed()
+	var saved_state := LootCatalogScript.current_state()
+	var expected: Array[StringName] = []
+	for i in range(4):
+		expected.append(LootCatalogScript.roll_random_item()["id"])
+	LootCatalogScript.seed_rng(0)
+	LootCatalogScript.restore_rng(saved_seed, saved_state)
+	var resumed: Array[StringName] = []
+	for i in range(4):
+		resumed.append(LootCatalogScript.roll_random_item()["id"])
+	_check(resumed == expected, "restoring seed and state resumes the same drop sequence")
+	_check(LootCatalogScript.current_seed() == saved_seed, "the restored seed is the one in force")
+
 	_report()

@@ -216,6 +216,9 @@ func on_event(
 			if not callout.is_empty():
 				out_status.append(callout)
 			return true
+		"healing_applied":
+			trigger_healing_fx(event, controller)
+			return true
 		"damage_applied":
 			trigger_damage_fx(event, controller)
 			return true
@@ -312,6 +315,21 @@ func trigger_miss_fx(event: Dictionary, controller) -> void:
 				var dir: Vector2 = (Palette.cell_center(intent.target_cell) - Palette.cell_center(source.cell)).normalized()
 				actor_lunge[source_id] = dir * 16.0
 				break
+
+
+## Any successful HP restoration event becomes the same green floating number,
+## regardless of whether it came from a skill, item, passive, or environment.
+func trigger_healing_fx(event: Dictionary, controller) -> void:
+	var target_id: String = str(event.get("target_id", ""))
+	var detail: String = str(event.get("detail", ""))
+	var applied: int = _extract_int_field(detail, "applied=")
+	if applied <= 0:
+		return
+	var target = controller.get_actor(target_id)
+	if target == null:
+		return
+	var pos: Vector2 = actor_visual_pos.get(target_id, Palette.cell_center(target.cell)) + Vector2(-14.0, -56.0)
+	append_popup(pos, "+%d" % applied, Palette.HEALING_POPUP, 1.0)
 
 
 func trigger_damage_fx(event: Dictionary, controller) -> void:

@@ -10,7 +10,10 @@ const ONE_DOT=0.25
 const TWO_DOT=0.40
 const ORTHO=0.80
 const DIAGONAL=0.40
-const SPLASH=0.50
+const CITY_BURN_DIRECT=1.60
+const SPLASH=0.65
+const IGNITION_RECOVERY_PERCENT=6.0
+const IGNITION_RECOVERY_LIMIT=2
 static func _ray_clear(a:Vector2i,b:Vector2i,blockers:Dictionary,ignore_end:bool)->bool:
 	var x=a.x
 	var y=a.y
@@ -64,6 +67,39 @@ static func area_cells(battle,skill,aim:Vector2i)->Dictionary:
 	return cells
 static func _lee(battle):
 	return battle.get_actor("dest_lee")
+static func _try_ignition_recovery(battle,trigger_kind:String)->bool:
+	if not battle.has_passive("dest_lee",&"dest_lee_death_embers"):
+		return false
+	var lee=_lee(battle)
+	if lee==null or not lee.is_alive() or lee.health>=lee.max_health:
+		return false
+	var turn=int(battle.turn_number)
+	var count:=0
+	if trigger_kind=="dot":
+		if battle.ledger.dest_lee_ignition_dot_heal_turn!=turn:
+			battle.ledger.dest_lee_ignition_dot_heal_turn=turn
+			battle.ledger.dest_lee_ignition_dot_heal_count=0
+		count=battle.ledger.dest_lee_ignition_dot_heal_count
+	elif trigger_kind=="active":
+		if battle.ledger.dest_lee_ignition_active_heal_turn!=turn:
+			battle.ledger.dest_lee_ignition_active_heal_turn=turn
+			battle.ledger.dest_lee_ignition_active_heal_count=0
+		count=battle.ledger.dest_lee_ignition_active_heal_count
+	else:
+		return false
+	if count>=IGNITION_RECOVERY_LIMIT:
+		return false
+	var missing: int = int(lee.max_health) - int(lee.health)
+	var amount: int = mini(missing, roundi(float(missing) * IGNITION_RECOVERY_PERCENT / 100.0))
+	if amount<=0:
+		return false
+	lee.health+=amount
+	if trigger_kind=="dot":
+		battle.ledger.dest_lee_ignition_dot_heal_count+=1
+	else:
+		battle.ledger.dest_lee_ignition_active_heal_count+=1
+	battle._emit_event("healing_applied",lee.actor_id,lee.actor_id,"action=death_embers_ignition_%s base=%d scaled=%d applied=%d health=%d max_health=%d fixed_percent=6" % [trigger_kind,amount,amount,amount,lee.health,lee.max_health])
+	return true
 static func _can_cast(battle,caster,skill)->bool:
 	return caster!=null and caster.is_alive() and battle.phase==battle.BattlePhase.PLAYER and battle.ap.can_spend(skill.ap_cost)
 static func _ignite(battle,target,amount:int)->void:
@@ -224,8 +260,11 @@ static func _run_city_burn(battle,skill,_target:String="")->bool:
 				if String(center.actor_id)==String(enemy.actor_id):
 					direct=true
 		if direct or splash:
-			var mult=1.5 if direct else SPLASH
+			var can_trigger_recovery:bool=direct and enemy.is_alive()
+			var mult=CITY_BURN_DIRECT if direct else SPLASH
 			battle._apply_damage(enemy.actor_id,M.calculate_raw_damage(caster.attack,mult),caster.actor_id,String(skill.skill_id),"magical")
+			if can_trigger_recovery:
+				_try_ignition_recovery(battle,"active")
 	for center in centers:
 		for cell in battle.beacons.keys():
 			var dx=absi(cell.x-center.cell.x)
@@ -286,3 +325,4 @@ static func tick_ignition(battle)->void:
 			continue
 		var mult=TWO_DOT if status.stacks>=2 else ONE_DOT
 		battle._apply_damage(id,M.calculate_raw_damage(lee.attack,mult),lee.actor_id,DOT_ACTION,"magical")
+		_try_ignition_recovery(battle,"dot")

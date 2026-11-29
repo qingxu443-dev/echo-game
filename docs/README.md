@@ -57,6 +57,7 @@
 | 文档 | 核心内容 |
 |---|---|
 | [`ECHO_SPRING_THAT_NEVER_FINISHED_DESIGN_SUMMARY`](design/content/ECHO_SPRING_THAT_NEVER_FINISHED_DESIGN_SUMMARY_2026-11-26.md) | 「未尽之春」赛季：五区域、双模式、资源经济、藏品与结局留白 |
+| [`ECHO_SPRING_LAYERED_MAP_REDESIGN`](design/content/ECHO_SPRING_LAYERED_MAP_REDESIGN_2026-11-29.md) | 春之境地图重设计：删除体力与跑图，改为每局随机生成的分层节点图（10 层、多岔路、Boss 终点）及其生成算法 |
 
 ## 视觉与美术（`design/art/`）
 

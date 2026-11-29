@@ -7,6 +7,7 @@ extends RefCounted
 ## - reset() wipes everything cleanly at the end of a run.
 
 const LootCatalogScript = preload("res://scripts/battle/loot_catalog.gd")
+const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
 const TacticalPressureScript = preload("res://scripts/battle/tactical_pressure.gd")
 
 var base_max_health: int = 3200
@@ -25,9 +26,6 @@ var initialized: bool = false
 var party_loadouts: Dictionary = {}
 var party_retired: Array[String] = []
 var party_owner_id: String = ""
-## Loot RNG seed of the current run, set by the battle view when a fresh run
-## begins. 0 in headless tests (fixed default seed - reproducible rolls).
-var loot_seed: int = 0
 
 const REWARD_POOL: Array[Dictionary] = [
 	{
@@ -235,7 +233,11 @@ func use_backpack_item(index: int, battle, actor) -> String:
 		backpack.remove_at(index)
 		var heal: int = int(item.get("heal", 0))
 		if heal > 0:
-			actor.health = mini(actor.max_health, actor.health + heal)
+			if battle != null:
+				HealingPipelineScript.apply(battle, actor.actor_id, heal, actor.actor_id, "consumable:%s" % str(item.get("id", item.get("name", "unknown"))))
+			else:
+				var scaled_heal: int = actor.scaled_healing_amount(heal)
+				actor.health = mini(actor.max_health, actor.health + scaled_heal)
 			hero_health = actor.health
 		var ap_gain: int = int(item.get("ap_gain", 0))
 		if ap_gain > 0 and battle != null and battle.ap != null:
@@ -305,7 +307,9 @@ func sync_from_actor(actor) -> void:
 	if actor == null:
 		return
 	hero_max_health = effective_max_health()
-	hero_health = clampi(actor.health, 1, hero_max_health)
+	# Zero is a real state (downed, see §12), so the round trip must not lift it to
+	# one: that quietly revived a downed member between encounters.
+	hero_health = clampi(actor.health, 0, hero_max_health)
 	initialized = true
 
 
@@ -317,7 +321,7 @@ func apply_to_actor(actor) -> void:
 		return
 	hero_max_health = effective_max_health()
 	actor.max_health = hero_max_health
-	actor.health = clampi(hero_health, 1, hero_max_health)
+	actor.health = clampi(hero_health, 0, hero_max_health)
 	actor.attack = effective_attack()
 	actor.defense = effective_defense()
 	actor.magic_resistance = effective_magic_resistance()

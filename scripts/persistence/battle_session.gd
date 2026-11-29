@@ -17,7 +17,7 @@ static func capture(view: Node) -> Dictionary:
 		"run_state": SessionCodec.fields(view.run_state), "ap": SessionCodec.fields(battle.ap),
 		"ledger": SessionCodec.fields(battle.ledger), "fx": SessionCodec.fields(view.fx),
 		"camera": UiPalette.camera_quadrant, "actors": [], "intents": [], "statuses": [], "view": {},
-		"loot_state": LootCatalog._rng.state, "loot_seed": LootCatalog._rng.seed,
+		"loot_state": LootCatalog.current_state(), "loot_seed": LootCatalog.current_seed(),
 	}
 	for actor in battle.actors.values(): data.actors.append(SessionCodec.fields(actor))
 	for intent in battle.intents: data.intents.append(SessionCodec.fields(intent))
@@ -85,8 +85,7 @@ static func restore(view: Node, data: Dictionary) -> bool:
 	UiPalette.camera_quadrant = int(data.get("camera", 0))
 	UiPalette.board_grid_size = battle.grid_size
 	SessionCodec.apply_fields(view.fx, data.get("fx", {}))
-	LootCatalog._rng.seed = int(data.get("loot_seed", 0))
-	LootCatalog._rng.state = int(data.get("loot_state", 0))
+	LootCatalog.restore_rng(int(data.get("loot_seed", 0)), int(data.get("loot_state", 0)))
 	for key in VIEW_FIELDS:
 		if data.get("view", {}).has(key):
 			if key == "pending_rewards": view.pending_rewards.assign(data.view[key])

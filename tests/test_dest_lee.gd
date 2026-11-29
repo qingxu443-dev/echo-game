@@ -15,6 +15,7 @@ func _run()->void:
 	_death_embers()
 	_daybreak()
 	_enemy_phase_application()
+	_death_embers_recovery()
 func _battle(roster:Array[String]=["dest_lee"],allies:Array[Vector2i]=[],enemies:Array[Vector2i]=[Vector2i(3,1),Vector2i(6,6)]):
 	var b=B.new()
 	root.add_child(b)
@@ -29,24 +30,39 @@ func _sheet()->void:
 	_check(C.has_definition("dest_lee"),"Dest Lee registered")
 	var s=C.get_definition("dest_lee")
 	_check(s.max_health==1650 and s.attack==500 and s.defense==145 and s.magic_resistance==110,"approved panel")
+	var skills=R.active_skills_for_character("dest_lee")
 	_check(R.skills_for_character("dest_lee").size()==5,"five ordered slots")
-	for sk in R.active_skills_for_character("dest_lee"):
+	var blackflame=null
+	var black_rain=null
+	var daybreak=null
+	for sk in skills:
 		_check(Runtime.supports(sk.executor_id),"executor exists: "+String(sk.skill_id))
+		if sk.skill_id==&"dest_lee_blackflame_shot":
+			blackflame=sk
+		elif sk.skill_id==&"dest_lee_black_rain":
+			black_rain=sk
+		elif sk.skill_id==&"dest_lee_daybreak_ends":
+			daybreak=sk
+	_check(blackflame!=null and is_equal_approx(blackflame.damage_multiplier,1.0),"Blackflame catalog multiplier is 100%")
+	_check(black_rain!=null and is_equal_approx(black_rain.damage_multiplier,0.30),"Black Rain catalog multiplier is 30%")
+	_check(daybreak!=null and daybreak.hit_multipliers==[0.50,0.50,0.50,1.00],"Daybreak catalog rounds are 50/50/50/100%")
 func _blackflame()->void:
 	var b=_battle()
 	var e=b.get_actor("vanguard_00")
+	e.magic_resistance=150
 	var hp=e.health
 	_check(b.request_skill(&"dest_lee_blackflame_shot","vanguard_00"),"Blackflame resolves")
-	_check(e.health<hp,"Blackflame deals damage")
+	_check(hp-e.health==Math.calculate_damage(Math.calculate_raw_damage(b.get_actor("dest_lee").attack,1.0),150),"Blackflame deals 100% ATK")
 	var s=b.statuses.get_status(e.actor_id,IGNITION)
 	_check(s!=null and s.stacks==1 and s.enemy_turns_remaining==2,"Blackflame applies one ignition stack")
 	b.queue_free()
 func _black_rain()->void:
 	var b=_battle()
 	var e=b.get_actor("vanguard_00")
+	e.magic_resistance=150
 	var hp=e.health
 	_check(b.request_skill(&"dest_lee_black_rain","",Vector2i(2,1)),"Black Rain aims at empty cell")
-	_check(e.health<hp,"Black Rain hits diamond")
+	_check(hp-e.health==Math.calculate_damage(Math.calculate_raw_damage(b.get_actor("dest_lee").attack,0.30),150),"Black Rain deals 30% ATK")
 	var s=b.statuses.get_status(e.actor_id,IGNITION)
 	_check(s!=null and s.stacks==2,"Black Rain fills ignition to two stacks")
 	b.queue_free()
@@ -72,14 +88,14 @@ func _city_burn()->void:
 	var b=_battle(roster,allies,enemies)
 	var a=b.get_actor("vanguard_00")
 	var z=b.get_actor("vanguard_01")
-	a.magic_resistance=0
-	z.magic_resistance=0
+	a.magic_resistance=150
+	z.magic_resistance=150
 	_ignite(b,a.actor_id,1)
 	var ah=a.health
 	var zh=z.health
 	_check(b.request_skill(&"dest_lee_city_burn"),"City Burn resolves")
-	_check(ah-a.health==Math.calculate_raw_damage(500,1.5),"direct target gets 100% plus 50% splash")
-	_check(zh-z.health==Math.calculate_raw_damage(500,0.5),"non-target gets one 50% splash")
+	_check(ah-a.health==Math.calculate_damage(Math.calculate_raw_damage(500,1.6),150),"direct target gets 160% ATK")
+	_check(zh-z.health==Math.calculate_damage(Math.calculate_raw_damage(500,0.65),150),"non-target gets one 65% splash")
 	_check(not b.statuses.has_status(a.actor_id,IGNITION),"direct target ignition cleared")
 	b.queue_free()
 func _death_embers()->void:
@@ -104,17 +120,44 @@ func _daybreak()->void:
 	var b=_battle()
 	var lee=b.get_actor("dest_lee")
 	var e=b.get_actor("vanguard_00")
-	e.magic_resistance=0
+	e.magic_resistance=150
 	e.max_health=5000
 	e.health=5000
 	lee.ultimate_energy=5
 	var hp=e.health
 	_check(b.request_skill(&"dest_lee_daybreak_ends","",Vector2i(1,1)),"Daybreak targets own cell")
-	var expected=Math.calculate_raw_damage(500,0.45)*3+Math.calculate_raw_damage(500,0.85)
+	var expected=Math.calculate_damage(Math.calculate_raw_damage(500,0.50),150)*3+Math.calculate_damage(Math.calculate_raw_damage(500,1.00),150)
 	_check(hp-e.health==expected,"Daybreak resolves four rounds")
 	_check(lee.ultimate_energy==0,"Daybreak spends full energy")
 	var s=b.statuses.get_status(e.actor_id,IGNITION)
 	_check(s!=null and s.stacks==2,"later rounds refresh ignition")
+	b.queue_free()
+func _death_embers_recovery()->void:
+	var enemies:Array[Vector2i]=[Vector2i(3,1),Vector2i(4,1),Vector2i(6,6)]
+	var b=_battle(["dest_lee"],[],enemies)
+	var lee=b.get_actor("dest_lee")
+	lee.health=650
+	lee.healing_efficiency=500.0
+	for i in range(3):
+		var enemy=b.get_actor("vanguard_%02d"%i)
+		enemy.max_health=5000
+		enemy.health=5000
+		enemy.magic_resistance=0
+		_ignite(b,enemy.actor_id,1)
+	Lee.tick_ignition(b)
+	_check(lee.health==766,"Death Embers restores 6% of missing HP at most twice for ignition DOT")
+	_check(lee.health<lee.max_health,"ignition DOT recovery cannot exceed max HP")
+	_check(lee.healing_efficiency==500.0,"recovery does not rewrite fragment healing efficiency")
+	_check(b.request_skill(&"dest_lee_city_burn"),"City Burn triggers active ignition recovery")
+	_check(lee.health==869,"active ignition detonation has its own two-trigger recovery cap")
+	_check(lee.health<lee.max_health,"active recovery cannot exceed max HP")
+	b.turn_number+=1
+	for i in range(3):
+		var enemy=b.get_actor("vanguard_%02d"%i)
+		enemy.health=5000
+		_ignite(b,enemy.actor_id,1)
+	Lee.tick_ignition(b)
+	_check(lee.health>869,"ignition DOT recovery budget resets on the next enemy turn")
 	b.queue_free()
 func _enemy_phase_application()->void:
 	var b=_battle()

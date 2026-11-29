@@ -12,6 +12,8 @@ extends "res://tests/framework/test_case.gd"
 
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const RegionProgressionScript = preload("res://scripts/spring/spring_region_progression.gd")
+const MapFlowScript = preload("res://scripts/spring/spring_map_flow.gd")
+const SettlementViewScript = preload("res://scripts/spring/spring_battle_settlement_view.gd")
 const RunStateScript = preload("res://scripts/battle/run_state.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const CharacterCatalogScript = preload("res://scripts/battle/character_catalog.gd")
@@ -31,9 +33,11 @@ func _run() -> void:
 	_test_continue_is_one_shot()
 	_test_elite_offers_three()
 	_test_boss_closes_the_region()
+	_test_finished_spring_does_not_restart_implicitly()
 	_test_region_unlock_persistence()
 	_test_save_keeps_the_fight_results()
 	_test_baseline_matches_the_hero_sheet()
+	_test_reward_hand_follows_the_fight_seed()
 	_test_the_spring_hero_fights_as_herself()
 
 
@@ -52,7 +56,7 @@ func _result(overrides: Dictionary) -> Dictionary:
 		"result": "victory",
 		"kind": BridgeScript.KIND_BATTLE,
 		"place": "battle_1",
-		# 樱的档案是 2100 血（§2 把她定为这个模式的主角）。
+		# 樱的档案是 1800 血（§2 把她定为这个模式的主角）。
 		"hero_health": 1200,
 		"hero_max_health": 2100,
 		"carry": {"mods": [], "equipped_weapon": {}, "equipped_armor": {}, "backpack": []},
@@ -319,6 +323,25 @@ func _test_boss_closes_the_region() -> void:
 
 
 
+func _test_finished_spring_does_not_restart_implicitly() -> void:
+	var finished_run := _fresh_run()
+	finished_run.exploration.finish("cleared")
+	_check(not MapFlowScript.should_start_fresh_run("", finished_run), "reopening a finished spring map does not silently create a new run")
+	_check(MapFlowScript.should_start_fresh_run("normal", finished_run), "explicit normal-mode selection starts a fresh run after completion")
+	_check(MapFlowScript.should_start_fresh_run("hard", finished_run), "explicit hard-mode selection starts a fresh run after completion")
+
+	var active_run := _fresh_run()
+	_check(not MapFlowScript.should_start_fresh_run("hard", active_run), "an active saved run is resumed instead of overwritten by a mode request")
+	_check(MapFlowScript.should_start_fresh_run("normal", null), "a first-time normal-mode request creates a run")
+	_check(not MapFlowScript.should_start_fresh_run("normal", finished_run, true), "a pending battle result is never replaced by a new run")
+
+	var terminal_outcome: Dictionary = BridgeScript.settle_result(_fresh_run(), _result({"kind": BridgeScript.KIND_BOSS, "place": "boss"}))
+	_check(SettlementViewScript.is_terminal_region_outcome(terminal_outcome), "a spring boss clear without an available summer scene is a terminal region handoff")
+	_check(SettlementViewScript.return_button_label(terminal_outcome) == "观看春之境收尾", "the final summer-unavailable screen opens the closing presentation")
+	_check(SettlementViewScript.post_settlement_scene_path(terminal_outcome) == SettlementViewScript.SpringOutroScript.SCENE_PATH, "confirming the final region result opens the closing presentation")
+	_check(SettlementViewScript.terminal_region_notice(terminal_outcome).contains("尚未开放"), "the final screen explicitly says summer is not yet open")
+
+
 func _test_region_unlock_persistence() -> void:
 	var test_path := "user://test_region_progression.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(test_path))
@@ -396,3 +419,31 @@ func _test_the_spring_hero_fights_as_herself() -> void:
 	_check(enemy.health < before, "穿花 lands damage", "before=%d after=%d" % [before, enemy.health])
 	_check(not battle.request_skill(&"oathblade", enemy.actor_id), "she cannot borrow 瑟弗林's 誓刃")
 	battle.queue_free()
+
+
+## The settlement derives every reward roll from `result["seed"]` - four readers
+## in SpringBattleBridge depend on it (normal / elite / boss hands and the boss
+## relic). Dropping the key does not fail loudly: it falls back to the map seed,
+## which silently decouples the payout from the fight that produced it. This
+## pins the wiring end to end.
+func _test_reward_hand_follows_the_fight_seed() -> void:
+	var first := _fresh_run()
+	var first_outcome: Dictionary = BridgeScript.settle_result(
+		first, _result({"kind": BridgeScript.KIND_ELITE, "place": "elite", "seed": 111}))
+	var first_hand: Array = first_outcome.get("reward_choices", [])
+	_check(first_hand.size() == 3, "an elite win still offers three choices", "got %d" % first_hand.size())
+
+	# A different fight seed must roll a different hand.
+	var second := _fresh_run()
+	var second_outcome: Dictionary = BridgeScript.settle_result(
+		second, _result({"kind": BridgeScript.KIND_ELITE, "place": "elite", "seed": 222}))
+	var second_hand: Array = second_outcome.get("reward_choices", [])
+	_check(first_hand != second_hand, "two fights with different seeds roll different reward hands",
+		"both=%s" % str(first_hand))
+
+	# ... and the same seed must replay exactly, so the roll is reproducible.
+	var replay := _fresh_run()
+	var replay_outcome: Dictionary = BridgeScript.settle_result(
+		replay, _result({"kind": BridgeScript.KIND_ELITE, "place": "elite", "seed": 111}))
+	_check(replay_outcome.get("reward_choices", []) == first_hand,
+		"the same seed replays the same reward hand")

@@ -210,6 +210,7 @@ func _build_characters(root: VBoxContainer) -> void:
 		illustration.custom_minimum_size = Vector2(220, 300)
 		illustration.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
 		illustration.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		illustration.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		illustration.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		intro_box.add_child(illustration)
 	var name := Label.new()

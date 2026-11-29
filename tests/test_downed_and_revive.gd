@@ -8,6 +8,7 @@ extends "res://tests/framework/test_case.gd"
 
 const ControllerScript = preload("res://scripts/battle/battle_controller.gd")
 const ActorScript = preload("res://scripts/actors/battle_actor.gd")
+const RunStateScript = preload("res://scripts/battle/run_state.gd")
 
 
 func _run() -> void:
@@ -21,6 +22,7 @@ func _run() -> void:
 	_test_command_hands_over_to_a_standing_member()
 	_test_oath_shield_revives_a_downed_member()
 	_test_revival_is_once_per_member_per_encounter()
+	_test_cross_battle_sync_keeps_zero_health()
 	_test_enemies_are_not_downed()
 	_report()
 
@@ -145,6 +147,24 @@ func _test_command_hands_over_to_a_standing_member() -> void:
 	battle._begin_player_turn()
 	_check(battle.active_character_id == "sakura", "the next player turn hands command to a standing member")
 	_check(battle.get_active_character().is_alive(), "the commanded member can act")
+	battle.queue_free()
+
+
+func _test_cross_battle_sync_keeps_zero_health() -> void:
+	# The run-state round trip used to clamp health to [1, max], so carrying vitals
+	# into the next encounter silently resurrected a downed member with one HP.
+	var battle = _make_battle()
+	var sevrin = battle.get_actor("sevrin")
+	battle._apply_damage("sevrin", 999999, "vanguard_00", "test_strike", "physical")
+
+	var state = RunStateScript.new()
+	state.reset(sevrin.max_health, sevrin.attack, sevrin.defense, sevrin.magic_resistance)
+	state.sync_from_actor(sevrin)
+	_check(state.hero_health == 0, "syncing a downed member keeps zero health instead of reviving it")
+
+	var carried = ActorScript.new("carried", "player", Vector2i(1, 1), 1000, "oathkeeper", 300, 100, 100)
+	state.apply_to_actor(carried)
+	_check(carried.health == 0, "applying a downed run state does not hand out one free hit point")
 	battle.queue_free()
 
 

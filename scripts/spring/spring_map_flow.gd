@@ -6,6 +6,16 @@ const RegionProgressionScript = preload("res://scripts/spring/spring_region_prog
 const EventCatalogScript = preload("res://scripts/spring/spring_event_catalog.gd")
 const EncounterCatalogScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
 
+static func should_start_fresh_run(requested_mode: String, restored_run, has_battle_result: bool = false) -> bool:
+	if has_battle_result:
+		return false
+	if restored_run != null and not restored_run.pending_battle_settlement.is_empty():
+		return false
+	if requested_mode in ["hard", "normal"]:
+		return restored_run == null or restored_run.exploration.finished
+	return restored_run == null
+
+
 ## Scene travel can be replaced by the owning scene or a failure-path fixture.
 var scene_change: Callable = Callable()
 
@@ -31,14 +41,19 @@ func initialize(view) -> void:
 			var pending_run := SpringRun.load_from_file(view.save_path)
 			if pending_run != null and not pending_run.pending_battle_settlement.is_empty():
 				view.run = pending_run
-			else:
+			elif should_start_fresh_run(req_mode, pending_run):
 				view.start_new_run(int(Time.get_unix_time_from_system()) % 100000, req_mode == "hard")
+			else:
+				view.run = pending_run
 		else:
 			var restored := SpringRun.load_from_file(view.save_path)
 			if restored != null:
 				view.run = restored
-				view.status_message = "已恢复本局：模板 %d · 剩余体力 %d。" % [view.run.template_id, view.run.exploration.stamina]
-			elif not BridgeScript.has_result():
+				if view.run.exploration.finished:
+					view.status_message = "春之境已完成。下一站：夏之境（当前版本尚未开放）。"
+				else:
+					view.status_message = "已恢复本局：模板 %d · 剩余体力 %d。" % [view.run.template_id, view.run.exploration.stamina]
+			elif should_start_fresh_run(req_mode, null, BridgeScript.has_result()):
 				view.start_new_run(int(Time.get_unix_time_from_system()) % 100000, false)
 			else:
 				view.status_message = "战前存档无法读取，保留待结算结果。"

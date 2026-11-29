@@ -42,12 +42,12 @@ static func translate(event: InputEvent) -> Dictionary:
 		return {}
 
 	if event is InputEventMouseButton:
-		# Godot can synthesize a mouse click from the same Android touch that
-		# already arrived as InputEventScreenTouch. The second event used to
-		# toggle the just-selected skill off immediately.
-		if DisplayServer.is_touchscreen_available():
-			return {}
 		var click := event as InputEventMouseButton
+		# Godot can synthesize a mouse click from the same Android touch that
+		# already arrived as InputEventScreenTouch. Ignore only emulated mouse
+		# clicks so touch-capable PCs keep real mouse left/right input.
+		if DisplayServer.is_touchscreen_available() and click.device == InputEvent.DEVICE_ID_EMULATION:
+			return {}
 		if not click.pressed:
 			return {}
 		if click.button_index == MOUSE_BUTTON_LEFT:

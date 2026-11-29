@@ -32,19 +32,18 @@ static func fragment_path_for_slot(slot_id: String) -> String:
 	return "user://save_slots/%s/fragments.json" % safe_id
 
 
-static func available_save_slots() -> Array[Dictionary]:
+static func available_save_slots(wallet_path: String = AtelierStashScript.SAVE_PATH) -> Array[Dictionary]:
 	if not save_slots_override.is_empty():
 		var override_slots: Array[Dictionary] = []
 		for slot in save_slots_override:
 			override_slots.append(slot.duplicate(true))
 		return override_slots
-	# The current build has one profile slot. A missing or corrupt AtelierStash
-	# is not treated as a valid destination; claiming rewards must not create a
-	# replacement save or silently redirect them.
-	var valid := FileAccess.file_exists(AtelierStashScript.SAVE_PATH)
-	valid = valid and not SpringSaveTransactionScript.is_pending(AtelierStashScript.SAVE_PATH)
+	# The current build has one profile slot. A fresh profile whose AtelierStash
+	# file has not been created yet is valid (read_state returns defaults), while
+	# a pending transaction or corrupt existing file rejects reward claims.
+	var valid := not SpringSaveTransactionScript.is_pending(wallet_path)
 	if valid:
-		valid = not AtelierStashScript.read_state(AtelierStashScript.SAVE_PATH).is_empty()
+		valid = not AtelierStashScript.read_state(wallet_path).is_empty()
 	return [{"id": DEFAULT_SLOT_ID, "name": "当前存档", "valid": valid}]
 
 
@@ -107,10 +106,19 @@ static func recover_transaction(expected_mailbox_path: String = SAVE_PATH) -> bo
 	if not allowed_store or not MailboxValidation.valid(mailbox_data): return false
 	var store := FragmentStoreScript.from_dict(store_data)
 	if store == null: return false
-	for receipt in mailbox_data.get("claim_ledger", {}).values():
-		if fragment_path_for_slot(receipt.target_slot_id) != store_path: continue
-		for instance_id in receipt.instance_ids:
-			if store.module_by_id(instance_id).is_empty(): return false
+	var claim_ledger: Dictionary = mailbox_data.get("claim_ledger", {})
+	if parsed.has("claim_key"):
+		var claim_key := str(parsed.get("claim_key", ""))
+		if claim_key.is_empty() or not claim_ledger.has(claim_key): return false
+		var active_receipt: Dictionary = claim_ledger[claim_key]
+		if fragment_path_for_slot(str(active_receipt.get("target_slot_id", ""))) != store_path: return false
+		for instance_id in active_receipt.get("instance_ids", []):
+			if store.module_by_id(str(instance_id)).is_empty(): return false
+	else:
+		for receipt in claim_ledger.values():
+			if fragment_path_for_slot(receipt.target_slot_id) != store_path: continue
+			for instance_id in receipt.instance_ids:
+				if store.module_by_id(instance_id).is_empty(): return false
 	if not _ensure_directory(store_path):
 		return false
 	if not SaveFileScript.write_json(store_path, store_data):
@@ -371,6 +379,7 @@ static func claim_attachment(mailbox: Dictionary, mail_id: String, attachment_id
 		"version": 1,
 		"mailbox_path": path,
 		"store_path": store_path,
+		"claim_key": claim_key,
 		"mailbox": next_mailbox,
 		"store": next_store,
 	}

@@ -24,6 +24,9 @@ const SIZE_LABELS := {"small": "小", "medium": "中", "large": "大"}
 func configure(module: Dictionary, can_uninstall: bool = false) -> void:
 	module_data = module.duplicate(true)
 	allow_uninstall = can_uninstall
+	# Inventory badges are selectable; equipped badges are detail/uninstall
+	# controls and must not visually toggle off when opened.
+	toggle_mode = not can_uninstall
 	text = icon_text(module_data)
 	tooltip_text = detail_text(module_data)
 	custom_minimum_size = Vector2(104, 54)

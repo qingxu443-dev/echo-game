@@ -75,8 +75,14 @@ static func fill(map: SpringRunMap, run_seed: int, region: StringName = RealmCon
 				SpringPlace.Kind.EVENT:
 					# The story anchor takes the first event node on the map, so
 					# it is always present and its layer is the shuffle's choice.
-					var event_id: String = anchor_event if not anchor_placed else _draw_event(rng, events, used_events)
-					anchor_placed = true
+					# 没有锚点的区域（秋/冬）必须走抽签：空锚点会被当成"已放置"，
+					# 让第一个事件节点拿到空 id，变成一个点不动的死节点。
+					var event_id: String = ""
+					if not anchor_placed and not anchor_event.is_empty():
+						event_id = anchor_event
+						anchor_placed = true
+					else:
+						event_id = _draw_event(rng, events, used_events)
 					used_events[event_id] = true
 					place.payload = StringName(event_id)
 					place.title_zh = EventScript.title_of(place.payload)

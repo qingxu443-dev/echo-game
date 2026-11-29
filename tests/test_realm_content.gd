@@ -16,6 +16,9 @@ const EncounterScript = preload("res://scripts/spring/spring_encounter_catalog.g
 const EventScript = preload("res://scripts/spring/spring_event_catalog.gd")
 
 
+const PlaceScript = preload("res://scripts/spring/spring_place.gd")
+
+
 func _run() -> void:
 	_test_implemented_regions()
 	_test_spring_profile_matches_the_old_tables()
@@ -23,6 +26,7 @@ func _run() -> void:
 	_test_region_without_a_profile_refuses_to_generate()
 	_test_summer_generates_a_valid_map()
 	_test_autumn_and_winter_generate_their_own_maps()
+	_test_autumn_and_winter_use_their_own_pools()
 	_test_summer_uses_its_own_boss_pool()
 	_test_begin_refuses_a_region_without_a_profile()
 	_test_a_spring_run_can_travel_into_summer()
@@ -220,3 +224,48 @@ func _test_autumn_and_winter_generate_their_own_maps() -> void:
 	var winter_boss: Array = RealmScript.profile(RealmScript.WINTER)["boss_pool"]
 	_check(autumn_boss != spring_boss, "autumn rotates the boss")
 	_check(winter_boss != spring_boss and winter_boss != autumn_boss, "winter rotates it again")
+
+
+## 池子必须是自己的一份，而且每一条都查得到——查不到的 id 会让节点空着，
+## 玩家点上去什么也不会发生。
+func _test_autumn_and_winter_use_their_own_pools() -> void:
+	var spring_battles: Array = RealmScript.profile(RealmScript.SPRING)["battle_pool"]
+	var autumn_battles: Array = RealmScript.profile(RealmScript.AUTUMN)["battle_pool"]
+	var winter_battles: Array = RealmScript.profile(RealmScript.WINTER)["battle_pool"]
+	_check(autumn_battles != spring_battles, "autumn draws its own encounters")
+	_check(winter_battles != spring_battles and winter_battles != autumn_battles, "winter draws its own too")
+	for pool in [autumn_battles, winter_battles]:
+		for encounter_id in pool:
+			var entry: Dictionary = EncounterScript._entry(StringName(encounter_id))
+			_check(not entry.is_empty(), "%s resolves in the catalogue" % encounter_id)
+			_check((entry.get("roster", []) as Array).size() >= 2, "%s has a real roster" % encounter_id)
+
+	var spring_events: Array = RealmScript.profile(RealmScript.SPRING)["event_pool"]
+	var autumn_events: Array = RealmScript.profile(RealmScript.AUTUMN)["event_pool"]
+	var winter_events: Array = RealmScript.profile(RealmScript.WINTER)["event_pool"]
+	_check(autumn_events != spring_events and winter_events != spring_events, "each season has its own events")
+	for pool in [autumn_events, winter_events]:
+		for event_id in pool:
+			_check(EventScript.has_event(StringName(event_id)), "%s is a real event" % event_id)
+			_check(EventScript.title_of(StringName(event_id)) != String(event_id),
+				"%s has a title" % event_id)
+	# 春之境的剧情锚点不该被塞进别的季节。
+	_check(not autumn_events.has(String(RealmScript.SPRING_ANCHOR_EVENT)), "autumn has no spring anchor")
+	_check(not winter_events.has(String(RealmScript.SPRING_ANCHOR_EVENT)), "winter has no spring anchor")
+
+	# 装完之后每个节点的 payload 都要查得到，否则那个节点是死的。
+	for region in [RealmScript.AUTUMN, RealmScript.WINTER]:
+		var map = GeneratorScript.generate(11, region)
+		if map == null:
+			continue
+		ContentScript.fill(map, 11, region)
+		var all_places: Array = []
+		for layer in range(map.layer_count()):
+			all_places.append_array(map.nodes_in(layer))
+		_check(not all_places.is_empty(), "%s fills nodes" % region)
+		for place in all_places:
+			if place.kind == PlaceScript.Kind.EVENT:
+				_check(EventScript.has_event(place.payload), "%s event %s resolves" % [region, place.payload])
+			elif place.kind == PlaceScript.Kind.BATTLE or place.kind == PlaceScript.Kind.ELITE 				or place.kind == PlaceScript.Kind.BOSS:
+				_check(not EncounterScript._entry(place.payload).is_empty(),
+					"%s encounter %s resolves" % [region, place.payload])

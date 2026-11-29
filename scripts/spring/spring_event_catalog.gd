@@ -557,7 +557,8 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 					var effect_note: String = "已收纳，可在藏品栏中选择使用。"
 					if not SpringCollectibleCatalog.is_consumable(gained):
 						var applied: Dictionary = run.apply_collectible_effect(gained)
-						effect_note = str(applied.get("message", "效果已结算。"))
+						# A passive is already collected: active-use wording would contradict "获得藏品".
+						effect_note = str(applied.get("message", "效果已结算。")) if bool(applied.get("ok", false)) else "已收纳，但效果未能生效。"
 					log.append("获得藏品「%s」：%s" % [run.collectible_name(gained), effect_note])
 				else:
 					var fallback_coins: int = 20

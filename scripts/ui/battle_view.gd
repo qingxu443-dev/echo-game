@@ -99,7 +99,8 @@ func _begin_spring_fight() -> void:
 			"place": str(payload.get("place", "")),
 			"hero_health": int(payload.get("hero_health", 1)),
 			"hero_max_health": int(payload.get("hero_max_health", 1)),
-			"seed": int(payload.get("hero_health", 1)),
+			# A failed build settles as a defeat, so no reward roll ever reads this.
+			"seed": 0,
 		}
 		_open_spring_settlement(fallback_result)
 		return

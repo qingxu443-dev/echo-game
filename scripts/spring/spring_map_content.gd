@@ -16,15 +16,8 @@ const EncounterScript = preload("res://scripts/spring/spring_encounter_catalog.g
 const EventScript = preload("res://scripts/spring/spring_event_catalog.gd")
 
 ## Difficulty band per layer (§2.7). The boss layer holds no ordinary fight.
-const BANDS: Array = [
-	["简单"], ["简单", "普通"], ["简单", "普通"], ["普通"], ["普通"],
-	["普通", "较高"], ["普通", "较高"], ["较高"], ["较高"], [],
-]
-
-## The story anchor. Every run must contain it (§2.7).
-const ANCHOR_EVENT: String = "unsent_letter"
-## Only reachable through a hidden-place reveal, so never assigned to a node.
-const REVEAL_ONLY_EVENT: String = "hidden_hoard"
+## 层难度带、锚点事件与仅隐藏可达事件都由 `RealmContent` 按区域持有；
+## 本文件只负责把它们落到地图节点上。
 
 const CONTENT_VERSION: int = 1
 
@@ -38,27 +31,32 @@ static func content_seed(run_seed: int) -> int:
 	return value ^ (value >> 11)
 
 
-static func fill(map: SpringRunMap, run_seed: int) -> void:
+static func fill(map: SpringRunMap, run_seed: int, region: StringName = RealmContent.SPRING) -> void:
+	var profile := RealmContent.profile(region)
+	# 池子必须复制：`_shuffle` 是原地打乱的，直接用档案里的共享数组会把缓存搞乱，
+	# 下一局就会抽到不同的顺序。
+	var bands: Array = profile.get("bands", [])
+	var anchor_event: String = str(profile.get("anchor_event", ""))
 	if map == null:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = content_seed(run_seed)
 
-	var battles := _battle_pool()
+	var battles: Array = (profile.get("battle_pool", []) as Array).duplicate()
 	var used_battles: Dictionary = {}
-	var elites := _sorted_ids(EncounterScript.ELITES.keys())
+	var elites: Array = (profile.get("elite_pool", []) as Array).duplicate()
 	_shuffle(rng, elites)
 	var used_elites: Dictionary = {}
-	var bosses := _sorted_ids(EncounterScript.BOSSES.keys())
+	var bosses: Array = (profile.get("boss_pool", []) as Array).duplicate()
 	_shuffle(rng, bosses)
 	var boss_index: int = 0
 
-	var events := _event_pool()
+	var events: Array = (profile.get("event_pool", []) as Array).duplicate()
 	var used_events: Dictionary = {}
 	var anchor_placed: bool = false
 
 	for layer in range(map.layer_count()):
-		var band: Array = BANDS[layer] if layer < BANDS.size() else ["普通", "较高"]
+		var band: Array = bands[layer] if layer < bands.size() else ["普通", "较高"]
 		for place in map.nodes_in(layer):
 			match place.kind:
 				SpringPlace.Kind.BATTLE:
@@ -77,22 +75,13 @@ static func fill(map: SpringRunMap, run_seed: int) -> void:
 				SpringPlace.Kind.EVENT:
 					# The story anchor takes the first event node on the map, so
 					# it is always present and its layer is the shuffle's choice.
-					var event_id: String = ANCHOR_EVENT if not anchor_placed else _draw_event(rng, events, used_events)
+					var event_id: String = anchor_event if not anchor_placed else _draw_event(rng, events, used_events)
 					anchor_placed = true
 					used_events[event_id] = true
 					place.payload = StringName(event_id)
 					place.title_zh = EventScript.title_of(place.payload)
 				_:
 					pass
-
-
-## Every normal battle id, sorted. The band filter lives in `_draw_battle`
-## because the same list is the fallback once a band runs dry.
-static func _battle_pool() -> Array:
-	var pool: Array = []
-	for encounter_id in _sorted_ids(EncounterScript.ENCOUNTERS.keys()):
-		pool.append(encounter_id)
-	return pool
 
 
 ## Twelve normal battles exist and a run can place up to thirteen of them, so
@@ -130,19 +119,6 @@ static func _draw_from(rng: RandomNumberGenerator, pool: Array, used: Dictionary
 	return pick
 
 
-## Events an ordinary event node may hold. Both the anchor and the reveal-only
-## event are excluded: the anchor is placed explicitly, and the hoard belongs to
-## the hidden node. Excluding them here is what stops the exhausted-pool fallback
-## from handing the anchor out a second time.
-static func _event_pool() -> Array:
-	var pool: Array = []
-	for event_id in _sorted_ids(EventScript.EVENTS.keys()):
-		if event_id == REVEAL_ONLY_EVENT or event_id == ANCHOR_EVENT:
-			continue
-		pool.append(event_id)
-	return pool
-
-
 static func _draw_event(rng: RandomNumberGenerator, pool: Array, used: Dictionary) -> String:
 	var candidates: Array = []
 	for event_id in pool:
@@ -153,15 +129,6 @@ static func _draw_event(rng: RandomNumberGenerator, pool: Array, used: Dictionar
 	var pick: String = String(candidates[rng.randi_range(0, candidates.size() - 1)])
 	used[pick] = true
 	return pick
-
-
-## Sorted, so a dictionary's insertion order can never leak into the draw.
-static func _sorted_ids(keys: Array) -> Array:
-	var ids: Array = []
-	for key in keys:
-		ids.append(String(key))
-	ids.sort()
-	return ids
 
 
 static func _shuffle(rng: RandomNumberGenerator, values: Array) -> void:

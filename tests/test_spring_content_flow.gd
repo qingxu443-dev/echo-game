@@ -372,15 +372,15 @@ func _test_boss_closes_the_region() -> void:
 	var available_result := _result({"kind": BridgeScript.KIND_BOSS, "place": String(available_boss.id)})
 	var available_outcome: Dictionary = BridgeScript.settle_result(available_run, available_result, [&"spring", &"summer"], true)
 	var available_transition: Dictionary = available_outcome.get("region_transition", {})
-	# 「同一局接着走」之后，"解锁了 + 场景在"还不够：夏之境的内容档案没到位就交接
-	# 不过去。交接被如实降级成 content_unavailable，本局照常收尾——不留一个"换了
-	# 区域却走不下去"的局。等 `RealmContent` 补上夏之境档案，这一档才会真的 travel。
-	_check(not bool(available_transition.get("can_enter", true)), "an unlocked region still needs a content profile to hand off")
-	_check(str(available_transition.get("status", "")) == "content_unavailable", "the transition reports missing content rather than a broken scene")
-	_check(available_run.finished, "the spring floor closes when the handoff cannot happen")
-	_check(bool(available_outcome.get("finished_run", true)), "an aborted handoff ends the adventure")
+	# #200 给夏之境补上了内容档案，"解锁了 + 场景在"现在真的能走进去：本局带着
+	# 资源、藏品与战绩搬到新图上，而不是就地收尾。这几条原先断言的是"档案没到位
+	# 就降级成 content_unavailable"，那是 #200 之前的行为。
+	_check(bool(available_transition.get("can_enter", false)), "an unlocked region with content hands off")
+	_check(String(available_run.region_id) == "summer", "the run moves into 夏之境")
+	_check(not available_run.finished, "and the adventure continues rather than ending")
+	_check(not bool(available_outcome.get("finished_run", true)), "the outcome does not close the run")
 	_check(str(available_transition.get("scene_path", "")).ends_with("summer_map.tscn"), "the transition still carries the next region scene path")
-	_check(str(available_outcome.get("message", "")).contains("尚未开放"), "the player is told why the next floor did not open")
+	_check(not str(available_outcome.get("message", "")).contains("尚未开放"), "the player is not told the floor is closed")
 
 	# The boss pool may include the epic, the elite pool may not.
 	var boss_candidates: Array[String] = CollectibleCatalogScript.candidates_for("boss")

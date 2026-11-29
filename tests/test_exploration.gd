@@ -269,6 +269,8 @@ func _test_hard_mode_route_never_refills_stamina() -> void:
 	_check(run.exploration.position == before_position, "hard route refuses a segment that exceeds remaining stamina")
 	_check(run.exploration.stamina == cost - 1, "refused hard-route movement does not generate or spend stamina")
 	_check(mock_view.status_message.contains("体力"), "hard-route pause explains the stamina shortfall")
+	_check(not SpringRouteOverlay.tick_auto_march(mock_view, run, 1.0), "automatic hard-route marching pauses while the next segment is unaffordable")
+	_check(run.exploration.position == before_position, "automatic retry does not bypass the stamina shortfall")
 
 	run.exploration.stamina = cost
 	SpringRouteOverlay._step_next(mock_view, run)

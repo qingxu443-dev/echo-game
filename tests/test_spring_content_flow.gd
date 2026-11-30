@@ -19,9 +19,11 @@ const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectibl
 const CharacterCatalogScript = preload("res://scripts/battle/character_catalog.gd")
 const ControllerScript = preload("res://scripts/battle/battle_controller.gd")
 const OverlayViewScript = preload("res://scripts/spring/spring_collectible_overlay_view.gd")
+const MapScript = preload("res://scripts/spring/spring_map_view.gd")
 
 
 func _run() -> void:
+	_test_hidden_place_opens_its_own_event()
 	_test_prepare_refuses_unknown()
 	_test_normal_battle_drops_collectibles()
 	_test_no_kills_means_no_kill_drop()
@@ -79,6 +81,19 @@ func _result(overrides: Dictionary) -> Dictionary:
 
 ## 掉落按**每个倒下的敌人**判定（普通 15% / 精英 50% / 首领必掉），所以一场仗
 ## 打得越多、期望拿得越多。这里给足击杀数，让判定落在确定的一侧。
+## 隐藏节点开哪个事件，只能有一个来源：节点自己的 payload。
+## 视图里再写死一次 `hidden_hoard` 的话，换季时改生成器会漏掉这里。
+func _test_hidden_place_opens_its_own_event() -> void:
+	var view = MapScript.new()
+	var custom = SpringPlace.create_in_layer(&"n_custom", SpringPlace.Kind.HIDDEN, 2, 0, "隐秘之地", &"custom_reveal")
+	_check(String(view._event_id_for(custom)) == "custom_reveal",
+		"a hidden place opens its own event", String(view._event_id_for(custom)))
+	var blank = SpringPlace.create_in_layer(&"n_blank", SpringPlace.Kind.HIDDEN, 2, 0, "隐秘之地", &"")
+	_check(String(view._event_id_for(blank)) == "hidden_hoard",
+		"a payload-less hidden place falls back to the spring hoard")
+	view.free()
+
+
 func _test_normal_battle_drops_collectibles() -> void:
 	var kills: Array = []
 	for index in range(60):

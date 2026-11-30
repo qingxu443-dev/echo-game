@@ -120,7 +120,7 @@ func start_new_run(view, seed_value: int, hard_mode: bool = false) -> void:
 func save(view) -> bool:
 	if view.run.save_to_file(view.save_path):
 		return true
-	view.status_message = "春之境存档写入失败。"
+	view.status_message = "%s存档写入失败。" % view.run.region_name()
 	return false
 
 func launch(view, battle_id: StringName, place_id: StringName, kind: String) -> bool:

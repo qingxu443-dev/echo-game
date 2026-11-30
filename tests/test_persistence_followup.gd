@@ -1,6 +1,7 @@
 extends "res://tests/framework/test_case.gd"
 
 const Mail = preload("res://scripts/meta/communications_mail_service.gd")
+const SessionSaveScript = preload("res://scripts/persistence/session_save.gd")
 var prefix := "user://persistence_followup_%d" % OS.get_process_id()
 var files: Array[String] = []
 
@@ -9,6 +10,7 @@ func _run() -> void:
 	_test_stale_mail_edits()
 	_test_failed_mail_edits()
 	await _test_config_updates()
+	_test_resume_returns_to_the_runs_own_region()
 	for path in files:
 		if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
 
@@ -156,3 +158,16 @@ func _test_config_updates() -> void:
 	config.save(region_path)
 	original = FileAccess.get_file_as_string(region_path)
 	_check(not SpringRegionProgression.unlock_region(&"summer", region_path) and FileAccess.get_file_as_string(region_path) == original, "malformed unlock list is never silently replaced")
+
+
+## 地图暂停要回到本局所在区域的场景。写死春之境时，夏/秋/冬的局会"回到春之境"——
+## 现在四份场景挂同一个脚本看不出差别，等场景分化就是真错。
+func _test_resume_returns_to_the_runs_own_region() -> void:
+	_check(SessionSaveScript.map_scene_for({"region": "summer"}).ends_with("summer_map.tscn"),
+		"a summer run resumes into the summer scene")
+	_check(SessionSaveScript.map_scene_for({"region": "winter"}).ends_with("winter_map.tscn"),
+		"a winter run resumes into the winter scene")
+	_check(SessionSaveScript.map_scene_for({}).ends_with("spring_map.tscn"),
+		"a save without a region falls back to spring")
+	_check(SessionSaveScript.map_scene_for({"region": "nowhere"}).ends_with("spring_map.tscn"),
+		"an unknown region falls back to spring")

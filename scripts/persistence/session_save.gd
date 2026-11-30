@@ -148,7 +148,19 @@ static func stage() -> String:
 	pending = read()
 	if pending.is_empty(): return ""
 	if pending.has("custom_level"): return CustomLevelBridge.BATTLE_PATH
-	return BATTLE_PATH if pending.scene == "battle" else MAP_PATH
+	if pending.scene == "battle": return BATTLE_PATH
+	return map_scene_for(pending.get("run", {}))
+
+
+## 地图暂停要回到**本局所在区域**的场景：四季各有一份场景文件，写死春之境会让
+## 夏/秋/冬的局"回到春之境"。现在四份场景挂同一个脚本，看不出差别；等场景真的
+## 分化（各自的画布、素材）时，这一句就是分水岭。
+static func map_scene_for(run_image) -> String:
+	if not run_image is Dictionary:
+		return MAP_PATH
+	var region := StringName(str(run_image.get("region", "spring")))
+	var path := SpringRegionProgression.scene_path_for(region)
+	return path if not path.is_empty() and ResourceLoader.exists(path) else MAP_PATH
 
 
 static func consume(scene: String) -> Dictionary:

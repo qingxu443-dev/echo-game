@@ -85,6 +85,11 @@ static func _forget_stat_bonus(run, collectible_id: StringName) -> void:
 	if dropped_health > 0:
 		run.carry_max_health = maxi(0, run.carry_max_health - dropped_health)
 		run.sync_lead_vitals()
+	# 残页上限也会随藏品失去而降低：交易掉归乡铃/拾花篮之后，手上超出的残页
+	# 要跟着削回去，否则存档里会留下一个"高于上限"的数。
+	var page_cap: int = run.effective_page_cap()
+	if run.memory_pages > page_cap:
+		run.memory_pages = page_cap
 	var cap: int = run.effective_dew_cap()
 	while run.dew_total() > cap:
 		var biggest: String = ""

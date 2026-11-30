@@ -76,11 +76,11 @@ const EVENTS := {
 			},
 			{
 				"label": "献上一份补给",
-				"hint": "补给 -1，换两滴春露",
+				"hint": "补给 -1，换一滴春露",
 				"requires": {EFFECT_SUPPLIES: 1},
 				"effects": [
 					{"kind": EFFECT_SUPPLIES, "amount": -1},
-					{"kind": EFFECT_DEW, "dew_kind": "spring", "amount": 2},
+					{"kind": EFFECT_DEW, "dew_kind": "spring", "amount": 1},
 				],
 			},
 			{

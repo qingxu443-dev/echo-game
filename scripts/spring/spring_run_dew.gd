@@ -14,10 +14,18 @@ static func total(run) -> int:
 	return sum
 
 
+## 单一味道封顶 1：四时花露是"走完四季"的凭证，不是可以囤的货币。没有这条，
+## 玩家能把四个格子全塞成春露，然后在夏之境再也取不到夏辉——终章永久锁死，
+## 而且没有任何丢弃手段。
+const PER_KIND_CAP: int = 1
+
+
 ## §5.4: when the storage is full the player must be told, never silently
 ## dropped. Returning false is that signal.
 static func add(run, kind: String, amount: int) -> bool:
 	if amount <= 0 or not run.dew.has(kind):
+		return false
+	if int(run.dew[kind]) + amount > PER_KIND_CAP:
 		return false
 	if total(run) + amount > run.effective_dew_cap():
 		return false

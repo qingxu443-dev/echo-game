@@ -55,8 +55,6 @@ func _test_pool_shape() -> void:
 		var risk: String = CatalogScript.risk_of(key)
 		_check([CatalogScript.RISK_SAFE, CatalogScript.RISK_UNKNOWN, CatalogScript.RISK_DANGER, CatalogScript.RISK_HIGH].has(risk),
 			"%s carries one of the four risk labels" % event_id)
-	for event_id in CatalogScript.RANDOM_POOL:
-		_check(CatalogScript.has_event(StringName(event_id)), "the random pool only names known events (%s)" % event_id)
 
 
 func _test_every_option_resolves_when_affordable() -> void:

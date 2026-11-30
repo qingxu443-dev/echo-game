@@ -21,6 +21,21 @@ var healing_efficiency: float = 0.0
 ## Encounter snapshot; equipment recalculation must not reread the hub loadout.
 var fragment_bonuses: Dictionary = {}
 
+## Food durations include the use turn and expire at the next player-turn boundary.
+## Kept separate from base stats so gear, switching and saves cannot bake buffs in.
+var angry_mushroom_turns: int = 0
+var enchanted_rice_turns: int = 0
+var mushroom_ap_turn: int = -1
+
+func combat_attack() -> int:
+	return attack * (2 if angry_mushroom_turns > 0 else 1)
+
+func combat_defense() -> int:
+	return defense * (2 if enchanted_rice_turns > 0 else 1)
+
+func movement_locked() -> bool:
+	return enchanted_rice_turns > 0
+
 var attenuation_k: int = CombatMathScript.ATTENUATION_K
 ## Defeated / downed state is read through predicate methods, exactly like
 ## is_alive(): every state query on this class takes parentheses - is_alive(),
@@ -213,6 +228,13 @@ func mitigated_damage(
 		var personal_reduction: int = clampi(final_reduction_percent, 0, 100)
 		if personal_reduction > 0 and final_damage > 0:
 			final_damage = maxi(1, floori(float(final_damage) * float(100 - personal_reduction) / 100.0))
+	# Food explicitly modifies all received damage, including true damage.
+	var food_multiplier := (1.2 if angry_mushroom_turns > 0 else 1.0) * (0.3 if enchanted_rice_turns > 0 else 1.0)
+	if final_damage > 0:
+		final_damage = maxi(1, roundi(float(final_damage) * food_multiplier))
+	# A lethal instance is wholly immune: no HP or shield is spent.
+	if enchanted_rice_turns > 0 and final_damage - shield >= health:
+		return 0
 	return final_damage
 
 

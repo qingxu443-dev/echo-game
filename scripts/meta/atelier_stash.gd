@@ -59,6 +59,20 @@ const RECIPES: Array[Dictionary] = [
 		"desc": "获得 2 点剑意（或 2 点终极能量）与 450 点护盾。",
 		"payload": {"id": &"item_sakura_charm", "kind": "consumable", "kind_zh": "道具", "name": "瞬影樱符", "desc": "使用：获得 2 点剑意（或 2 点终极能量）与 450 点护盾。", "resource_gain": 2, "shield_gain": 450},
 	},
+	{
+		"id": "item_enchanted_rice", "name": "魔化糯米", "cost": 50, "tag": "守御", "icon": "talisman",
+		"accent": "#74ebd5", "brief": "免疫致命 · 防御翻倍 · 定身",
+		"flavor": "灵纹缠绕的糯米，令身躯如磐石般扎根。",
+		"desc": "持续5回合（含当前），同种刷新。\n免疫致命伤，防御力×2。\n所受伤害×0.3，无法移动或位移。",
+		"payload": {"id": &"item_enchanted_rice", "kind": "consumable", "kind_zh": "道具", "name": "魔化糯米", "desc": "使用：5回合内免疫致命伤、防御×2、所受伤害×0.3，无法移动。含当前回合，同种刷新。", "food_effect": "enchanted_rice"},
+	},
+	{
+		"id": "item_angry_mushroom", "name": "愤怒蘑菇", "cost": 50, "tag": "狂怒", "icon": "bomb",
+		"accent": "#ff8a4c", "brief": "每回合+5 AP · 攻击翻倍",
+		"flavor": "封装于玻璃罐中的烈焰菌，唤醒炽烈战意。",
+		"desc": "持续5回合（含当前），同种刷新。\n立即及后续每回合+5共享AP。\n攻击力×2，所受伤害×1.2。\n同角色同回合不重复获得AP。",
+		"payload": {"id": &"item_angry_mushroom", "kind": "consumable", "kind_zh": "道具", "name": "愤怒蘑菇", "desc": "使用：5回合每回合+5共享AP、攻击×2、所受伤害×1.2。含当前回合，同种刷新，同角色同回合不重复加AP。", "food_effect": "angry_mushroom"},
+	},
 ]
 
 

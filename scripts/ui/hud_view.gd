@@ -68,7 +68,7 @@ static func _draw_turn_and_ap(canvas: CanvasItem, font: Font, controller) -> voi
 	canvas.draw_string(font, ap_label_pos, "遗迹宝箱 %d/%d" % [b_alive, b_total], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.GOLD_PALE if b_alive > 1 else P.WARN)
 
 	var pip_start := rect.position + Vector2(14.0, 74.0)
-	var total_ap: int = maxi(1, controller.ap.maximum)
+	var total_ap: int = maxi(1, controller.ap.maximum + controller.ap.food_bonus)
 	var cur_ap: int = controller.ap.current
 	var pip_count := mini(total_ap, 8)
 	var pip_w: float = minf(38.0, (rect.size.x - 28.0 - float(pip_count - 1) * 6.0) / float(pip_count))
@@ -77,7 +77,7 @@ static func _draw_turn_and_ap(canvas: CanvasItem, font: Font, controller) -> voi
 		var filled: bool = i < cur_ap
 		canvas.draw_rect(pr, P.GOLD_LIGHT if filled else Color(0.14, 0.16, 0.19, 1.0), true)
 		canvas.draw_rect(pr, P.GOLD_PALE if filled else P.PANEL_BORDER, false, 1.2)
-	if total_ap > pip_count:
+	if total_ap > pip_count or controller.ap.food_bonus > 0:
 		canvas.draw_string(font, rect.position + Vector2(14, 96), "AP %d / %d" % [cur_ap, total_ap], HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 28, 10, P.GOLD_PALE)
 
 
@@ -164,7 +164,7 @@ static func _draw_portrait_card(canvas: CanvasItem, font: Font, controller) -> v
 	canvas.draw_string(font, Vector2(info_x, rect.position.y + 28.0), name_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, P.TEXT)
 	if not String(hero.role_label_zh).is_empty():
 		canvas.draw_string(font, Vector2(info_x, rect.position.y + 46.0), String(hero.role_label_zh), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.GOLD)
-	canvas.draw_string(font, Vector2(info_x, rect.position.y + 68.0), "攻 %d   防 %d" % [hero.attack, hero.defense], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_BODY)
+	canvas.draw_string(font, Vector2(info_x, rect.position.y + 68.0), "攻 %d   防 %d" % [hero.combat_attack(), hero.combat_defense()], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_BODY)
 
 	# Ultimate energy pips
 	canvas.draw_string(font, Vector2(info_x, rect.position.y + 88.0), "能量", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.CYAN)
@@ -187,6 +187,10 @@ static func _draw_portrait_card(canvas: CanvasItem, font: Font, controller) -> v
 		canvas.draw_string(font, Vector2(info_x, rect.position.y + 106.0), "守誓 %d / %d" % [vow, P.OATH_VOW_MAX], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.GOLD_LIGHT)
 	elif controller.has_passive(hero.actor_id, &"dest_lee_death_embers"):
 		canvas.draw_string(font, Vector2(info_x, rect.position.y + 106.0), "死亡余烬 · 引燃共鸣", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#ff8a4c"))
+
+	var food_summary := SupplyFoodEffects.summary(hero)
+	if not food_summary.is_empty():
+		canvas.draw_string(font, Vector2(rect.position.x + 12, rect.end.y + 16), food_summary, HORIZONTAL_ALIGNMENT_LEFT, 480, 11, P.GOLD_PALE)
 
 
 # --- top-right: enemy turn order + hovered enemy skill inspector ------------

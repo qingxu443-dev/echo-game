@@ -6,7 +6,7 @@ extends RefCounted
 static func cells(controller) -> Dictionary:
 	var result := {}
 	var actor = controller.get_active_character()
-	if controller.phase != controller.BattlePhase.PLAYER or actor == null or not actor.is_alive(): return result
+	if controller.phase != controller.BattlePhase.PLAYER or actor == null or not actor.is_alive() or actor.movement_locked(): return result
 	var free: bool = controller.run_state != null and controller.run_state.has_mod(&"echo_stride") and controller.ledger.free_move_used_turn != controller.turn_number
 	if not free and not controller.ap.can_spend(1): return result
 	var occupied: Dictionary = controller.get_occupied_cells(actor.actor_id)

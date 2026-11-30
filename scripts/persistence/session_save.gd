@@ -92,9 +92,12 @@ static func valid(data: Dictionary) -> bool:
 	if state.grid_size.x < 1 or state.grid_size.y < 1 or state.grid_size.x > 32 or state.grid_size.y > 32: return false
 	if state.get("phase", -1) not in [0, 1, 2, 3]: return false
 	if not data.ap.get("maximum") is int or not data.ap.get("current") is int: return false
-	if data.ap.maximum != laws.ap_pool or data.ap.current < 0 or data.ap.current > APBudget.temporary_limit(data.ap.maximum): return false
+	var food_bonus: Variant = data.ap.get("food_bonus", 0)
+	if not food_bonus is int or food_bonus < 0 or food_bonus % 5 != 0 or food_bonus > data.actors.size() * 5: return false
+	if data.ap.maximum != laws.ap_pool or data.ap.current < 0 or data.ap.current > APBudget.temporary_limit(data.ap.maximum) + food_bonus: return false
 	var ids: Dictionary = {}
 	var player_ids := {}
+	var granted_food_bonus := 0
 	for actor in data.actors:
 		if not actor is Dictionary or not actor.get("cell") is Vector2i: return false
 		var id := str(actor.get("actor_id", ""))
@@ -107,13 +110,20 @@ static func valid(data: Dictionary) -> bool:
 			var attribute: Variant = actor.get(key, 0.0 if key != "crit_damage" else 150.0)
 			if not (attribute is int or attribute is float) or not is_finite(float(attribute)) or float(attribute) < 0.0: return false
 		if float(actor.get("crit_rate", 0.0)) > 100.0 or float(actor.get("crit_damage", 150.0)) < 100.0: return false
+		for key in ["angry_mushroom_turns", "enchanted_rice_turns"]:
+			var turns: Variant = actor.get(key, 0)
+			if not turns is int or turns < 0 or turns > 5: return false
+		var grant_turn: Variant = actor.get("mushroom_ap_turn", -1)
+		if not grant_turn is int or grant_turn < -1 or grant_turn > int(state.get("turn_number", 0)): return false
 		var actor_k: Variant = actor.get("attenuation_k", CombatMath.ATTENUATION_K)
 		if not actor_k is int or actor_k != laws.attenuation_k: return false
 		if actor.team == "player":
 			if not CharacterCatalog.has_definition(String(actor.get("character_id", ""))): return false
 			player_ids[id] = true
+			if grant_turn == int(state.get("turn_number", 0)): granted_food_bonus += 5
 		elif not EnemyCatalog.has_definition(str(actor.get("archetype", ""))): return false
 		ids[id] = true
+	if food_bonus != granted_food_bonus: return false
 	if not player_ids.has(state.get("active_character_id", "")): return false
 	var intent_ids := {}
 	for intent in data.intents:

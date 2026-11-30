@@ -12,6 +12,12 @@ static func temporary_limit(base: int) -> int:
 
 var maximum: int
 var current: int
+## Additional room earned by mushroom grants in this turn.
+var food_bonus: int = 0
+
+func temporary_maximum() -> int:
+	return temporary_limit(maximum) + food_bonus
+
 ## Optional callback invoked whenever AP is actually spent (amount: int).
 var on_spend: Callable = Callable()
 
@@ -22,6 +28,7 @@ func _init(ap_maximum: int = 5) -> void:
 
 
 func reset() -> void:
+	food_bonus = 0
 	current = maximum
 
 

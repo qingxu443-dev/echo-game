@@ -47,16 +47,6 @@ const EFFECT_NOTHING: String = EventDataScript.EFFECT_NOTHING
 const EVENTS := EventDataScript.EVENTS
 
 
-const RANDOM_POOL: Array[String] = [
-	"sealed_chest",
-	"forest_noise",
-	"mysterious_collector",
-	"unworshipped_shrine",
-	"stranded_caravan",
-	"lost_traveler",
-]
-
-
 ## 三张表合一：春/秋/冬各自一份。查表统一走 `get_event`，否则新区域的事件
 ## 会"存在但查不到"——resolve 拿不到条目，玩家点了没反应。
 static func get_event(event_id: StringName) -> Dictionary:

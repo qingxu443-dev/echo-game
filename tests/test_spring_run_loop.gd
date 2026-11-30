@@ -22,6 +22,7 @@ func _run() -> void:
 	_test_four_season_dew_is_collectable_and_gates_the_finale()
 	_test_the_chain_runs_through_four_seasons_into_the_finale()
 	_test_the_handoff_checks_the_next_stops_own_scene()
+	_test_the_handoff_context_is_consumed_once()
 	_test_reaching_the_finale_needs_all_four_dew()
 	_test_resources_never_go_negative()
 
@@ -206,6 +207,19 @@ func _test_the_chain_runs_through_four_seasons_into_the_finale() -> void:
 	var cleared: Dictionary = RegionScript.resolve_next(&"winter", all_regions, true, run)
 	_check(str(cleared["status"]) != "dew_incomplete", "collecting all four clears the dew gate")
 
+
+## 交接上下文跨场景传过来，必须"读一次就清"：一直挂着的话，下一次交接会读到
+## 上一次的旧值；而且它此前根本没有调用方——只在写入端存在的状态，等于没有。
+func _test_the_handoff_context_is_consumed_once() -> void:
+	var run := SpringRun.begin(3)
+	RegionScript.set_pending_transition(run, {
+		"next_region": "summer", "next_region_name": "夏之境", "can_enter": true,
+	})
+	var first: Dictionary = RegionScript.consume_pending_transition()
+	_check(not first.is_empty(), "the handoff context comes back once")
+	_check(str((first.get("region_transition", {}) as Dictionary).get("next_region_name", "")) == "夏之境",
+		"and carries the region the player just reached")
+	_check(RegionScript.consume_pending_transition().is_empty(), "reading it clears it")
 
 ## 交接要看"下一站"自己的场景。调用方写死夏之境时，夏→秋会去检查夏之境的门
 ## （存在），于是放行，然后载入夏之境的场景——链在第二季就断了，而且不会报错。

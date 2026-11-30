@@ -2,6 +2,7 @@ extends "res://tests/framework/test_case.gd"
 
 const Scene = preload("res://scenes/main/main.tscn")
 const Handoff = preload("res://scripts/spring/spring_battle_settlement_handoff.gd")
+const HudViewScript = preload("res://scripts/ui/hud_view.gd")
 var path := "user://playthrough_run_%d.json" % OS.get_process_id()
 
 class HandoffView extends Node2D:
@@ -11,6 +12,7 @@ func _run() -> void:
 	SessionSave.path_override = "user://playthrough_session_%d.json" % OS.get_process_id()
 	var shell = root.get_node_or_null("GameShell")
 	if shell != null: shell.animations_enabled = false
+	_test_ap_display_ceiling()
 	await _test_hourglass_suspend()
 	await _test_map_vitals_enter_the_next_fight()
 	await _test_inventory_after_switching()
@@ -31,6 +33,21 @@ func _run() -> void:
 		await create_timer(0.12, true).timeout
 
 
+func _test_ap_display_ceiling() -> void:
+	var ap := APBudget.new(5)
+	_check(ap.display_ceiling() == 5, "a full pool draws five pips")
+	ap.current = 2
+	_check(ap.display_ceiling() == 5, "spending AP never shrinks the bar")
+	ap.current = 6
+	_check(ap.display_ceiling() == 6, "a temporary point gets its own pip")
+	ap.current = 7
+	_check(ap.display_ceiling() == 7, "the whole overflow is drawable")
+	ap.current = 9
+	_check(ap.display_ceiling() == 7, "the bar never claims more than the temporary ceiling")
+	ap.reset()
+	_check(ap.current == 5 and ap.display_ceiling() == 5, "a new turn puts the bar back to its normal width")
+
+
 func _test_hourglass_suspend() -> void:
 	SpringBattleBridge.clear_pending()
 	var view = Scene.instantiate()
@@ -40,6 +57,8 @@ func _test_hourglass_suspend() -> void:
 	view.run_state.add_to_backpack(AtelierStash.recipe_by_id("item_echo_hourglass").payload)
 	view.run_state.use_backpack_item(0, battle, hero)
 	_check(battle.ap.current == 4 and battle.ap.maximum == 3, "a real hourglass grants temporary AP above the base pool")
+	# HUD 按 display_ceiling() 画格子。写死 maximum 的话这里会得到 3，玩家手里有 4 点却只画 3 格。
+	_check(HudViewScript.ap_bar_total(battle) == battle.ap.current, "the AP bar shows the temporary point the player holds", "bar=%d current=%d" % [HudViewScript.ap_bar_total(battle), battle.ap.current])
 	_check(PlaySession.save(view), "saving after legitimate temporary AP succeeds")
 	var data := SessionSave.read()
 	_check(not data.is_empty() and int(data.get("ap", {}).get("current", -1)) == 4, "JSON checkpoint preserves the extra AP")

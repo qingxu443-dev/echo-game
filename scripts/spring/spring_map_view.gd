@@ -436,10 +436,11 @@ func _open_event(place: SpringPlace) -> void:
 func _event_id_for(place: SpringPlace) -> StringName:
 	if place == null:
 		return &""
-	# The hidden node always resolves to the hoard, which is the one event that
-	# only exists through a reveal (§1.7).
+	# 隐藏节点用**它自己的 payload**：生成器按区域写好，这里再写死一次等于有了
+	# 两个真相来源（夏/秋/冬将来换自己的揭示事件时，改一处会漏另一处）。
+	# 只有老档或空值才退回春之境的藏所（§1.7 那个只经揭示存在的事件）。
 	if place.kind == SpringPlace.Kind.HIDDEN:
-		return &"hidden_hoard"
+		return place.payload if not place.payload.is_empty() else &"hidden_hoard"
 	return place.payload
 
 func _open_shop() -> void:

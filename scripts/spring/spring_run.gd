@@ -6,6 +6,7 @@ const MIGRATIONS = SaveMigrationScript.MIGRATIONS
 const CollectibleRulesScript = preload("res://scripts/spring/spring_run_collectible_rules.gd")
 const ItemRulesScript = preload("res://scripts/spring/spring_item_rules.gd")
 const DewRulesScript = preload("res://scripts/spring/spring_run_dew.gd")
+const PageScript = preload("res://scripts/spring/spring_run_pages.gd")
 const CarryScript = preload("res://scripts/spring/spring_run_carry.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
@@ -92,10 +93,14 @@ var coins: int = 0
 var supplies: int = 0
 ## spring / summer / autumn / winter, sharing one cap (§5.4).
 var dew: Dictionary = {"spring": 0, "summer": 0, "autumn": 0, "winter": 0}
-## 基础容量。设计说"基础容量固定"，但代码里一直是 0——那等于任何一滴露都装
-## 不下，「凝春小瓶」和换露事件全是废牌。四种露各留一滴（集齐的最低要求）再
-## 加两滴余量，所以是 6。
-const DEW_BASE_CAP: int = 6
+## 基础容量 = 四味各一滴，一格不多一格不少。露不是货币，是"走完四季"的凭证：
+## 单一味道封顶 1（见 spring_run_dew.gd），所以 4 就是全部所需。多出来的容量
+## 没有用途，留余量只会让玩家把格子浪费在同一种露上，然后进不了终章。
+const DEW_BASE_CAP: int = 4
+
+## 记忆残页的上限。残页原本不设上限（设计 §5.1），但两件容量藏品改挂到这里之后
+## 必须有一个天花板，否则"提升上限"没有意义。
+const PAGE_BASE_CAP: int = 10
 var dew_cap: int = DEW_BASE_CAP
 var memory_pages: int = 0
 ## 道具栏：一次性道具，按 id 存，**不堆叠**，最多 `SpringItemCatalog.MAX_CARRIED`
@@ -381,16 +386,13 @@ func spend_supplies(amount: int) -> bool:
 	return true
 
 
-func add_memory_pages(amount: int) -> void:
-	memory_pages = maxi(0, memory_pages + amount)
+## 残页的规则在 spring_run_pages.gd：基础上限 + 藏品加成，进包夹在上限内。
+func effective_page_cap() -> int: return PageScript.effective_cap(self)
+func add_memory_pages(amount: int) -> void: PageScript.add(self, amount)
 
 
 ## 花掉记忆残页。原子：不够就一分不动，调用方拿返回值决定要不要继续。
-func spend_memory_pages(amount: int) -> bool:
-	if amount < 0 or memory_pages < amount:
-		return false
-	memory_pages -= amount
-	return true
+func spend_memory_pages(amount: int) -> bool: return PageScript.spend(self, amount)
 
 
 ## 永久属性加成的总和。原「遗物」并入藏品后，这里就是唯一的求和入口——

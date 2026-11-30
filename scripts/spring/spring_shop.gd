@@ -23,6 +23,7 @@ extends RefCounted
 
 const LootCatalogScript = preload("res://scripts/battle/loot_catalog.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
+const DewScript = preload("res://scripts/spring/spring_run_dew.gd")
 
 const SLOT_COUNT: int = 6
 const SUPPLY_BUNDLE: int = 3
@@ -297,8 +298,12 @@ func _price(category: String) -> int:
 ## 露满了 / 这件藏品已经持有，都是"付了钱也拿不到"的情况。
 func delivery_blocker(entry: Dictionary, run) -> String:
 	var category: String = str(entry.get("category", ""))
-	if category == CATEGORY_DEW and run.dew_total() >= run.effective_dew_cap():
-		return "四时花露已满，这一滴带不走。"
+	if category == CATEGORY_DEW:
+		var dew_kind: String = RealmContent.dew_kind_of(run.region_id)
+		if int(run.dew.get(dew_kind, 0)) >= DewScript.PER_KIND_CAP:
+			return "「%s」已经持有，四时花露每种只带一滴。" % RealmContent.dew_name_of(dew_kind)
+		if run.dew_total() >= run.effective_dew_cap():
+			return "四时花露已满，这一滴带不走。"
 	if category == CATEGORY_COLLECTIBLE and run.collectibles.has(StringName(str(entry.get("id", "")))):
 		return "「%s」已经在藏品栏里了。" % str(entry.get("name", ""))
 	return ""

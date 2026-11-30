@@ -24,8 +24,8 @@ const COLLECTIBLES := {
 		"pool": "any", "type": "passive", "effect": {"kind": "pages", "amount": 2},
 	},
 	"col_spring_vial": {
-		"name": "凝春小瓶", "desc": "获得 3 滴春露（容量可容纳时）。", "rarity": RARITY_RARE,
-		"pool": "any", "type": "passive", "effect": {"kind": "dew", "dew_kind": "spring", "amount": 3},
+		"name": "凝春小瓶", "desc": "获得 1 滴春露（尚未持有春露时）。", "rarity": RARITY_RARE,
+		"pool": "any", "type": "passive", "effect": {"kind": "dew", "dew_kind": "spring", "amount": 1},
 	},
 	"col_old_map": {
 		"name": "褪色旧图", "desc": "在地图上标出一处从未留意的地方。", "rarity": RARITY_RARE,
@@ -75,8 +75,8 @@ const COLLECTIBLES := {
 		"pool": "any", "type": "passive", "effect": {"kind": "stat", "stat": "defense", "amount": 60},
 	},
 	"relic_homeward_bell": {
-		"name": "归乡铃", "desc": "四时花露容量 +2。", "rarity": RARITY_RARE,
-		"pool": "any", "type": "passive", "effect": {"kind": "stat", "stat": "dew_cap", "amount": 2},
+		"name": "归乡铃", "desc": "记忆残页上限 +2。", "rarity": RARITY_RARE,
+		"pool": "any", "type": "passive", "effect": {"kind": "stat", "stat": "page_cap", "amount": 2},
 	},
 	"relic_vigil_lamp": {
 		"name": "守夜灯", "desc": "本局最大生命 +180。", "rarity": RARITY_RARE,
@@ -91,8 +91,8 @@ const COLLECTIBLES := {
 		"pool": "any", "type": "passive", "effect": {"kind": "stat", "stat": "attack", "amount": 50},
 	},
 	"relic_gathering_basket": {
-		"name": "拾花篮", "desc": "四时花露容量 +1。", "rarity": RARITY_COMMON,
-		"pool": "any", "type": "passive", "effect": {"kind": "stat", "stat": "dew_cap", "amount": 1},
+		"name": "拾花篮", "desc": "记忆残页上限 +1。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "effect": {"kind": "stat", "stat": "page_cap", "amount": 1},
 	},
 }
 

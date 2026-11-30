@@ -15,6 +15,7 @@ extends RefCounted
 const GeneratorScript = preload("res://scripts/spring/spring_map_generator.gd")
 const ContentScript = preload("res://scripts/spring/spring_map_content.gd")
 const SpringItemCatalog = preload("res://scripts/spring/spring_item_catalog.gd")
+const DewScript = preload("res://scripts/spring/spring_run_dew.gd")
 
 
 static func image(run: SpringRun) -> Dictionary:
@@ -129,7 +130,9 @@ static func restore(data: Dictionary) -> SpringRun:
 		run.dew_cap = SpringRun.DEW_BASE_CAP
 	var saved_dew: Dictionary = resources.get("dew", {})
 	for key in run.dew:
-		run.dew[key] = int(saved_dew.get(key, 0))
+		# 单味封顶 1。旧档可能存了 5-6 滴同一种露（那时容量是 6 且没有单味限制），
+		# 不夹回去就会一直超容，`add_dew` 从此永远失败——这是这个字段最容易造成的锁死。
+		run.dew[key] = clampi(int(saved_dew.get(key, 0)), 0, DewScript.PER_KIND_CAP)
 	run.memory_pages = int(resources.get("memory_pages", 0))
 	# 道具栏有上限，所以读档时也要截断：迁移过的旧档可能塞了超过 3 件。
 	run.items = []
@@ -188,6 +191,8 @@ static func restore(data: Dictionary) -> SpringRun:
 	run.pending_battle_settlement = data.get("pending_battle_settlement", {}).duplicate(true)
 	for battle_id in data.get("settled_battle_ids", []):
 		run.settled_battle_ids.append(str(battle_id))
+	# 残页上限依赖藏品（归乡铃/拾花篮），所以夹在藏品恢复之后。
+	run.memory_pages = clampi(run.memory_pages, 0, run.effective_page_cap())
 	run.sync_lead_vitals()
 	return run
 

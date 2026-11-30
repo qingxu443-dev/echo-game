@@ -32,7 +32,7 @@ static func draw_top_bar(view) -> void:
 	view.draw_string(font, Vector2(620.0, 32.0), "四时花露", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
 	view.draw_string(font, Vector2(620.0, 58.0), "%d / %d" % [run.dew_total(), run.effective_dew_cap()], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_BODY)
 	view.draw_string(font, Vector2(760.0, 32.0), "记忆残页", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
-	view.draw_string(font, Vector2(760.0, 58.0), str(run.memory_pages), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_BODY)
+	view.draw_string(font, Vector2(760.0, 58.0), "%d / %d" % [run.memory_pages, run.effective_page_cap()], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_BODY)
 	view.draw_string(font, Vector2(880.0, 32.0), "藏品", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
 	view.draw_string(font, Vector2(880.0, 58.0), str(run.collectibles.size()), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_BODY)
 	view.draw_rect(view.ITEMS_BTN, P.BUTTON_BG, true)

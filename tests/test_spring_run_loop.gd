@@ -24,6 +24,7 @@ func _run() -> void:
 	_test_the_handoff_checks_the_next_stops_own_scene()
 	_test_the_handoff_context_is_consumed_once()
 	_test_reaching_the_finale_needs_all_four_dew()
+	_test_one_kind_cannot_fill_the_whole_store()
 	_test_resources_never_go_negative()
 
 
@@ -269,3 +270,20 @@ func _test_reaching_the_finale_needs_all_four_dew() -> void:
 	_check(str(ready.finish_reason) == "finale", "all four drops open the finale ending")
 	_check(bool(ready_outcome.get("finished_run", false)), "and the run closes there")
 	_check(str(ready_outcome.get("message", "")).contains("终章"), "the player is told the finale opened")
+
+
+## 回归：容量曾是 6 且没有单味上限，玩家可以在春之境拿满 6 滴春露——然后夏辉
+## 再也取不到，终章永久锁死，而且没有任何丢弃手段。现在每种封顶 1，四味刚好
+## 占满容量，锁死在结构上不可能发生。
+func _test_one_kind_cannot_fill_the_whole_store() -> void:
+	var run := SpringRun.begin(5)
+	for _i in range(10):
+		run.add_dew("spring", 1)
+	_check(int(run.dew["spring"]) == 1, "the same kind never stacks past one")
+	_check(run.dew_total() == 1, "and it only ever takes one slot")
+
+	for kind in ["summer", "autumn", "winter"]:
+		_check(run.add_dew(kind, 1), "the other three still fit: " + kind)
+	_check(run.dew_total() == 4, "four kinds fill exactly four slots")
+	_check(run.effective_dew_cap() == 4, "which is the whole capacity")
+	_check(run.has_all_four_dew(), "so the finale gate stays reachable")

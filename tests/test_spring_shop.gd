@@ -467,23 +467,23 @@ func _test_full_dew_is_refused_instead_of_charged() -> void:
 		"id": "dew_spring", "category": SpringShop.CATEGORY_DEW, "name": "春露",
 		"desc": "", "price": 45, "remaining": 2, "slot": 0, "item": {},
 	})
-	var cap: int = run.effective_dew_cap()
-	run.dew["spring"] = cap
+	# 已经持有本区域那一味：拒绝。四时花露每种只带一滴，多买没有意义。
+	run.dew["spring"] = 1
 	var coins_before: int = run.coins
 	var denied: Dictionary = shop.buy(0, run)
-	_check(not bool(denied["ok"]), "a full dew store refuses the purchase")
+	_check(not bool(denied["ok"]), "a dew you already hold is refused")
 	_check(run.coins == coins_before, "a refused dew purchase charges nothing")
 	_check(int(shop.stock[0]["remaining"]) == 2, "a refused dew purchase leaves the shelf untouched")
 	_check(shop.purchases.is_empty(), "a refused dew purchase is not recorded")
-	_check(str(denied["message"]).contains("花露已满"), "the player is told why")
+	_check(str(denied["message"]).contains("已经持有"), "the player is told why")
 	_check(not shop.can_buy(0, run), "the greyed-out row agrees with the refusal")
 
-	# 差一滴的位置上买得动：钱照扣，露真的进桶。
-	run.dew["spring"] = cap - 1
+	# 没持有时买得动：钱照扣，露真的进桶。
+	run.dew["spring"] = 0
 	var price: int = int(shop.stock[0]["price"])
 	coins_before = run.coins
 	var bought: Dictionary = shop.buy(0, run)
-	_check(bool(bought["ok"]), "a dew with room is sold")
+	_check(bool(bought["ok"]), "a dew you do not hold is sold")
 	_check(run.coins == coins_before - price, "the dew costs its price")
-	_check(int(run.dew["spring"]) == cap, "the drop lands in the region's own kind")
+	_check(int(run.dew["spring"]) == 1, "the drop lands in the region's own kind")
 	_check(int(shop.stock[0]["remaining"]) == 1, "the shelf loses one unit")

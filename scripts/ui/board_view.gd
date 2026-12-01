@@ -11,6 +11,7 @@ extends RefCounted
 ## layers depend downward only: BoardView -> {threat, objects} -> palette.
 
 const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
+const CombatGeometryScript = preload("res://scripts/battle/combat_geometry.gd")
 const P = preload("res://scripts/ui/theme_palette.gd")
 const BoardThreatViewScript = preload("res://scripts/ui/board_threat_view.gd")
 const BoardObjectsViewScript = preload("res://scripts/ui/board_objects_view.gd")

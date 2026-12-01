@@ -299,6 +299,14 @@ const COLLECTIBLES := {
 			"writes": ["battle.shield", "battle.hp"], "stack_policy": "bounded_additive", "phase": 30,
 			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false},
 	},
+	"col_reverse_compass": {
+		"name": "逆针罗盘", "desc": "每层首次进入未探索节点时额外显示 1 项信息：战斗显示敌人数、事件显示风险类别、商店显示藏品稀有度；每层 1 次，不揭示具体奖励。",
+		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "exploration",
+		"effect": {"kind": "battle_rule", "rule": "reverse_compass"},
+		"interaction": {"triggers": ["map_node_entered"], "emits": ["collectible_effect_resolved"],
+			"writes": ["map.exploration_intel"], "stack_policy": "independent", "phase": 20,
+			"max_triggers": 1, "trigger_scope": "per_layer", "recursive": false},
+	},
 }
 
 static func all_ids() -> Array[String]:

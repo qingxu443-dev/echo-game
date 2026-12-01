@@ -572,6 +572,8 @@ static func _resolve_actor_texture(actor, prefer_back: bool = false) -> Texture2
 
 	for key in lookup_keys:
 		var tex := TextureCache.get_texture(ACTOR_SPRITE_DIR + key + ".png")
+		if tex == null:
+			tex = TextureCache.get_texture(ACTOR_SPRITE_DIR + key + ".svg")
 		if tex != null:
 			return tex
 	return null

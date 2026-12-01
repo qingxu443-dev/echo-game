@@ -188,12 +188,12 @@ static func flowing_wind_landing_cell(battle, skill, aim_cell: Vector2i) -> Vect
 	var target: Variant = null
 	for actor_id in battle.actors:
 		var candidate = battle.actors[actor_id]
-		if candidate.team == "enemy" and candidate.is_alive() and candidate.cell == aim_cell:
+		if candidate.team == "enemy" and candidate.is_alive() and candidate.occupied_cells().has(aim_cell):
 			target = candidate
 			break
 	if target != null:
 		var strike_landing: Vector2i = CombatGeometryScript.dash_landing(battle, caster, target, FLOWING_WIND_DASH_STEPS)
-		if GridRulesScript.manhattan_distance(strike_landing, target.cell) == 1:
+		if GridRulesScript.manhattan_distance(strike_landing, CombatGeometryScript.closest_footprint_cell(strike_landing, target)) == 1:
 			return strike_landing
 		return Vector2i(-1, -1)
 	# A positional cast must land on an unoccupied tile no more than two cells
@@ -247,7 +247,7 @@ static func _flowing_wind(battle, skill, aim: Variant) -> bool:
 	var from_cell: Vector2i = caster.cell
 	caster.cell = landing
 	battle._emit_event("actor_moved", caster.actor_id, "", str(landing))
-	var adjacent: bool = target != null and GridRulesScript.manhattan_distance(caster.cell, target.cell) == 1
+	var adjacent: bool = target != null and GridRulesScript.manhattan_distance(caster.cell, CombatGeometryScript.closest_footprint_cell(caster.cell, target)) == 1
 	var was_marked: bool = adjacent and battle.statuses.has_status(target.actor_id, PETAL_MARK)
 	var kills: int = 0
 	if adjacent:

@@ -5,6 +5,8 @@ const RuntimeScript = preload("res://scripts/battle/mushroom_boss_runtime.gd")
 const IntentScript = preload("res://scripts/battle/battle_intent.gd")
 const GeometryScript = preload("res://scripts/battle/combat_geometry.gd")
 const KnockbackScript = preload("res://scripts/battle/knockback_service.gd")
+const SessionCodecScript = preload("res://scripts/persistence/session_codec.gd")
+const BattleSessionScript = preload("res://scripts/persistence/battle_session.gd")
 
 
 func _run() -> void:
@@ -35,6 +37,10 @@ func _test_large_footprint_and_spawn() -> void:
 	var boss = battle.get_actor("mushroom_boss_00")
 	_check(boss != null and boss.footprint_size == Vector2i(3, 3), "boss actor carries a 3x3 footprint")
 	_check(boss.health == 5200 and boss.attack == 0 and boss.defense == 1200 and boss.magic_resistance == 500, "boss starts with the finalized baseline stats")
+	var actor_snapshot: Dictionary = SessionCodecScript.fields(boss)
+	var controller_snapshot: Dictionary = SessionCodecScript.fields(battle, BattleSessionScript.CONTROLLER_CONTAINERS)
+	_check(actor_snapshot.get("footprint_size") == Vector2i(3, 3), "pause snapshots preserve the boss footprint")
+	_check(controller_snapshot.get("mushroom_boss_state", {}).get("boss_id", "") == boss.actor_id, "pause snapshots preserve encounter phase and counters")
 	_check(GeometryScript.closest_footprint_cell(Vector2i(3, 5), boss) == Vector2i(3, 4), "target range resolves from the nearest boss footprint cell")
 	var edge_aoe: Dictionary = {Vector2i(2, 2): true}
 	var edge_targets: Array = GeometryScript.actors_in_cells(battle, edge_aoe)

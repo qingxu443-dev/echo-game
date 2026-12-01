@@ -302,6 +302,8 @@ func _test_mushroom_war_spirit_reward_and_stacks() -> void:
 	var hero = battle.get_actor("sevrin")
 	var boss = battle.get_actor("mushroom_boss_00")
 	hero.crit_rate = 0.0
+	_check(battle.request_player_move([Vector2i(3, 5)]),
+		"the attacker can move into oathblade range without gaining a war spirit stack")
 	_check(battle.request_skill(&"oathblade", "mushroom_boss_00"),
 		"an attack action resolves with the war spirit enabled")
 	_check(state.mushroom_war_spirit_stacks == 1,

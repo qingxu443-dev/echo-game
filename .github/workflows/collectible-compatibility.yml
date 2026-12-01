@@ -6,9 +6,8 @@ on:
       - main
       - feat/spring-100-collectibles
     paths:
-      - "scripts/spring/spring_collectible_catalog.gd"
-      - "scripts/spring/spring_collectible_compatibility.gd"
-      - "scripts/spring/spring_run_collectible_rules.gd"
+      - "scripts/spring/**"
+      - "docs/**"
       - "tests/**"
       - ".github/workflows/collectible-compatibility.yml"
   workflow_dispatch:

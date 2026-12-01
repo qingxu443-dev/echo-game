@@ -158,7 +158,10 @@ static func _draw_target_hints(canvas: CanvasItem, controller, selected_skill: i
 			if not can_target(controller, skill_bar, sid, str(actor_id)):
 				continue
 			var enemy = controller.actors[actor_id]
-			BoardOverlayRegion.draw(canvas, {enemy.cell: true}, BoardOverlayRegion.SKILL_FILL, BoardOverlayRegion.SKILL_LINE)
+			var enemy_footprint: Dictionary = {}
+			for occupied_cell in enemy.occupied_cells():
+				enemy_footprint[occupied_cell] = true
+			BoardOverlayRegion.draw(canvas, enemy_footprint, BoardOverlayRegion.SKILL_FILL, BoardOverlayRegion.SKILL_LINE)
 			var will_melee: bool = hero != null and (GridRulesScript.manhattan_distance(hero.cell, enemy.cell) == 1 or sid == "sakura_flowing_wind")
 			if will_melee and enemy.melee_tolerance_max > 0 and enemy.melee_tolerance + 1 >= enemy.melee_tolerance_max:
 				var tip_pos := P.cell_center(enemy.cell) + Vector2(-46.0, -P.STANDEE_HEIGHT - 28.0)

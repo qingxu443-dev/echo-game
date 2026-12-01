@@ -90,6 +90,8 @@ var party_order: Array[String] = []
 var ledger: BattleLedger = BattleLedger.new()
 ## Optional roguelite RunState attached by BattleView (persists HP & mods across levels).
 var run_state: RunStateScript = null
+## Empty outside the special mushroom encounter. Runtime state is encounter-local and never saved.
+var mushroom_boss_state: Dictionary = {}
 
 
 func _ready() -> void:
@@ -164,7 +166,8 @@ func get_sight_blockers(exclude_actor_id: String = "") -> Dictionary:
 	for actor_id in actors:
 		var actor = actors[actor_id]
 		if actor_id != exclude_actor_id and actor.blocks_cell():
-			blockers[actor.cell] = actor_id
+			for occupied_cell in actor.occupied_cells():
+				blockers[occupied_cell] = actor_id
 	for b_cell in beacons:
 		var b: Dictionary = beacons[b_cell]
 		if int(b.get("health", 0)) > 0 and bool(b.get("blocks_sight", true)):
@@ -178,7 +181,8 @@ func get_occupied_cells(exclude_actor_id: String = "") -> Dictionary:
 		var actor = actors[actor_id]
 		# §12: a downed body still holds its cell, so it blocks movement.
 		if actor_id != exclude_actor_id and actor.blocks_cell():
-			occupied[actor.cell] = actor_id
+			for occupied_cell in actor.occupied_cells():
+				occupied[occupied_cell] = actor_id
 	for b_cell in beacons:
 		var b: Dictionary = beacons[b_cell]
 		if int(b.get("health", 0)) > 0:
@@ -415,6 +419,9 @@ func request_player_move(path: Array[Vector2i]) -> bool:
 	var free_stride: bool = run_state != null and run_state.has_mod(&"echo_stride") and ledger.free_move_used_turn != turn_number
 	var move_cost: int = 0 if free_stride else 1
 	if not mover.is_alive() or not ap.can_spend(move_cost):
+		return false
+	if mover.mushroom_slowed_until_turn >= turn_number:
+		_emit_event("action_rejected", mover.actor_id, "", "mushroom_slowed")
 		return false
 	if not GridRulesScript.is_path_legal(mover.cell, path, grid_size, blocked_cells, get_occupied_cells(mover.actor_id), PLAYER_MOVE_MAX_STEPS):
 		_emit_event("action_rejected", mover.actor_id, "", "invalid_move")

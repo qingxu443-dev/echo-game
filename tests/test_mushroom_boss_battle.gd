@@ -218,6 +218,18 @@ func _test_mushroom_event_choices_and_bridge() -> void:
 	var battle_state = RunStateScript.new()
 	BattleBridgeScript.apply_payload(battle_state, BattleBridgeScript.pending)
 	_check(battle_state.mushroom_rage_enabled, "bridge activates the owned rage mushroom in battle state")
+	var encounter_battle = ControllerScript.new()
+	root.add_child(encounter_battle)
+	var started: bool = encounter_battle.start_encounter(
+		definition.player_cell, definition.enemy_cells, definition.obstacles,
+		definition.enemy_archetypes, definition.character_ids, definition.ally_cells,
+		definition.chest_items, definition.ward_nodes, definition.deploy_cells,
+		false, definition.enemy_stat_multiplier, definition.anomaly_overrides
+	)
+	_check(started, "the registered special encounter starts through the real battle controller")
+	_check(encounter_battle.get_actor("mushroom_boss_00") != null,
+		"the special encounter creates the 3x3 boss actor rather than a generic enemy")
+	encounter_battle.queue_free()
 	BattleBridgeScript.clear_pending()
 	BattleBridgeScript.suspended_map = {}
 
@@ -238,8 +250,11 @@ func _test_rage_mushroom_action_cost() -> void:
 	var attack_bonus_before: int = hero.mushroom_rage_attack_bonus
 	_check(not battle.trigger_mushroom_rage(hero.actor_id, "attack") if hero.health <= 160 else battle.trigger_mushroom_rage(hero.actor_id, "attack"),
 		"rage mushroom attack trigger respects the remaining-health payment rule")
-	_check(hero.mushroom_rage_attack_bonus >= attack_bonus_before, "rage mushroom bonus never decreases during battle")
+	_check(hero.mushroom_rage_attack_bonus == attack_bonus_before + 160, "each paid attack action adds one more five-percent attack bonus")
+	hero.health = 160
+	var unpaid_bonus: int = hero.mushroom_rage_attack_bonus
+	_check(not battle.trigger_mushroom_rage(hero.actor_id, "attack"), "rage mushroom does not down a character who cannot afford the full cost")
+	_check(hero.mushroom_rage_attack_bonus == unpaid_bonus, "an unpaid trigger grants no attack")
 	battle._finish_battle("victory")
-	_check(hero.attack == attack_before + hero.mushroom_rage_attack_bonus,
-		"rage attack bonus remains encounter-local and is not written into the expedition run state")
+	_check(run_state.base_attack == 650, "rage mushroom never changes the expedition's persistent base attack")
 	battle.queue_free()

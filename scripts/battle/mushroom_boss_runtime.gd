@@ -50,6 +50,7 @@ static func configure(battle, boss_actor_id: String) -> bool:
 		"boss_id": boss_actor_id,
 		"spawned": 0,
 		"resolved": 0,
+		"defeated": 0,
 		"stage": 1,
 		"spore_ids": [],
 		"base_max_health": {},
@@ -213,6 +214,8 @@ static func on_spore_defeated(battle, spore) -> void:
 		return
 	var boss = battle.actors.get(String(state.get("boss_id", "")))
 	if boss != null and boss.is_alive():
+		state["defeated"] = int(state.get("defeated", 0)) + 1
+		battle.mushroom_boss_state = state
 		var growth: int = maxi(1, int(state.get("defense_growth", SPORE_DEFENSE_GROWTH)))
 		boss.defense += growth
 		battle._emit_event("mushroom_boss_defense_gained", spore.actor_id, boss.actor_id,

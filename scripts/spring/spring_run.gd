@@ -306,11 +306,7 @@ func complete_node(node_id: StringName) -> void:
 		return
 	completed[node_id] = true
 	var node: SpringPlace = map.node(node_id) if map != null else null
-	if node != null and has_collectible(&"col_route_ledger") and node.kind in [SpringPlace.Kind.EVENT, SpringPlace.Kind.HIDDEN, SpringPlace.Kind.REST]:
-		var ledger_key: String = "route_ledger_%s_layer_%d" % [String(region_id), node.layer]
-		if not bool(collectible_state.get(ledger_key, false)):
-			collectible_state[ledger_key] = true
-			add_coins(35)
+	CollectibleRulesScript.on_node_completed(self, node)
 	if node != null and node.kind == SpringPlace.Kind.BOSS:
 		finish_run("cleared")
 
@@ -361,15 +357,7 @@ func reveal_hidden() -> bool:
 ## 四时花露的规则在 spring_run_dew.gd：四种共享上限、集齐四味才能进终章。
 func dew_total() -> int: return DewRulesScript.total(self)
 func add_dew(kind: String, amount: int) -> bool:
-	var had_kind: bool = int(dew.get(kind, 0)) > 0
-	if not DewRulesScript.add(self, kind, amount):
-		return false
-	if not had_kind and has_collectible(&"col_four_season_thread"):
-		var key: String = "four_season_thread_%s" % kind
-		if not bool(collectible_state.get(key, false)):
-			collectible_state[key] = true
-			SpringVitality.heal_team_fraction_capped(self, 0.04, 90)
-	return true
+	return DewRulesScript.add_with_collectible_effect(self, kind, amount)
 func has_all_four_dew() -> bool: return DewRulesScript.has_all_four(self)
 func missing_dew_kinds() -> Array[String]: return DewRulesScript.missing_kinds(self)
 

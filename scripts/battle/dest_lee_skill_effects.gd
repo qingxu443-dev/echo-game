@@ -1,6 +1,7 @@
 class_name DestLeeSkillEffects
 extends RefCounted
 const G=preload("res://scripts/battle/grid_rules.gd")
+const C=preload("res://scripts/battle/combat_geometry.gd")
 const M=preload("res://scripts/battle/combat_math.gd")
 const E=preload("res://scripts/battle/skill_executor.gd")
 const IGNITION:StringName=&"dest_lee_ignition"
@@ -40,8 +41,9 @@ static func can_aim(battle,skill,target)->bool:
 	var caster=battle.get_active_character()
 	if caster==null or target==null or not caster.is_alive() or not target.is_alive():
 		return false
-	var d=G.manhattan_distance(caster.cell,target.cell)
-	return d>=skill.min_range and d<=skill.max_range and d<=2 and (d<=1 or _ray_clear(caster.cell,target.cell,battle.get_sight_blockers(caster.actor_id),true))
+	var aim_cell:Vector2i=C.closest_footprint_cell(caster.cell,target)
+	var d=G.manhattan_distance(caster.cell,aim_cell)
+	return d>=skill.min_range and d<=skill.max_range and d<=2 and (d<=1 or _ray_clear(caster.cell,aim_cell,battle.get_sight_blockers(caster.actor_id),true))
 static func can_aim_cell(battle,skill,aim:Vector2i)->bool:
 	var caster=battle.get_active_character()
 	if caster==null or not caster.is_alive() or not G.is_inside_bounds(aim,battle.grid_size):
@@ -65,6 +67,13 @@ static func area_cells(battle,skill,aim:Vector2i)->Dictionary:
 				continue
 			cells[cell]=true
 	return cells
+static func _actor_intersects_cells(actor, cells:Dictionary)->bool:
+	for cell in actor.occupied_cells():
+		if cells.has(cell):
+			return true
+	return false
+
+
 static func _lee(battle):
 	return battle.get_actor("dest_lee")
 static func _try_ignition_recovery(battle,trigger_kind:String)->bool:
@@ -167,16 +176,18 @@ static func _resolve_ember(battle,death:Dictionary)->void:
 		var actor=battle.actors[id]
 		if actor.team!="enemy" or not actor.is_alive():
 			continue
-		var dx=absi(actor.cell.x-center.x)
-		var dy=absi(actor.cell.y-center.y)
-		if dx<=1 and dy<=1 and _ray_clear(center,actor.cell,battle.blocked_cells,true):
+		var hit_cell:Vector2i=C.closest_footprint_cell(center,actor)
+		var dx=absi(hit_cell.x-center.x)
+		var dy=absi(hit_cell.y-center.y)
+		if dx<=1 and dy<=1 and _ray_clear(center,hit_cell,battle.blocked_cells,true):
 			targets.append(actor)
 	targets.sort_custom(func(a,b):return String(a.actor_id)<String(b.actor_id))
 	for target in targets:
 		if not battle.ledger.dest_lee_chain_hit_targets.has(target.actor_id):
 			battle.ledger.dest_lee_chain_hit_targets[target.actor_id]=true
-			var dx=absi(target.cell.x-center.x)
-			var dy=absi(target.cell.y-center.y)
+			var hit_cell:Vector2i=C.closest_footprint_cell(center,target)
+			var dx=absi(hit_cell.x-center.x)
+			var dy=absi(hit_cell.y-center.y)
 			var mult=ORTHO if dx==0 or dy==0 else DIAGONAL
 			battle._apply_damage(target.actor_id,M.calculate_raw_damage(lee.attack,mult),lee.actor_id,EMBER_ACTION,"magical")
 		if target.is_alive():
@@ -222,7 +233,7 @@ static func _run_black_rain(battle,skill,aim:Vector2i)->bool:
 	var targets:Array=[]
 	for id in battle.actors.keys():
 		var actor=battle.actors[id]
-		if actor.team=="enemy" and actor.is_alive() and cells.has(actor.cell):
+		if actor.team=="enemy" and actor.is_alive() and _actor_intersects_cells(actor,cells):
 			targets.append(actor)
 	targets.sort_custom(func(a,b):return String(a.actor_id)<String(b.actor_id))
 	begin_batch(battle)
@@ -310,7 +321,7 @@ static func _run_daybreak_ends(battle,skill,aim:Vector2i)->bool:
 		var targets:Array=[]
 		for id in battle.actors.keys():
 			var actor=battle.actors[id]
-			if actor.team=="enemy" and actor.is_alive() and cells.has(actor.cell):
+			if actor.team=="enemy" and actor.is_alive() and _actor_intersects_cells(actor,cells):
 				targets.append(actor)
 		targets.sort_custom(func(a,b):return String(a.actor_id)<String(b.actor_id))
 		begin_batch(battle)

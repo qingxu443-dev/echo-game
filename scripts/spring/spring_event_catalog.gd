@@ -200,7 +200,7 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 			for reward_index in range(2):
 				var gained: StringName = run.grant_random_collectible(rng, "normal")
 				if gained != &"":
-					log.append("获得普通藏品「%s」。" % run.collectible_name(gained))
+					log.append("获得普通藏品「%s」：%s" % [run.collectible_name(gained), run.collectible_acquisition_note(gained)])
 				else:
 					run.add_coins(30)
 					log.append("普通藏品已收集齐全，折合 30 花钿。")

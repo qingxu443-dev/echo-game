@@ -173,6 +173,11 @@ static func apply_effect(run, effect: Dictionary, fallback_message: String = "")
 				result["message"] = "生命已满，这次没有消耗。"
 				return result
 			result["message"] = "恢复 %d 点生命。" % healed
+		"battle_rule":
+			var rule_id: String = str(effect.get("rule", ""))
+			if rule_id not in ["stopped_watch", "pierced_coin"]:
+				return result
+			result["message"] = "战斗机制已装备，将在符合条件时触发。"
 		"reveal_hidden":
 			var has_reveal_target: bool = not String(run.hidden_node_id).is_empty() and not run.hidden_revealed and not run.pending_hidden_reveal
 			if has_reveal_target:

@@ -137,6 +137,7 @@ static func prepare(run, encounter_id: StringName, place_id: StringName, kind: S
 		"hero_health": run.hero_health,
 		"hero_max_health": run.effective_max_health(),
 		"bonus_max_health": run.bonus_max_health,
+		"collectible_ids": run.collectibles.duplicate(),
 		"carry": run.battle_carry.duplicate(true),
 		# Relic bonuses are read here, not in the battle: the battle layer has no
 		# idea that relics exist.
@@ -166,6 +167,9 @@ static func apply_payload(run_state, payload: Dictionary) -> void:
 	run_state.relic_attack = r_atk
 	run_state.relic_defense = r_def
 	run_state.bonus_max_health = int(payload.get("bonus_max_health", 0))
+	run_state.collectible_ids.clear()
+	for collectible_id in payload.get("collectible_ids", []):
+		run_state.collectible_ids.append(StringName(str(collectible_id)))
 	run_state.hero_max_health = run_state.effective_max_health()
 	run_state.hero_health = clampi(int(payload.get("hero_health", run_state.hero_max_health)), 1, run_state.hero_max_health)
 

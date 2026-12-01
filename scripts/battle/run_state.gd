@@ -23,6 +23,8 @@ var relic_defense: int = 0
 var bonus_max_health: int = 0
 var hero_max_health: int = 3200
 var hero_health: int = 3200
+## Snapshot of SpringRun collectibles for this battle; never read the live map object.
+var collectible_ids: Array[StringName] = []
 var mods: Array[StringName] = []
 var equipped_weapon: Dictionary = {}
 var equipped_armor: Dictionary = {}
@@ -99,6 +101,7 @@ func reset(p_max_health: int = 3200, p_attack: int = 650, p_defense: int = 360, 
 	party_loadouts.clear()
 	party_retired.clear()
 	party_owner_id = ""
+	collectible_ids.clear()
 	mods.clear()
 	equipped_weapon = {}
 	equipped_armor = {}

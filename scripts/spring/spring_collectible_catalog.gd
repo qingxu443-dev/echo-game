@@ -196,6 +196,26 @@ const COLLECTIBLES := {
 		"name": "空花露瓶", "desc": "获得 1 滴秋露。", "rarity": RARITY_RARE,
 		"pool": "any", "type": "passive", "branch": "harmony", "effect": {"kind": "dew", "dew_kind": "autumn", "amount": 1},
 	},
+	"col_stopped_watch": {
+		"name": "停摆的怀表", "desc": "每场首次成功打断敌方公开意图时，若临时 AP 未达上限，获得 +1 临时 AP。",
+		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "tempo",
+		"effect": {"kind": "battle_rule", "rule": "stopped_watch"},
+		"interaction": {
+			"triggers": ["enemy_skill_interrupted"], "emits": ["collectible_temporary_ap_gained"],
+			"writes": ["battle.ap.current"], "stack_policy": "bounded_additive", "phase": 30,
+			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false,
+		},
+	},
+	"col_pierced_coin": {
+		"name": "穿钉银币", "desc": "回合结束时 AP 恰为 0，下回合获得 +1 临时 AP；再下一回合 AP -1。每场 1 次。",
+		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "tempo",
+		"effect": {"kind": "battle_rule", "rule": "pierced_coin"},
+		"interaction": {
+			"triggers": ["turn_ended", "player_turn_started"], "emits": ["collectible_temporary_ap_gained"],
+			"writes": ["battle.ap.current"], "stack_policy": "bounded_additive", "phase": 30,
+			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false,
+		},
+	},
 }
 
 static func all_ids() -> Array[String]:

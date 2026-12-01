@@ -1,0 +1,47 @@
+extends "res://tests/framework/test_case.gd"
+
+const ControllerScript = preload("res://scripts/battle/battle_controller.gd")
+const RunStateScript = preload("res://scripts/battle/run_state.gd")
+const APBudgetScript = preload("res://scripts/battle/ap_budget.gd")
+
+func _run() -> void:
+	_test_stopped_watch_grants_once_and_respects_temporary_cap()
+	_test_pierced_coin_uses_zero_ap_turn_and_delays_its_cost()
+
+
+func _new_battle(collectible_ids: Array[StringName]):
+	var battle = ControllerScript.new()
+	root.add_child(battle)
+	battle.run_state = RunStateScript.new()
+	battle.run_state.collectible_ids.assign(collectible_ids)
+	battle.ap = APBudgetScript.new(3)
+	battle.ap.on_spend = Callable(battle, "_on_ap_spent")
+	return battle
+
+
+func _test_stopped_watch_grants_once_and_respects_temporary_cap() -> void:
+	var battle = _new_battle([&"col_stopped_watch"])
+	battle.ap.current = 5
+	battle._emit_event("enemy_skill_interrupted", "enemy_1", "", "first")
+	_check(battle.ap.current == 5, "stopped watch does not overfill temporary AP")
+	_check(not battle.ledger.collectible_triggered.has("col_stopped_watch"),
+		"stopped watch does not consume its once-per-battle trigger while capped")
+	battle.ap.current = 3
+	battle._emit_event("enemy_skill_interrupted", "enemy_1", "", "second")
+	_check(battle.ap.current == 4, "stopped watch grants one temporary AP below the cap")
+	battle._emit_event("enemy_skill_interrupted", "enemy_2", "", "duplicate")
+	_check(battle.ap.current == 4, "stopped watch cannot trigger twice in one battle")
+	battle.queue_free()
+
+
+func _test_pierced_coin_uses_zero_ap_turn_and_delays_its_cost() -> void:
+	var battle = _new_battle([&"col_pierced_coin"])
+	battle.ap.current = 0
+	battle._emit_event("turn_ended", "hero", "", "turn ended at zero AP")
+	battle.ap.current = 3
+	battle._emit_event("player_turn_started", "hero", "", "next turn")
+	_check(battle.ap.current == 4, "pierced coin grants one AP on the next player turn")
+	battle.ap.current = 3
+	battle._emit_event("player_turn_started", "hero", "", "following turn")
+	_check(battle.ap.current == 2, "pierced coin pays its one-AP penalty on the following turn")
+	battle.queue_free()

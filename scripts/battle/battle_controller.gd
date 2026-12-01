@@ -34,6 +34,7 @@ const CharacterCatalogScript = preload("res://scripts/battle/character_catalog.g
 const SkillRegistryScript = preload("res://scripts/battle/skill_registry.gd")
 const RunStateScript = preload("res://scripts/battle/run_state.gd")
 const BattleLootServiceScript = preload("res://scripts/battle/battle_loot_service.gd")
+const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
 
 ## Maximum straight-line steps for one player move action. The UI reads this
 ## constant so the movement-range rule has a single source of truth.
@@ -90,6 +91,7 @@ var party_order: Array[String] = []
 var ledger: BattleLedger = BattleLedger.new()
 ## Optional roguelite RunState attached by BattleView (persists HP & mods across levels).
 var run_state: RunStateScript = null
+var collectible_dispatching: bool = false
 
 
 func _ready() -> void:
@@ -547,3 +549,7 @@ func _emit_event(event_type: String, actor_id: String, target_id: String, detail
 	for key in fields:
 		event[key] = fields[key]
 	battle_event.emit(event)
+	if not collectible_dispatching:
+		collectible_dispatching = true
+		CollectibleBattleRuntimeScript.on_event(self, event)
+		collectible_dispatching = false

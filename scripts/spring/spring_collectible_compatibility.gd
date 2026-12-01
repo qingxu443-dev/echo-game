@@ -19,6 +19,11 @@ static func analyze_catalog(catalog: Dictionary) -> Dictionary:
 	var definitions := contracts_from_catalog(catalog)
 	var report: Dictionary = analyze(definitions)
 	var errors: Array = structural.get("errors", []).duplicate()
+	for definition in definitions:
+		if _string_array(definition.get("writes", [])).is_empty():
+			errors.append("%s: effect kind '%s' has no compatibility resource mapping" % [str(definition.get("id", "")), str(definition.get("source_kind", ""))])
+		if str(definition.get("stack_policy", "")).is_empty():
+			errors.append("%s: effect has no declared stack policy" % str(definition.get("id", "")))
 	errors.append_array(report.get("errors", []))
 	var warnings: Array = structural.get("warnings", []).duplicate()
 	warnings.append_array(report.get("warnings", []))
@@ -187,6 +192,9 @@ static func analyze(definitions: Array) -> Dictionary:
 					var right_policy := str(right.get("stack_policy", "unspecified"))
 					if left_policy == right_policy and left_policy in ["additive", "capped_additive", "bounded_additive", "boolean_or", "highest_only", "refresh_duration", "independent"]:
 						compatible_pairs.append("%s: shared writes %s (%s)" % [pair, _join_strings(shared_writes, ", "), left_policy])
+						for resource in shared_writes:
+							if resource.begins_with("run.dew.") and resource != "run.dew_total":
+								warnings.append("%s: both collectibles target the one-per-kind slot %s; the later grant is expected to be refused safely" % [pair, resource])
 					else:
 						errors.append("%s: conflicting write policies for %s (%s vs %s)" % [pair, _join_strings(shared_writes, ", "), left_policy, right_policy])
 				var write_read := _intersection(

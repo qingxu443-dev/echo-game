@@ -14,6 +14,7 @@ func _run() -> void:
 	_test_additive_stat_bonuses_are_compatible()
 	_test_incompatible_write_policies_are_blocked()
 	_test_event_cycles_are_detected()
+	_test_catalog_reactive_contracts_are_included_in_cycle_analysis()
 	_test_unbounded_reactive_effects_are_blocked()
 	_test_explicit_exclusions_are_detected()
 	_test_ordered_read_write_interaction_is_not_misreported()
@@ -23,7 +24,9 @@ func _test_current_catalog_has_valid_effect_contracts() -> void:
 	var report: Dictionary = AnalyzerScript.analyze_catalog(CatalogScript.COLLECTIBLES)
 	_check(bool(report.get("ok", false)), "all registered collectibles pass structural and pair compatibility checks", str(report.get("errors", [])))
 	_check(int(report.get("catalog_size", 0)) == CatalogScript.all_ids().size(), "analysis is derived from every live catalogue entry")
-	_check(int(report.get("pair_count", 0)) == 946, "all 946 pairs in the current 44-entry catalogue are analyzed", str(report.get("pair_count", -1)))
+	var entry_count := CatalogScript.COLLECTIBLES.size()
+	var expected_pairs := int(entry_count * (entry_count - 1) / 2)
+	_check(int(report.get("pair_count", 0)) == expected_pairs, "every pair is analyzed; expected %d from %d entries" % [expected_pairs, entry_count], str(report.get("pair_count", -1)))
 
 
 func _test_live_catalog_pair_matrix_is_exhaustive() -> void:
@@ -105,6 +108,24 @@ func _test_event_cycles_are_detected() -> void:
 	])
 	_check(not bool(report.ok), "mutually-triggering collectible effects are rejected")
 	_check(not report.cycles.is_empty(), "event cycle path is returned for debugging")
+
+
+func _test_catalog_reactive_contracts_are_included_in_cycle_analysis() -> void:
+	var synthetic_catalog := {
+		"reactive_a": {
+			"name": "Reactive A", "rarity": "普通",
+			"effect": {"kind": "coins", "amount": 1},
+			"interaction": {"triggers": ["hit"], "emits": ["bonus"], "max_triggers": 1},
+		},
+		"reactive_b": {
+			"name": "Reactive B", "rarity": "普通",
+			"effect": {"kind": "supplies", "amount": 1},
+			"interaction": {"triggers": ["bonus"], "emits": ["hit"], "max_triggers": 1},
+		},
+	}
+	var report: Dictionary = AnalyzerScript.analyze_catalog(synthetic_catalog)
+	_check(not bool(report.ok), "catalogue-declared reactive cycles are rejected")
+	_check(not report.cycles.is_empty(), "catalogue-declared event cycle path is reported")
 
 
 func _test_unbounded_reactive_effects_are_blocked() -> void:

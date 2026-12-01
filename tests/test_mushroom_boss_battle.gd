@@ -37,8 +37,9 @@ func _test_large_footprint_and_spawn() -> void:
 	for y in range(1, 4):
 		for x in range(2, 5):
 			_check(occupied.has(Vector2i(x, y)), "boss footprint reserves cell %s" % str(Vector2i(x, y)))
-	var blocked_path: Array[Vector2i] = [Vector2i(3, 5), Vector2i(3, 4), Vector2i(3, 3)]
-	_check(not battle.request_player_move(blocked_path), "player cannot path through the boss footprint")
+	var approach_path: Array[Vector2i] = [Vector2i(3, 5), Vector2i(3, 4)]
+	_check(battle.request_player_move(approach_path), "player can approach the boss footprint")
+	_check(not battle.request_player_move([Vector2i(3, 3)]), "player cannot enter a cell inside the boss footprint")
 	_check(_has_action(battle, "mushroom_summon"), "boss telegraphs its first spore summon")
 	_check(battle.end_player_turn(), "first enemy phase resolves")
 	var spore = battle.get_actor("mushroom_spore_01")

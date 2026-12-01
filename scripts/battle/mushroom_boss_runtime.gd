@@ -101,7 +101,7 @@ static func find_spawn_cell(battle, boss) -> Vector2i:
 		var cell: Vector2i = center + offset
 		if not GridRulesScript.is_inside_bounds(cell, battle.grid_size):
 			continue
-		if occupied.has(cell) or battle.blocked_cells.has(cell) or battle.beacons.has(cell):
+		if occupied.has(cell) or battle.blocked_cells.has(cell) or _has_live_beacon(battle, cell):
 			continue
 		return cell
 	# If the immediate ring is full, search outward in deterministic distance order.
@@ -111,10 +111,16 @@ static func find_spawn_cell(battle, boss) -> Vector2i:
 				var cell := Vector2i(x, y)
 				if GridRulesScript.manhattan_distance(center, cell) != distance:
 					continue
-				if occupied.has(cell) or battle.blocked_cells.has(cell) or battle.beacons.has(cell):
+				if occupied.has(cell) or battle.blocked_cells.has(cell) or _has_live_beacon(battle, cell):
 					continue
 				return cell
 	return Vector2i(-1, -1)
+
+
+static func _has_live_beacon(battle, cell: Vector2i) -> bool:
+	if not battle.beacons.has(cell):
+		return false
+	return int(battle.beacons[cell].get("health", 0)) > 0
 
 
 static func spawn_next_spore(battle, boss_actor_id: String, requested_cell: Vector2i) -> bool:
@@ -237,6 +243,8 @@ static func cancel_unresolved_spores(battle) -> void:
 
 
 static func restore_temporary_max_health(battle) -> void:
+	for actor in battle.actors.values():
+		actor.mushroom_slowed_until_turn = -1
 	var state: Dictionary = battle.mushroom_boss_state
 	if state.is_empty():
 		return

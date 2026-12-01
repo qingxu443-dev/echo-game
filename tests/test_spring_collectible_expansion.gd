@@ -35,7 +35,7 @@ func _test_first_expansion_batch_is_registered() -> void:
 		if counts.has(rarity):
 			counts[rarity] += 1
 	_check(counts[CatalogScript.RARITY_COMMON] == 30, "common pool now has 30 entries", str(counts))
-	_check(counts[CatalogScript.RARITY_RARE] == 20, "rare pool contains the existing entries plus thirteen registered additions", str(counts))
+	_check(counts[CatalogScript.RARITY_RARE] == 20, "rare pool contains the existing entries plus twelve registered additions", str(counts))
 	_check(counts[CatalogScript.RARITY_EPIC] == 6, "epic pool includes the implemented undying stoneheart", str(counts))
 	_check(counts[CatalogScript.RARITY_LEGENDARY] == 1, "legendary pool remains unchanged in this batch", str(counts))
 
@@ -281,15 +281,23 @@ func _test_reverse_compass_reveals_one_nonspoiler_fact_per_layer() -> void:
 
 	var event_places: Array = run.map.places_of(SpringPlace.Kind.EVENT)
 	_check(not event_places.is_empty(), "map has an event node for reverse compass")
-	if not event_places.is_empty():
-		var event_place = event_places[0]
+	var event_place = null
+	for candidate in event_places:
+		if candidate.layer != battle_place.layer:
+			event_place = candidate
+			break
+	if event_place != null:
 		var event_info: String = CollectibleExplorationScript.reverse_compass_info(run, event_place)
 		_check(event_info.contains("事件风险类别"), "event intel reveals its risk category without its reward")
 
 	var shop_places: Array = run.map.places_of(SpringPlace.Kind.SHOP)
 	_check(not shop_places.is_empty(), "map has a shop node for reverse compass")
-	if not shop_places.is_empty():
-		var shop_place = shop_places[0]
+	var shop_place = null
+	for candidate in shop_places:
+		if candidate.layer != battle_place.layer and (event_place == null or candidate.layer != event_place.layer):
+			shop_place = candidate
+			break
+	if shop_place != null:
 		run.current_node = shop_place.id
 		var shop_info: String = CollectibleExplorationScript.reverse_compass_info(run, shop_place)
 		_check(shop_info.contains("藏品稀有度"), "shop intel reveals collectible rarity")

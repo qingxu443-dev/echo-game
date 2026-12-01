@@ -178,7 +178,16 @@ static func start_encounter(
 		battle.actors[enemy_id] = enemy_unit
 		if MushroomBossRuntimeScript.is_boss(enemy_unit):
 			enemy_unit.skill_charge_max = 0
-			MushroomBossRuntimeScript.configure(battle, enemy_id)
+
+	# Configure after the full roster is spawned so initial spores can be linked
+	# to the boss without being mistaken for its five later summons.
+	var mushroom_boss_id := ""
+	for actor_id in battle.actors:
+		if MushroomBossRuntimeScript.is_boss(battle.actors[actor_id]):
+			mushroom_boss_id = String(actor_id)
+			break
+	if not mushroom_boss_id.is_empty():
+		MushroomBossRuntimeScript.configure(battle, mushroom_boss_id)
 
 	if battle.single_active_party: PartyRotation.setup(battle, roster)
 

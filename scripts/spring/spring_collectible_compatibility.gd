@@ -9,7 +9,7 @@ extends RefCounted
 
 const SUPPORTED_EFFECT_KINDS := [
 	"coins", "supplies", "pages", "heal", "dew", "stat",
-	"max_health", "reveal_hidden",
+	"max_health", "reveal_hidden", "battle_rule",
 ]
 const REACTIVE_FIELDS := ["triggers", "emits", "reads", "writes"]
 const STACK_POLICIES := ["additive", "capped_additive", "bounded_additive", "boolean_or", "highest_only", "refresh_duration", "independent"]

@@ -84,7 +84,8 @@ func _test_shop_and_event_pools_exclude_boss_gated_entries() -> void:
 		_check(not source_pool.has("col_eternal_spring"), "legendary remains outside ordinary pools")
 	_check(shop.has("col_empty_vial") and event.has("col_empty_vial"),
 		"the new rare collectible is eligible for shop and event acquisition")
-	_check(shop.has("col_stopped_watch") and event.has("col_stopped_watch") and elite.has("col_stopped_watch"),
+	_check(shop.has("col_stopped_watch") and event.has("col_stopped_watch") and elite.has("col_stopped_watch")
+		and shop.has("col_pierced_coin") and event.has("col_pierced_coin") and elite.has("col_pierced_coin"),
 		"stopped watch enters shop, event and elite pools after runtime implementation")
 	_check(not normal.has("col_stopped_watch"), "rare battle collectibles never enter the normal common-only pool")
 
@@ -124,7 +125,7 @@ func _test_first_batch_numeric_effects_match_the_balance_spec() -> void:
 
 func _test_branch_metadata_and_rare_outlier() -> void:
 	_check(CatalogScript.rarity_of(&"col_empty_vial") == CatalogScript.RARITY_RARE,
-		"the empty vial is the one rare item in this first batch")
+		"the empty vial remains a registered rare collectible alongside the new battle-rule entries")
 	for id in [
 		"col_warm_ash", "col_blunt_training_ring", "col_guard_thread",
 		"col_scorched_seed", "col_broken_arrowhead", "col_silk_step",

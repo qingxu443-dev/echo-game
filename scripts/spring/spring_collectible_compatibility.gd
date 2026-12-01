@@ -13,6 +13,7 @@ const SUPPORTED_EFFECT_KINDS := [
 ]
 const REACTIVE_FIELDS := ["triggers", "emits", "reads", "writes"]
 const STACK_POLICIES := ["additive", "capped_additive", "bounded_additive", "boolean_or", "highest_only", "refresh_duration", "independent"]
+const TRIGGER_SCOPES := ["per_action", "per_turn", "per_battle"]
 
 
 static func analyze_catalog(catalog: Dictionary) -> Dictionary:
@@ -39,8 +40,13 @@ static func contracts_from_catalog(catalog: Dictionary) -> Array[Dictionary]:
 	var definitions: Array[Dictionary] = []
 	for raw_id in catalog.keys():
 		var collectible_id := str(raw_id)
+		if not catalog[raw_id] is Dictionary:
+			continue
 		var entry: Dictionary = catalog[raw_id]
-		var effect: Dictionary = entry.get("effect", {})
+		var effect_value = entry.get("effect", {})
+		if not effect_value is Dictionary:
+			continue
+		var effect: Dictionary = effect_value
 		var kind := str(effect.get("kind", ""))
 		var resources: Array[String] = []
 		var policy := ""
@@ -88,7 +94,7 @@ static func contracts_from_catalog(catalog: Dictionary) -> Array[Dictionary]:
 				all_writes.append_array(_string_array(interaction.writes))
 				definition["writes"] = all_writes
 				definition["stack_policy"] = str(interaction.get("stack_policy", policy))
-			for field in ["phase", "max_triggers", "recursive"]:
+			for field in ["phase", "max_triggers", "trigger_scope", "recursive"]:
 				if interaction.has(field):
 					definition[field] = interaction[field]
 		definitions.append(definition)
@@ -102,12 +108,21 @@ static func validate_catalog(catalog: Dictionary) -> Dictionary:
 	for raw_id in catalog.keys():
 		var collectible_id := str(raw_id)
 		ids.append(collectible_id)
+		if collectible_id.is_empty():
+			errors.append("catalogue contains an empty collectible id")
+		if not catalog[raw_id] is Dictionary:
+			errors.append("%s: catalogue entry must be a Dictionary" % collectible_id)
+			continue
 		var entry: Dictionary = catalog[raw_id]
 		if str(entry.get("name", "")).is_empty():
 			errors.append("%s: missing player-facing name" % collectible_id)
 		if str(entry.get("rarity", "")).is_empty():
 			errors.append("%s: missing rarity" % collectible_id)
-		var effect: Dictionary = entry.get("effect", {})
+		var effect_value = entry.get("effect", {})
+		if not effect_value is Dictionary:
+			errors.append("%s: effect definition must be a Dictionary" % collectible_id)
+			continue
+		var effect: Dictionary = effect_value
 		if effect.is_empty():
 			errors.append("%s: missing effect definition" % collectible_id)
 			continue
@@ -129,8 +144,12 @@ static func validate_catalog(catalog: Dictionary) -> Dictionary:
 				errors.append("%s: interaction contract must be a Dictionary" % collectible_id)
 				continue
 			var contract: Dictionary = entry["interaction"]
-			if not contract.has("max_triggers") or int(contract.get("max_triggers", 0)) <= 0:
-				errors.append("%s: interaction contract needs a positive max_triggers" % collectible_id)
+			var reactive := not _string_array(contract.get("triggers", [])).is_empty() or not _string_array(contract.get("emits", [])).is_empty()
+			if reactive:
+				if not contract.has("max_triggers") or int(contract.get("max_triggers", 0)) <= 0:
+					errors.append("%s: reactive interaction needs a positive max_triggers" % collectible_id)
+				if not TRIGGER_SCOPES.has(str(contract.get("trigger_scope", ""))):
+					errors.append("%s: reactive interaction needs trigger_scope per_action, per_turn or per_battle" % collectible_id)
 			if bool(contract.get("recursive", false)):
 				errors.append("%s: recursive event generation is forbidden" % collectible_id)
 	return _report(errors, warnings, [], [])
@@ -171,6 +190,8 @@ static func analyze(definitions: Array) -> Dictionary:
 		if reactive:
 			if not definition.has("max_triggers") or int(definition.get("max_triggers", 0)) <= 0:
 				errors.append("%s: reactive effect needs a positive max_triggers" % collectible_id)
+			if not TRIGGER_SCOPES.has(str(definition.get("trigger_scope", ""))):
+				errors.append("%s: reactive effect needs trigger_scope per_action, per_turn or per_battle" % collectible_id)
 			if bool(definition.get("recursive", false)):
 				errors.append("%s: recursive event generation is forbidden" % collectible_id)
 

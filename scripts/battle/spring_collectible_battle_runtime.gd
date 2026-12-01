@@ -6,18 +6,38 @@ extends RefCounted
 const APBudgetScript = preload("res://scripts/battle/ap_budget.gd")
 const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
 
-## Return a flat reduction applied after mitigation. Keeping the reduction in the
-## damage pipeline means telegraph math, shields and HP all observe one final hit.
-static func incoming_flat_reduction(battle, target, attacker, raw_amount: int, damage_type: String, crit_multiplier: float = 1.0) -> int:
+## Pure preview of the flat reduction, shared with telegraph calculation.
+## This function never mutates trigger budgets or actor state.
+static func preview_incoming_flat_reduction(battle, target, attacker, raw_amount: int, damage_type: String, crit_multiplier: float = 1.0) -> int:
 	if target == null or target.team != "player" or raw_amount <= 0:
 		return 0
 	var preview: int = target.mitigated_damage(raw_amount, damage_type, 0, [], crit_multiplier)
 	var reduction: int = 0
 	if owns(battle, &"col_cracked_porcelain") and not bool(battle.ledger.collectible_triggered.get("col_cracked_porcelain", false)):
 		if preview >= ceili(float(target.max_health) * 0.20):
+			reduction += mini(300, roundi(float(preview) * 0.30))
+	if owns(battle, &"col_rootbound_stone") and attacker != null and attacker.team == "enemy":
+		var moved_key: String = "rootbound_moved_turn:%s" % target.actor_id
+		if int(battle.ledger.collectible_flags.get(moved_key, -1)) != battle.turn_number:
+			var reduced_by_actor: Dictionary = battle.ledger.collectible_flags.get("rootbound_reduced", {})
+			var actor_record: Dictionary = reduced_by_actor.get(target.actor_id, {})
+			var already: int = int(actor_record.get("amount", 0)) if int(actor_record.get("turn", -1)) == battle.turn_number else 0
+			var remaining: int = maxi(0, 180 - already)
+			reduction += mini(remaining, roundi(float(preview) * 0.15))
+	return reduction
+
+
+## Commit the reductions selected by the pure preview. State is changed only
+## when the actual hit resolves, never while the telegraph is being drawn.
+static func incoming_flat_reduction(battle, target, attacker, raw_amount: int, damage_type: String, crit_multiplier: float = 1.0) -> int:
+	var reduction: int = preview_incoming_flat_reduction(battle, target, attacker, raw_amount, damage_type, crit_multiplier)
+	if reduction <= 0 or target == null:
+		return 0
+	var preview: int = target.mitigated_damage(raw_amount, damage_type, 0, [], crit_multiplier)
+	if owns(battle, &"col_cracked_porcelain") and not bool(battle.ledger.collectible_triggered.get("col_cracked_porcelain", false)):
+		if preview >= ceili(float(target.max_health) * 0.20):
 			var porcelain_reduction: int = mini(300, roundi(float(preview) * 0.30))
 			if porcelain_reduction > 0:
-				reduction += porcelain_reduction
 				battle.ledger.collectible_triggered["col_cracked_porcelain"] = true
 				battle.ledger.collectible_flags["cracked_porcelain_healing_penalty"] = true
 				battle._emit_event("collectible_effect_resolved", "", target.actor_id,
@@ -32,7 +52,6 @@ static func incoming_flat_reduction(battle, target, attacker, raw_amount: int, d
 			var remaining: int = maxi(0, 180 - already)
 			var rootbound_reduction: int = mini(remaining, roundi(float(preview) * 0.15))
 			if rootbound_reduction > 0:
-				reduction += rootbound_reduction
 				reduced_by_actor[target.actor_id] = {"turn": battle.turn_number, "amount": already + rootbound_reduction}
 				battle.ledger.collectible_flags["rootbound_reduced"] = reduced_by_actor
 				battle._emit_event("collectible_effect_resolved", "", target.actor_id,

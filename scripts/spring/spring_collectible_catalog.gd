@@ -262,6 +262,11 @@ const COLLECTIBLES := {
 			"writes": ["battle.damage"], "stack_policy": "bounded_additive", "phase": 30,
 			"max_triggers": 99, "trigger_scope": "per_turn", "recursive": false},
 	},
+	"col_key_of_forgetting": {
+		"name": "遗忘之钥", "desc": "消耗 1 页记忆残页揭示本层隐藏地点；每局 1 次。残页不足或没有可揭示地点时不消耗资源。",
+		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "exploration",
+		"effect": {"kind": "reveal_hidden", "page_cost": 1},
+	},
 }
 
 static func all_ids() -> Array[String]:

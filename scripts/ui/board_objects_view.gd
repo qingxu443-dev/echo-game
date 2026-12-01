@@ -240,7 +240,7 @@ static func _draw_ward_node(canvas: CanvasItem, controller, cell: Vector2i, node
 static func _draw_single_actor(canvas: CanvasItem, controller, actor_id: String, actor, base_pos: Vector2, fx_state: Dictionary) -> void:
 	if String(actor.archetype) == "mushroom_boss":
 		_draw_mushroom_boss(canvas, actor, base_pos, float(fx_state.get("time", 0.0)), float(fx_state.get("hit_flash", {}).get(actor_id, 0.0)))
-		_draw_mushroom_boss_hp(canvas, actor, base_pos)
+		_draw_mushroom_boss_hp(canvas, controller, actor, base_pos)
 		_draw_overhead_badges(canvas, controller, actor_id, base_pos + Vector2(0.0, -112.0), float(fx_state.get("time", 0.0)))
 		return
 	if actor.is_downed():
@@ -349,15 +349,18 @@ static func _draw_mushroom_boss(canvas: CanvasItem, actor, base_pos: Vector2, t:
 	canvas.draw_circle(base_pos + Vector2(16.0, -62.0), 4.0, Color("#241b18"))
 
 
-static func _draw_mushroom_boss_hp(canvas: CanvasItem, actor, base_pos: Vector2) -> void:
-	var width: float = 92.0
+static func _draw_mushroom_boss_hp(canvas: CanvasItem, controller, actor, base_pos: Vector2) -> void:
+	var width: float = 148.0
 	var rect := Rect2(base_pos.x - width * 0.5, base_pos.y + 18.0, width, 7.0)
 	canvas.draw_rect(rect.grow(1.5), P.HP_BG, true)
 	var ratio: float = clampf(float(actor.health) / float(maxi(1, actor.max_health)), 0.0, 1.0)
 	if ratio > 0.0:
 		canvas.draw_rect(Rect2(rect.position, Vector2(width * ratio, rect.size.y)), P.HP_ENEMY, true)
-	var label: String = "天才少蘑  %d/%d" % [actor.health, actor.max_health]
-	canvas.draw_string(ThemeDB.fallback_font, Vector2(base_pos.x - 70.0, base_pos.y + 39.0), label, HORIZONTAL_ALIGNMENT_CENTER, 140.0, 11, P.TEXT_ON_DARK)
+	var state: Dictionary = controller.mushroom_boss_state
+	var title: String = "天才少蘑  %d/%d" % [actor.health, actor.max_health]
+	var progress: String = "最终阶段" if int(state.get("stage", 1)) >= 2 else "召唤 %d/5  ·  结算 %d/5  ·  击败 %d" % [int(state.get("spawned", 0)), int(state.get("resolved", 0)), int(state.get("defeated", 0))]
+	canvas.draw_string(ThemeDB.fallback_font, Vector2(base_pos.x - 88.0, base_pos.y + 39.0), title, HORIZONTAL_ALIGNMENT_CENTER, 176.0, 10, P.TEXT_ON_DARK)
+	canvas.draw_string(ThemeDB.fallback_font, Vector2(base_pos.x - 96.0, base_pos.y + 52.0), progress, HORIZONTAL_ALIGNMENT_CENTER, 192.0, 9, P.TEXT_ON_DARK)
 
 
 static func _draw_fallback_token(canvas: CanvasItem, actor, center: Vector2, flash: float) -> void:
@@ -412,6 +415,12 @@ static func _draw_overhead_badges(canvas: CanvasItem, controller, actor_id: Stri
 	var ign = controller.statuses.get_status(actor_id, &"dest_lee_ignition")
 	if ign != null and ign.stacks > 0:
 		tags.append({"text": "燃%d" % ign.stacks, "color": Color("#ff8a4c")})
+	if actor != null and actor.team == "player":
+		var mushroom_state: Dictionary = controller.mushroom_boss_state
+		var base_maxima: Dictionary = mushroom_state.get("base_max_health", {})
+		var base_max: int = int(base_maxima.get(actor_id, actor.max_health))
+		if base_max > actor.max_health:
+			tags.append({"text": "蚀", "color": Color("#d5a7ee")})
 	if actor != null and String(actor.archetype) == "mushroom_spore":
 		tags.append({"text": "孢%d" % int(actor.mushroom_spore_index), "color": Color("#b5f2bd")})
 	if actor != null and String(actor.archetype) == "mushroom_boss":

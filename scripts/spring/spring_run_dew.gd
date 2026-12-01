@@ -48,3 +48,17 @@ static func missing_kinds(run) -> Array[String]:
 		if int(run.dew[kind]) <= 0:
 			missing.append(str(kind))
 	return missing
+
+
+## Add the dew and resolve the four-season thread on the first acquisition of each kind.
+## The one-shot key is stored on the run, so loading a save cannot replay the heal.
+static func add_with_collectible_effect(run, kind: String, amount: int) -> bool:
+	var had_kind: bool = int(run.dew.get(kind, 0)) > 0
+	if not add(run, kind, amount):
+		return false
+	if not had_kind and run.has_collectible(&"col_four_season_thread"):
+		var key: String = "four_season_thread_%s" % kind
+		if not bool(run.collectible_state.get(key, false)):
+			run.collectible_state[key] = true
+			SpringVitality.heal_team_fraction_capped(run, 0.04, 90)
+	return true

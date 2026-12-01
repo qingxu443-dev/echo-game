@@ -56,6 +56,8 @@ static func contracts_from_catalog(catalog: Dictionary) -> Array[Dictionary]:
 				policy = "additive"
 			"supplies":
 				resources = ["run.supplies"]
+				if int(effect.get("bonus_coins", 0)) > 0:
+					resources.append("run.coins")
 				policy = "additive"
 			"pages":
 				resources = ["run.memory_pages"]
@@ -75,7 +77,11 @@ static func contracts_from_catalog(catalog: Dictionary) -> Array[Dictionary]:
 				policy = "additive"
 			"reveal_hidden":
 				resources = ["map.pending_hidden_reveal"]
-				policy = "boolean_or"
+				if int(effect.get("fallback_coins", 0)) > 0:
+					resources.append("run.coins")
+					policy = "independent"
+				else:
+					policy = "boolean_or"
 		var definition := {
 			"id": collectible_id,
 			"name": str(entry.get("name", collectible_id)),
@@ -139,6 +145,10 @@ static func validate_catalog(catalog: Dictionary) -> Dictionary:
 				errors.append("%s: %s amount must be positive" % [collectible_id, kind])
 		if kind == "dew" and str(effect.get("dew_kind", "")).is_empty():
 			errors.append("%s: dew effect has no dew_kind" % collectible_id)
+		if effect.has("bonus_coins") and int(effect.get("bonus_coins", 0)) <= 0:
+			errors.append("%s: bonus_coins must be positive when declared" % collectible_id)
+		if effect.has("fallback_coins") and int(effect.get("fallback_coins", 0)) <= 0:
+			errors.append("%s: fallback_coins must be positive when declared" % collectible_id)
 		if entry.has("interaction"):
 			if not entry["interaction"] is Dictionary:
 				errors.append("%s: interaction contract must be a Dictionary" % collectible_id)

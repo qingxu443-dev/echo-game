@@ -105,16 +105,16 @@ const COLLECTIBLES := {
 		"pool": "any", "type": "passive", "branch": "exploration", "effect": {"kind": "pages", "amount": 1},
 	},
 	"col_dried_pear": {
-		"name": "蜜渍梨干", "desc": "恢复 120 点生命。", "rarity": RARITY_COMMON,
-		"pool": "any", "type": "passive", "branch": "survival", "effect": {"kind": "heal", "amount": 120},
+		"name": "蜜渍梨干", "desc": "恢复 160 点生命。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "survival", "effect": {"kind": "heal", "amount": 160},
 	},
 	"col_clean_water_skin": {
 		"name": "清水皮囊", "desc": "获得 1 份补给。", "rarity": RARITY_COMMON,
 		"pool": "any", "type": "passive", "branch": "economy", "effect": {"kind": "supplies", "amount": 1},
 	},
 	"col_mossy_compass": {
-		"name": "苔纹罗盘", "desc": "在地图上标出一处隐藏地点。", "rarity": RARITY_COMMON,
-		"pool": "any", "type": "passive", "branch": "exploration", "effect": {"kind": "reveal_hidden"},
+		"name": "苔纹罗盘", "desc": "揭示一处隐藏地点；若无可揭示地点，改得 30 花钿。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "exploration", "effect": {"kind": "reveal_hidden", "fallback_coins": 30},
 	},
 	"col_warm_ash": {
 		"name": "温炉余灰", "desc": "获得 1 滴夏露。", "rarity": RARITY_COMMON,
@@ -161,20 +161,20 @@ const COLLECTIBLES := {
 		"pool": "any", "type": "passive", "branch": "control", "effect": {"kind": "supplies", "amount": 2},
 	},
 	"col_medicinal_sachet": {
-		"name": "药香小袋", "desc": "恢复 100 点生命。", "rarity": RARITY_COMMON,
-		"pool": "any", "type": "passive", "branch": "survival", "effect": {"kind": "heal", "amount": 100},
+		"name": "药香小袋", "desc": "恢复 160 点生命。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "survival", "effect": {"kind": "heal", "amount": 160},
 	},
 	"col_rain_thread": {
 		"name": "雨丝", "desc": "获得 45 花钿。", "rarity": RARITY_COMMON,
 		"pool": "any", "type": "passive", "branch": "mobility", "effect": {"kind": "coins", "amount": 45},
 	},
 	"col_enemy_notebook": {
-		"name": "敌情札记", "desc": "在地图上标出一处隐藏地点。", "rarity": RARITY_COMMON,
-		"pool": "any", "type": "passive", "branch": "mark", "effect": {"kind": "reveal_hidden"},
+		"name": "敌情札记", "desc": "揭示一处隐藏地点；若无可揭示地点，改得 30 花钿。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "mark", "effect": {"kind": "reveal_hidden", "fallback_coins": 30},
 	},
 	"col_bamboo_token": {
-		"name": "竹节令", "desc": "获得 2 份补给。", "rarity": RARITY_COMMON,
-		"pool": "any", "type": "passive", "branch": "economy", "effect": {"kind": "supplies", "amount": 2},
+		"name": "竹节令", "desc": "获得 1 份补给和 30 花钿。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "economy", "effect": {"kind": "supplies", "amount": 1, "bonus_coins": 30},
 	},
 	"col_faded_ribbon": {
 		"name": "褪色缎带", "desc": "本局最大生命 +120。", "rarity": RARITY_COMMON,
@@ -244,6 +244,11 @@ static func candidates_for(source: String) -> Array[String]:
 		var rarity: String = str(entry.get("rarity", RARITY_COMMON))
 		var boss_only: bool = str(entry.get("pool", "any")) == "boss"
 		match source:
+			"shop", "event":
+				# Boss-gated and legendary entries have dedicated reward gates; they
+				# must not leak into ordinary shop/event rolls.
+				if boss_only or rarity == RARITY_LEGENDARY:
+					continue
 			"normal":
 				if boss_only or rarity != RARITY_COMMON:
 					continue

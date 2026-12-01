@@ -6,6 +6,7 @@ func _run() -> void:
 	_test_first_expansion_batch_is_registered()
 	_test_new_common_effects_use_supported_effect_kinds()
 	_test_pool_boundaries_remain_intact()
+	_test_shop_and_event_pools_exclude_boss_gated_entries()
 	_test_branch_metadata_and_rare_outlier()
 
 
@@ -67,6 +68,20 @@ func _test_pool_boundaries_remain_intact() -> void:
 	for id in elite:
 		_check(not [CatalogScript.RARITY_EPIC, CatalogScript.RARITY_LEGENDARY].has(CatalogScript.rarity_of(StringName(id))),
 			"%s is not epic or legendary" % id)
+
+
+
+func _test_shop_and_event_pools_exclude_boss_gated_entries() -> void:
+	var shop := CatalogScript.candidates_for("shop")
+	var event := CatalogScript.candidates_for("event")
+	_check(shop.size() == 41, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
+	_check(event.size() == 41, "event pool contains common, rare and non-boss epic entries", str(event.size()))
+	for source_pool in [shop, event]:
+		_check(not source_pool.has("col_keeper_seal"), "boss-gated keeper seal cannot leak into ordinary pools")
+		_check(not source_pool.has("col_petalfall_crown"), "boss-gated petalfall crown cannot leak into ordinary pools")
+		_check(not source_pool.has("col_eternal_spring"), "legendary remains outside ordinary pools")
+	_check(shop.has("col_empty_vial") and event.has("col_empty_vial"),
+		"the new rare collectible is eligible for shop and event acquisition")
 
 func _test_branch_metadata_and_rare_outlier() -> void:
 	_check(CatalogScript.rarity_of(&"col_empty_vial") == CatalogScript.RARITY_RARE,

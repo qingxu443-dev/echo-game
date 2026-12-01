@@ -222,9 +222,10 @@ func mitigated_damage(
 ## apply_damage_with_result, which shares mitigated_damage underneath.
 func preview_damage(
 	raw_damage: int,
-	damage_type: String = "physical"
+	damage_type: String = "physical",
+	flat_final_reduction: int = 0
 ) -> int:
-	var final_damage: int = mitigated_damage(raw_damage, damage_type)
+	var final_damage: int = mitigated_damage(raw_damage, damage_type, 0, [], 1.0, flat_final_reduction)
 	var absorbed: int = mini(shield, final_damage)
 	return mini(final_damage - absorbed, health)
 

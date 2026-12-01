@@ -92,11 +92,7 @@ static func resolve_one_active(battle) -> bool:
 	return false
 
 
-static func _resolve_mushroom_summon(battle, intent) -> void:
-	var boss = battle.actors.get(intent.source_actor_id)
-	if boss == null or not boss.is_alive():
-		intent.cancel("boss_gone")
-		restatic func finish_phase(battle) -> void:
+static func finish_phase(battle) -> void:
 	var statuses = battle.statuses
 	if battle.phase != battle.BattlePhase.FINISHED:
 		DestLeeSkillEffectsScript.tick_ignition(battle)

@@ -67,6 +67,10 @@ static func on_event(battle, event: Dictionary) -> void:
 	if battle.run_state == null:
 		return
 	match str(event.get("type", "")):
+		"battle_started":
+			_apply_blood_contract_start(battle)
+		"damage_applied":
+			_resolve_blood_contract_depletion(battle, event)
 		"enemy_skill_interrupted":
 			_apply_stopped_watch(battle, event)
 		"turn_ended":
@@ -218,3 +222,59 @@ static func _apply_moon_bandage(battle) -> void:
 	battle._emit_event("collectible_effect_resolved", "", "",
 		"collectible=col_moon_bandage effect=team_healing amount=%d" % total_healing,
 		{"amount": total_healing})
+
+
+static func _apply_blood_contract_start(battle) -> void:
+	if not owns(battle, &"col_blood_contract"):
+		return
+	if bool(battle.ledger.collectible_triggered.get("blood_contract_started", false)):
+		return
+	var holder_id: String = battle.active_character_id
+	var holder = battle.actors.get(holder_id)
+	if holder == null or holder.team != "player" or not holder.is_alive():
+		holder = null
+		for actor_id in battle.actors:
+			var candidate = battle.actors[actor_id]
+			if candidate.team == "player" and candidate.is_alive():
+				holder = candidate
+				holder_id = str(actor_id)
+				break
+	if holder == null:
+		return
+	var before: int = holder.shield
+	holder.grant_shield(holder.shield + 280)
+	var granted: int = maxi(0, holder.shield - before)
+	if granted <= 0:
+		return
+	battle.ledger.collectible_triggered["blood_contract_started"] = true
+	battle.ledger.collectible_flags["blood_contract_holder"] = holder_id
+	battle._emit_event("collectible_effect_resolved", holder_id, holder_id,
+		"collectible=col_blood_contract effect=opening_shield amount=%d" % granted,
+		{"amount": granted})
+
+
+static func _resolve_blood_contract_depletion(battle, event: Dictionary) -> void:
+	if not owns(battle, &"col_blood_contract"):
+		return
+	if not bool(battle.ledger.collectible_triggered.get("blood_contract_started", false)):
+		return
+	if bool(battle.ledger.collectible_triggered.get("blood_contract_depleted", false)):
+		return
+	var holder_id: String = str(battle.ledger.collectible_flags.get("blood_contract_holder", ""))
+	if holder_id.is_empty() or str(event.get("target_id", "")) != holder_id:
+		return
+	var holder = battle.actors.get(holder_id)
+	if holder == null or holder.shield > 0 or int(event.get("absorbed", 0)) <= 0:
+		return
+	battle.ledger.collectible_triggered["blood_contract_depleted"] = true
+	var cost: int = mini(120, maxi(0, holder.health - 1))
+	if cost > 0:
+		var result: Dictionary = holder.apply_damage_with_result(cost, "true")
+		var applied: int = int(result.get("health_damage", 0))
+		battle.damage_taken += applied
+		battle._emit_event("collectible_effect_resolved", holder_id, holder_id,
+			"collectible=col_blood_contract effect=shield_depletion_cost amount=%d" % applied,
+			{"amount": applied, "damage_type": "true"})
+	else:
+		battle._emit_event("collectible_effect_resolved", holder_id, holder_id,
+			"collectible=col_blood_contract effect=shield_depletion_cost amount=0", {"amount": 0})

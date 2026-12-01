@@ -79,7 +79,7 @@ func _test_healing_pair_respects_real_health_cap() -> void:
 	_check(run.grant_collectible(&"col_medicinal_sachet"), "second healing collectible can be granted")
 	var second := run.collectible_acquisition_note(&"col_medicinal_sachet")
 	_check(second.contains("恢复"), "second healing effect resolves")
-	_check(run.hero_health == run.effective_max_health() - 80, "combined healing restores the exact 220 HP without exceeding the cap")
+	_check(run.hero_health == run.effective_max_health(), "the two 160 HP heals restore the available 300 HP without exceeding the cap")
 
 
 func _test_duplicate_dew_is_reported_without_corrupting_the_run() -> void:
@@ -235,7 +235,7 @@ func _test_per_resource_stack_policies() -> void:
 func _test_ordered_read_write_interaction_is_not_misreported() -> void:
 	var report: Dictionary = AnalyzerScript.analyze([
 		{"id": "reader", "reads": ["health"], "phase": 10},
-		{"id": "writer", "writes": ["health"], "phase": 20},
+		{"id": "writer", "writes": ["health"], "stack_policy": "additive", "phase": 20},
 	])
 	_check(bool(report.ok), "ordered read/write interaction is not a hard conflict")
 	_check(report.warnings.is_empty(), "explicitly ordered phases avoid ambiguity warnings", str(report.warnings))

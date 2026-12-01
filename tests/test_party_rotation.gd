@@ -177,6 +177,7 @@ func _run_party() -> SpringRun:
 
 
 func _scene(run: SpringRun):
+	print("DIAG party run ids=%s max_stat=%d base=%d carry=%d" % [str(run.collectibles), run.stat_bonus("max_health"), run.hero_base_max_health, run.carry_max_health])
 	_check(SpringBattleBridge.prepare(run, &"B001", &"battle_1"), "prepare the actual map-to-battle handshake")
 	var view = Scene.instantiate()
 	root.add_child(view)

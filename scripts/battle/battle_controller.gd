@@ -28,6 +28,7 @@ const DamagePipelineScript = preload("res://scripts/battle/damage_pipeline.gd")
 const HazardFieldScript = preload("res://scripts/battle/hazard_field.gd")
 const IntentResolverScript = preload("res://scripts/battle/intent_resolver.gd")
 const CharacterSkillRuntimeScript = preload("res://scripts/battle/character_skill_runtime.gd")
+const MushroomCollectibleRuntimeScript = preload("res://scripts/battle/mushroom_collectible_runtime.gd")
 const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
 const SummonCatalogScript = preload("res://scripts/battle/summon_catalog.gd")
 const CharacterCatalogScript = preload("res://scripts/battle/character_catalog.gd")
@@ -443,50 +444,13 @@ func request_player_move(path: Array[Vector2i]) -> bool:
 	return true
 
 
-## 暴怒蘑菇：每次成功移动或普通攻击，以当前最大生命的 5% 支付生命，
-## 并等额增加本场战斗攻击力。生命不足时不触发，避免被被动效果直接击倒。
+## Kept as a controller facade; collectible behavior lives outside the battle owner.
 func trigger_mushroom_rage(actor_id: String, action_kind: String) -> bool:
-	if run_state == null or not run_state.mushroom_rage_enabled:
-		return false
-	var actor = actors.get(actor_id)
-	if actor == null or actor.team != "player" or not actor.is_alive():
-		return false
-	var cost: int = maxi(1, roundi(float(actor.max_health) * 0.05))
-	if actor.health <= cost:
-		_emit_event("mushroom_rage_unpaid", actor_id, actor_id,
-			"action=%s required=%d health=%d" % [action_kind, cost, actor.health])
-		return false
-	actor.health -= cost
-	actor.attack += cost
-	actor.mushroom_rage_attack_bonus += cost
-	_emit_event("mushroom_rage_triggered", actor_id, actor_id,
-		"action=%s health_cost=%d attack_bonus=%d total_bonus=%d" % [
-			action_kind, cost, cost, actor.mushroom_rage_attack_bonus
-		],
-		{"health_cost": cost, "attack_bonus": cost, "total_attack_bonus": actor.mushroom_rage_attack_bonus})
-	return true
+	return MushroomCollectibleRuntimeScript.trigger_rage(self, actor_id, action_kind)
 
 
-## 菌王战意：每个成功攻击行动只叠一层，所有玩家角色共享层数。
-## 在整次攻击的所有伤害段结算后调用，避免多段/多目标攻击重复叠层。
 func trigger_mushroom_war_spirit(actor_id: String) -> bool:
-	if run_state == null or not run_state.mushroom_war_spirit_enabled:
-		return false
-	var actor = actors.get(actor_id)
-	if actor == null or actor.team != "player" or not actor.is_alive():
-		return false
-	var current: int = run_state.mushroom_war_spirit_stacks
-	if current >= 10:
-		return false
-	run_state.mushroom_war_spirit_stacks = current + 1
-	_emit_event("mushroom_war_spirit_stacked", actor_id, actor_id,
-		"stacks=%d damage_bonus=%d%%" % [
-			run_state.mushroom_war_spirit_stacks,
-			run_state.mushroom_war_spirit_stacks * 3
-		],
-		{"stacks": run_state.mushroom_war_spirit_stacks,
-		 "damage_bonus_percent": run_state.mushroom_war_spirit_stacks * 3})
-	return true
+	return MushroomCollectibleRuntimeScript.trigger_war_spirit(self, actor_id)
 
 
 func request_absolute_guard() -> bool:

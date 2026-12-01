@@ -434,10 +434,36 @@ func request_player_move(path: Array[Vector2i]) -> bool:
 	# to get here. `trigger_for` owns the once-per-turn rule, so a two-step move
 	# across two hazard tiles still hurts exactly once.
 	HazardFieldScript.trigger_for(self, mover)
+	if mover.is_alive():
+		trigger_mushroom_rage(mover.actor_id, "move")
 	SkillExecutorScript.gain_active_energy(self, mover.actor_id)
 	CharacterSkillRuntimeScript.gain_intent_from_action(self, mover)
 	_emit_event("actor_moved", mover.actor_id, "", str(mover.cell))
 	_check_battle_end()
+	return true
+
+
+## 暴怒蘑菇：每次成功移动或普通攻击，以当前最大生命的 5% 支付生命，
+## 并等额增加本场战斗攻击力。生命不足时不触发，避免被被动效果直接击倒。
+func trigger_mushroom_rage(actor_id: String, action_kind: String) -> bool:
+	if run_state == null or not run_state.mushroom_rage_enabled:
+		return false
+	var actor = actors.get(actor_id)
+	if actor == null or actor.team != "player" or not actor.is_alive():
+		return false
+	var cost: int = maxi(1, roundi(float(actor.max_health) * 0.05))
+	if actor.health <= cost:
+		_emit_event("mushroom_rage_unpaid", actor_id, actor_id,
+			"action=%s required=%d health=%d" % [action_kind, cost, actor.health])
+		return false
+	actor.health -= cost
+	actor.attack += cost
+	actor.mushroom_rage_attack_bonus += cost
+	_emit_event("mushroom_rage_triggered", actor_id, actor_id,
+		"action=%s health_cost=%d attack_bonus=%d total_bonus=%d" % [
+			action_kind, cost, cost, actor.mushroom_rage_attack_bonus
+		],
+		{"health_cost": cost, "attack_bonus": cost, "total_attack_bonus": actor.mushroom_rage_attack_bonus})
 	return true
 
 

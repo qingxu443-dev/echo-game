@@ -169,7 +169,7 @@ project.godot → scenes/menu/main_menu.tscn → scenes/lobby/lobby.tscn
 
 | 模块 | 职责 | 关键约束 |
 |---|---|---|
-| `battle_actor.gd` | 单位身份、阵营、格位、整数血量、护盾、终极能量、承伤与阵亡状态 | 终段减伤在防御/抗性之后应用 |
+| `battle_actor.gd` | 单位身份、阵营、格位、footprint 占格、整数血量、护盾、终极能量、承伤与阵亡状态 | 普通单位默认 1×1；大型 Boss footprint 参与碰撞/寻路/选中/范围命中；蘑林临时状态不写入永久角色数据 |
 
 ### 表现层（`scripts/ui/`）
 

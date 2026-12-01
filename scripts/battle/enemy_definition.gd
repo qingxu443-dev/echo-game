@@ -69,6 +69,8 @@ func is_valid() -> bool:
 		return false
 	if footprint_size.x <= 0 or footprint_size.y <= 0 or footprint_size.x > 5 or footprint_size.y > 5:
 		return false
+	if footprint_size.x % 2 == 0 or footprint_size.y % 2 == 0:
+		return false
 	if attack < 0 or defense < 0 or magic_resistance < 0:
 		return false
 	if actions.is_empty():

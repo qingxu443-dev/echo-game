@@ -271,7 +271,10 @@ static func build(encounter_id: StringName, character_ids: Array[String] = []) -
 	definition.enemy_archetypes = roster
 	for cell in slots:
 		definition.enemy_cells.append(cell)
-	definition.obstacles = [] if SPECIAL_ENCOUNTERS.has(String(encounter_id)) else _obstacles_for(encounter_id, slots)
+	if SPECIAL_ENCOUNTERS.has(String(encounter_id)):
+		definition.obstacles.clear()
+	else:
+		definition.obstacles = _obstacles_for(encounter_id, slots)
 	# Empty chest_items keeps the existing random-loot behaviour. §12 makes the
 	# chest's presence probabilistic and leaves the probability open, so nothing
 	# here pins a chest count.

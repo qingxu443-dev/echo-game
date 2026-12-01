@@ -358,7 +358,9 @@ static func _draw_mushroom_boss_hp(canvas: CanvasItem, controller, actor, base_p
 		canvas.draw_rect(Rect2(rect.position, Vector2(width * ratio, rect.size.y)), P.HP_ENEMY, true)
 	var state: Dictionary = controller.mushroom_boss_state
 	var title: String = "天才少蘑  %d/%d" % [actor.health, actor.max_health]
-	var progress: String = "最终阶段" if int(state.get("stage", 1)) >= 2 else "召唤 %d/5  ·  结算 %d/5  ·  击败 %d" % [int(state.get("spawned", 0)), int(state.get("resolved", 0)), int(state.get("defeated", 0))]
+	var progress: String = "最终阶段"
+	if int(state.get("stage", 1)) < 2:
+		progress = "召唤 %d/5  ·  结算 %d/5  ·  击败 %d" % [int(state.get("spawned", 0)), int(state.get("resolved", 0)), int(state.get("defeated", 0))]
 	canvas.draw_string(ThemeDB.fallback_font, Vector2(base_pos.x - 88.0, base_pos.y + 39.0), title, HORIZONTAL_ALIGNMENT_CENTER, 176.0, 10, P.TEXT_ON_DARK)
 	canvas.draw_string(ThemeDB.fallback_font, Vector2(base_pos.x - 96.0, base_pos.y + 52.0), progress, HORIZONTAL_ALIGNMENT_CENTER, 192.0, 9, P.TEXT_ON_DARK)
 

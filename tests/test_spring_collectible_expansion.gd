@@ -3,6 +3,7 @@ extends "res://tests/framework/test_case.gd"
 const CatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const RunScript = preload("res://scripts/spring/spring_run.gd")
 const ItemArtViewScript = preload("res://scripts/ui/item_art_view.gd")
+const CollectibleExplorationScript = preload("res://scripts/spring/spring_collectible_exploration.gd")
 
 func _run() -> void:
 	_test_first_expansion_batch_is_registered()
@@ -273,7 +274,7 @@ func _test_reverse_compass_reveals_one_nonspoiler_fact_per_layer() -> void:
 	if battle_places.is_empty():
 		return
 	var battle_place = battle_places[0]
-	var battle_info: String = SpringCollectibleExploration.reverse_compass_info(run, battle_place)
+	var battle_info: String = CollectibleExplorationScript.reverse_compass_info(run, battle_place)
 	_check(battle_info.contains("敌人数"), "battle intel reveals enemy count")
 	_check(SpringCollectibleExploration.reverse_compass_info(run, battle_place).is_empty(),
 		"reverse compass reveals only once on a layer")

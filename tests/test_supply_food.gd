@@ -89,6 +89,14 @@ func _test_damage_and_lethal_immunity() -> void:
 	_check(hero.preview_damage(200, "true") == 0, "preview reports lethal immunity")
 	for _i in range(3):
 		_check(hero.apply_damage(200, "true") == 0 and hero.health == 30 and hero.shield == 10 and hero.is_alive(), "lethal hits are wholly immune without consuming rice or shield")
+	# 被免死整个抵消的那一击不该记成"命中"：守护记账与誓约叠加以 `hit` 为准，
+	# 记成命中会让一次完全没造成伤害的攻击消耗守护、叠一层誓约。
+	var immune_hit: Dictionary = hero.apply_damage_with_result(200, "true")
+	_check(not bool(immune_hit.get("hit", true)) and bool(immune_hit.get("immune", false)),
+		"a wholly immune hit is not reported as a hit", str(immune_hit))
+	_check(int(immune_hit.get("final_damage", -1)) == 0 and int(immune_hit.get("health_damage", -1)) == 0,
+		"and it carries no damage at all")
+	_check(hero.health == 30 and hero.shield == 10, "the immune hit still costs no HP or shield")
 	_check(hero.apply_damage(50, "true") == 5 and hero.health == 25 and hero.shield == 0, "nonlethal hit still applies after shield absorption")
 	hero.enchanted_rice_turns = 0
 	_check(hero.apply_damage(200, "true") == 25 and hero.is_defeated(), "lethal protection ends with its duration")

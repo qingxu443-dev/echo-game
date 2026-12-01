@@ -277,6 +277,11 @@ func apply_damage_with_result(
 		additional_reduction_percents,
 		crit_multiplier
 	)
+	# 免死把这一击整个抵消掉时，它不该被记成"命中"：没有任何伤害落到护盾或生命上，
+	# 而 `hit` 的契约是"有一个正伤害实例打到了这个活着的角色"。`final_damage` 只有
+	# 免死这一条路径会是 0（其余路径都被 `maxi(1, ...)` 托底），所以用它判断即可。
+	# 后果：`damage_pipeline` 里的守护记账与誓约叠加都不会被这一击触发。
+	var immune: bool = final_damage <= 0
 	var absorbed: int = mini(shield, final_damage)
 	shield -= absorbed
 	var health_damage: int = mini(final_damage - absorbed, health)
@@ -287,7 +292,8 @@ func apply_damage_with_result(
 		if team == "player":
 			_is_downed = true
 	return {
-		"hit": true,
+		"hit": not immune,
+		"immune": immune,
 		"absorbed": absorbed,
 		"health_damage": health_damage,
 		"final_damage": final_damage,

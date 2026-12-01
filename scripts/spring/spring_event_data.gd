@@ -451,9 +451,15 @@ const SUMMER_EVENTS := {
 		"risk": RISK_HIGH,
 		"text": "旅途中，你忽然一阵眩晕。再睁开眼时，四周只剩下高耸入云的巨大蘑菇。走出几步，三朵颜色各异的蘑菇挡在面前，像是在等你做出选择。",
 		"options": [
-			{"label": "摘下红色蘑菇", "hint": "六成概率引发特殊战斗，四成概率得到暴怒蘑菇"},
-			{"label": "摘下青色蘑菇", "hint": "获得 50 花钿与两件普通藏品"},
-			{"label": "摘下粉色蘑菇", "hint": "失去背包中的全部补给"},
+			{"label": "摘下红色蘑菇", "hint": "六成概率引发特殊战斗，四成概率得到暴怒蘑菇", "effects": [
+				{"kind": "mushroom_red_choice"},
+			]},
+			{"label": "摘下青色蘑菇", "hint": "获得 50 花钿与两件普通藏品", "effects": [
+				{"kind": "mushroom_green_choice"},
+			]},
+			{"label": "摘下粉色蘑菇", "hint": "失去背包中的全部补给", "effects": [
+				{"kind": "mushroom_pink_choice"},
+			]},
 		],
 	},
 }

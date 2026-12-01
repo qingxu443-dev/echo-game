@@ -291,6 +291,14 @@ const COLLECTIBLES := {
 			"writes": ["hero.health", "party.health"], "stack_policy": "capped_additive", "phase": 20,
 			"max_triggers": 4, "trigger_scope": "per_run", "recursive": false},
 	},
+	"col_blood_contract": {
+		"name": "血色契据", "desc": "战斗开始时当前出战队员获得 280 护盾；护盾完全耗尽时受到 120 点真实伤害（不能致死）；每场 1 次。",
+		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "survival",
+		"effect": {"kind": "battle_rule", "rule": "blood_contract"},
+		"interaction": {"triggers": ["battle_started", "damage_applied"], "emits": ["collectible_effect_resolved"],
+			"writes": ["battle.shield", "battle.hp"], "stack_policy": "bounded_additive", "phase": 30,
+			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false},
+	},
 }
 
 static func all_ids() -> Array[String]:

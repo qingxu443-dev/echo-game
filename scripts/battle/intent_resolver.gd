@@ -179,7 +179,7 @@ static func absolute_guard_counter(battle, intent) -> void:
 	# multi-hit damage inside one intent still produces only one counter.
 	var guardian = actors[guardian_id]
 	var attacker = actors[intent.source_actor_id]
-	var raw_damage: int = CombatMathScript.calculate_raw_damage(guardian.defense, ABSOLUTE_GUARD_COUNTER_MULTIPLIER)
+	var raw_damage: int = CombatMathScript.calculate_raw_damage(guardian.combat_defense(), ABSOLUTE_GUARD_COUNTER_MULTIPLIER)
 	battle._apply_damage(intent.source_actor_id, raw_damage, guardian_id, "absolute_guard_counter", "physical", false, intent.intent_id)
 	if attacker.is_alive():
 		var direction: Vector2i = attacker.cell - guardian.cell

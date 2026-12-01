@@ -414,7 +414,7 @@ func request_player_move(path: Array[Vector2i]) -> bool:
 		return false
 	var free_stride: bool = run_state != null and run_state.has_mod(&"echo_stride") and ledger.free_move_used_turn != turn_number
 	var move_cost: int = 0 if free_stride else 1
-	if not mover.is_alive() or not ap.can_spend(move_cost):
+	if not mover.is_alive() or mover.movement_locked() or not ap.can_spend(move_cost):
 		return false
 	if not GridRulesScript.is_path_legal(mover.cell, path, grid_size, blocked_cells, get_occupied_cells(mover.actor_id), PLAYER_MOVE_MAX_STEPS):
 		_emit_event("action_rejected", mover.actor_id, "", "invalid_move")

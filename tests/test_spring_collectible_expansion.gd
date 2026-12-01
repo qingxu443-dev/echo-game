@@ -14,12 +14,13 @@ func _run() -> void:
 	_test_key_of_forgetting_spends_pages_only_when_a_hidden_site_exists()
 	_test_route_ledger_pays_once_per_layer_and_survives_save()
 	_test_four_season_thread_heals_only_on_new_dew_kinds()
+	_test_reverse_compass_reveals_one_nonspoiler_fact_per_layer()
 	_test_new_collectibles_have_icon_aliases()
 
 
 func _test_first_expansion_batch_is_registered() -> void:
 	var ids := CatalogScript.all_ids()
-	_check(ids.size() == 56, "the catalogue registers 44 entries plus twelve implemented collectibles", str(ids.size()))
+	_check(ids.size() == 57, "the catalogue registers 44 entries plus thirteen implemented collectibles", str(ids.size()))
 	var counts := {
 		CatalogScript.RARITY_COMMON: 0,
 		CatalogScript.RARITY_RARE: 0,
@@ -33,7 +34,7 @@ func _test_first_expansion_batch_is_registered() -> void:
 		if counts.has(rarity):
 			counts[rarity] += 1
 	_check(counts[CatalogScript.RARITY_COMMON] == 30, "common pool now has 30 entries", str(counts))
-	_check(counts[CatalogScript.RARITY_RARE] == 19, "rare pool contains the existing entries plus twelve registered additions", str(counts))
+	_check(counts[CatalogScript.RARITY_RARE] == 20, "rare pool contains the existing entries plus thirteen registered additions", str(counts))
 	_check(counts[CatalogScript.RARITY_EPIC] == 6, "epic pool includes the implemented undying stoneheart", str(counts))
 	_check(counts[CatalogScript.RARITY_LEGENDARY] == 1, "legendary pool remains unchanged in this batch", str(counts))
 
@@ -66,8 +67,8 @@ func _test_pool_boundaries_remain_intact() -> void:
 	var boss := CatalogScript.candidates_for("boss")
 	var legendary := CatalogScript.candidates_for("legendary")
 	_check(normal.size() == 30, "normal pool contains only the 30 common entries", str(normal.size()))
-	_check(elite.size() == 49, "elite pool contains common and rare entries only", str(elite.size()))
-	_check(boss.size() == 55, "boss pool contains common through epic entries", str(boss.size()))
+	_check(elite.size() == 50, "elite pool contains common and rare entries only", str(elite.size()))
+	_check(boss.size() == 56, "boss pool contains common through epic entries", str(boss.size()))
 	_check(legendary.size() == 1 and legendary.has("col_eternal_spring"),
 		"legendary remains an independent boss-only draw", str(legendary))
 	for id in normal:
@@ -84,8 +85,8 @@ func _test_shop_and_event_pools_exclude_boss_gated_entries() -> void:
 	var elite := CatalogScript.candidates_for("elite")
 	var normal := CatalogScript.candidates_for("normal")
 	var boss := CatalogScript.candidates_for("boss")
-	_check(shop.size() == 53, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
-	_check(event.size() == 53, "event pool contains common, rare and non-boss epic entries", str(event.size()))
+	_check(shop.size() == 54, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
+	_check(event.size() == 54, "event pool contains common, rare and non-boss epic entries", str(event.size()))
 	for source_pool in [shop, event]:
 		_check(not source_pool.has("col_keeper_seal"), "boss-gated keeper seal cannot leak into ordinary pools")
 		_check(not source_pool.has("col_petalfall_crown"), "boss-gated petalfall crown cannot leak into ordinary pools")
@@ -98,7 +99,8 @@ func _test_shop_and_event_pools_exclude_boss_gated_entries() -> void:
 		and event.has("col_route_ledger") and shop.has("col_memory_lens")
 		and event.has("col_memory_lens") and shop.has("col_four_season_thread")
 		and event.has("col_four_season_thread") and shop.has("col_blood_contract")
-		and event.has("col_blood_contract"),
+		and event.has("col_blood_contract") and shop.has("col_reverse_compass")
+		and event.has("col_reverse_compass"),
 		"the implemented defensive, exploration and economy collectibles enter eligible acquisition pools")
 	_check(not normal.has("col_cracked_porcelain") and not normal.has("col_rootbound_stone")
 		and not normal.has("col_key_of_forgetting"),
@@ -230,7 +232,7 @@ func _test_route_ledger_pays_once_per_layer_and_survives_save() -> void:
 
 
 func _test_new_collectibles_have_icon_aliases() -> void:
-	for collectible_id in ["col_cracked_porcelain", "col_rootbound_stone", "col_key_of_forgetting", "col_route_ledger", "col_memory_lens", "col_four_season_thread", "col_blood_contract"]:
+	for collectible_id in ["col_cracked_porcelain", "col_rootbound_stone", "col_key_of_forgetting", "col_route_ledger", "col_memory_lens", "col_four_season_thread", "col_blood_contract", "col_reverse_compass"]:
 		_check(ItemArtViewScript.ALIASES.has(collectible_id), "%s has a safe icon mapping" % collectible_id)
 
 
@@ -257,3 +259,44 @@ func _test_four_season_thread_heals_only_on_new_dew_kinds() -> void:
 	_check(run.add_dew("autumn", 1), "a different dew kind can be acquired")
 	_check(run.hero_health == after_first + 84 and int(run.party_vitals["reserve"].health) == reserve_after_first + 90,
 		"each distinct new dew kind can trigger the capped team heal once")
+
+
+func _test_reverse_compass_reveals_one_nonspoiler_fact_per_layer() -> void:
+	var run = RunScript.begin(73108)
+	_check(run != null, "reverse compass fixture can be created")
+	if run == null:
+		return
+	_check(run.grant_collectible(&"col_reverse_compass"), "reverse compass can be granted")
+	run.collectible_acquisition_note(&"col_reverse_compass")
+	var battle_places: Array = run.map.places_of(SpringPlace.Kind.BATTLE)
+	_check(not battle_places.is_empty(), "map has a battle node for reverse compass")
+	if battle_places.is_empty():
+		return
+	var battle_place = battle_places[0]
+	var battle_info: String = SpringCollectibleExploration.reverse_compass_info(run, battle_place)
+	_check(battle_info.contains("敌人数"), "battle intel reveals enemy count")
+	_check(SpringCollectibleExploration.reverse_compass_info(run, battle_place).is_empty(),
+		"reverse compass reveals only once on a layer")
+
+	var event_places: Array = run.map.places_of(SpringPlace.Kind.EVENT)
+	_check(not event_places.is_empty(), "map has an event node for reverse compass")
+	if not event_places.is_empty():
+		var event_place = event_places[0]
+		var event_info: String = SpringCollectibleExploration.reverse_compass_info(run, event_place)
+		_check(event_info.contains("事件风险类别"), "event intel reveals its risk category without its reward")
+
+	var shop_places: Array = run.map.places_of(SpringPlace.Kind.SHOP)
+	_check(not shop_places.is_empty(), "map has a shop node for reverse compass")
+	if not shop_places.is_empty():
+		var shop_place = shop_places[0]
+		run.current_node = shop_place.id
+		var shop_info: String = SpringCollectibleExploration.reverse_compass_info(run, shop_place)
+		_check(shop_info.contains("藏品稀有度"), "shop intel reveals collectible rarity")
+		if run.shop != null:
+			var collectible_name: String = ""
+			for entry in run.shop.stock:
+				if str(entry.get("category", "")) == SpringShop.CATEGORY_COLLECTIBLE:
+					collectible_name = str(entry.get("name", ""))
+					break
+			_check(collectible_name.is_empty() or not shop_info.contains(collectible_name),
+				"reverse compass does not reveal the specific collectible reward")

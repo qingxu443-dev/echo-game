@@ -10,11 +10,12 @@ func _run() -> void:
 	_test_shop_and_event_pools_exclude_boss_gated_entries()
 	_test_first_batch_numeric_effects_match_the_balance_spec()
 	_test_branch_metadata_and_rare_outlier()
+	_test_key_of_forgetting_spends_pages_only_when_a_hidden_site_exists()
 
 
 func _test_first_expansion_batch_is_registered() -> void:
 	var ids := CatalogScript.all_ids()
-	_check(ids.size() == 51, "the catalogue registers 44 entries plus seven implemented reactive collectibles", str(ids.size()))
+	_check(ids.size() == 52, "the catalogue registers 44 entries plus eight implemented collectibles", str(ids.size()))
 	var counts := {
 		CatalogScript.RARITY_COMMON: 0,
 		CatalogScript.RARITY_RARE: 0,
@@ -28,7 +29,7 @@ func _test_first_expansion_batch_is_registered() -> void:
 		if counts.has(rarity):
 			counts[rarity] += 1
 	_check(counts[CatalogScript.RARITY_COMMON] == 30, "common pool now has 30 entries", str(counts))
-	_check(counts[CatalogScript.RARITY_RARE] == 14, "rare pool contains the existing entries plus seven registered additions", str(counts))
+	_check(counts[CatalogScript.RARITY_RARE] == 15, "rare pool contains the existing entries plus eight registered additions", str(counts))
 	_check(counts[CatalogScript.RARITY_EPIC] == 6, "epic pool includes the implemented undying stoneheart", str(counts))
 	_check(counts[CatalogScript.RARITY_LEGENDARY] == 1, "legendary pool remains unchanged in this batch", str(counts))
 
@@ -61,8 +62,8 @@ func _test_pool_boundaries_remain_intact() -> void:
 	var boss := CatalogScript.candidates_for("boss")
 	var legendary := CatalogScript.candidates_for("legendary")
 	_check(normal.size() == 30, "normal pool contains only the 30 common entries", str(normal.size()))
-	_check(elite.size() == 44, "elite pool contains common and rare entries only", str(elite.size()))
-	_check(boss.size() == 50, "boss pool contains common through epic entries", str(boss.size()))
+	_check(elite.size() == 45, "elite pool contains common and rare entries only", str(elite.size()))
+	_check(boss.size() == 51, "boss pool contains common through epic entries", str(boss.size()))
 	_check(legendary.size() == 1 and legendary.has("col_eternal_spring"),
 		"legendary remains an independent boss-only draw", str(legendary))
 	for id in normal:
@@ -79,8 +80,8 @@ func _test_shop_and_event_pools_exclude_boss_gated_entries() -> void:
 	var elite := CatalogScript.candidates_for("elite")
 	var normal := CatalogScript.candidates_for("normal")
 	var boss := CatalogScript.candidates_for("boss")
-	_check(shop.size() == 48, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
-	_check(event.size() == 48, "event pool contains common, rare and non-boss epic entries", str(event.size()))
+	_check(shop.size() == 49, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
+	_check(event.size() == 49, "event pool contains common, rare and non-boss epic entries", str(event.size()))
 	for source_pool in [shop, event]:
 		_check(not source_pool.has("col_keeper_seal"), "boss-gated keeper seal cannot leak into ordinary pools")
 		_check(not source_pool.has("col_petalfall_crown"), "boss-gated petalfall crown cannot leak into ordinary pools")
@@ -144,3 +145,35 @@ func _test_branch_metadata_and_rare_outlier() -> void:
 		var entry: Dictionary = CatalogScript.COLLECTIBLES.get(id, {})
 		_check(not str(entry.get("branch", "")).is_empty(),
 			"%s carries a build branch tag" % id)
+
+
+func _test_key_of_forgetting_spends_pages_only_when_a_hidden_site_exists() -> void:
+	var run = RunScript.begin(73103)
+	_check(run != null, "key of forgetting fixture can be created")
+	if run == null:
+		return
+	run.memory_pages = 1
+	run.hidden_node_id = &"hidden_test"
+	run.hidden_revealed = false
+	run.pending_hidden_reveal = false
+	_check(run.grant_collectible(&"col_key_of_forgetting"), "key of forgetting can be granted")
+	var note: String = run.collectible_acquisition_note(&"col_key_of_forgetting")
+	_check(run.memory_pages == 0 and run.pending_hidden_reveal,
+		"key of forgetting spends exactly one page only after confirming a reveal target")
+	_check(note.contains("揭示"), "key of forgetting reports its reveal effect")
+
+	var no_target = RunScript.begin(73104)
+	no_target.memory_pages = 1
+	no_target.hidden_node_id = &""
+	_check(no_target.grant_collectible(&"col_key_of_forgetting"), "key of forgetting can be granted without a hidden target")
+	no_target.collectible_acquisition_note(&"col_key_of_forgetting")
+	_check(no_target.memory_pages == 1, "missing hidden target does not consume a page")
+
+	var no_pages = RunScript.begin(73105)
+	no_pages.memory_pages = 0
+	no_pages.hidden_node_id = &"hidden_test"
+	_check(no_pages.grant_collectible(&"col_key_of_forgetting"), "key of forgetting can be granted with no pages")
+	var failed_note: String = no_pages.collectible_acquisition_note(&"col_key_of_forgetting")
+	_check(no_pages.memory_pages == 0 and not no_pages.pending_hidden_reveal,
+		"insufficient pages neither consume resources nor reveal the hidden site")
+	_check(failed_note.contains("残页不足"), "insufficient pages are reported clearly")

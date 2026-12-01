@@ -20,6 +20,7 @@ func _run() -> void:
 	_test_unbounded_reactive_effects_are_blocked()
 	_test_explicit_exclusions_are_detected()
 	_test_ordered_read_write_interaction_is_not_misreported()
+	_test_per_resource_stack_policies()
 
 
 func _test_current_catalog_has_valid_effect_contracts() -> void:
@@ -212,6 +213,24 @@ func _test_explicit_exclusions_are_detected() -> void:
 	])
 	_check(not bool(unknown_target.ok), "an exclusion referencing an unknown collectible id is rejected")
 
+
+
+
+func _test_per_resource_stack_policies() -> void:
+	var report: Dictionary = AnalyzerScript.analyze([
+		{
+			"id": "compass",
+			"writes": ["map.pending_hidden_reveal", "run.coins"],
+			"stack_policy": "independent",
+			"write_policies": {
+				"map.pending_hidden_reveal": "boolean_or",
+				"run.coins": "additive",
+			},
+		},
+		{"id": "old_map", "writes": ["map.pending_hidden_reveal"], "stack_policy": "boolean_or"},
+		{"id": "coin_purse", "writes": ["run.coins"], "stack_policy": "additive"},
+	])
+	_check(bool(report.ok), "one effect may declare distinct compatible policies per resource", str(report.errors))
 
 func _test_ordered_read_write_interaction_is_not_misreported() -> void:
 	var report: Dictionary = AnalyzerScript.analyze([

@@ -307,7 +307,7 @@ func complete_node(node_id: StringName) -> void:
 	completed[node_id] = true
 	var node: SpringPlace = map.node(node_id) if map != null else null
 	if node != null and has_collectible(&"col_route_ledger") and node.kind in [SpringPlace.Kind.EVENT, SpringPlace.Kind.HIDDEN, SpringPlace.Kind.REST]:
-		var ledger_key: String = "route_ledger_layer_%d" % node.layer
+		var ledger_key: String = "route_ledger_%s_layer_%d" % [String(region_id), node.layer]
 		if not bool(collectible_state.get(ledger_key, false)):
 			collectible_state[ledger_key] = true
 			add_coins(35)

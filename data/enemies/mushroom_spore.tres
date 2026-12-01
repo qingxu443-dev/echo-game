@@ -11,6 +11,6 @@ health = 650
 attack = 0
 defense = 80
 magic_resistance = 50
-actions = Array[StringName]([&"wait"])
+actions = Array[StringName]([&"basic_melee"])
 move_steps = 1
 tier = 0

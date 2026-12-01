@@ -389,10 +389,11 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 	if won and StringName(str(result.get("encounter", ""))) == &"MUSHROOM_SECRET":
 		var war_spirit_id: StringName = &"col_mushroom_war_spirit"
 		if run.grant_collectible(war_spirit_id):
-			outcome["message"] += " 击败天才少蘑，获得特殊藏品「%s」：%s。" % [
+			var reward_text: String = "击败天才少蘑，获得特殊藏品「%s」：%s。" % [
 				run.collectible_name(war_spirit_id),
 				run.collectible_acquisition_note(war_spirit_id)
 			]
+			outcome["message"] = (str(outcome["message"]) + " " if not str(outcome["message"]).is_empty() else "") + reward_text
 		else:
 			run.add_coins(60)
 			outcome["message"] += " 已拥有「菌王战意」，重复战利品折合 60 花钿。"

@@ -314,8 +314,8 @@ func _test_mushroom_war_spirit_reward_and_stacks() -> void:
 	_check(state.mushroom_war_spirit_stacks == 10,
 		"war spirit stacks cap at ten even after further attack actions")
 	battle._finish_battle("victory")
-	_check(state.mushroom_war_spirit_stacks == 10,
-		"the battle-local stack ledger remains bounded through battle settlement")
+	_check(state.mushroom_war_spirit_stacks == 0,
+		"war spirit stacks are cleared when the battle ends")
 	battle.queue_free()
 
 	var next_battle_state = RunStateScript.new()

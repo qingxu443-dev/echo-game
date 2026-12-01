@@ -55,6 +55,10 @@ const COLLECTIBLES := {
 		"name": "不谢之春", "desc": "本局最大生命 +600。", "rarity": RARITY_LEGENDARY,
 		"pool": "boss", "type": "passive", "effect": {"kind": "stat", "stat": "max_health", "amount": 600},
 	},
+	"col_mushroom_rage": {
+		"name": "暴怒蘑菇", "desc": "本场战斗中，每次成功移动或普通攻击，失去最大生命值 5% 的当前生命，并等量提高攻击力；战斗结束后攻击加成清空。",
+		"rarity": RARITY_EPIC, "pool": "special", "type": "passive", "effect": {"kind": "mushroom_rage"},
+	},
 
 	# --- 原「遗物」并入藏品（2026-11-29）-------------------------------------
 	# 遗物原本是另一套并行系统：独立的目录、独立的存档字段、独立的授予入口，
@@ -141,6 +145,9 @@ static func candidates_for(source: String) -> Array[String]:
 		var entry: Dictionary = COLLECTIBLES[key]
 		var rarity: String = str(entry.get("rarity", RARITY_COMMON))
 		var boss_only: bool = str(entry.get("pool", "any")) == "boss"
+		var special_only: bool = str(entry.get("pool", "any")) == "special"
+		if special_only and source != "special":
+			continue
 		match source:
 			"normal":
 				if boss_only or rarity != RARITY_COMMON:

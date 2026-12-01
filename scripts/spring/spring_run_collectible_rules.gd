@@ -159,7 +159,7 @@ static func apply_effect(run, effect: Dictionary, fallback_message: String = "")
 		"dew":
 			var dew_kind: String = str(effect.get("dew_kind", "spring"))
 			if not run.add_dew(dew_kind, int(effect.get("amount", 0))):
-				result["message"] = "四时花露容量不足，这次没有消耗。"
+				result["message"] = "已收纳；四时花露容量不足，未获得额外花露。"
 				return result
 		"max_health":
 			run.add_bonus_max_health(int(effect.get("amount", 0)))

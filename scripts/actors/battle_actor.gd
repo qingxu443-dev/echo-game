@@ -225,7 +225,8 @@ func preview_damage(
 	damage_type: String = "physical",
 	flat_final_reduction: int = 0
 ) -> int:
-	var final_damage: int = mitigated_damage(raw_damage, damage_type, 0, [], 1.0, flat_final_reduction)
+	var no_additional_reductions: Array[int] = []
+	var final_damage: int = mitigated_damage(raw_damage, damage_type, 0, no_additional_reductions, 1.0, flat_final_reduction)
 	var absorbed: int = mini(shield, final_damage)
 	return mini(final_damage - absorbed, health)
 

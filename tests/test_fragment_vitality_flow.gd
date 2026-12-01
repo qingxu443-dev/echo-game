@@ -37,7 +37,7 @@ func _test_fragment_vitality_full_flow() -> void:
 		var view = Scene.instantiate()
 		root.add_child(view)
 		var hero = view.controller.actors.sakura
-		_check(hero.health == 1103 and hero.max_health == 2205, "module composition remains stable on actual battle entry", "actual=%d/%d run=%d/%d carry=%d" % [hero.health, hero.max_health, run.hero_health, run.effective_max_health(), run.carry_max_health])
+		_check(hero.health == 1103 and hero.max_health == 2205, "module composition remains stable on actual battle entry", "actual=%d/%d run=%d/%d carry=%d base=%d bonus=%d stat=%d ids=%s" % [hero.health, hero.max_health, run.hero_health, run.effective_max_health(), run.carry_max_health, run.hero_base_max_health, run.bonus_max_health, run.stat_bonus("max_health"), str(run.collectibles)])
 		var sakura_sheet = CharacterCatalog.get_definition("sakura")
 		_check(hero.attack == roundi(float(sakura_sheet.attack + 80) * 1.04), "attack relic and attack fragment stack in the documented order without overwriting each other")
 		_check(hero.defense == roundi(float(sakura_sheet.defense + 60) * 1.03), "defense relic and defense fragment stack in the documented order without overwriting each other")

@@ -220,6 +220,7 @@ static func _run_blackflame_shot(battle,skill,target_id:String)->bool:
 		_ignite(battle,target,1)
 	end_batch(battle)
 	E.gain_active_energy(battle,caster.actor_id)
+	battle.trigger_mushroom_rage(caster.actor_id,"attack")
 	battle._emit_event("attack_resolved",caster.actor_id,target.actor_id,String(skill.skill_id))
 	battle._check_battle_end()
 	return true
@@ -246,6 +247,8 @@ static func _run_black_rain(battle,skill,aim:Vector2i)->bool:
 	_damage_objects(battle,cells,caster,skill.damage_multiplier,String(skill.skill_id))
 	end_batch(battle)
 	E.gain_active_energy(battle,caster.actor_id)
+	if not targets.is_empty():
+		battle.trigger_mushroom_rage(caster.actor_id,"attack")
 	battle._emit_event("skill_resolved",caster.actor_id,"","skill=dest_lee_black_rain targets=%d"%targets.size())
 	battle._check_battle_end()
 	return true
@@ -302,6 +305,7 @@ static func _run_city_burn(battle,skill,_target:String="")->bool:
 	for center in centers:
 		battle.statuses.remove_status(String(center.actor_id),IGNITION)
 	E.gain_active_energy(battle,caster.actor_id)
+	battle.trigger_mushroom_rage(caster.actor_id,"attack")
 	battle._emit_event("skill_resolved",caster.actor_id,"","skill=dest_lee_city_burn targets=%d"%centers.size())
 	battle._check_battle_end()
 	return true
@@ -333,6 +337,7 @@ static func _run_daybreak_ends(battle,skill,aim:Vector2i)->bool:
 				_ignite(battle,target,1)
 		_damage_objects(battle,cells,caster,mult,String(skill.skill_id))
 		end_batch(battle)
+	battle.trigger_mushroom_rage(caster.actor_id,"attack")
 	battle._emit_event("skill_resolved",caster.actor_id,"","skill=dest_lee_daybreak_ends aim=%s rounds=4"%str(aim))
 	battle._check_battle_end()
 	return true

@@ -238,6 +238,11 @@ static func _draw_ward_node(canvas: CanvasItem, controller, cell: Vector2i, node
 # --- standee actors ----------------------------------------------------------------
 
 static func _draw_single_actor(canvas: CanvasItem, controller, actor_id: String, actor, base_pos: Vector2, fx_state: Dictionary) -> void:
+	if String(actor.archetype) == "mushroom_boss":
+		_draw_mushroom_boss(canvas, actor, base_pos, float(fx_state.get("time", 0.0)), float(fx_state.get("hit_flash", {}).get(actor_id, 0.0)))
+		_draw_mushroom_boss_hp(canvas, actor, base_pos)
+		_draw_overhead_badges(canvas, controller, actor_id, base_pos + Vector2(0.0, -112.0), float(fx_state.get("time", 0.0)))
+		return
 	if actor.is_downed():
 		_draw_downed_actor(canvas, actor, base_pos)
 		return
@@ -316,6 +321,43 @@ static func _draw_single_actor(canvas: CanvasItem, controller, actor_id: String,
 	_draw_compact_hp_bar(canvas, actor, base_pos + Vector2(0.0, 13.0))
 	var badge_y: float = (-standee_height + 2.0) if tex != null else -48.0
 	_draw_overhead_badges(canvas, controller, actor_id, foot_pos + Vector2(0.0, badge_y), t)
+
+
+static func _draw_mushroom_boss(canvas: CanvasItem, actor, base_pos: Vector2, t: float, flash: float) -> void:
+	var pulse: float = 0.5 + 0.5 * sin(t * 2.2)
+	P.draw_iso_ellipse(canvas, base_pos + Vector2(0.0, 4.0), 72.0, 38.0, P.SHADOW_COLOR, true)
+	# Broad ivory stem, visibly larger than an ordinary tactical standee.
+	var stem := PackedVector2Array([
+		base_pos + Vector2(-24.0, -6.0), base_pos + Vector2(24.0, -6.0),
+		base_pos + Vector2(18.0, -86.0), base_pos + Vector2(-18.0, -86.0),
+	])
+	canvas.draw_colored_polygon(stem, Color("#d7c7a3").lerp(Color.WHITE, flash * 0.35))
+	P.draw_polyline_closed(canvas, stem, Color("#65543f"), 2.0)
+	# Oversized red cap, drawn as a smooth polygon so no external art is required.
+	var cap_center: Vector2 = base_pos + Vector2(0.0, -91.0 - pulse * 2.0)
+	var cap := PackedVector2Array()
+	for i in range(40):
+		var angle: float = TAU * float(i) / 40.0
+		cap.append(cap_center + Vector2(cos(angle) * 78.0, sin(angle) * 38.0))
+	var cap_color := Color("#a83232").lerp(Color("#f3a05a"), flash * 0.55)
+	canvas.draw_colored_polygon(cap, cap_color)
+	P.draw_polyline_closed(canvas, cap, Color("#542323"), 2.4)
+	for spot in [Vector2(-42.0, -103.0), Vector2(0.0, -116.0), Vector2(43.0, -100.0), Vector2(-18.0, -80.0), Vector2(28.0, -78.0)]:
+		canvas.draw_circle(base_pos + spot, 6.0, Color("#f3dfbd"))
+	# Small eyes make the cap read as the boss rather than a terrain prop.
+	canvas.draw_circle(base_pos + Vector2(-16.0, -62.0), 4.0, Color("#241b18"))
+	canvas.draw_circle(base_pos + Vector2(16.0, -62.0), 4.0, Color("#241b18"))
+
+
+static func _draw_mushroom_boss_hp(canvas: CanvasItem, actor, base_pos: Vector2) -> void:
+	var width: float = 92.0
+	var rect := Rect2(base_pos.x - width * 0.5, base_pos.y + 18.0, width, 7.0)
+	canvas.draw_rect(rect.grow(1.5), P.HP_BG, true)
+	var ratio: float = clampf(float(actor.health) / float(maxi(1, actor.max_health)), 0.0, 1.0)
+	if ratio > 0.0:
+		canvas.draw_rect(Rect2(rect.position, Vector2(width * ratio, rect.size.y)), P.HP_ENEMY, true)
+	var label: String = "天才少蘑  %d/%d" % [actor.health, actor.max_health]
+	canvas.draw_string(ThemeDB.fallback_font, Vector2(base_pos.x - 70.0, base_pos.y + 39.0), label, HORIZONTAL_ALIGNMENT_CENTER, 140.0, 11, P.TEXT_ON_DARK)
 
 
 static func _draw_fallback_token(canvas: CanvasItem, actor, center: Vector2, flash: float) -> void:

@@ -267,6 +267,22 @@ const COLLECTIBLES := {
 		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "exploration",
 		"effect": {"kind": "reveal_hidden", "page_cost": 1},
 	},
+	"col_route_ledger": {
+		"name": "路线账册", "desc": "每层完成第一个非战斗节点（事件、隐秘地点或休整）后获得 35 花钿；每层 1 次。",
+		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "economy",
+		"effect": {"kind": "battle_rule", "rule": "route_ledger"},
+		"interaction": {"triggers": ["map_node_completed"], "emits": ["collectible_effect_resolved"],
+			"writes": ["run.coins"], "stack_policy": "additive", "phase": 20,
+			"max_triggers": 1, "trigger_scope": "per_turn", "recursive": false},
+	},
+	"col_memory_lens": {
+		"name": "记忆透镜", "desc": "记忆残页上限 +1；本局首次成功购买藏品返还 30 花钿。",
+		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "economy",
+		"effect": {"kind": "stat", "stat": "page_cap", "amount": 1, "purchase_refund_coins": 30},
+		"interaction": {"triggers": ["collectible_purchased"], "emits": ["collectible_effect_resolved"],
+			"writes": ["run.coins"], "stack_policy": "additive", "phase": 20,
+			"max_triggers": 1, "trigger_scope": "per_run", "recursive": false},
+	},
 }
 
 static func all_ids() -> Array[String]:

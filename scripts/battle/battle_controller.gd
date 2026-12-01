@@ -548,8 +548,10 @@ func _emit_event(event_type: String, actor_id: String, target_id: String, detail
 	}
 	for key in fields:
 		event[key] = fields[key]
-	battle_event.emit(event)
-	if not collectible_dispatching:
+	var should_dispatch_collectibles: bool = not collectible_dispatching
+	if should_dispatch_collectibles:
 		collectible_dispatching = true
+	battle_event.emit(event)
+	if should_dispatch_collectibles:
 		CollectibleBattleRuntimeScript.on_event(self, event)
 		collectible_dispatching = false

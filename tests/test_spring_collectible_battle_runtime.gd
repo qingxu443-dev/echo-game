@@ -21,6 +21,11 @@ func _new_battle(collectible_ids: Array[StringName]):
 
 func _test_stopped_watch_grants_once_and_respects_temporary_cap() -> void:
 	var battle = _new_battle([&"col_stopped_watch"])
+	var resolved_events: Array = []
+	battle.battle_event.connect(func(event): 
+		if str(event.get("type", "")) == "collectible_effect_resolved":
+			resolved_events.append(event.duplicate(true))
+	)
 	battle.ap.current = 5
 	battle._emit_event("enemy_skill_interrupted", "enemy_1", "", "first")
 	_check(battle.ap.current == 5, "stopped watch does not overfill temporary AP")
@@ -31,6 +36,7 @@ func _test_stopped_watch_grants_once_and_respects_temporary_cap() -> void:
 	_check(battle.ap.current == 4, "stopped watch grants one temporary AP below the cap")
 	battle._emit_event("enemy_skill_interrupted", "enemy_2", "", "duplicate")
 	_check(battle.ap.current == 4, "stopped watch cannot trigger twice in one battle")
+	_check(resolved_events.size() == 1, "collectible-generated events are not recursively reprocessed")
 	battle.queue_free()
 
 

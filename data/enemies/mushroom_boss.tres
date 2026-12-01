@@ -13,6 +13,5 @@ attack = 0
 defense = 1200
 magic_resistance = 500
 actions = Array[StringName]([&"mushroom_boss"])
-move_steps = 0
+move_steps = 1
 tier = 2
-skill_charge_max = 0

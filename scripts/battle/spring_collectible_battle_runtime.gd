@@ -11,7 +11,8 @@ const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd"
 static func preview_incoming_flat_reduction(battle, target, attacker, raw_amount: int, damage_type: String, crit_multiplier: float = 1.0) -> int:
 	if target == null or target.team != "player" or raw_amount <= 0:
 		return 0
-	var preview: int = target.mitigated_damage(raw_amount, damage_type, 0, [], crit_multiplier)
+	var no_additional_reductions: Array[int] = []
+	var preview: int = target.mitigated_damage(raw_amount, damage_type, 0, no_additional_reductions, crit_multiplier)
 	var reduction: int = 0
 	if owns(battle, &"col_cracked_porcelain") and not bool(battle.ledger.collectible_triggered.get("col_cracked_porcelain", false)):
 		if preview >= ceili(float(target.max_health) * 0.20):
@@ -33,7 +34,8 @@ static func incoming_flat_reduction(battle, target, attacker, raw_amount: int, d
 	var reduction: int = preview_incoming_flat_reduction(battle, target, attacker, raw_amount, damage_type, crit_multiplier)
 	if reduction <= 0 or target == null:
 		return 0
-	var preview: int = target.mitigated_damage(raw_amount, damage_type, 0, [], crit_multiplier)
+	var no_additional_reductions: Array[int] = []
+	var preview: int = target.mitigated_damage(raw_amount, damage_type, 0, no_additional_reductions, crit_multiplier)
 	if owns(battle, &"col_cracked_porcelain") and not bool(battle.ledger.collectible_triggered.get("col_cracked_porcelain", false)):
 		if preview >= ceili(float(target.max_health) * 0.20):
 			var porcelain_reduction: int = mini(300, roundi(float(preview) * 0.30))

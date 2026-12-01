@@ -165,7 +165,7 @@ static func has_encounter(encounter_id: StringName) -> bool:
 static func status_of(encounter_id: StringName) -> String:
 	var key := String(encounter_id)
 	if SPECIAL_ENCOUNTERS.has(key):
-		return "battle"
+		return "elite"
 	if ENCOUNTERS.has(key) or not _seasonal_entry(key).is_empty():
 		return "battle"
 	if ELITES.has(key):
@@ -195,7 +195,7 @@ static func difficulty_of(encounter_id: StringName) -> String:
 
 static func is_elite_or_boss(encounter_id: StringName) -> bool:
 	var key := String(encounter_id)
-	return ELITES.has(key) or BOSSES.has(key)
+	return ELITES.has(key) or BOSSES.has(key) or SPECIAL_ENCOUNTERS.has(key)
 
 
 static func _seasonal_entry(key: String) -> Dictionary:

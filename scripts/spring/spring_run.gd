@@ -364,8 +364,7 @@ func missing_dew_kinds() -> Array[String]: return DewRulesScript.missing_kinds(s
 
 ## §5.4: when the storage is full the player must be told, never silently
 ## dropped. Returning false is that signal.
-func effective_dew_cap() -> int:
-	return CollectibleRulesScript.effective_dew_cap(self)
+func effective_dew_cap() -> int: return CollectibleRulesScript.effective_dew_cap(self)
 
 
 func add_coins(amount: int) -> void:

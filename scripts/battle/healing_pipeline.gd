@@ -16,8 +16,8 @@ static func apply(
 	if base_amount <= 0:
 		return {"healed": false, "healing": 0, "reason": "non_positive_amount"}
 	var target = battle.actors.get(target_actor_id)
-	var living_bench: bool = target != null and allow_benched and target.is_benched and target.health > 0 and not target.is_downed()
-	if target == null or (not target.is_alive() and not living_bench):
+	var target_is_valid: bool = target != null and (target.is_alive() or (allow_benched and target.is_available() and target.is_benched))
+	if not target_is_valid:
 		return {"healed": false, "healing": 0, "reason": "invalid_target"}
 	# Healing efficiency belongs to the source of the heal, not the recipient.
 	# Environmental heals with no source actor use the unmodified base amount.

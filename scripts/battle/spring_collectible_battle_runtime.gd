@@ -77,6 +77,8 @@ static func _apply_shared_cup(battle, event: Dictionary) -> void:
 		return
 	if int(battle.ledger.collectible_flags.get("shared_cup_turn", -1)) == battle.turn_number:
 		return
+	if int(battle.ledger.collectible_flags.get("shared_cup_processing_turn", -1)) == battle.turn_number:
+		return
 	var healed_actor_id := str(event.get("target_id", ""))
 	var healed_actor = battle.actors.get(healed_actor_id)
 	if healed_actor == null or healed_actor.team != "player":
@@ -94,9 +96,11 @@ static func _apply_shared_cup(battle, event: Dictionary) -> void:
 	if lowest_actor == null:
 		return
 	var heal_amount: int = mini(110, maxi(1, roundi(float(lowest_actor.max_health) * 0.05)))
+	battle.ledger.collectible_flags["shared_cup_processing_turn"] = battle.turn_number
 	var result: Dictionary = HealingPipelineScript.apply(
 		battle, lowest_actor.actor_id, heal_amount, "", "col_shared_cup", true
 	)
+	battle.ledger.collectible_flags.erase("shared_cup_processing_turn")
 	if not bool(result.get("healed", false)):
 		return
 	battle.ledger.collectible_flags["shared_cup_turn"] = battle.turn_number

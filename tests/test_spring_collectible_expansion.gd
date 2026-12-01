@@ -13,12 +13,13 @@ func _run() -> void:
 	_test_branch_metadata_and_rare_outlier()
 	_test_key_of_forgetting_spends_pages_only_when_a_hidden_site_exists()
 	_test_route_ledger_pays_once_per_layer_and_survives_save()
+	_test_four_season_thread_heals_only_on_new_dew_kinds()
 	_test_new_collectibles_have_icon_aliases()
 
 
 func _test_first_expansion_batch_is_registered() -> void:
 	var ids := CatalogScript.all_ids()
-	_check(ids.size() == 54, "the catalogue registers 44 entries plus ten implemented collectibles", str(ids.size()))
+	_check(ids.size() == 55, "the catalogue registers 44 entries plus eleven implemented collectibles", str(ids.size()))
 	var counts := {
 		CatalogScript.RARITY_COMMON: 0,
 		CatalogScript.RARITY_RARE: 0,
@@ -32,7 +33,7 @@ func _test_first_expansion_batch_is_registered() -> void:
 		if counts.has(rarity):
 			counts[rarity] += 1
 	_check(counts[CatalogScript.RARITY_COMMON] == 30, "common pool now has 30 entries", str(counts))
-	_check(counts[CatalogScript.RARITY_RARE] == 17, "rare pool contains the existing entries plus ten registered additions", str(counts))
+	_check(counts[CatalogScript.RARITY_RARE] == 18, "rare pool contains the existing entries plus eleven registered additions", str(counts))
 	_check(counts[CatalogScript.RARITY_EPIC] == 6, "epic pool includes the implemented undying stoneheart", str(counts))
 	_check(counts[CatalogScript.RARITY_LEGENDARY] == 1, "legendary pool remains unchanged in this batch", str(counts))
 
@@ -65,8 +66,8 @@ func _test_pool_boundaries_remain_intact() -> void:
 	var boss := CatalogScript.candidates_for("boss")
 	var legendary := CatalogScript.candidates_for("legendary")
 	_check(normal.size() == 30, "normal pool contains only the 30 common entries", str(normal.size()))
-	_check(elite.size() == 47, "elite pool contains common and rare entries only", str(elite.size()))
-	_check(boss.size() == 53, "boss pool contains common through epic entries", str(boss.size()))
+	_check(elite.size() == 48, "elite pool contains common and rare entries only", str(elite.size()))
+	_check(boss.size() == 54, "boss pool contains common through epic entries", str(boss.size()))
 	_check(legendary.size() == 1 and legendary.has("col_eternal_spring"),
 		"legendary remains an independent boss-only draw", str(legendary))
 	for id in normal:
@@ -83,8 +84,8 @@ func _test_shop_and_event_pools_exclude_boss_gated_entries() -> void:
 	var elite := CatalogScript.candidates_for("elite")
 	var normal := CatalogScript.candidates_for("normal")
 	var boss := CatalogScript.candidates_for("boss")
-	_check(shop.size() == 51, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
-	_check(event.size() == 51, "event pool contains common, rare and non-boss epic entries", str(event.size()))
+	_check(shop.size() == 52, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
+	_check(event.size() == 52, "event pool contains common, rare and non-boss epic entries", str(event.size()))
 	for source_pool in [shop, event]:
 		_check(not source_pool.has("col_keeper_seal"), "boss-gated keeper seal cannot leak into ordinary pools")
 		_check(not source_pool.has("col_petalfall_crown"), "boss-gated petalfall crown cannot leak into ordinary pools")
@@ -95,7 +96,8 @@ func _test_shop_and_event_pools_exclude_boss_gated_entries() -> void:
 		and elite.has("col_rootbound_stone") and shop.has("col_key_of_forgetting")
 		and event.has("col_key_of_forgetting") and shop.has("col_route_ledger")
 		and event.has("col_route_ledger") and shop.has("col_memory_lens")
-		and event.has("col_memory_lens"),
+		and event.has("col_memory_lens") and shop.has("col_four_season_thread")
+		and event.has("col_four_season_thread"),
 		"the implemented defensive, exploration and economy collectibles enter eligible acquisition pools")
 	_check(not normal.has("col_cracked_porcelain") and not normal.has("col_rootbound_stone")
 		and not normal.has("col_key_of_forgetting"),
@@ -227,5 +229,30 @@ func _test_route_ledger_pays_once_per_layer_and_survives_save() -> void:
 
 
 func _test_new_collectibles_have_icon_aliases() -> void:
-	for collectible_id in ["col_cracked_porcelain", "col_rootbound_stone", "col_key_of_forgetting", "col_route_ledger", "col_memory_lens"]:
+	for collectible_id in ["col_cracked_porcelain", "col_rootbound_stone", "col_key_of_forgetting", "col_route_ledger", "col_memory_lens", "col_four_season_thread"]:
 		_check(ItemArtViewScript.ALIASES.has(collectible_id), "%s has a safe icon mapping" % collectible_id)
+
+
+func _test_four_season_thread_heals_only_on_new_dew_kinds() -> void:
+	var run = RunScript.begin(73107)
+	_check(run != null, "four season thread fixture can be created")
+	if run == null:
+		return
+	run.hero_health = 1000
+	run.party_vitals["reserve"] = {"health": 1000, "max_health": 5000, "base_max_health": 5000}
+	_check(run.grant_collectible(&"col_four_season_thread"), "four season thread can be granted")
+	run.collectible_acquisition_note(&"col_four_season_thread")
+	var lead_before: int = run.hero_health
+	var reserve_before: int = int(run.party_vitals["reserve"].health)
+	_check(run.add_dew("summer", 1), "the first new dew kind can be acquired")
+	_check(run.hero_health == lead_before + 84, "four season thread heals the lead for 4% max HP")
+	_check(int(run.party_vitals["reserve"].health) == reserve_before + 90,
+		"four season thread caps each reserve's 4% healing at 90")
+	var after_first: int = run.hero_health
+	var reserve_after_first: int = int(run.party_vitals["reserve"].health)
+	_check(not run.add_dew("summer", 1), "a duplicate dew kind is refused by the one-per-kind rule")
+	_check(run.hero_health == after_first and int(run.party_vitals["reserve"].health) == reserve_after_first,
+		"duplicate dew cannot trigger four season thread again")
+	_check(run.add_dew("autumn", 1), "a different dew kind can be acquired")
+	_check(run.hero_health == after_first + 84 and int(run.party_vitals["reserve"].health) == reserve_after_first + 90,
+		"each distinct new dew kind can trigger the capped team heal once")

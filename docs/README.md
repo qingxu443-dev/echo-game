@@ -44,6 +44,9 @@
 | [`battle_status_system`](design/systems/battle_status_system_zh-CN.md) | 状态容器、叠层策略、生命周期与已接入状态清单 |
 | [`skill_design_principles`](design/systems/skill_design_principles_zh-CN.md) | 技能与关卡的表达原则、数据要求与验收标准 |
 | [`FRAGMENT_SYSTEM_AND_COMMUNICATIONS_TERMINAL_v0.1`](design/systems/FRAGMENT_SYSTEM_AND_COMMUNICATIONS_TERMINAL_v0.1_zh-CN.md) | 残片模块生成、角色构筑、通讯终端与本地奖励邮件规则 |
+| [`ECHO_COLLECTIBLE_NUMERICAL_BALANCE_v1`](design/echo-collectible-numerical-balance-v1.md) | 春之境新增藏品逐件数值、触发上限与强度目标 |
+| [`ECHO_WORLD_COLLECTIBLE_EXPANSION`](design/echo-world-collectible-expansion.md) | 100 件藏品扩充的世界观方向、类别与设计原则 |
+| [`SPRING_100_COLLECTIBLES`](design/spring-100-collectibles.md) | 春之境 100 件藏品目录与获取定位 |
 
 ## 角色与技能（`design/characters/`）
 
@@ -71,6 +74,7 @@
 | 文档 | 核心内容 |
 |---|---|
 | [`ARCHITECTURE`](engineering/architecture/ARCHITECTURE.md) | 技术栈、场景与状态循环、逐模块索引、审计发现与优化项 |
+| [`COLLECTIBLE_COMPATIBILITY_QA`](engineering/architecture/COLLECTIBLE_COMPATIBILITY_QA.md) | 藏品效果合同、组合兼容性分析、运行时压力测试与新增验收流程 |
 
 ## 质量与基线（`engineering/quality/`）
 

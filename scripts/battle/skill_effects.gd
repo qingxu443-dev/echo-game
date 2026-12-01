@@ -123,6 +123,7 @@ static func _basic_attack(battle, skill, target_actor_id: String) -> bool:
 	# §13 per-turn ultimate energy like every skill does. The per-turn cap lives
 	# in gain_active_energy, so this cannot be farmed by attacking repeatedly.
 	SkillExecutorScript.gain_active_energy(battle, caster.actor_id)
+	battle.trigger_mushroom_rage(caster.actor_id, "attack")
 	battle._emit_event("attack_resolved", caster.actor_id, target_actor_id, "%s ap=%d" % [String(skill.skill_id), skill.ap_cost])
 	battle._check_battle_end()
 	return true

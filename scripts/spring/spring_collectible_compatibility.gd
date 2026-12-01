@@ -79,9 +79,7 @@ static func contracts_from_catalog(catalog: Dictionary) -> Array[Dictionary]:
 				resources = ["map.pending_hidden_reveal"]
 				if int(effect.get("fallback_coins", 0)) > 0:
 					resources.append("run.coins")
-					policy = "independent"
-				else:
-					policy = "boolean_or"
+				policy = "independent"
 		var definition := {
 			"id": collectible_id,
 			"name": str(entry.get("name", collectible_id)),

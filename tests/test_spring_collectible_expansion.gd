@@ -1,12 +1,14 @@
 extends "res://tests/framework/test_case.gd"
 
 const CatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
+const RunScript = preload("res://scripts/spring/spring_run.gd")
 
 func _run() -> void:
 	_test_first_expansion_batch_is_registered()
 	_test_new_common_effects_use_supported_effect_kinds()
 	_test_pool_boundaries_remain_intact()
 	_test_shop_and_event_pools_exclude_boss_gated_entries()
+	_test_first_batch_numeric_effects_match_the_balance_spec()
 	_test_branch_metadata_and_rare_outlier()
 
 
@@ -82,6 +84,40 @@ func _test_shop_and_event_pools_exclude_boss_gated_entries() -> void:
 		_check(not source_pool.has("col_eternal_spring"), "legendary remains outside ordinary pools")
 	_check(shop.has("col_empty_vial") and event.has("col_empty_vial"),
 		"the new rare collectible is eligible for shop and event acquisition")
+
+
+
+func _test_first_batch_numeric_effects_match_the_balance_spec() -> void:
+	var run = RunScript.begin(73101)
+	_check(run != null, "first-batch runtime fixture can be created")
+	if run == null:
+		return
+	run.hero_health = run.effective_max_health() - 200
+	_check(run.grant_collectible(&"col_dried_pear"), "dried pear can be granted")
+	run.collectible_acquisition_note(&"col_dried_pear")
+	_check(run.hero_health == run.effective_max_health() - 40, "dried pear heals 160 HP as specified")
+
+	run.hero_health = run.effective_max_health() - 200
+	_check(run.grant_collectible(&"col_medicinal_sachet"), "medicinal sachet can be granted")
+	run.collectible_acquisition_note(&"col_medicinal_sachet")
+	_check(run.hero_health == run.effective_max_health() - 40, "medicinal sachet heals 160 HP as specified")
+
+	var supplies_before: int = run.supplies
+	var coins_before: int = run.coins
+	_check(run.grant_collectible(&"col_bamboo_token"), "bamboo token can be granted")
+	run.collectible_acquisition_note(&"col_bamboo_token")
+	_check(run.supplies == supplies_before + 1, "bamboo token grants exactly one supply")
+	_check(run.coins == coins_before + 30, "bamboo token grants exactly 30 coins")
+
+	var no_hidden = RunScript.begin(73102)
+	_check(no_hidden != null, "hidden fallback fixture can be created")
+	if no_hidden != null:
+		no_hidden.hidden_node_id = &""
+		var fallback_before: int = no_hidden.coins
+		_check(no_hidden.grant_collectible(&"col_mossy_compass"), "mossy compass can be granted without a hidden node")
+		var fallback_note := no_hidden.collectible_acquisition_note(&"col_mossy_compass")
+		_check(no_hidden.coins == fallback_before + 30, "mossy compass converts to 30 coins when no hidden node exists")
+		_check(fallback_note.contains("30"), "mossy compass fallback is clearly reported")
 
 func _test_branch_metadata_and_rare_outlier() -> void:
 	_check(CatalogScript.rarity_of(&"col_empty_vial") == CatalogScript.RARITY_RARE,

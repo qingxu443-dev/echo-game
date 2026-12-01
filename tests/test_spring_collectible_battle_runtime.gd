@@ -197,4 +197,7 @@ func _test_rootbound_stone_reduction_expires_on_move_and_caps_per_turn() -> void
 	battle._emit_event("actor_moved", "hero", "", "moved")
 	battle._apply_damage("hero", 1000, "enemy", "hit_after_move", "physical")
 	_check(target.health == 2180, "rootbound stone stops protecting a member after that member moves")
+	battle.turn_number = 2
+	battle._apply_damage("hero", 1000, "enemy", "hit_next_turn", "physical")
+	_check(target.health == 1330, "rootbound stone restores its capped reduction budget on the next player turn")
 	battle.queue_free()

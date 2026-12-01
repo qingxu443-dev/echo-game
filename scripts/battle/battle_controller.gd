@@ -467,6 +467,28 @@ func trigger_mushroom_rage(actor_id: String, action_kind: String) -> bool:
 	return true
 
 
+## 菌王战意：每个成功攻击行动只叠一层，所有玩家角色共享层数。
+## 在整次攻击的所有伤害段结算后调用，避免多段/多目标攻击重复叠层。
+func trigger_mushroom_war_spirit(actor_id: String) -> bool:
+	if run_state == null or not run_state.mushroom_war_spirit_enabled:
+		return false
+	var actor = actors.get(actor_id)
+	if actor == null or actor.team != "player" or not actor.is_alive():
+		return false
+	var current: int = run_state.mushroom_war_spirit_stacks
+	if current >= 10:
+		return false
+	run_state.mushroom_war_spirit_stacks = current + 1
+	_emit_event("mushroom_war_spirit_stacked", actor_id, actor_id,
+		"stacks=%d damage_bonus=%d%%" % [
+			run_state.mushroom_war_spirit_stacks,
+			run_state.mushroom_war_spirit_stacks * 3
+		],
+		{"stacks": run_state.mushroom_war_spirit_stacks,
+		 "damage_bonus_percent": run_state.mushroom_war_spirit_stacks * 3})
+	return true
+
+
 func request_absolute_guard() -> bool:
 	return SkillExecutorScript.absolute_guard(self)
 

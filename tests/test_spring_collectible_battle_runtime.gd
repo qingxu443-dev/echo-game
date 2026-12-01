@@ -8,6 +8,7 @@ const BattleFlowScript = preload("res://scripts/battle/battle_flow.gd")
 const ActorScript = preload("res://scripts/actors/battle_actor.gd")
 const SpringRunScript = preload("res://scripts/spring/spring_run.gd")
 const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
+const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
 
 func _run() -> void:
 	_test_stopped_watch_grants_once_and_respects_temporary_cap()
@@ -19,6 +20,7 @@ func _run() -> void:
 	_test_rare_and_epic_entries_reach_real_battle_reward_rolls()
 	_test_cracked_porcelain_reduces_one_heavy_hit_and_weakens_later_healing()
 	_test_rootbound_stone_reduction_expires_on_move_and_caps_per_turn()
+	_test_defensive_collectible_telegraphs_are_pure_and_match_resolution()
 
 
 func _new_battle(collectible_ids: Array[StringName]):
@@ -201,3 +203,34 @@ func _test_rootbound_stone_reduction_expires_on_move_and_caps_per_turn() -> void
 	battle._apply_damage("hero", 1000, "enemy", "hit_next_turn", "physical")
 	_check(target.health == 1330, "rootbound stone restores its capped reduction budget on the next player turn")
 	battle.queue_free()
+
+
+func _test_defensive_collectible_telegraphs_are_pure_and_match_resolution() -> void:
+	var porcelain = _new_battle([&"col_cracked_porcelain"])
+	var porcelain_target = _add_player(porcelain, "hero", 1000, 1000)
+	_add_enemy(porcelain, "enemy")
+	var porcelain_intent = BattleIntentScript.new("intent_p", "enemy", "heavy_hit",
+		BattleIntentScript.TargetMode.ACTOR_LOCKED, "hero", Vector2i.ZERO, [], 300, 0, "physical")
+	var quoted_porcelain: int = porcelain_intent.preview_health_damage(porcelain)
+	_check(quoted_porcelain == 210, "cracked porcelain telegraph previews the reduced final hit")
+	_check(not porcelain.ledger.collectible_triggered.has("col_cracked_porcelain"),
+		"previewing cracked porcelain does not consume its trigger")
+	porcelain._apply_damage("hero", 300, "enemy", "heavy_hit", "physical")
+	_check(porcelain_target.health == 1000 - quoted_porcelain,
+		"cracked porcelain actual damage exactly matches its telegraph")
+	porcelain.queue_free()
+
+	var rootbound = _new_battle([&"col_rootbound_stone"])
+	var rootbound_target = _add_player(rootbound, "hero", 5000, 5000)
+	_add_enemy(rootbound, "enemy")
+	rootbound.turn_number = 1
+	var rootbound_intent = BattleIntentScript.new("intent_r", "enemy", "heavy_hit",
+		BattleIntentScript.TargetMode.ACTOR_LOCKED, "hero", Vector2i.ZERO, [], 1000, 0, "physical")
+	var quoted_rootbound: int = rootbound_intent.preview_health_damage(rootbound)
+	_check(quoted_rootbound == 850, "rootbound stone telegraph previews its stationary reduction")
+	_check(not rootbound.ledger.collectible_flags.has("rootbound_reduced"),
+		"previewing rootbound stone does not consume its per-turn budget")
+	rootbound._apply_damage("hero", 1000, "enemy", "heavy_hit", "physical")
+	_check(rootbound_target.health == 5000 - quoted_rootbound,
+		"rootbound stone actual damage exactly matches its telegraph")
+	rootbound.queue_free()

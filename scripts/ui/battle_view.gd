@@ -162,7 +162,6 @@ func _return_to_map() -> void:
 	if error != OK:
 		push_error("无法返回春之境。Error: %s" % error)
 
-
 func _open_spring_settlement(result: Dictionary) -> void:
 	SpringSettlementHandoffScript.open(self, result)
 
@@ -349,7 +348,6 @@ func _switch_character() -> void:
 		return
 	var current_index: int = roster.find(controller.active_character_id)
 	_request_party_switch(roster[(current_index + 1) % roster.size()])
-
 
 func _request_party_switch(actor_id: String) -> void:
 	if fx.party_switch_left > 0.0: return

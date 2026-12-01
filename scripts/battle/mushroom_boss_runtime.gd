@@ -47,9 +47,15 @@ static func configure(battle, boss_actor_id: String) -> bool:
 	boss.mushroom_resolved = false
 	boss.mushroom_skill_cycle = 0
 	var base_maxima: Dictionary = {}
+	var initial_spore_ids: Array[String] = []
 	for actor in battle.actors.values():
 		if actor.team == "player":
 			base_maxima[String(actor.actor_id)] = actor.max_health
+		elif is_spore(actor):
+			actor.mushroom_spore_index = 0
+			actor.mushroom_boss_id = boss_actor_id
+			actor.mushroom_resolved = false
+			initial_spore_ids.append(String(actor.actor_id))
 	battle.mushroom_boss_state = {
 		"boss_id": boss_actor_id,
 		"spawned": 0,
@@ -57,6 +63,7 @@ static func configure(battle, boss_actor_id: String) -> bool:
 		"defeated": 0,
 		"stage": 1,
 		"spore_ids": [],
+		"initial_spore_ids": initial_spore_ids,
 		"base_max_health": base_maxima,
 		"canceled": false,
 		"defense_growth": maxi(1, roundi(float(boss.defense) * 0.10)),
@@ -156,7 +163,7 @@ static func spawn_next_spore(battle, boss_actor_id: String, requested_cell: Vect
 		push_error("MushroomBossRuntime: missing mushroom_spore EnemyDefinition")
 		return false
 	var index: int = int(state.get("spawned", 0)) + 1
-	var spore_id: String = "mushroom_spore_%02d" % index
+	var spore_id: String = "mushroom_summoned_spore_%02d" % index
 	if battle.actors.has(spore_id):
 		return false
 	var spore = EnemyActorFactoryScript.create(profile, spore_id, cell, -1, 1.0, battle.attenuation_k)
@@ -211,12 +218,14 @@ static func resolve_spore_attack(battle, spore, target_actor_id: String) -> bool
 				"amount=%d health=%d spore=%d" % [healed, boss.health, spore.mushroom_spore_index],
 				{"applied": healed, "health": boss.health})
 	spore.mushroom_resolved = true
-	_mark_spore_resolved(battle, spore)
+	if spore.mushroom_spore_index > 0:
+		_mark_spore_resolved(battle, spore)
 	spore.defeat_without_damage()
 	battle._emit_event("mushroom_spore_resolved", spore.actor_id, target_actor_id,
 		"result=survived index=%d" % spore.mushroom_spore_index,
 		{"spore_index": spore.mushroom_spore_index, "boss_healed": healed})
-	_try_enter_final_stage(battle)
+	if spore.mushroom_spore_index > 0:
+		_try_enter_final_stage(battle)
 	return true
 
 
@@ -226,6 +235,9 @@ static func on_spore_defeated(battle, spore) -> void:
 	spore.mushroom_resolved = true
 	var state: Dictionary = battle.mushroom_boss_state
 	if state.is_empty() or bool(state.get("canceled", false)):
+		return
+	if spore.mushroom_spore_index <= 0:
+		battle._emit_event("mushroom_initial_spore_defeated", spore.actor_id, String(state.get("boss_id", "")), "not_counted_as_summon")
 		return
 	var boss = battle.actors.get(String(state.get("boss_id", "")))
 	if boss != null and boss.is_alive():
@@ -252,7 +264,9 @@ static func cancel_unresolved_spores(battle) -> void:
 		return
 	state["canceled"] = true
 	battle.mushroom_boss_state = state
-	for actor_id in state.get("spore_ids", []):
+	var all_spore_ids: Array = state.get("spore_ids", []).duplicate()
+	all_spore_ids.append_array(state.get("initial_spore_ids", []))
+	for actor_id in all_spore_ids:
 		var spore = battle.actors.get(String(actor_id))
 		if spore != null and spore.is_alive():
 			spore.mushroom_resolved = true

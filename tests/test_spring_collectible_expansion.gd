@@ -2,6 +2,7 @@ extends "res://tests/framework/test_case.gd"
 
 const CatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const RunScript = preload("res://scripts/spring/spring_run.gd")
+const ItemArtViewScript = preload("res://scripts/ui/item_art_view.gd")
 
 func _run() -> void:
 	_test_first_expansion_batch_is_registered()
@@ -11,11 +12,13 @@ func _run() -> void:
 	_test_first_batch_numeric_effects_match_the_balance_spec()
 	_test_branch_metadata_and_rare_outlier()
 	_test_key_of_forgetting_spends_pages_only_when_a_hidden_site_exists()
+	_test_route_ledger_pays_once_per_layer_and_survives_save()
+	_test_new_collectibles_have_icon_aliases()
 
 
 func _test_first_expansion_batch_is_registered() -> void:
 	var ids := CatalogScript.all_ids()
-	_check(ids.size() == 52, "the catalogue registers 44 entries plus eight implemented collectibles", str(ids.size()))
+	_check(ids.size() == 54, "the catalogue registers 44 entries plus ten implemented collectibles", str(ids.size()))
 	var counts := {
 		CatalogScript.RARITY_COMMON: 0,
 		CatalogScript.RARITY_RARE: 0,
@@ -29,7 +32,7 @@ func _test_first_expansion_batch_is_registered() -> void:
 		if counts.has(rarity):
 			counts[rarity] += 1
 	_check(counts[CatalogScript.RARITY_COMMON] == 30, "common pool now has 30 entries", str(counts))
-	_check(counts[CatalogScript.RARITY_RARE] == 15, "rare pool contains the existing entries plus eight registered additions", str(counts))
+	_check(counts[CatalogScript.RARITY_RARE] == 17, "rare pool contains the existing entries plus ten registered additions", str(counts))
 	_check(counts[CatalogScript.RARITY_EPIC] == 6, "epic pool includes the implemented undying stoneheart", str(counts))
 	_check(counts[CatalogScript.RARITY_LEGENDARY] == 1, "legendary pool remains unchanged in this batch", str(counts))
 
@@ -62,8 +65,8 @@ func _test_pool_boundaries_remain_intact() -> void:
 	var boss := CatalogScript.candidates_for("boss")
 	var legendary := CatalogScript.candidates_for("legendary")
 	_check(normal.size() == 30, "normal pool contains only the 30 common entries", str(normal.size()))
-	_check(elite.size() == 45, "elite pool contains common and rare entries only", str(elite.size()))
-	_check(boss.size() == 51, "boss pool contains common through epic entries", str(boss.size()))
+	_check(elite.size() == 47, "elite pool contains common and rare entries only", str(elite.size()))
+	_check(boss.size() == 53, "boss pool contains common through epic entries", str(boss.size()))
 	_check(legendary.size() == 1 and legendary.has("col_eternal_spring"),
 		"legendary remains an independent boss-only draw", str(legendary))
 	for id in normal:
@@ -80,8 +83,8 @@ func _test_shop_and_event_pools_exclude_boss_gated_entries() -> void:
 	var elite := CatalogScript.candidates_for("elite")
 	var normal := CatalogScript.candidates_for("normal")
 	var boss := CatalogScript.candidates_for("boss")
-	_check(shop.size() == 49, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
-	_check(event.size() == 49, "event pool contains common, rare and non-boss epic entries", str(event.size()))
+	_check(shop.size() == 51, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
+	_check(event.size() == 51, "event pool contains common, rare and non-boss epic entries", str(event.size()))
 	for source_pool in [shop, event]:
 		_check(not source_pool.has("col_keeper_seal"), "boss-gated keeper seal cannot leak into ordinary pools")
 		_check(not source_pool.has("col_petalfall_crown"), "boss-gated petalfall crown cannot leak into ordinary pools")
@@ -90,8 +93,10 @@ func _test_shop_and_event_pools_exclude_boss_gated_entries() -> void:
 		"the new rare collectible is eligible for shop and event acquisition")
 	_check(shop.has("col_cracked_porcelain") and event.has("col_cracked_porcelain")
 		and elite.has("col_rootbound_stone") and shop.has("col_key_of_forgetting")
-		and event.has("col_key_of_forgetting"),
-		"the implemented defensive and exploration collectibles enter eligible acquisition pools")
+		and event.has("col_key_of_forgetting") and shop.has("col_route_ledger")
+		and event.has("col_route_ledger") and shop.has("col_memory_lens")
+		and event.has("col_memory_lens"),
+		"the implemented defensive, exploration and economy collectibles enter eligible acquisition pools")
 	_check(not normal.has("col_cracked_porcelain") and not normal.has("col_rootbound_stone")
 		and not normal.has("col_key_of_forgetting"),
 		"new rare collectibles do not leak into the common-only normal battle pool")
@@ -184,3 +189,43 @@ func _test_key_of_forgetting_spends_pages_only_when_a_hidden_site_exists() -> vo
 	_check(no_pages.memory_pages == 0 and not no_pages.pending_hidden_reveal,
 		"insufficient pages neither consume resources nor reveal the hidden site")
 	_check(failed_note.contains("残页不足"), "insufficient pages are reported clearly")
+
+
+func _test_route_ledger_pays_once_per_layer_and_survives_save() -> void:
+	var run = RunScript.begin(73106)
+	_check(run != null, "route ledger fixture can be created")
+	if run == null:
+		return
+	_check(run.grant_collectible(&"col_route_ledger"), "route ledger can be granted")
+	run.collectible_acquisition_note(&"col_route_ledger")
+	var first_noncombat = null
+	var next_layer_noncombat = null
+	for place in run.map.all_nodes():
+		if place.kind not in [SpringPlace.Kind.EVENT, SpringPlace.Kind.HIDDEN, SpringPlace.Kind.REST]:
+			continue
+		if first_noncombat == null:
+			first_noncombat = place
+		elif place.layer != first_noncombat.layer:
+			next_layer_noncombat = place
+			break
+	_check(first_noncombat != null, "generated map has a noncombat node for route ledger")
+	if first_noncombat == null:
+		return
+	var before: int = run.coins
+	run.complete_node(first_noncombat.id)
+	_check(run.coins == before + 35, "route ledger grants 35 coins after the first completed noncombat node")
+	run.complete_node(first_noncombat.id)
+	_check(run.coins == before + 35, "re-completing the same node cannot pay route ledger twice")
+	if next_layer_noncombat != null:
+		run.complete_node(next_layer_noncombat.id)
+		_check(run.coins == before + 70, "route ledger pays once again on a different layer")
+	var loaded = RunScript.from_dict(run.to_dict())
+	_check(loaded != null, "route ledger state survives a save round trip")
+	if loaded != null:
+		var key: String = "route_ledger_%s_layer_%d" % [String(run.region_id), first_noncombat.layer]
+		_check(bool(loaded.collectible_state.get(key, false)), "completed layer reward remains recorded after loading")
+
+
+func _test_new_collectibles_have_icon_aliases() -> void:
+	for collectible_id in ["col_cracked_porcelain", "col_rootbound_stone", "col_key_of_forgetting", "col_route_ledger", "col_memory_lens"]:
+		_check(ItemArtViewScript.ALIASES.has(collectible_id), "%s has a safe icon mapping" % collectible_id)

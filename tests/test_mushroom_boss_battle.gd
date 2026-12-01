@@ -131,7 +131,7 @@ func _test_surviving_spore_erosion_and_heal() -> void:
 	var boss = battle.get_actor("mushroom_boss_00")
 	boss.health = 4200
 	var hero = battle.get_actor("sevrin")
-	_check(hero.max_health == 3200, "test hero starts at the unmodified maximum")
+	_check(hero.max_health == 3040, "the initial spore has already reduced maximum health by five percent")
 	_check(_has_action(battle, "mushroom_spore_erosion"), "living spore telegraphs its single-target erosion")
 	_check(battle.end_player_turn(), "living spore attacks and resolves")
 	_check(hero.max_health == 2880, "the initial spore and first summoned spore each reduce maximum health by five percent")

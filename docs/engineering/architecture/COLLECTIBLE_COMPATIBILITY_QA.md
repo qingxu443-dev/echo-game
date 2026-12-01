@@ -1,6 +1,6 @@
 # ECHO 藏品兼容性与组合 QA 规范
 
-状态：基础框架第一阶段已实现；完整运行时事件接入尚未完成。
+状态：静态目录契约、全量两两矩阵、代表性真实运行时组合测试和 PR 自动检查已接入；通用战斗事件总线仍未实现。
 
 ## 目标与边界
 
@@ -14,7 +14,7 @@
 
 ## 当前实现
 
-`scripts/spring/spring_collectible_compatibility.gd` 提供两类静态检查：
+`scripts/spring/spring_collectible_compatibility.gd` 提供目录映射与静态检查：
 
 1. `validate_catalog(catalog)`：检查当前目录中的名称、稀有度、效果类型、正数数值和必要字段。
 2. `analyze(definitions)`：检查显式机制契约中的重复 ID、非法字段、无触发上限的响应式效果、禁止递归、互斥声明、共享写入策略、读写阶段歧义和事件依赖环。
@@ -33,7 +33,7 @@
 | reads | 读取的战斗资源/状态 |
 | writes | 修改的战斗资源/状态 |
 | phase | 全局结算阶段序号 |
-| stack_policy | additive / highest_only / refresh_duration / independent 等明确策略 |
+| stack_policy | additive / capped_additive / bounded_additive / boolean_or / highest_only / refresh_duration / independent 等明确策略 |
 | max_triggers | 每个事件/回合/战斗的明确触发预算 |
 | recursive | 必须为 false；禁止无边界递归 |
 | exclusive_with | 仅用于确实无法共存的机制，需双向或单侧声明均可识别 |
@@ -43,9 +43,9 @@
 ## 组合测试策略
 
 - 全量目录结构检查：每次提交执行。
-- 全量两两组合静态分析：对所有已登记机制契约执行，规模为 O(n²)。
+- 全量两两组合静态分析：直接从目录生成契约，对所有已登记藏品执行，规模为 O(n²)。
 - 事件依赖图环检测：每次提交执行。
-- 高风险三件组合：围绕 AP、击杀、伤害、治疗、护盾、状态传播和复活建立定向场景。
+- 真实运行时组合回归：当前覆盖同属性加成、连续治疗上限、同类花露容量拒绝；后续按机制新增高风险三件组合，围绕 AP、击杀、伤害、治疗、护盾、状态传播和复活建立定向场景。
 - 随机组合压力测试：使用固定种子复现失败，再将失败样例加入回归集。
 - 历史回归：任何目录或结算器改动都运行全部既有测试。
 
@@ -58,7 +58,7 @@ godot --headless --path . --script res://tests/test_spring_collectible_compatibi
 tests/run_all.sh
 ```
 
-测试套件由现有 `tests/run_suites.gd` 自动发现，不需要维护第二份手工清单。
+测试套件由现有 `tests/run_suites.gd` 自动发现，不需要维护第二份手工清单。PR 工作流 `.github/workflows/collectible-compatibility.yml` 会导入 Godot 4.7.2 并运行完整 `tests/run_all.sh`；目录、分析器或测试改动都会触发。
 
 ## 当前限制与下一阶段
 

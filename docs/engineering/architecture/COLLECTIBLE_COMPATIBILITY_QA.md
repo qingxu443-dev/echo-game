@@ -65,7 +65,7 @@
 
 ## 自动检查
 
-`.github/workflows/collectible-compatibility.yml` 在相关 PR 改动时：
+项目已有的 `.github/workflows/suites.yml` 会在每个 PR 上执行跨平台回归：
 1. 下载并运行 Godot 4.7.2 Standard。
 2. 导入项目资源。
 3. 执行完整 `tests/run_all.sh`，而不只运行藏品专项测试。

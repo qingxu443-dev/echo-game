@@ -104,23 +104,25 @@ project.godot → scenes/menu/main_menu.tscn → scenes/lobby/lobby.tscn
 | 模块 | 职责 | 关键约束 |
 |---|---|---|
 | `battle_controller.gd` | **权威状态持有者与唯一 UI 入口**：状态字段、`request_*` 公共面、阶段枚举、信号与转发 | 子系统以 `battle` 实例参数操作状态，依赖单向；`PLAYER_MOVE_MAX_STEPS` 常量供 UI 读取 |
-| `battle_flow.gd` | 回合边界、遭遇构建、终止判定 | — |
-| `intent_planner.gd` | 敌方意图生成（通用招式 + 分派） | 专属技转到 `elite_skills.gd` |
-| `intent_resolver.gd` | 敌方意图执行 | 按锁定类型与动作规则复验；支持状态驱动的重定向 |
+| `battle_flow.gd` | 回合边界、遭遇构建、终止判定；按单位 footprint 校验部署与清理战斗临时状态 | — |
+| `intent_planner.gd` | 敌方意图生成（通用招式 + 分派） | 通用专属技转到 `elite_skills.gd`；蘑林 Boss/孢子交给独立遭遇运行时 |
+| `intent_resolver.gd` | 敌方意图执行与通用动作分派 | 按锁定类型与动作规则复验；蘑林专属动作委托独立 resolver |
 | `battle_threat_preview.gd` | 固定站位下按意图顺序推演承伤 | 使用独立防守者快照，棋盘与 HUD 共享伤害明细 |
 | `skill_executor.gd` | 玩家技能校验与结算；施法者取自 `get_active_character()`；AP 退款走账本 | — |
 | `damage_pipeline.gd` | 伤害结算与一切命中反应（誓约、反击、统计、阵亡清理） | **命中判据统一**：到达存活单位的伤害即命中，护盾全吸收也算；结算统计仍按实际扣血 |
-| `tactical_pressure.gd` | 高博弈压力子系统：临机追身转向、近战 2 次容忍反击、护甲破防、击杀返 AP、Boss 50% 血狂暴亲卫与双动连招 | 无状态外置模块（不膨胀控制器行数）；近战容忍条仅近战触发、远程不涨、回合结束清空 |
-| `summon_service.gd` | 猎人通灵 | — |
+| `tactical_pressure.gd` | 高博弈压力子系统：临机追身转向、近战 2 次容忍反击、护甲破防、击杀返 AP、Boss 50% 血狂暴亲卫与双动连招 | 无状态外置模块；蘑林 Boss 明确绕过通用护甲/狂暴阶段 | 
+| `mushroom_boss_runtime.gd` | 天才少蘑专属阶段状态机：五株孢子、侵蚀/治疗/防御成长、属性转化与技能循环 | 遭遇局内状态；五株孢子每株只结算一次；最大生命按战斗开始快照计算并在战斗结束恢复 |
+| `mushroom_boss_resolver.gd` | 孢子召唤/侵蚀与 Boss 三种最终阶段技能执行 | 只消费 IntentPlanner 生成的锁定快照；所有伤害仍经 DamagePipeline |
+| `summon_service.gd` | 猎人通灵 | 大型目标周围按实际 footprint 找合法召唤格 |
 | `battle_loot_service.gd` | 敌方夺箱属性、装备死亡掉落、移动拾取和胜利收集 | 不持有静态状态；控制器保留原接口、事件与对象表；结界节点不作为宝箱奖励 |
-| `knockback_service.gd` | 两技能入口共用的位移、碰撞伤害、预告平移与可打断蓄势 | 兼容既有碰撞事件开关差异，伤害仍经 DamagePipeline |
+| `knockback_service.gd` | 两技能入口共用的位移、碰撞伤害、预告平移与可打断蓄势 | 兼容既有碰撞事件开关差异；固定型大型 Boss 免疫位移，伤害仍经 DamagePipeline |
 | `battle_ledger.gd` | 单场机制账本、返 AP 额度、压力施法序号与奖励结算标记 | 回合/遭遇统一重置；暂停快照包含账本，不使用全局实例索引 |
 
 #### 数据与规则件
 
 | 模块 | 职责 | 关键约束 |
 |---|---|---|
-| `grid_rules.gd` | 纯网格校验、路径合法性、候选寻路（`find_path`，仅供 UI 提示）、曼哈顿距离；正交视线与玩家侧直线视线 | 无状态，不持有战斗数据；寻路产物须由 controller 复验 |
+| `grid_rules.gd` | 纯网格校验、路径合法性、候选寻路（`find_path`，仅供 UI 提示）、曼哈顿距离；正交视线与玩家侧直线视线 | 无状态，不持有战斗数据；占格由 actor footprint 提供，寻路产物须由 controller 复验 |
 | `ap_budget.gd` | 确定性 AP 账本：重置、消耗、退款及道具临时上限的共同入口 | 仅在动作确认后扣除；沙漏临时额外额度可暂停保存，换回合仍归基础池 |
 | `combat_math.gd` | 共享伤害公式，防御采用递减收益 | 物理走防御、法术走法抗 |
 | `encounter_laws.gd` | 校验、解析并解释关卡 K/AP 与当前预告声明 | 未支持参数拒绝；单场复制，默认兼容；双方初始/后召单位及临时预览共享生效 K |

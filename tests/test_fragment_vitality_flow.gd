@@ -37,23 +37,23 @@ func _test_fragment_vitality_full_flow() -> void:
 		var view = Scene.instantiate()
 		root.add_child(view)
 		var hero = view.controller.actors.sakura
-		_check(hero.health == 1103 and hero.max_health == 2205, "module composition remains stable on actual battle entry")
+		_check(hero.health == 1103 and hero.max_health == 2205, "module composition remains stable on actual battle entry", "actual=%d/%d run=%d/%d carry=%d" % [hero.health, hero.max_health, run.hero_health, run.effective_max_health(), run.carry_max_health])
 		var sakura_sheet = CharacterCatalog.get_definition("sakura")
 		_check(hero.attack == roundi(float(sakura_sheet.attack + 80) * 1.04), "attack relic and attack fragment stack in the documented order without overwriting each other")
 		_check(hero.defense == roundi(float(sakura_sheet.defense + 60) * 1.03), "defense relic and defense fragment stack in the documented order without overwriting each other")
 		var result := {"result": "victory", "kind": "elite", "place": "battle_1", "hero_health": hero.health, "hero_max_health": hero.max_health, "party_vitals": {"sakura": {"health": hero.health, "max_health": hero.max_health, "base_max_health": PartyLoadout.unscaled_max_health(hero)}}, "carry": SpringBattleBridge.pack_carry(view.run_state)}
 		SpringBattleBridge.settle_result(run, result)
-		_check(run.carry_max_health == 2100, "settlement stores the unscaled carry maximum")
+		_check(run.carry_max_health == 2100, "settlement stores the unscaled carry maximum", "carry=%d hero=%d/%d vitals=%s" % [run.carry_max_health, run.hero_health, run.effective_max_health(), str(run.party_vitals.get("sakura", {}))])
 		for reload_index in range(3):
 			run = SpringRun.from_dict(run.to_dict())
-			_check(run != null and run.hero_health == 1103 and run.party_vitals.sakura.max_health == 2205 and run.effective_max_health() == 2205, "map JSON reload %d never compounds module scaling" % reload_index)
+			_check(run != null and run.hero_health == 1103 and run.party_vitals.sakura.max_health == 2205 and run.effective_max_health() == 2205, "map JSON reload %d never compounds module scaling" % reload_index, "hero=%d max=%d effective=%d row=%s" % [run.hero_health, int(run.party_vitals.get("sakura", {}).get("max_health", -1)), run.effective_max_health(), str(run.party_vitals.get("sakura", {}))])
 		view.queue_free()
 		SpringBattleBridge.clear_pending()
 		await process_frame
 	var legacy := run.to_dict()
 	legacy.hero.carry_max_health = 2205
 	var repaired := SpringRun.from_dict(legacy)
-	_check(repaired.hero_health == 1103 and repaired.party_vitals.sakura.max_health == 2205, "known base metadata repairs a previously scaled carry without inflating HP")
+	_check(repaired.hero_health == 1103 and repaired.party_vitals.sakura.max_health == 2205, "known base metadata repairs a previously scaled carry without inflating HP", "hero=%d max=%d carry=%d row=%s" % [repaired.hero_health, int(repaired.party_vitals.get("sakura", {}).get("max_health", -1)), repaired.carry_max_health, str(repaired.party_vitals.get("sakura", {}))])
 	_check(run.heal_hero(9999) == 1102 and run.hero_health == 2205, "map healing can reach the module-scaled maximum")
 	_check(run.damage_hero(90) == 90 and run.hero_health == 2115, "map damage preserves the correct scaled clock")
 	_check(store.uninstall("sakura", 0).ok and store.save(), "remove module between encounters")

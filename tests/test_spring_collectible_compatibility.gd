@@ -100,7 +100,11 @@ func _test_seeded_random_combinations_preserve_run_invariants() -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 88000 + seed_value
 		var ids: Array = CatalogScript.all_ids()
-		ids.shuffle()
+		for shuffle_index in range(ids.size() - 1, 0, -1):
+			var swap_index := rng.randi_range(0, shuffle_index)
+			var temporary = ids[shuffle_index]
+			ids[shuffle_index] = ids[swap_index]
+			ids[swap_index] = temporary
 		var sample_size := mini(10, ids.size())
 		for index in range(sample_size):
 			var collectible_id := StringName(ids[index])

@@ -238,7 +238,7 @@ func on_event(
 		"mushroom_boss_transformed":
 			var boss = controller.get_actor(str(event.get("actor_id", "")))
 			if boss != null:
-				append_popup(Palette.cell_center(boss.cell) + Vector2(-78.0, -148.0), "属性转化  攻击 +%d" % int(event.get("attack", 0)), Color("#ffb36d"), 1.5)
+				append_popup(Palette.cell_center(boss.cell) + Vector2(-78.0, -148.0), "属性转化  攻击 +%d / 防御 -%d" % [int(event.get("attack", 0)), int(event.get("defense_lost", 0))], Color("#ffb36d"), 1.5)
 			return true
 		"mushroom_slow_applied":
 			var target = controller.get_actor(str(event.get("target_id", "")))

@@ -203,7 +203,7 @@ func _test_mushroom_event_choices_and_bridge() -> void:
 	_check(definition != null and definition.is_valid(), "special mushroom encounter builds as a valid encounter")
 	if definition != null:
 		_check(definition.enemy_archetypes == ["mushroom_boss"], "special encounter contains the mushroom boss roster")
-		_check(definition.enemy_cells.size() == 1 and definition.enemy_cells[0] == Vector2i(3, 2),
+		_check(definition.enemy_cells.size() == 1 and definition.enemy_cells[0] == Vector2i(3, 3),
 			"3x3 mushroom boss is centered in the battlefield")
 		_check(definition.obstacles.is_empty(), "special boss arena has no conflicting obstacle placements")
 

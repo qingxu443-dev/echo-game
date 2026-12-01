@@ -42,6 +42,8 @@ const SAKURA_BEAST_DEFINITION = preload("res://data/enemies/sakura_beast.tres")
 const BOSS_PETALFALL_DEFINITION = preload("res://data/enemies/boss_petalfall.tres")
 const BOSS_THOUSAND_BOUGHS_DEFINITION = preload("res://data/enemies/boss_thousand_boughs.tres")
 const BOSS_SPRING_ECHO_DEFINITION = preload("res://data/enemies/boss_spring_echo.tres")
+const MUSHROOM_BOSS_DEFINITION = preload("res://data/enemies/mushroom_boss.tres")
+const MUSHROOM_SPORE_DEFINITION = preload("res://data/enemies/mushroom_spore.tres")
 
 const DEFAULT_ARCHETYPE: String = "vanguard"
 
@@ -59,6 +61,7 @@ const SPRING_ELITE_DEFINITIONS: Array = [
 const SPRING_BOSS_DEFINITIONS: Array = [
 	BOSS_PETALFALL_DEFINITION, BOSS_THOUSAND_BOUGHS_DEFINITION, BOSS_SPRING_ECHO_DEFINITION,
 ]
+const MUSHROOM_DEFINITIONS: Array = [MUSHROOM_BOSS_DEFINITION, MUSHROOM_SPORE_DEFINITION]
 
 
 static func definitions() -> Array:
@@ -67,6 +70,7 @@ static func definitions() -> Array:
 	all.append_array(SPRING_COMMON_DEFINITIONS)
 	all.append_array(SPRING_ELITE_DEFINITIONS)
 	all.append_array(SPRING_BOSS_DEFINITIONS)
+	all.append_array(MUSHROOM_DEFINITIONS)
 	return all
 
 

@@ -7,6 +7,7 @@ const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const BattleFlowScript = preload("res://scripts/battle/battle_flow.gd")
 const ActorScript = preload("res://scripts/actors/battle_actor.gd")
 const SpringRunScript = preload("res://scripts/spring/spring_run.gd")
+const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
 
 func _run() -> void:
 	_test_stopped_watch_grants_once_and_respects_temporary_cap()
@@ -16,6 +17,8 @@ func _run() -> void:
 	_test_undying_stoneheart_converts_actual_healing_and_overflow()
 	_test_moon_bandage_requires_a_clean_victory_and_heals_all_living_members()
 	_test_rare_and_epic_entries_reach_real_battle_reward_rolls()
+	_test_cracked_porcelain_reduces_one_heavy_hit_and_weakens_later_healing()
+	_test_rootbound_stone_reduction_expires_on_move_and_caps_per_turn()
 
 
 func _new_battle(collectible_ids: Array[StringName]):
@@ -153,3 +156,45 @@ func _test_rare_and_epic_entries_reach_real_battle_reward_rolls() -> void:
 	var boss_hand: Array[StringName] = BridgeScript.roll_boss_choices(run, 99127, 100)
 	_check(boss_hand.has(&"col_undying_stoneheart"),
 		"implemented epic collectible is eligible for the boss reward-choice roll")
+
+
+func _add_enemy(battle, actor_id: String, health: int = 5000):
+	var actor = ActorScript.new(actor_id, "enemy", Vector2i(1, 0), health, "test", 100, 0, 0)
+	battle.actors[actor_id] = actor
+	return actor
+
+
+func _test_cracked_porcelain_reduces_one_heavy_hit_and_weakens_later_healing() -> void:
+	var battle = _new_battle([&"col_cracked_porcelain"])
+	var target = _add_player(battle, "hero", 1000, 1000)
+	_add_enemy(battle, "enemy")
+	battle._apply_damage("hero", 300, "enemy", "heavy_hit", "physical")
+	_check(target.health == 790, "cracked porcelain reduces a qualifying 300-damage hit by 30%")
+	_check(bool(battle.ledger.collectible_triggered.get("col_cracked_porcelain", false)),
+		"cracked porcelain consumes its one trigger after a qualifying hit")
+	var heal := HealingPipelineScript.apply(battle, "hero", 100, "", "test_heal")
+	_check(int(heal.get("healing", 0)) == 92, "cracked porcelain reduces subsequent effective healing by 8%")
+	battle.queue_free()
+
+	var light = _new_battle([&"col_cracked_porcelain"])
+	var light_target = _add_player(light, "hero", 1000, 1000)
+	_add_enemy(light, "enemy")
+	light._apply_damage("hero", 100, "enemy", "light_hit", "physical")
+	_check(light_target.health == 900 and not light.ledger.collectible_triggered.has("col_cracked_porcelain"),
+		"cracked porcelain does not consume its trigger below the 20% maximum-health threshold")
+	light.queue_free()
+
+
+func _test_rootbound_stone_reduction_expires_on_move_and_caps_per_turn() -> void:
+	var battle = _new_battle([&"col_rootbound_stone"])
+	var target = _add_player(battle, "hero", 5000, 5000)
+	_add_enemy(battle, "enemy")
+	battle.turn_number = 1
+	battle._apply_damage("hero", 1000, "enemy", "hit_one", "physical")
+	_check(target.health == 4150, "rootbound stone reduces stationary incoming damage by 15%")
+	battle._apply_damage("hero", 1000, "enemy", "hit_two", "physical")
+	_check(target.health == 3820, "rootbound stone caps its total reduction at 180 per member per turn")
+	battle._emit_event("actor_moved", "hero", "", "moved")
+	battle._apply_damage("hero", 1000, "enemy", "hit_after_move", "physical")
+	_check(target.health == 2820, "rootbound stone stops protecting a member after that member moves")
+	battle.queue_free()

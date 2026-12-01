@@ -159,6 +159,10 @@ static func apply_effect(run, effect: Dictionary, fallback_message: String = "")
 				return result
 		"max_health":
 			run.add_bonus_max_health(int(effect.get("amount", 0)))
+		"mushroom_rage":
+			# This is a battle-only passive. The bridge passes its ownership into
+			# RunState; it does not modify expedition stats or healing efficiency.
+			result["message"] = "本场战斗的移动与普通攻击会积累攻击力，但要付出生命代价。"
 		"stat":
 			# 永久属性类（原八件遗物）是**派生**的：`SpringRun.stat_bonus()` 按需
 			# 读目录求和，获得时不需要在这里做任何事。少了这个分支，每次捡到它们

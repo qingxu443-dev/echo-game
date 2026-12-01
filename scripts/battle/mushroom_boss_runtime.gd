@@ -54,6 +54,7 @@ static func configure(battle, boss_actor_id: String) -> bool:
 		"spore_ids": [],
 		"base_max_health": {},
 		"canceled": false,
+		"defense_growth": maxi(1, roundi(float(boss.defense) * 0.10)),
 	}
 	return true
 
@@ -103,6 +104,16 @@ static func find_spawn_cell(battle, boss) -> Vector2i:
 		if occupied.has(cell) or battle.blocked_cells.has(cell) or battle.beacons.has(cell):
 			continue
 		return cell
+	# If the immediate ring is full, search outward in deterministic distance order.
+	for distance in range(3, maxi(battle.grid_size.x, battle.grid_size.y) + 1):
+		for y in range(battle.grid_size.y):
+			for x in range(battle.grid_size.x):
+				var cell := Vector2i(x, y)
+				if GridRulesScript.manhattan_distance(center, cell) != distance:
+					continue
+				if occupied.has(cell) or battle.blocked_cells.has(cell) or battle.beacons.has(cell):
+					continue
+				return cell
 	return Vector2i(-1, -1)
 
 
@@ -196,10 +207,11 @@ static func on_spore_defeated(battle, spore) -> void:
 		return
 	var boss = battle.actors.get(String(state.get("boss_id", "")))
 	if boss != null and boss.is_alive():
-		boss.defense += SPORE_DEFENSE_GROWTH
+		var growth: int = maxi(1, int(state.get("defense_growth", SPORE_DEFENSE_GROWTH)))
+		boss.defense += growth
 		battle._emit_event("mushroom_boss_defense_gained", spore.actor_id, boss.actor_id,
-			"amount=%d defense=%d" % [SPORE_DEFENSE_GROWTH, boss.defense],
-			{"applied": SPORE_DEFENSE_GROWTH, "defense": boss.defense})
+			"amount=%d defense=%d" % [growth, boss.defense],
+			{"applied": growth, "defense": boss.defense})
 	_mark_spore_resolved(battle, spore)
 	_try_enter_final_stage(battle)
 

@@ -23,6 +23,7 @@ const EnemySkillDefinitionScript = preload("res://scripts/battle/enemy_skill_def
 const EliteSkillsScript = preload("res://scripts/battle/elite_skills.gd")
 const IntentSupportScript = preload("res://scripts/battle/intent_support.gd")
 const TacticalPressureScript = preload("res://scripts/battle/tactical_pressure.gd")
+const MushroomBossRuntimeScript = preload("res://scripts/battle/mushroom_boss_runtime.gd")
 
 
 ## Read-only tactical formation detector shared by the planner and the UI.
@@ -100,6 +101,14 @@ static func plan(battle) -> Array:
 		if not enemy.is_alive() or enemy.team != "enemy":
 			continue
 		var target = _pick_target_for_enemy(battle, enemy, claimed_cells, formation)
+		if MushroomBossRuntimeScript.is_boss(enemy) or MushroomBossRuntimeScript.is_spore(enemy):
+			var special_intent = MushroomBossRuntimeScript.plan_actor(battle, enemy, target)
+			if special_intent != null:
+				generated.append(special_intent)
+				for special_cell in special_intent.affected_cells:
+					threatened_cells[special_cell] = true
+				threatened_cells[special_intent.target_cell] = true
+			continue
 		if target == null:
 			continue
 		var intent = _choose_intent(battle, enemy, target, occupied, claimed_cells, reserved_cells, formation)

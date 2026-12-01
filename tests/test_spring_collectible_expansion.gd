@@ -276,14 +276,14 @@ func _test_reverse_compass_reveals_one_nonspoiler_fact_per_layer() -> void:
 	var battle_place = battle_places[0]
 	var battle_info: String = CollectibleExplorationScript.reverse_compass_info(run, battle_place)
 	_check(battle_info.contains("敌人数"), "battle intel reveals enemy count")
-	_check(SpringCollectibleExploration.reverse_compass_info(run, battle_place).is_empty(),
+	_check(CollectibleExplorationScript.reverse_compass_info(run, battle_place).is_empty(),
 		"reverse compass reveals only once on a layer")
 
 	var event_places: Array = run.map.places_of(SpringPlace.Kind.EVENT)
 	_check(not event_places.is_empty(), "map has an event node for reverse compass")
 	if not event_places.is_empty():
 		var event_place = event_places[0]
-		var event_info: String = SpringCollectibleExploration.reverse_compass_info(run, event_place)
+		var event_info: String = CollectibleExplorationScript.reverse_compass_info(run, event_place)
 		_check(event_info.contains("事件风险类别"), "event intel reveals its risk category without its reward")
 
 	var shop_places: Array = run.map.places_of(SpringPlace.Kind.SHOP)
@@ -291,7 +291,7 @@ func _test_reverse_compass_reveals_one_nonspoiler_fact_per_layer() -> void:
 	if not shop_places.is_empty():
 		var shop_place = shop_places[0]
 		run.current_node = shop_place.id
-		var shop_info: String = SpringCollectibleExploration.reverse_compass_info(run, shop_place)
+		var shop_info: String = CollectibleExplorationScript.reverse_compass_info(run, shop_place)
 		_check(shop_info.contains("藏品稀有度"), "shop intel reveals collectible rarity")
 		if run.shop != null:
 			var collectible_name: String = ""

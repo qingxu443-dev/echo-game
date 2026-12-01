@@ -535,6 +535,12 @@ static func finish_battle(battle, result: String) -> void:
 		return
 	MushroomBossRuntimeScript.cancel_unresolved_spores(battle)
 	MushroomBossRuntimeScript.restore_temporary_max_health(battle)
+	if battle.run_state != null and battle.run_state.mushroom_war_spirit_enabled:
+		var final_stacks: int = battle.run_state.mushroom_war_spirit_stacks
+		battle.run_state.mushroom_war_spirit_stacks = 0
+		battle._emit_event("mushroom_war_spirit_cleared", "", "",
+			"reason=battle_finished previous_stacks=%d" % final_stacks,
+			{"previous_stacks": final_stacks})
 	battle.phase = battle.BattlePhase.FINISHED
 	battle.battle_result = result
 	for intent in battle.intents:

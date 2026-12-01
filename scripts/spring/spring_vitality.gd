@@ -166,3 +166,27 @@ static func active_roster(run) -> Array[String]:
 	if not run.hero_character_id.is_empty() and not ids.has(run.hero_character_id):
 		ids.append(run.hero_character_id)
 	return ids
+
+
+## Team-wide percentage recovery with a per-member ceiling. Retired reserves stay
+## retired, and each member's own maximum health determines the amount.
+static func heal_team_fraction_capped(run, fraction: float, per_member_cap: int) -> int:
+	if fraction <= 0.0 or per_member_cap <= 0:
+		return 0
+	run.sync_lead_vitals()
+	var total_healed: int = 0
+	var lead_amount: int = mini(per_member_cap, roundi(float(run.effective_max_health()) * fraction))
+	total_healed += run.heal_hero(lead_amount)
+	for cid in run.party_vitals:
+		if str(cid) == run.hero_character_id:
+			continue
+		var row: Dictionary = run.party_vitals[cid]
+		var hp: int = int(row.get("health", 0))
+		var cap: int = int(row.get("max_health", 0))
+		if hp <= 0 or hp >= cap:
+			continue
+		var amount: int = mini(per_member_cap, roundi(float(cap) * fraction))
+		var after: int = mini(cap, hp + maxi(0, amount))
+		row["health"] = after
+		total_healed += after - hp
+	return total_healed

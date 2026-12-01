@@ -101,7 +101,7 @@ static func plan(battle) -> Array:
 		if not enemy.is_alive() or enemy.team != "enemy":
 			continue
 		var target = _pick_target_for_enemy(battle, enemy, claimed_cells, formation)
-		if MushroomBossRuntimeScript.is_boss(enemy) or MushroomBossRuntimeScript.is_spore(enemy):
+		if (MushroomBossRuntimeScript.is_boss(enemy) or MushroomBossRuntimeScript.is_spore(enemy)) and not battle.mushroom_boss_state.is_empty():
 			var special_intent = MushroomBossRuntimeScript.plan_actor(battle, enemy, target)
 			if special_intent != null:
 				generated.append(special_intent)

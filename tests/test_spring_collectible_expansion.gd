@@ -29,7 +29,7 @@ func _test_first_expansion_batch_is_registered() -> void:
 			counts[rarity] += 1
 	_check(counts[CatalogScript.RARITY_COMMON] == 30, "common pool now has 30 entries", str(counts))
 	_check(counts[CatalogScript.RARITY_RARE] == 12, "rare pool contains the existing entries plus five registered additions", str(counts))
-	_check(counts[CatalogScript.RARITY_EPIC] == 5, "epic pool remains unchanged in this batch", str(counts))
+	_check(counts[CatalogScript.RARITY_EPIC] == 6, "epic pool includes the implemented undying stoneheart", str(counts))
 	_check(counts[CatalogScript.RARITY_LEGENDARY] == 1, "legendary pool remains unchanged in this batch", str(counts))
 
 

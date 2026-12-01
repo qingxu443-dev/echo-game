@@ -95,7 +95,7 @@ static func _apply_shared_cup(battle, event: Dictionary) -> void:
 		return
 	var heal_amount: int = mini(110, maxi(1, roundi(float(lowest_actor.max_health) * 0.05)))
 	var result: Dictionary = HealingPipelineScript.apply(
-		battle, lowest_actor.actor_id, heal_amount, "", "col_shared_cup"
+		battle, lowest_actor.actor_id, heal_amount, "", "col_shared_cup", true
 	)
 	if not bool(result.get("healed", false)):
 		return
@@ -151,7 +151,7 @@ static func _apply_moon_bandage(battle) -> void:
 		var actor = battle.actors[actor_id]
 		var heal_amount: int = mini(160, maxi(1, roundi(float(actor.max_health) * 0.08)))
 		var result: Dictionary = HealingPipelineScript.apply(
-			battle, actor_id, heal_amount, "", "col_moon_bandage"
+			battle, actor_id, heal_amount, "", "col_moon_bandage", true
 		)
 		total_healing += int(result.get("healing", 0))
 	battle._emit_event("collectible_effect_resolved", "", "",

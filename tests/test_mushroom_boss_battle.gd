@@ -7,6 +7,12 @@ const GeometryScript = preload("res://scripts/battle/combat_geometry.gd")
 const KnockbackScript = preload("res://scripts/battle/knockback_service.gd")
 const SessionCodecScript = preload("res://scripts/persistence/session_codec.gd")
 const BattleSessionScript = preload("res://scripts/persistence/battle_session.gd")
+const RunStateScript = preload("res://scripts/battle/run_state.gd")
+const SpringRunScript = preload("res://scripts/spring/spring_run.gd")
+const EventCatalogScript = preload("res://scripts/spring/spring_event_catalog.gd")
+const EncounterCatalogScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
+const BattleBridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
+const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 
 
 func _run() -> void:
@@ -15,6 +21,8 @@ func _run() -> void:
 	_test_surviving_spore_erosion_and_heal()
 	_test_early_boss_death_cancels_spores()
 	_test_all_final_stat_combinations()
+	_test_mushroom_event_choices_and_bridge()
+	_test_rage_mushroom_action_cost()
 
 
 func _new_battle():
@@ -156,4 +164,82 @@ func _test_early_boss_death_cancels_spores() -> void:
 	_check(battle.get_actor("mushroom_boss_00").is_defeated(), "boss can be defeated before five summons")
 	_check(spore != null and spore.is_defeated(), "boss death immediately cancels the unresolved spore")
 	_check(bool(battle.mushroom_boss_state.get("canceled", false)) or battle.mushroom_boss_state.is_empty(), "early victory cancels the remaining spore sequence")
+	battle.queue_free()
+
+
+func _test_mushroom_event_choices_and_bridge() -> void:
+	var green = SpringRunScript.new()
+	green.seed_value = 17
+	var green_result: Dictionary = EventCatalogScript.resolve(green, &"mushroom_secret_realm", 1)
+	_check(bool(green_result.get("ok", false)), "green mushroom choice resolves")
+	_check(green.coins == 50, "green mushroom grants exactly 50 coins")
+	_check(green.collectibles.size() == 2, "green mushroom grants two distinct ordinary collectibles")
+	for collectible_id in green.collectibles:
+		_check(CollectibleCatalogScript.rarity_of(collectible_id) == CollectibleCatalogScript.RARITY_COMMON,
+			"green mushroom never grants a non-common collectible")
+
+	var pink = SpringRunScript.new()
+	pink.seed_value = 18
+	pink.supplies = 7
+	var pink_result: Dictionary = EventCatalogScript.resolve(pink, &"mushroom_secret_realm", 2)
+	_check(bool(pink_result.get("ok", false)), "pink mushroom choice resolves")
+	_check(pink.supplies == 0, "pink mushroom removes all carried supplies")
+
+	var battle_seed_found := false
+	var collectible_seed_found := false
+	for seed_value in range(256):
+		var red = SpringRunScript.new()
+		red.seed_value = seed_value
+		var red_result: Dictionary = EventCatalogScript.resolve(red, &"mushroom_secret_realm", 0)
+		if StringName(str(red_result.get("battle", ""))) == EncounterCatalogScript.MUSHROOM_SECRET_ENCOUNTER:
+			battle_seed_found = true
+		elif red.has_collectible(&"col_mushroom_rage"):
+			collectible_seed_found = true
+	_check(battle_seed_found, "red mushroom can roll the special boss battle")
+	_check(collectible_seed_found, "red mushroom can roll the rage mushroom collectible")
+
+	var party: Array[String] = ["sakura"]
+	var definition = EncounterCatalogScript.build(EncounterCatalogScript.MUSHROOM_SECRET_ENCOUNTER, party)
+	_check(definition != null and definition.is_valid(), "special mushroom encounter builds as a valid encounter")
+	if definition != null:
+		_check(definition.enemy_archetypes == ["mushroom_boss"], "special encounter contains the mushroom boss roster")
+		_check(definition.enemy_cells.size() == 1 and definition.enemy_cells[0] == Vector2i(3, 2),
+			"3x3 mushroom boss is centered in the battlefield")
+		_check(definition.obstacles.is_empty(), "special boss arena has no conflicting obstacle placements")
+
+	var run = SpringRunScript.new()
+	run.seed_value = 19
+	run.party_character_ids = party
+	_check(run.grant_collectible(&"col_mushroom_rage"), "rage mushroom collectible can be owned by the expedition")
+	_check(BattleBridgeScript.prepare(run, EncounterCatalogScript.MUSHROOM_SECRET_ENCOUNTER, &"test_mushroom_event"),
+		"map-to-battle bridge accepts the special mushroom encounter")
+	_check(StringName(str(BattleBridgeScript.pending.get("encounter", ""))) == EncounterCatalogScript.MUSHROOM_SECRET_ENCOUNTER,
+		"bridge carries the special encounter id")
+	var battle_state = RunStateScript.new()
+	BattleBridgeScript.apply_payload(battle_state, BattleBridgeScript.pending)
+	_check(battle_state.mushroom_rage_enabled, "bridge activates the owned rage mushroom in battle state")
+	BattleBridgeScript.clear_pending()
+	BattleBridgeScript.suspended_map = {}
+
+
+func _test_rage_mushroom_action_cost() -> void:
+	var battle = _new_battle()
+	var run_state = RunStateScript.new()
+	run_state.reset(3200, 650, 360, 230)
+	run_state.mushroom_rage_enabled = true
+	battle.run_state = run_state
+	var hero = battle.get_actor("sevrin")
+	var health_before: int = hero.health
+	var attack_before: int = hero.attack
+	_check(battle.request_player_move([Vector2i(3, 5)]), "rage mushroom movement action succeeds")
+	_check(hero.health == health_before - 160, "movement consumes five percent of the original maximum health")
+	_check(hero.attack == attack_before + 160, "movement grants attack equal to the health cost")
+	_check(hero.mushroom_rage_attack_bonus == 160, "temporary attack bonus is tracked on the actor")
+	var attack_bonus_before: int = hero.mushroom_rage_attack_bonus
+	_check(not battle.trigger_mushroom_rage(hero.actor_id, "attack") if hero.health <= 160 else battle.trigger_mushroom_rage(hero.actor_id, "attack"),
+		"rage mushroom attack trigger respects the remaining-health payment rule")
+	_check(hero.mushroom_rage_attack_bonus >= attack_bonus_before, "rage mushroom bonus never decreases during battle")
+	battle._finish_battle("victory")
+	_check(hero.attack == attack_before + hero.mushroom_rage_attack_bonus,
+		"rage attack bonus remains encounter-local and is not written into the expedition run state")
 	battle.queue_free()

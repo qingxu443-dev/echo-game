@@ -6,6 +6,7 @@ func _run() -> void:
 	_test_first_expansion_batch_is_registered()
 	_test_new_common_effects_use_supported_effect_kinds()
 	_test_pool_boundaries_remain_intact()
+	_test_branch_metadata_and_rare_outlier()
 
 
 func _test_first_expansion_batch_is_registered() -> void:
@@ -66,3 +67,16 @@ func _test_pool_boundaries_remain_intact() -> void:
 	for id in elite:
 		_check(not [CatalogScript.RARITY_EPIC, CatalogScript.RARITY_LEGENDARY].has(CatalogScript.rarity_of(StringName(id))),
 			"%s is not epic or legendary" % id)
+
+func _test_branch_metadata_and_rare_outlier() -> void:
+	_check(CatalogScript.rarity_of(&"col_empty_vial") == CatalogScript.RARITY_RARE,
+		"the empty vial is the one rare item in this first batch")
+	for id in [
+		"col_warm_ash", "col_blunt_training_ring", "col_guard_thread",
+		"col_scorched_seed", "col_broken_arrowhead", "col_silk_step",
+		"col_oath_scrap", "col_cinder_glove", "col_sakura_seed",
+		"col_guardian_chalk",
+	]:
+		var entry: Dictionary = CatalogScript.COLLECTIBLES.get(id, {})
+		_check(not str(entry.get("branch", "")).is_empty(),
+			"%s carries a build branch tag" % id)

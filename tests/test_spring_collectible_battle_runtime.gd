@@ -54,6 +54,16 @@ func _test_stopped_watch_grants_once_and_respects_temporary_cap() -> void:
 	_check(resolved_events.size() == 1, "collectible-generated events are not recursively reprocessed")
 	battle.queue_free()
 
+	# 食物（#216）把同一个 AP 池撑高之后，旧的上限（maximum + 2）不再是天花板：
+	# 那一格该发出去，而不是被当成"已满"吞掉。
+	var fed = _new_battle([&"col_stopped_watch"])
+	fed.ap.food_bonus = 5
+	fed.ap.current = 5
+	fed._emit_event("enemy_skill_interrupted", "enemy_1", "", "fed")
+	_check(fed.ap.current == 6, "a food-extended pool is not full at the old ceiling", str(fed.ap.current))
+	_check(fed.ledger.collectible_triggered.has("col_stopped_watch"), "and the trigger is spent normally")
+	fed.queue_free()
+
 
 func _test_pierced_coin_uses_zero_ap_turn_and_delays_its_cost() -> void:
 	var battle = _new_battle([&"col_pierced_coin"])

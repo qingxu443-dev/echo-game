@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"mushroom_boss"
+display_name_zh = "天才少蘑"
+glyph = "蘑"
+health = 5200
+footprint_size = Vector2i(3, 3)
+attack = 0
+defense = 1200
+magic_resistance = 500
+actions = Array[StringName]([&"mushroom_boss"])
+move_steps = 0
+tier = 2
+skill_charge_max = 0

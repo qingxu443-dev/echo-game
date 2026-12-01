@@ -144,6 +144,10 @@ func _test_incompatible_write_policies_are_blocked() -> void:
 	])
 	_check(not bool(report.ok), "different policies writing the same resource are rejected")
 	_check(not report.errors.is_empty(), "write-policy conflict includes a diagnostic")
+	var invalid_policy := AnalyzerScript.analyze([
+		{"id": "solo", "writes": ["attack"], "stack_policy": "unknown_policy"},
+	])
+	_check(not bool(invalid_policy.ok), "unknown stack policies are rejected even when no second collectible writes the same resource")
 
 
 func _test_event_cycles_are_detected() -> void:
@@ -190,6 +194,10 @@ func _test_explicit_exclusions_are_detected() -> void:
 		{"id": "two"},
 	])
 	_check(not bool(report.ok), "an exclusion declared by either side rejects the pair")
+	var unknown_target := AnalyzerScript.analyze([
+		{"id": "one", "exclusive_with": ["missing_collectible"]},
+	])
+	_check(not bool(unknown_target.ok), "an exclusion referencing an unknown collectible id is rejected")
 
 
 func _test_ordered_read_write_interaction_is_not_misreported() -> void:

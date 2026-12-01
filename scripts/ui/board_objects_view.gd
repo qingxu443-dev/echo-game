@@ -401,7 +401,9 @@ static func _draw_floor_status_rings(canvas: CanvasItem, controller, actor_id: S
 static func _draw_overhead_badges(canvas: CanvasItem, controller, actor_id: String, top_pos: Vector2, t: float = 0.0) -> void:
 	var tags: Array[Dictionary] = []
 	if controller.statuses.has_status(actor_id, &"absolute_guard"):
-		tags.append({"text": "守", "color": P.RING_GUARD})
+			tags.append({"text": "守", "color": P.RING_GUARD})
+		if actor.mushroom_slowed_until_turn >= controller.turn_number:
+			tags.append({"text": "缓", "color": Color("#a7c9ee")})
 	if controller.statuses.has_status(actor_id, &"oathkeeper_mark"):
 		tags.append({"text": "印", "color": P.MARK_LABEL})
 	if controller.statuses.has_status(actor_id, &"sakura_petal_mark"):

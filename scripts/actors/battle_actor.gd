@@ -191,7 +191,8 @@ func mitigated_damage(
 	damage_type: String = "physical",
 	final_reduction_percent: int = 0,
 	additional_reduction_percents: Array[int] = [],
-	crit_multiplier: float = 1.0
+	crit_multiplier: float = 1.0,
+	flat_final_reduction: int = 0
 ) -> int:
 	if _is_defeated or raw_damage <= 0:
 		return 0
@@ -213,7 +214,7 @@ func mitigated_damage(
 		var personal_reduction: int = clampi(final_reduction_percent, 0, 100)
 		if personal_reduction > 0 and final_damage > 0:
 			final_damage = maxi(1, floori(float(final_damage) * float(100 - personal_reduction) / 100.0))
-	return final_damage
+	return maxi(0, final_damage - maxi(0, flat_final_reduction))
 
 
 ## What a hit of `raw_damage` would cost this actor right now, shield included,
@@ -233,7 +234,8 @@ func apply_damage_with_result(
 	damage_type: String = "physical",
 	final_reduction_percent: int = 0,
 	additional_reduction_percents: Array[int] = [],
-	crit_multiplier: float = 1.0
+	crit_multiplier: float = 1.0,
+	flat_final_reduction: int = 0
 ) -> Dictionary:
 	## Detailed result for new combat systems. "hit" means a valid positive
 	## damage instance reached this living actor, even if shield absorbs all of it.
@@ -253,7 +255,8 @@ func apply_damage_with_result(
 		damage_type,
 		final_reduction_percent,
 		additional_reduction_percents,
-		crit_multiplier
+		crit_multiplier,
+		flat_final_reduction
 	)
 	var absorbed: int = mini(shield, final_damage)
 	shield -= absorbed

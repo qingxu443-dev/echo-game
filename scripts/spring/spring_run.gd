@@ -360,7 +360,16 @@ func reveal_hidden() -> bool:
 
 ## 四时花露的规则在 spring_run_dew.gd：四种共享上限、集齐四味才能进终章。
 func dew_total() -> int: return DewRulesScript.total(self)
-func add_dew(kind: String, amount: int) -> bool: return DewRulesScript.add(self, kind, amount)
+func add_dew(kind: String, amount: int) -> bool:
+	var had_kind: bool = int(dew.get(kind, 0)) > 0
+	if not DewRulesScript.add(self, kind, amount):
+		return false
+	if not had_kind and has_collectible(&"col_four_season_thread"):
+		var key: String = "four_season_thread_%s" % kind
+		if not bool(collectible_state.get(key, false)):
+			collectible_state[key] = true
+			SpringVitality.heal_team_fraction_capped(self, 0.04, 90)
+	return true
 func has_all_four_dew() -> bool: return DewRulesScript.has_all_four(self)
 func missing_dew_kinds() -> Array[String]: return DewRulesScript.missing_kinds(self)
 

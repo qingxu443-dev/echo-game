@@ -120,6 +120,12 @@ func _test_seeded_random_combinations_preserve_run_invariants() -> void:
 				_check(int(run.dew[dew_kind]) >= 0 and int(run.dew[dew_kind]) <= 1,
 					"seed %d keeps %s dew within the per-kind limit" % [seed_value, str(dew_kind)])
 		_check(run.collectibles.size() == sample_size, "seed %d keeps every granted collectible unique" % seed_value)
+		for stat_name in ["attack", "defense", "max_health", "page_cap", "dew_cap"]:
+			var expected_bonus := 0
+			for owned_id in run.collectibles:
+				expected_bonus += CatalogScript.stat_amount(owned_id, stat_name)
+			_check(run.stat_bonus(stat_name) == expected_bonus,
+				"seed %d derives %s bonus exactly once" % [seed_value, stat_name])
 
 
 func _test_additive_stat_bonuses_are_compatible() -> void:

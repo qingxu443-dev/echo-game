@@ -43,7 +43,8 @@
 | writes | 修改的战斗资源/状态 |
 | phase | 全局结算阶段序号 |
 | stack_policy | 明确的资源叠加策略 |
-| max_triggers | 每个事件/回合/战斗的明确触发预算 |
+| max_triggers | 明确的触发次数预算 |
+| trigger_scope | per_action / per_turn / per_battle，明确预算的统计范围 |
 | recursive | 必须为 false；禁止无边界递归 |
 | exclusive_with | 仅用于确实无法共存的机制 |
 

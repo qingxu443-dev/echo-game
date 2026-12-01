@@ -122,6 +122,8 @@ var carry_max_health: int = 0
 
 ## §6.1: collectibles are never duplicated, so this is a set with an order.
 var collectibles: Array[StringName] = []
+## Persistent, idempotent one-run state for map/shop collectible triggers.
+var collectible_state: Dictionary = {}
 
 ## What the battle layer needs to hand back: gear, backpack and skill mods. Kept
 ## as an opaque snapshot on purpose - SpringRun must not start interpreting
@@ -304,6 +306,11 @@ func complete_node(node_id: StringName) -> void:
 		return
 	completed[node_id] = true
 	var node: SpringPlace = map.node(node_id) if map != null else null
+	if node != null and has_collectible(&"col_route_ledger") and node.kind in [SpringPlace.Kind.EVENT, SpringPlace.Kind.HIDDEN, SpringPlace.Kind.REST]:
+		var ledger_key: String = "route_ledger_layer_%d" % node.layer
+		if not bool(collectible_state.get(ledger_key, false)):
+			collectible_state[ledger_key] = true
+			add_coins(35)
 	if node != null and node.kind == SpringPlace.Kind.BOSS:
 		finish_run("cleared")
 

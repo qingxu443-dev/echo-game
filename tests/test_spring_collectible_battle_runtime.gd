@@ -96,11 +96,12 @@ func _test_shared_cup_heals_the_lowest_other_teammate_once_per_turn() -> void:
 	var battle = _new_battle([&"col_shared_cup"])
 	var healed = _add_player(battle, "healed", 800)
 	var lowest = _add_player(battle, "lowest", 200)
+	lowest.is_benched = true
 	var middle = _add_player(battle, "middle", 400)
 	battle.turn_number = 2
 	battle._emit_event("healing_applied", "healed", "healed", "test heal",
 		{"applied": 100, "scaled": 100, "health": healed.health, "max_health": healed.max_health})
-	_check(lowest.health == 250, "shared cup heals the lowest-ratio other teammate for 5% max HP")
+	_check(lowest.health == 250, "shared cup heals the lowest-ratio living teammate, including a bench member, for 5% max HP")
 	_check(middle.health == 400, "shared cup does not heal a healthier teammate")
 	battle._emit_event("healing_applied", "healed", "healed", "second test heal",
 		{"applied": 100, "scaled": 100, "health": healed.health, "max_health": healed.max_health})
@@ -124,9 +125,10 @@ func _test_moon_bandage_requires_a_clean_victory_and_heals_all_living_members() 
 	var battle = _new_battle([&"col_moon_bandage"])
 	var first = _add_player(battle, "first", 500)
 	var second = _add_player(battle, "second", 900)
+	second.is_benched = true
 	battle._emit_event("battle_victory", "", "", "victory")
 	_check(first.health == 580 and second.health == 980,
-		"moon bandage heals each living teammate for 8% max HP on a clean victory")
+		"moon bandage heals every living teammate, including bench members, for 8% max HP on a clean victory")
 	battle.queue_free()
 
 	var wounded = _new_battle([&"col_moon_bandage"])

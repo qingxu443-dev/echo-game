@@ -85,7 +85,7 @@ static func _apply_shared_cup(battle, event: Dictionary) -> void:
 	var lowest_ratio: float = INF
 	for actor_id in battle.actors.keys():
 		var candidate = battle.actors[actor_id]
-		if str(actor_id) == healed_actor_id or candidate.team != "player" or not candidate.is_alive():
+		if str(actor_id) == healed_actor_id or candidate.team != "player" or candidate.health <= 0 or candidate.is_downed():
 			continue
 		var ratio := float(candidate.health) / maxf(1.0, float(candidate.max_health))
 		if ratio < lowest_ratio:
@@ -141,7 +141,7 @@ static func _apply_moon_bandage(battle) -> void:
 			continue
 		if actor.is_downed():
 			return
-		if actor.is_alive():
+		if actor.health > 0:
 			living_ids.append(str(actor_id))
 	if living_ids.is_empty():
 		return

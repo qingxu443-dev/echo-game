@@ -14,6 +14,7 @@ func _run() -> void:
 	_test_seeded_random_combinations_preserve_run_invariants()
 	_test_additive_stat_bonuses_are_compatible()
 	_test_incompatible_write_policies_are_blocked()
+	_test_duplicate_ids_are_rejected()
 	_test_event_cycles_are_detected()
 	_test_catalog_reactive_contracts_are_included_in_cycle_analysis()
 	_test_unbounded_reactive_effects_are_blocked()
@@ -28,6 +29,10 @@ func _test_current_catalog_has_valid_effect_contracts() -> void:
 	var entry_count := CatalogScript.COLLECTIBLES.size()
 	var expected_pairs := int(entry_count * (entry_count - 1) / 2)
 	_check(int(report.get("pair_count", 0)) == expected_pairs, "every pair is analyzed; expected %d from %d entries" % [expected_pairs, entry_count], str(report.get("pair_count", -1)))
+	print("COLLECTIBLE_QA entries=%d pairs=%d compatible_shared_writes=%d warnings=%d" % [
+		int(report.get("catalog_size", 0)), int(report.get("pair_count", 0)),
+		report.get("compatible_pairs", []).size(), report.get("warnings", []).size(),
+	])
 
 
 func _test_live_catalog_pair_matrix_is_exhaustive() -> void:
@@ -148,6 +153,14 @@ func _test_incompatible_write_policies_are_blocked() -> void:
 		{"id": "solo", "writes": ["attack"], "stack_policy": "unknown_policy"},
 	])
 	_check(not bool(invalid_policy.ok), "unknown stack policies are rejected even when no second collectible writes the same resource")
+
+
+func _test_duplicate_ids_are_rejected() -> void:
+	var report: Dictionary = AnalyzerScript.analyze([
+		{"id": "same", "writes": ["attack"], "stack_policy": "additive"},
+		{"id": "same", "writes": ["attack"], "stack_policy": "additive"},
+	])
+	_check(not bool(report.ok), "duplicate collectible ids are rejected before pair analysis")
 
 
 func _test_event_cycles_are_detected() -> void:

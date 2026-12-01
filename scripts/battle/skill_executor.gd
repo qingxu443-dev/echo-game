@@ -74,6 +74,7 @@ static func absolute_guard(battle) -> bool:
 
 	if not hit_targets.is_empty():
 		battle.trigger_mushroom_rage(caster_id, "attack")
+		battle.trigger_mushroom_war_spirit(caster_id)
 
 	# Keep the taunt active for two complete enemy phases. The status collection
 	# decrements enemy_turns_remaining at each enemy-phase end.
@@ -216,6 +217,7 @@ static func judgment_mark_v2(battle, target_actor_id: String) -> bool:
 	var raw_damage: int = CombatMathScript.calculate_raw_damage(caster.defense, skill.damage_multiplier)
 	battle._apply_damage(target_actor_id, raw_damage, caster_id, "oathkeeper_judgment_mark", String(skill.damage_type))
 	battle.trigger_mushroom_rage(caster_id, "attack")
+	battle.trigger_mushroom_war_spirit(caster_id)
 	battle._emit_event(
 		"skill_resolved",
 		caster_id,

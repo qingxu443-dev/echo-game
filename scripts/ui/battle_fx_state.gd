@@ -217,8 +217,33 @@ func on_event(
 			if not callout.is_empty():
 				out_status.append(callout)
 			return true
-		"healing_applied":
+		"healing_applied", "mushroom_boss_healed":
 			trigger_healing_fx(event, controller)
+			return true
+		"mushroom_spore_spawned":
+			var spawn_cell: Vector2i = event.get("cell", Vector2i(-1, -1))
+			impact_flashes.append({"cell": spawn_cell, "color": Color("#9be6b0"), "age": 0.0, "duration": 0.55})
+			append_popup(Palette.cell_center(spawn_cell) + Vector2(-26.0, -48.0), "孢子 %d" % int(event.get("spore_index", 0)), Color("#b5f2bd"), 1.0)
+			return true
+		"mushroom_max_health_eroded":
+			var victim = controller.get_actor(str(event.get("target_id", "")))
+			if victim != null:
+				append_popup(Palette.cell_center(victim.cell) + Vector2(-48.0, -62.0), "最大生命 -%d" % int(event.get("applied", 0)), Color("#d5a7ee"), 1.1)
+			return true
+		"mushroom_boss_defense_gained":
+			var boss = controller.get_actor(str(event.get("target_id", "")))
+			if boss != null:
+				append_popup(Palette.cell_center(boss.cell) + Vector2(-42.0, -138.0), "防御 +%d" % int(event.get("applied", 0)), Color("#9bc9f4"), 1.0)
+			return true
+		"mushroom_boss_transformed":
+			var boss = controller.get_actor(str(event.get("actor_id", "")))
+			if boss != null:
+				append_popup(Palette.cell_center(boss.cell) + Vector2(-78.0, -148.0), "属性转化  攻击 +%d" % int(event.get("attack", 0)), Color("#ffb36d"), 1.5)
+			return true
+		"mushroom_slow_applied":
+			var target = controller.get_actor(str(event.get("target_id", "")))
+			if target != null:
+				append_popup(Palette.cell_center(target.cell) + Vector2(-24.0, -60.0), "减速", Color("#a7c9ee"), 0.9)
 			return true
 		"damage_applied":
 			trigger_damage_fx(event, controller)

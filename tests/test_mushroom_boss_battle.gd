@@ -138,7 +138,7 @@ func _test_surviving_spore_erosion_and_heal() -> void:
 	battle.queue_free()
 
 
-static func _test_all_final_stat_combinations() -> void:
+func _test_all_final_stat_combinations() -> void:
 	var expected_attack: Array[int] = [360, 396, 432, 468, 504, 540]
 	var expected_defense: Array[int] = [840, 924, 1008, 1092, 1176, 1260]
 	for defeated_count in range(6):

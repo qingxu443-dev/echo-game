@@ -2,10 +2,15 @@ extends "res://tests/framework/test_case.gd"
 
 const CatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const AnalyzerScript = preload("res://scripts/spring/spring_collectible_compatibility.gd")
+const RunScript = preload("res://scripts/spring/spring_run.gd")
 
 
 func _run() -> void:
 	_test_current_catalog_has_valid_effect_contracts()
+	_test_live_catalog_pair_matrix_is_exhaustive()
+	_test_stat_bonuses_stack_in_the_real_run_model()
+	_test_healing_pair_respects_real_health_cap()
+	_test_duplicate_dew_is_reported_without_corrupting_the_run()
 	_test_additive_stat_bonuses_are_compatible()
 	_test_incompatible_write_policies_are_blocked()
 	_test_event_cycles_are_detected()
@@ -15,9 +20,64 @@ func _run() -> void:
 
 
 func _test_current_catalog_has_valid_effect_contracts() -> void:
-	var report: Dictionary = AnalyzerScript.validate_catalog(CatalogScript.COLLECTIBLES)
-	_check(bool(report.get("ok", false)), "all currently registered collectible definitions pass structural validation", str(report.get("errors", [])))
-	_check(CatalogScript.all_ids().size() == 44, "the analyzer validates the current 44-entry implementation catalogue")
+	var report: Dictionary = AnalyzerScript.analyze_catalog(CatalogScript.COLLECTIBLES)
+	_check(bool(report.get("ok", false)), "all registered collectibles pass structural and pair compatibility checks", str(report.get("errors", [])))
+	_check(int(report.get("catalog_size", 0)) == CatalogScript.all_ids().size(), "analysis is derived from every live catalogue entry")
+	_check(int(report.get("pair_count", 0)) == 946, "all 946 pairs in the current 44-entry catalogue are analyzed", str(report.get("pair_count", -1)))
+
+
+func _test_live_catalog_pair_matrix_is_exhaustive() -> void:
+	var contracts := AnalyzerScript.contracts_from_catalog(CatalogScript.COLLECTIBLES)
+	_check(contracts.size() == CatalogScript.COLLECTIBLES.size(), "every live catalogue entry receives a resource contract")
+	var found_attack_contract := false
+	var found_dew_contract := false
+	for contract in contracts:
+		if contract.id == "col_blunt_training_ring" and contract.writes.has("hero.stat.attack"):
+			found_attack_contract = true
+		if contract.id == "col_spring_vial" and contract.writes.has("run.dew.spring"):
+			found_dew_contract = true
+	_check(found_attack_contract, "attack stat collectibles map to the shared attack resource")
+	_check(found_dew_contract, "dew collectibles map to both their kind and shared total capacity")
+
+
+func _test_stat_bonuses_stack_in_the_real_run_model() -> void:
+	var run = RunScript.begin(4401)
+	_check(run != null, "a real SpringRun fixture can be created")
+	if run == null:
+		return
+	var before := run.stat_bonus("attack")
+	_check(run.grant_collectible(&"col_blunt_training_ring"), "first attack collectible can be granted")
+	_check(run.grant_collectible(&"col_broken_arrowhead"), "second attack collectible can be granted")
+	_check(run.stat_bonus("attack") == before + 45, "two attack bonuses add exactly once in the real run model")
+
+
+func _test_healing_pair_respects_real_health_cap() -> void:
+	var run = RunScript.begin(4402)
+	_check(run != null, "a real SpringRun healing fixture can be created")
+	if run == null:
+		return
+	run.hero_health = run.effective_max_health() - 300
+	_check(run.grant_collectible(&"col_dried_pear"), "first healing collectible can be granted")
+	var first := run.collectible_acquisition_note(&"col_dried_pear")
+	_check(first.contains("恢复"), "first healing effect resolves")
+	_check(run.grant_collectible(&"col_medicinal_sachet"), "second healing collectible can be granted")
+	var second := run.collectible_acquisition_note(&"col_medicinal_sachet")
+	_check(second.contains("恢复"), "second healing effect resolves")
+	_check(run.hero_health == run.effective_max_health() - 80, "combined healing restores the exact 220 HP without exceeding the cap")
+
+
+func _test_duplicate_dew_is_reported_without_corrupting_the_run() -> void:
+	var run = RunScript.begin(4403)
+	_check(run != null, "a real SpringRun dew fixture can be created")
+	if run == null:
+		return
+	_check(run.grant_collectible(&"col_spring_vial"), "first spring dew collectible can be granted")
+	var first := run.collectible_acquisition_note(&"col_spring_vial")
+	_check(first.begins_with("获得 1 滴春露"), "first spring dew is accepted")
+	_check(run.grant_collectible(&"col_black_salt"), "second spring dew collectible can be granted")
+	var second := run.collectible_acquisition_note(&"col_black_salt")
+	_check(second == "已收纳，但效果未能生效。", "same-kind dew capacity refusal is clearly reported")
+	_check(run.dew_total() == 1 and int(run.dew.get("spring", 0)) == 1, "duplicate dew does not exceed the one-per-kind cap")
 
 
 func _test_additive_stat_bonuses_are_compatible() -> void:

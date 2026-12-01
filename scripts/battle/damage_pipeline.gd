@@ -121,7 +121,7 @@ static func apply(
 		if MushroomBossRuntimeScript.is_spore(target):
 			MushroomBossRuntimeScript.on_spore_defeated(battle, target)
 			TacticalPressureScript.on_enemy_defeated(battle, target)
-		elif MushroomBossRuntimeScript.is_boss(target):
+		elif MushroomBossRuntimeScript.is_boss(target) and not battle.mushroom_boss_state.is_empty():
 			MushroomBossRuntimeScript.on_boss_defeated(battle, target)
 		else:
 			TacticalPressureScript.on_enemy_defeated(battle, target)

@@ -363,6 +363,8 @@ static func _draw_mushroom_boss_hp(canvas: CanvasItem, controller, actor, base_p
 		progress = "召唤 %d/5  ·  结算 %d/5  ·  击败 %d" % [int(state.get("spawned", 0)), int(state.get("resolved", 0)), int(state.get("defeated", 0))]
 	canvas.draw_string(ThemeDB.fallback_font, Vector2(base_pos.x - 88.0, base_pos.y + 39.0), title, HORIZONTAL_ALIGNMENT_CENTER, 176.0, 10, P.TEXT_ON_DARK)
 	canvas.draw_string(ThemeDB.fallback_font, Vector2(base_pos.x - 96.0, base_pos.y + 52.0), progress, HORIZONTAL_ALIGNMENT_CENTER, 192.0, 9, P.TEXT_ON_DARK)
+	var stats: String = "攻 %d  ·  防 %d  ·  法抗 %d" % [actor.attack, actor.defense, actor.magic_resistance]
+	canvas.draw_string(ThemeDB.fallback_font, Vector2(base_pos.x - 96.0, base_pos.y + 64.0), stats, HORIZONTAL_ALIGNMENT_CENTER, 192.0, 9, P.TEXT_ON_DARK)
 
 
 static func _draw_fallback_token(canvas: CanvasItem, actor, center: Vector2, flash: float) -> void:

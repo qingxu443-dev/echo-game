@@ -321,6 +321,7 @@ static func _run_daybreak_ends(battle,skill,aim:Vector2i)->bool:
 	if not caster.spend_ultimate_energy(caster.ultimate_energy_max):
 		battle.ap.refund(skill.ap_cost)
 		return false
+	var total_targets: int = 0
 	for mult in skill.hit_multipliers:
 		var targets:Array=[]
 		for id in battle.actors.keys():
@@ -328,6 +329,7 @@ static func _run_daybreak_ends(battle,skill,aim:Vector2i)->bool:
 			if actor.team=="enemy" and actor.is_alive() and _actor_intersects_cells(actor,cells):
 				targets.append(actor)
 		targets.sort_custom(func(a,b):return String(a.actor_id)<String(b.actor_id))
+		total_targets += targets.size()
 		begin_batch(battle)
 		var raw=M.calculate_raw_damage(caster.attack,mult)
 		for target in targets:
@@ -337,7 +339,8 @@ static func _run_daybreak_ends(battle,skill,aim:Vector2i)->bool:
 				_ignite(battle,target,1)
 		_damage_objects(battle,cells,caster,mult,String(skill.skill_id))
 		end_batch(battle)
-	battle.trigger_mushroom_rage(caster.actor_id,"attack")
+	if total_targets > 0:
+		battle.trigger_mushroom_rage(caster.actor_id,"attack")
 	battle._emit_event("skill_resolved",caster.actor_id,"","skill=dest_lee_daybreak_ends aim=%s rounds=4"%str(aim))
 	battle._check_battle_end()
 	return true

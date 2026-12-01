@@ -27,12 +27,13 @@ static func incoming_flat_reduction(battle, target, attacker, raw_amount: int, d
 		var moved_key: String = "rootbound_moved_turn:%s" % target.actor_id
 		if int(battle.ledger.collectible_flags.get(moved_key, -1)) != battle.turn_number:
 			var reduced_by_actor: Dictionary = battle.ledger.collectible_flags.get("rootbound_reduced", {})
-			var already: int = int(reduced_by_actor.get(target.actor_id, 0))
+			var actor_record: Dictionary = reduced_by_actor.get(target.actor_id, {})
+			var already: int = int(actor_record.get("amount", 0)) if int(actor_record.get("turn", -1)) == battle.turn_number else 0
 			var remaining: int = maxi(0, 180 - already)
 			var rootbound_reduction: int = mini(remaining, roundi(float(preview) * 0.15))
 			if rootbound_reduction > 0:
 				reduction += rootbound_reduction
-				reduced_by_actor[target.actor_id] = already + rootbound_reduction
+				reduced_by_actor[target.actor_id] = {"turn": battle.turn_number, "amount": already + rootbound_reduction}
 				battle.ledger.collectible_flags["rootbound_reduced"] = reduced_by_actor
 				battle._emit_event("collectible_effect_resolved", "", target.actor_id,
 					"collectible=col_rootbound_stone effect=damage_reduction amount=%d" % rootbound_reduction,

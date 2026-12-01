@@ -51,6 +51,8 @@ const ALIASES := {
 	"col_cracked_porcelain": "col_medicinal_pouch",
 	"col_rootbound_stone": "col_keeper_seal",
 	"col_key_of_forgetting": "col_old_map",
+	"col_route_ledger": "col_old_map",
+	"col_memory_lens": "col_ink_stone",
 }
 
 static func texture_for(item_id: String) -> Texture2D:

@@ -56,7 +56,7 @@ const COLLECTIBLES := {
 		"pool": "boss", "type": "passive", "effect": {"kind": "stat", "stat": "max_health", "amount": 600},
 	},
 	"col_mushroom_rage": {
-		"name": "暴怒蘑菇", "desc": "本场战斗中，每次成功移动或普通攻击，失去最大生命值 5% 的当前生命，并等量提高攻击力；战斗结束后攻击加成清空。",
+		"name": "暴怒蘑菇", "desc": "本场战斗中，每次成功移动或攻击行动，失去最大生命值 5% 的当前生命，并等量提高攻击力；战斗结束后攻击加成清空。",
 		"rarity": RARITY_EPIC, "pool": "special", "type": "passive", "effect": {"kind": "mushroom_rage"},
 	},
 

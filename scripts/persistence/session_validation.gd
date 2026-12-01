@@ -72,7 +72,7 @@ static func _mushroom_state_error(data: Dictionary) -> String:
 	var resolved: int = int(state.get("resolved", -1))
 	var defeated: int = int(state.get("defeated", -1))
 	var stage: int = int(state.get("stage", -1))
-	if spawned < 0 or spawned > 5 or resolved < 0 or resolved > spawned or defeated < 0 or defeated > resolved or stage not in [1, 2]:
+	if spawned < 0 or spawned > 5 or resolved < 0 or resolved > spawned or defeated < 0 or defeated > resolved or (stage != 1 and stage != 2):
 		return "mushroom_boss_state: invalid phase counters"
 	var spore_ids: Variant = state.get("spore_ids", [])
 	if not spore_ids is Array or spore_ids.size() != spawned:

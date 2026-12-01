@@ -370,6 +370,7 @@ static func _endless_fragrance(battle, skill, _target_actor_id: String = "") -> 
 	gain_intent_from_action(battle, caster)
 	_credit_kills(battle, kills)
 	battle.trigger_mushroom_rage(caster.actor_id, "attack")
+	battle.trigger_mushroom_war_spirit(caster.actor_id)
 	battle._emit_event("skill_resolved", caster.actor_id, "", "skill=sakura_endless_fragrance hits=%d targets=%d" % [multipliers.size(), targets.size()])
 	battle._check_battle_end()
 	return true

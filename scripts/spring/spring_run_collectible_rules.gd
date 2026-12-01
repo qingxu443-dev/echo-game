@@ -181,6 +181,10 @@ static func apply_effect(run, effect: Dictionary, fallback_message: String = "")
 		"reveal_hidden":
 			var has_reveal_target: bool = not String(run.hidden_node_id).is_empty() and not run.hidden_revealed and not run.pending_hidden_reveal
 			if has_reveal_target:
+				var page_cost: int = maxi(0, int(effect.get("page_cost", 0)))
+				if page_cost > 0 and not run.spend_memory_pages(page_cost):
+					result["message"] = "记忆残页不足，无法揭示隐藏地点。"
+					return result
 				run.pending_hidden_reveal = true
 			else:
 				var fallback_coins: int = maxi(0, int(effect.get("fallback_coins", 0)))

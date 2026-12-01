@@ -107,7 +107,7 @@ static func analyze(definitions: Array) -> Dictionary:
 					var left_policy := str(left.get("stack_policy", "unspecified"))
 					var right_policy := str(right.get("stack_policy", "unspecified"))
 					if left_policy == right_policy and left_policy in ["additive", "highest_only", "refresh_duration", "independent"]:
-						compatible_pairs.append("%s: shared writes %s (%s)" % [pair, ", ".join(shared_writes), left_policy])
+						compatible_pairs.append("%s: shared writes %s (%s)" % [pair, _join_strings(shared_writes, ", "), left_policy])
 					else:
 						errors.append("%s: conflicting write policies for %s (%s vs %s)" % [pair, ", ".join(shared_writes), left_policy, right_policy])
 				var write_read := _intersection(
@@ -119,11 +119,11 @@ static func analyze(definitions: Array) -> Dictionary:
 					_string_array(left.get("reads", []))
 				))
 				if not write_read.is_empty() and int(left.get("phase", -1)) == int(right.get("phase", -1)):
-					warnings.append("%s: shared read/write %s needs explicit ordered phases" % [pair, ", ".join(write_read)])
+					warnings.append("%s: shared read/write %s needs explicit ordered phases" % [pair, _join_strings(write_read, ", ")])
 
 	var cycle_nodes := _find_cycle_nodes(graph)
 	if not cycle_nodes.is_empty():
-		var cycle_text := " -> ".join(cycle_nodes)
+		var cycle_text := _join_strings(cycle_nodes, " -> ")
 		cycles.append(cycle_text)
 		errors.append("event dependency cycle detected: %s" % cycle_text)
 
@@ -186,3 +186,10 @@ static func _report(errors: Array[String], warnings: Array[String], compatible_p
 		"compatible_pairs": compatible_pairs,
 		"cycles": cycles,
 	}
+
+
+static func _join_strings(items: Array[String], separator: String) -> String:
+	var parts := PackedStringArray()
+	for item in items:
+		parts.append(item)
+	return separator.join(parts)

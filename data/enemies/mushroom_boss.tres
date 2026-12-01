@@ -12,6 +12,6 @@ footprint_size = Vector2i(3, 3)
 attack = 0
 defense = 1200
 magic_resistance = 500
-actions = Array[StringName]([&"mushroom_boss"])
+actions = Array[StringName]([&"wait"])
 move_steps = 1
 tier = 2

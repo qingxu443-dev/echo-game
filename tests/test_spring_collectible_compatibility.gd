@@ -216,7 +216,7 @@ func _test_explicit_exclusions_are_detected() -> void:
 func _test_ordered_read_write_interaction_is_not_misreported() -> void:
 	var report: Dictionary = AnalyzerScript.analyze([
 		{"id": "reader", "reads": ["health"], "phase": 10},
-		{"id": "writer", "writes": ["health"], "phase": 20},
+		{"id": "writer", "writes": ["health"], "stack_policy": "additive", "phase": 20},
 	])
 	_check(bool(report.ok), "ordered read/write interaction is not a hard conflict")
 	_check(report.warnings.is_empty(), "explicitly ordered phases avoid ambiguity warnings", str(report.warnings))

@@ -41,6 +41,12 @@ func _test_live_catalog_pair_matrix_is_exhaustive() -> void:
 			found_dew_contract = true
 	_check(found_attack_contract, "attack stat collectibles map to the shared attack resource")
 	_check(found_dew_contract, "dew collectibles map to both their kind and shared total capacity")
+	var report: Dictionary = AnalyzerScript.analyze_catalog(CatalogScript.COLLECTIBLES)
+	var dew_warning_found := false
+	for warning in report.warnings:
+		if str(warning).contains("col_black_salt") and str(warning).contains("col_spring_vial") and str(warning).contains("run.dew.spring"):
+			dew_warning_found = true
+	_check(dew_warning_found, "same-kind dew contention is surfaced as a soft compatibility warning")
 
 
 func _test_stat_bonuses_stack_in_the_real_run_model() -> void:

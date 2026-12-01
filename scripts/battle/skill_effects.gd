@@ -442,6 +442,8 @@ static func _apply_segments(battle, caster, skill, targets: Array, action_id: St
 				continue
 			if _apply_one_hit(battle, caster, target, multiplier, action_id, String(skill.damage_type)):
 				kills += 1
+	if not targets.is_empty():
+		battle.trigger_mushroom_rage(caster.actor_id, "attack")
 	return kills
 
 

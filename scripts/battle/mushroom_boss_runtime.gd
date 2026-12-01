@@ -282,6 +282,14 @@ static func _mark_spore_resolved(battle, spore) -> void:
 	battle.mushroom_boss_state = state
 
 
+static func final_stats_from_defense(current_defense: int) -> Dictionary:
+	var converted_attack: int = floori(float(current_defense) * 0.30)
+	return {
+		"attack": converted_attack,
+		"defense": current_defense - converted_attack,
+	}
+
+
 static func _try_enter_final_stage(battle) -> void:
 	var state: Dictionary = battle.mushroom_boss_state
 	if state.is_empty() or int(state.get("stage", 1)) != 1:
@@ -292,9 +300,10 @@ static func _try_enter_final_stage(battle) -> void:
 	if boss == null or not boss.is_alive():
 		return
 	var before: int = boss.defense
-	var converted_attack: int = floori(float(before) * 0.30)
+	var final_stats: Dictionary = final_stats_from_defense(before)
+	var converted_attack: int = int(final_stats.get("attack", 0))
 	boss.attack = converted_attack
-	boss.defense = before - converted_attack
+	boss.defense = int(final_stats.get("defense", before))
 	state["stage"] = 2
 	battle.mushroom_boss_state = state
 	battle._emit_event("mushroom_boss_transformed", boss.actor_id, "",

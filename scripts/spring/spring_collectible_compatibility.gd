@@ -12,6 +12,7 @@ const SUPPORTED_EFFECT_KINDS := [
 	"max_health", "reveal_hidden",
 ]
 const REACTIVE_FIELDS := ["triggers", "emits", "reads", "writes"]
+const STACK_POLICIES := ["additive", "capped_additive", "bounded_additive", "boolean_or", "highest_only", "refresh_duration", "independent"]
 
 
 static func analyze_catalog(catalog: Dictionary) -> Dictionary:
@@ -162,12 +163,22 @@ static func analyze(definitions: Array) -> Dictionary:
 		for field in REACTIVE_FIELDS:
 			if definition.has(field) and not definition[field] is Array:
 				errors.append("%s: %s must be an Array" % [collectible_id, field])
+		var writes := _string_array(definition.get("writes", []))
+		var stack_policy := str(definition.get("stack_policy", ""))
+		if not writes.is_empty() and not STACK_POLICIES.has(stack_policy):
+			errors.append("%s: unknown or missing stack_policy '%s'" % [collectible_id, stack_policy])
 		var reactive := not _string_array(definition.get("triggers", [])).is_empty() or not _string_array(definition.get("emits", [])).is_empty()
 		if reactive:
 			if not definition.has("max_triggers") or int(definition.get("max_triggers", 0)) <= 0:
 				errors.append("%s: reactive effect needs a positive max_triggers" % collectible_id)
 			if bool(definition.get("recursive", false)):
 				errors.append("%s: recursive event generation is forbidden" % collectible_id)
+
+	for collectible_id in by_id.keys():
+		var definition: Dictionary = by_id[collectible_id]
+		for excluded_id in _string_array(definition.get("exclusive_with", [])):
+			if not by_id.has(excluded_id):
+				errors.append("%s: exclusive_with references unknown id '%s'" % [collectible_id, excluded_id])
 
 	for left_id in by_id.keys():
 		var left: Dictionary = by_id[left_id]
@@ -190,7 +201,7 @@ static func analyze(definitions: Array) -> Dictionary:
 				if not shared_writes.is_empty():
 					var left_policy := str(left.get("stack_policy", "unspecified"))
 					var right_policy := str(right.get("stack_policy", "unspecified"))
-					if left_policy == right_policy and left_policy in ["additive", "capped_additive", "bounded_additive", "boolean_or", "highest_only", "refresh_duration", "independent"]:
+					if left_policy == right_policy and STACK_POLICIES.has(left_policy):
 						compatible_pairs.append("%s: shared writes %s (%s)" % [pair, _join_strings(shared_writes, ", "), left_policy])
 						for resource in shared_writes:
 							if resource.begins_with("run.dew.") and resource != "run.dew_total":

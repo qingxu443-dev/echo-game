@@ -26,7 +26,7 @@ static func analyze_catalog(catalog: Dictionary) -> Dictionary:
 	report["warnings"] = warnings
 	report["ok"] = errors.is_empty()
 	report["catalog_size"] = catalog.size()
-	report["pair_count"] = catalog.size() * (catalog.size() - 1) / 2
+	report["pair_count"] = int(catalog.size() * (catalog.size() - 1) / 2)
 	return report
 
 
@@ -65,14 +65,28 @@ static func contracts_from_catalog(catalog: Dictionary) -> Array[Dictionary]:
 			"reveal_hidden":
 				resources = ["map.pending_hidden_reveal"]
 				policy = "boolean_or"
-		definitions.append({
+		var definition := {
 			"id": collectible_id,
 			"name": str(entry.get("name", collectible_id)),
 			"writes": resources,
 			"stack_policy": policy,
 			"phase": 10,
 			"source_kind": kind,
-		})
+		}
+		if entry.get("interaction", {}) is Dictionary:
+			var interaction: Dictionary = entry.get("interaction", {})
+			for field in ["triggers", "emits", "reads", "exclusive_with"]:
+				if interaction.has(field):
+					definition[field] = interaction[field]
+			if interaction.has("writes"):
+				var all_writes: Array = resources.duplicate()
+				all_writes.append_array(_string_array(interaction.writes))
+				definition["writes"] = all_writes
+				definition["stack_policy"] = str(interaction.get("stack_policy", policy))
+			for field in ["phase", "max_triggers", "recursive"]:
+				if interaction.has(field):
+					definition[field] = interaction[field]
+		definitions.append(definition)
 	return definitions
 
 
@@ -106,6 +120,9 @@ static func validate_catalog(catalog: Dictionary) -> Dictionary:
 		if kind == "dew" and str(effect.get("dew_kind", "")).is_empty():
 			errors.append("%s: dew effect has no dew_kind" % collectible_id)
 		if entry.has("interaction"):
+			if not entry["interaction"] is Dictionary:
+				errors.append("%s: interaction contract must be a Dictionary" % collectible_id)
+				continue
 			var contract: Dictionary = entry["interaction"]
 			if not contract.has("max_triggers") or int(contract.get("max_triggers", 0)) <= 0:
 				errors.append("%s: interaction contract needs a positive max_triggers" % collectible_id)
@@ -190,7 +207,7 @@ static func analyze(definitions: Array) -> Dictionary:
 		errors.append("event dependency cycle detected: %s" % cycle_text)
 
 	var report := _report(errors, warnings, compatible_pairs, cycles)
-	report["pair_count"] = by_id.size() * (by_id.size() - 1) / 2
+	report["pair_count"] = int(by_id.size() * (by_id.size() - 1) / 2)
 	return report
 
 

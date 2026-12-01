@@ -9,7 +9,7 @@ const ACTION_STYLES := {
 	"ground_pulse": "pulse", "echo_bolt": "pulse", "rot_curse": "pulse",
 	"aimed_shot": "shot", "light_shot": "shot", "lock_on": "shot", "locked_shot": "shot",
 	"blight_field": "blight", "spring_bloom": "spring",
-	"mushroom_spore_erosion": "pulse", "mushroom_cap_slam": "charge",
+	"mushroom_summon": "pulse", "mushroom_spore_erosion": "pulse", "mushroom_cap_slam": "charge",
 	"mushroom_spore_burst": "blight", "mushroom_mycelium": "spring",
 }
 

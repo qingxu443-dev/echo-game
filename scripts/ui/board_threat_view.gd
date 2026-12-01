@@ -433,7 +433,7 @@ static func push_event_callout(controller, event: Dictionary, popups: Array, imp
 static func has_living_actor_at(controller, cell: Vector2i) -> bool:
 	for actor_id in controller.actors:
 		var a = controller.actors[actor_id]
-		if a.is_alive() and a.cell == cell:
+		if a.is_alive() and a.occupied_cells().has(cell):
 			return true
 	return false
 

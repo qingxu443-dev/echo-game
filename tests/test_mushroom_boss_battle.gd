@@ -23,6 +23,7 @@ func _run() -> void:
 	_test_all_final_stat_combinations()
 	_test_mushroom_event_choices_and_bridge()
 	_test_rage_mushroom_action_cost()
+	_test_mushroom_war_spirit_reward_and_stacks()
 
 
 func _new_battle():
@@ -259,3 +260,71 @@ func _test_rage_mushroom_action_cost() -> void:
 	battle._finish_battle("victory")
 	_check(run_state.base_attack == 650, "rage mushroom never changes the expedition's persistent base attack")
 	battle.queue_free()
+
+
+func _test_mushroom_war_spirit_reward_and_stacks() -> void:
+	_check(CollectibleCatalogScript.has_collectible(&"col_mushroom_war_spirit"),
+		"the mushroom boss victory collectible is registered")
+	_check(CollectibleCatalogScript.desc_of(&"col_mushroom_war_spirit").contains("3%"),
+		"the war spirit description states its per-stack damage bonus")
+
+	var reward_run = SpringRunScript.new()
+	reward_run.seed_value = 731
+	var victory: Dictionary = BattleBridgeScript.settle_result(reward_run, {
+		"result": "victory",
+		"kind": BattleBridgeScript.KIND_ELITE,
+		"encounter": "MUSHROOM_SECRET",
+		"place": "",
+		"seed": 731,
+	})
+	_check(reward_run.has_collectible(&"col_mushroom_war_spirit"),
+		"victory over the mushroom secret guarantees the war spirit collectible")
+	_check(str(victory.get("message", "")).contains("菌王战意"),
+		"the victory settlement names the unique war spirit reward")
+
+	var defeat_run = SpringRunScript.new()
+	defeat_run.seed_value = 732
+	BattleBridgeScript.settle_result(defeat_run, {
+		"result": "defeat",
+		"kind": BattleBridgeScript.KIND_ELITE,
+		"encounter": "MUSHROOM_SECRET",
+		"place": "",
+		"seed": 732,
+	})
+	_check(not defeat_run.has_collectible(&"col_mushroom_war_spirit"),
+		"defeat does not grant the mushroom boss victory reward")
+
+	var battle = _new_battle()
+	var state = RunStateScript.new()
+	state.reset(3200, 650, 360, 230)
+	state.mushroom_war_spirit_enabled = true
+	battle.run_state = state
+	var hero = battle.get_actor("sevrin")
+	var boss = battle.get_actor("mushroom_boss_00")
+	_check(battle.request_skill(&"oathblade", "mushroom_boss_00"),
+		"an attack action resolves with the war spirit enabled")
+	_check(state.mushroom_war_spirit_stacks == 1,
+		"one multi-hit-capable attack action grants exactly one stack")
+	var before: int = boss.health
+	battle._apply_damage(boss.actor_id, 100, hero.actor_id, "war_spirit_damage_test", "physical")
+	_check(boss.health == before - 46,
+		"one stack increases a 100-point raw hit to 103 before defense")
+	for _i in range(12):
+		battle.trigger_mushroom_war_spirit(hero.actor_id)
+	_check(state.mushroom_war_spirit_stacks == 10,
+		"war spirit stacks cap at ten even after further attack actions")
+	battle._finish_battle("victory")
+	_check(state.mushroom_war_spirit_stacks == 10,
+		"the battle-local stack ledger remains bounded through battle settlement")
+	battle.queue_free()
+
+	var next_battle_state = RunStateScript.new()
+	BattleBridgeScript.apply_payload(next_battle_state, {
+		"hero_base_max_health": 3200,
+		"hero_base_attack": 650,
+		"hero_base_defense": 360,
+		"hero_base_magic_resistance": 230,
+		"mushroom_war_spirit": true,
+	})
+	_check(next_battle_state.mushroom_war_spirit_enabled and next_battle_state.mushroom_war_spirit_stacks == 0,
+		"the collectible persists but stacks restart at zero in the next battle")

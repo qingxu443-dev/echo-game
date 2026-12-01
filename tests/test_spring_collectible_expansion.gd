@@ -78,6 +78,7 @@ func _test_shop_and_event_pools_exclude_boss_gated_entries() -> void:
 	var event := CatalogScript.candidates_for("event")
 	var elite := CatalogScript.candidates_for("elite")
 	var normal := CatalogScript.candidates_for("normal")
+	var boss := CatalogScript.candidates_for("boss")
 	_check(shop.size() == 46, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
 	_check(event.size() == 46, "event pool contains common, rare and non-boss epic entries", str(event.size()))
 	for source_pool in [shop, event]:

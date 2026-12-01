@@ -1,0 +1,105 @@
+extends "res://tests/framework/test_case.gd"
+
+const ControllerScript = preload("res://scripts/battle/battle_controller.gd")
+const RuntimeScript = preload("res://scripts/battle/mushroom_boss_runtime.gd")
+const IntentScript = preload("res://scripts/battle/battle_intent.gd")
+
+
+func _run() -> void:
+	_test_large_footprint_and_spawn()
+	_test_five_spores_and_final_stage()
+	_test_surviving_spore_erosion_and_heal()
+	_test_early_boss_death_cancels_spores()
+
+
+func _new_battle():
+	var battle = ControllerScript.new()
+	root.add_child(battle)
+	var enemy_types: Array[String] = ["mushroom_boss"]
+	var ok: bool = battle.start_encounter(Vector2i(3, 6), [Vector2i(3, 2)], [], enemy_types)
+	_check(ok, "special mushroom encounter starts with the 3x3 boss")
+	return battle
+
+
+func _has_action(battle, action_id: String) -> bool:
+	for intent in battle.intents:
+		if intent.state == IntentScript.IntentState.ACTIVE and intent.action_id == action_id:
+			return true
+	return false
+
+
+func _test_large_footprint_and_spawn() -> void:
+	var battle = _new_battle()
+	var boss = battle.get_actor("mushroom_boss_00")
+	_check(boss != null and boss.footprint_size == Vector2i(3, 3), "boss actor carries a 3x3 footprint")
+	var occupied := battle.get_occupied_cells()
+	_check(occupied.size() >= 11, "the boss reserves all nine cells alongside player and relic objects")
+	for y in range(1, 4):
+		for x in range(2, 5):
+			_check(occupied.has(Vector2i(x, y)), "boss footprint reserves cell %s" % str(Vector2i(x, y)))
+	var blocked_path: Array[Vector2i] = [Vector2i(3, 5), Vector2i(3, 4), Vector2i(3, 3)]
+	_check(not battle.request_player_move(blocked_path), "player cannot path through the boss footprint")
+	_check(_has_action(battle, "mushroom_summon"), "boss telegraphs its first spore summon")
+	_check(battle.end_player_turn(), "first enemy phase resolves")
+	var spore = battle.get_actor("mushroom_spore_01")
+	_check(spore != null and spore.is_alive(), "first spore appears as a real enemy actor")
+	_check(spore.cell != boss.cell and battle.get_occupied_cells().has(spore.cell), "spore occupies a legal reserved tile")
+	battle.queue_free()
+
+
+func _test_five_spores_and_final_stage() -> void:
+	var battle = _new_battle()
+	for index in range(1, 6):
+		_check(_has_action(battle, "mushroom_summon"), "summon %d is telegraphed" % index)
+		_check(battle.end_player_turn(), "enemy phase %d resolves" % index)
+		var spore_id: String = "mushroom_spore_%02d" % index
+		var spore = battle.get_actor(spore_id)
+		_check(spore != null and spore.is_alive(), "spore %d is spawned" % index)
+		battle._apply_damage(spore_id, 10000, "sevrin", "test_spore_kill", "physical")
+		_check(spore.is_defeated(), "spore %d can be defeated" % index)
+		var boss = battle.get_actor("mushroom_boss_00")
+		_check(boss.defense == 1200 + 120 * index, "spore %d death adds exactly 120 defense" % index)
+	var boss = battle.get_actor("mushroom_boss_00")
+	_check(int(battle.mushroom_boss_state.get("stage", 0)) == 2, "all five resolved spores trigger the final stage")
+	_check(boss.attack == 540 and boss.defense == 1260, "five defeated spores produce 540 ATK and 1260 DEF")
+	_check(battle.end_player_turn(), "final-stage intent queue advances")
+	_check(_has_action(battle, "mushroom_cap_slam"), "final stage begins with the telegraphed cap slam")
+	var hp_before: int = battle.get_actor("sevrin").health
+	_check(battle.end_player_turn(), "cap slam resolves")
+	_check(battle.get_actor("sevrin").health < hp_before, "cap slam deals mitigated physical damage")
+	_check(boss.mushroom_skill_cycle == 1, "successful final skill advances the fixed three-skill cycle")
+	battle._finish_battle("victory")
+	_check(battle.get_actor("sevrin").max_health == 3200, "battle end restores the character's original maximum health")
+	battle.queue_free()
+
+
+func _test_surviving_spore_erosion_and_heal() -> void:
+	var battle = _new_battle()
+	_check(battle.end_player_turn(), "survivor-path setup summons spore one")
+	var boss = battle.get_actor("mushroom_boss_00")
+	boss.health = 4200
+	var hero = battle.get_actor("sevrin")
+	_check(hero.max_health == 3200, "test hero starts at the unmodified maximum")
+	_check(_has_action(battle, "mushroom_spore_erosion"), "living spore telegraphs its single-target erosion")
+	_check(battle.end_player_turn(), "living spore attacks and resolves")
+	_check(hero.max_health == 3040, "one spore reduces maximum health by five percent of the original 3200")
+	_check(boss.health == 4300, "surviving spore heals ten percent of the boss's missing health")
+	var spore = battle.get_actor("mushroom_spore_01")
+	_check(spore.is_defeated() and spore.mushroom_resolved, "surviving spore resolves once and leaves the field")
+	var resolved_before: int = int(battle.mushroom_boss_state.get("resolved", 0))
+	_check(not RuntimeScript.resolve_spore_attack(battle, spore, "sevrin"), "a resolved spore cannot attack twice")
+	_check(int(battle.mushroom_boss_state.get("resolved", 0)) == resolved_before, "duplicate resolution does not increment the counter")
+	battle._finish_battle("victory")
+	_check(hero.max_health == 3200, "temporary maximum-health erosion is removed at battle end")
+	battle.queue_free()
+
+
+func _test_early_boss_death_cancels_spores() -> void:
+	var battle = _new_battle()
+	_check(battle.end_player_turn(), "early-death setup summons the first spore")
+	var spore = battle.get_actor("mushroom_spore_01")
+	battle._apply_damage("mushroom_boss_00", 100000, "sevrin", "test_boss_kill", "physical")
+	_check(battle.get_actor("mushroom_boss_00").is_defeated(), "boss can be defeated before five summons")
+	_check(spore.is_defeated(), "boss death immediately cancels the unresolved spore")
+	_check(bool(battle.mushroom_boss_state.get("canceled", false)) or battle.mushroom_boss_state.is_empty(), "early victory cancels the remaining spore sequence")
+	battle.queue_free()

@@ -509,7 +509,7 @@ static func _find_look_target_pos(controller, actor_id: String, actor, fx_state:
 			var hcell: Vector2i = fx_state["hover_cell"]
 			for other_id in controller.actors:
 				var other = controller.actors[other_id]
-				if other.team == "enemy" and other.is_alive() and other.cell == hcell:
+				if other.team == "enemy" and other.is_alive() and other.occupied_cells().has(hcell):
 					return P.cell_center(other.cell)
 		# Otherwise face the nearest living enemy
 		var best_dist: int = 999

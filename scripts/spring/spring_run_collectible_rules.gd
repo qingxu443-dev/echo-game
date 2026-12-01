@@ -114,7 +114,8 @@ static func collectible_acquisition_note(run, collectible_id: StringName) -> Str
 	var applied: Dictionary = apply_collectible_effect(run, collectible_id)
 	if bool(applied.get("ok", false)):
 		return str(applied.get("message", "效果已结算。"))
-	return "已收纳，但效果未能生效。"
+	var failure_message: String = str(applied.get("message", ""))
+	return failure_message if not failure_message.is_empty() else "已收纳，但效果未能生效。"
 
 
 static func apply_collectible_effect(run, collectible_id: StringName) -> Dictionary:

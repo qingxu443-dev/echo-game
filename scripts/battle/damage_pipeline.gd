@@ -49,8 +49,16 @@ static func apply(
 		battle._emit_event("status_consumed", source_actor_id, target_actor_id, "status=oathkeeper_mark mult=%.2f" % vuln_mult)
 
 	effective_amount = TacticalPressureScript.adjust_incoming_damage(battle, target, effective_amount, action_id)
-	var critical_multiplier := 1.0
 	var attacker = actors.get(source_actor_id)
+	# The war spirit multiplies outgoing player damage from the second attack
+	# onward. All segments in the same action see the same pre-action stack count.
+	if attacker != null and attacker.team == "player" and target.team == "enemy":
+		var run_state = battle.run_state
+		if run_state != null and run_state.mushroom_war_spirit_enabled:
+			var stacks: int = clampi(run_state.mushroom_war_spirit_stacks, 0, 10)
+			if stacks > 0:
+				effective_amount = roundi(float(effective_amount) * (1.0 + float(stacks) * 0.03))
+	var critical_multiplier := 1.0
 	if attacker != null and attacker.team == "player" and float(attacker.crit_rate) > 0.0:
 		# Hash the persisted action sequence so critical rolls remain reproducible
 		# after a suspended battle is resumed.

@@ -55,6 +55,10 @@ static func configure(battle, boss_actor_id: String) -> bool:
 			actor.mushroom_spore_index = 0
 			actor.mushroom_boss_id = boss_actor_id
 			actor.mushroom_resolved = false
+			actor.skill_charge = 0
+			actor.skill_charge_max = 0
+			actor.melee_tolerance = 0
+			actor.melee_tolerance_max = 0
 			initial_spore_ids.append(String(actor.actor_id))
 	battle.mushroom_boss_state = {
 		"boss_id": boss_actor_id,

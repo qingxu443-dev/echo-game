@@ -1,0 +1,188 @@
+extends RefCounted
+
+## Static compatibility checks for collectible definitions.
+##
+## This analyzer deliberately distinguishes a proven conflict from a possible
+## interaction. Shared writes are not automatically rejected: additive bonuses
+## to the same stat are an intended combination. Reactive effects must declare
+## their event contract so cycles and ambiguous ordering can be detected.
+
+const SUPPORTED_EFFECT_KINDS := [
+	"coins", "supplies", "pages", "heal", "dew", "stat",
+	"max_health", "reveal_hidden",
+]
+const REACTIVE_FIELDS := ["triggers", "emits", "reads", "writes"]
+
+
+static func validate_catalog(catalog: Dictionary) -> Dictionary:
+	var errors: Array[String] = []
+	var warnings: Array[String] = []
+	var ids: Array[String] = []
+	for raw_id in catalog.keys():
+		var collectible_id := str(raw_id)
+		ids.append(collectible_id)
+		var entry: Dictionary = catalog[raw_id]
+		if str(entry.get("name", "")).is_empty():
+			errors.append("%s: missing player-facing name" % collectible_id)
+		if str(entry.get("rarity", "")).is_empty():
+			errors.append("%s: missing rarity" % collectible_id)
+		var effect: Dictionary = entry.get("effect", {})
+		if effect.is_empty():
+			errors.append("%s: missing effect definition" % collectible_id)
+			continue
+		var kind := str(effect.get("kind", ""))
+		if not SUPPORTED_EFFECT_KINDS.has(kind):
+			errors.append("%s: unsupported effect kind '%s'" % [collectible_id, kind])
+		if kind == "stat":
+			if str(effect.get("stat", "")).is_empty():
+				errors.append("%s: stat effect has no stat key" % collectible_id)
+			if int(effect.get("amount", 0)) == 0:
+				warnings.append("%s: stat effect has zero amount" % collectible_id)
+		elif kind in ["coins", "supplies", "pages", "heal", "dew", "max_health"]:
+			if int(effect.get("amount", 0)) <= 0:
+				errors.append("%s: %s amount must be positive" % [collectible_id, kind])
+		if kind == "dew" and str(effect.get("dew_kind", "")).is_empty():
+			errors.append("%s: dew effect has no dew_kind" % collectible_id)
+		if entry.has("interaction"):
+			var contract: Dictionary = entry["interaction"]
+			if not contract.has("max_triggers") or int(contract.get("max_triggers", 0)) <= 0:
+				errors.append("%s: interaction contract needs a positive max_triggers" % collectible_id)
+			if bool(contract.get("recursive", false)):
+				errors.append("%s: recursive event generation is forbidden" % collectible_id)
+	return _report(errors, warnings, [], [])
+
+
+static func analyze(definitions: Array) -> Dictionary:
+	var errors: Array[String] = []
+	var warnings: Array[String] = []
+	var compatible_pairs: Array[String] = []
+	var cycles: Array[String] = []
+	var by_id: Dictionary = {}
+	var graph: Dictionary = {}
+
+	for raw_definition in definitions:
+		if not raw_definition is Dictionary:
+			errors.append("definition is not a Dictionary")
+			continue
+		var definition: Dictionary = raw_definition
+		var collectible_id := str(definition.get("id", ""))
+		if collectible_id.is_empty():
+			errors.append("definition is missing id")
+			continue
+		if by_id.has(collectible_id):
+			errors.append("duplicate collectible id: %s" % collectible_id)
+			continue
+		by_id[collectible_id] = definition
+		graph[collectible_id] = []
+
+		for field in REACTIVE_FIELDS:
+			if definition.has(field) and not definition[field] is Array:
+				errors.append("%s: %s must be an Array" % [collectible_id, field])
+		var reactive := not _string_array(definition.get("triggers", [])).is_empty() or not _string_array(definition.get("emits", [])).is_empty()
+		if reactive:
+			if not definition.has("max_triggers") or int(definition.get("max_triggers", 0)) <= 0:
+				errors.append("%s: reactive effect needs a positive max_triggers" % collectible_id)
+			if bool(definition.get("recursive", false)):
+				errors.append("%s: recursive event generation is forbidden" % collectible_id)
+
+	for left_id in by_id.keys():
+		var left: Dictionary = by_id[left_id]
+		for right_id in by_id.keys():
+			if left_id == right_id:
+				continue
+			var right: Dictionary = by_id[right_id]
+			var left_emits := _string_array(left.get("emits", []))
+			var right_triggers := _string_array(right.get("triggers", []))
+			if _intersects(left_emits, right_triggers):
+				graph[left_id].append(right_id)
+			if left_id < right_id:
+				var pair := "%s + %s" % [left_id, right_id]
+				var left_excludes := _string_array(left.get("exclusive_with", []))
+				var right_excludes := _string_array(right.get("exclusive_with", []))
+				if left_excludes.has(right_id) or right_excludes.has(left_id):
+					errors.append("%s: explicitly incompatible pair" % pair)
+					continue
+				var shared_writes := _intersection(_string_array(left.get("writes", [])), _string_array(right.get("writes", [])))
+				if not shared_writes.is_empty():
+					var left_policy := str(left.get("stack_policy", "unspecified"))
+					var right_policy := str(right.get("stack_policy", "unspecified"))
+					if left_policy == right_policy and left_policy in ["additive", "highest_only", "refresh_duration", "independent"]:
+						compatible_pairs.append("%s: shared writes %s (%s)" % [pair, ", ".join(shared_writes), left_policy])
+					else:
+						errors.append("%s: conflicting write policies for %s (%s vs %s)" % [pair, ", ".join(shared_writes), left_policy, right_policy])
+				var write_read := _intersection(
+					_string_array(left.get("writes", [])),
+					_string_array(right.get("reads", []))
+				)
+				write_read.append_array(_intersection(
+					_string_array(right.get("writes", [])),
+					_string_array(left.get("reads", []))
+				))
+				if not write_read.is_empty() and int(left.get("phase", -1)) == int(right.get("phase", -1)):
+					warnings.append("%s: shared read/write %s needs explicit ordered phases" % [pair, ", ".join(write_read)])
+
+	var cycle_nodes := _find_cycle_nodes(graph)
+	if not cycle_nodes.is_empty():
+		var cycle_text := " -> ".join(cycle_nodes)
+		cycles.append(cycle_text)
+		errors.append("event dependency cycle detected: %s" % cycle_text)
+
+	return _report(errors, warnings, compatible_pairs, cycles)
+
+
+static func _find_cycle_nodes(graph: Dictionary) -> Array[String]:
+	var visiting: Array[String] = []
+	var visited: Dictionary = {}
+	var cycle: Array[String] = []
+	for node in graph.keys():
+		if _visit(str(node), graph, visiting, visited, cycle):
+			return cycle
+	return cycle
+
+
+static func _visit(node: String, graph: Dictionary, visiting: Array[String], visited: Dictionary, cycle: Array[String]) -> bool:
+	if visiting.has(node):
+		var start := visiting.find(node)
+		for index in range(start, visiting.size()):
+			cycle.append(visiting[index])
+		cycle.append(node)
+		return true
+	if visited.has(node):
+		return false
+	visiting.append(node)
+	for next_node in graph.get(node, []):
+		if _visit(str(next_node), graph, visiting, visited, cycle):
+			return true
+	visiting.pop_back()
+	visited[node] = true
+	return false
+
+
+static func _string_array(value) -> Array[String]:
+	var result: Array[String] = []
+	if value is Array:
+		for item in value:
+			result.append(str(item))
+	return result
+
+
+static func _intersects(left: Array[String], right: Array[String]) -> bool:
+	return not _intersection(left, right).is_empty()
+
+
+static func _intersection(left: Array[String], right: Array[String]) -> Array[String]:
+	var result: Array[String] = []
+	for item in left:
+		if right.has(item) and not result.has(item):
+			result.append(item)
+	return result
+
+
+static func _report(errors: Array[String], warnings: Array[String], compatible_pairs: Array, cycles: Array) -> Dictionary:
+	return {
+		"ok": errors.is_empty(),
+		"errors": errors,
+		"warnings": warnings,
+		"compatible_pairs": compatible_pairs,
+		"cycles": cycles,
+	}

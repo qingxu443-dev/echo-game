@@ -200,3 +200,16 @@ static func apply_effect(run, effect: Dictionary, fallback_message: String = "")
 	if str(result.get("message", "")).is_empty():
 		result["message"] = fallback_message
 	return result
+
+
+## Route-ledger reward: one payment per eligible layer, persisted on the run.
+static func on_node_completed(run, node: SpringPlace) -> void:
+	if node == null or not run.has_collectible(&"col_route_ledger"):
+		return
+	if node.kind not in [SpringPlace.Kind.EVENT, SpringPlace.Kind.HIDDEN, SpringPlace.Kind.REST]:
+		return
+	var ledger_key: String = "route_ledger_%s_layer_%d" % [String(run.region_id), node.layer]
+	if bool(run.collectible_state.get(ledger_key, false)):
+		return
+	run.collectible_state[ledger_key] = true
+	run.add_coins(35)

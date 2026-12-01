@@ -193,7 +193,7 @@ const COLLECTIBLES := {
 		"pool": "any", "type": "passive", "branch": "formation", "effect": {"kind": "stat", "stat": "defense", "amount": 30},
 	},
 	"col_empty_vial": {
-		"name": "空花露瓶", "desc": "获得 1 滴秋露。", "rarity": RARITY_COMMON,
+		"name": "空花露瓶", "desc": "获得 1 滴秋露。", "rarity": RARITY_RARE,
 		"pool": "any", "type": "passive", "branch": "harmony", "effect": {"kind": "dew", "dew_kind": "autumn", "amount": 1},
 	},
 }

@@ -410,6 +410,12 @@ static func _draw_overhead_badges(canvas: CanvasItem, controller, actor_id: Stri
 	if ign != null and ign.stacks > 0:
 		tags.append({"text": "燃%d" % ign.stacks, "color": Color("#ff8a4c")})
 	var actor = controller.get_actor(actor_id)
+	if actor != null and String(actor.archetype) == "mushroom_spore":
+		tags.append({"text": "孢%d" % int(actor.mushroom_spore_index), "color": Color("#b5f2bd")})
+	if actor != null and String(actor.archetype) == "mushroom_boss":
+		var mushroom_state: Dictionary = controller.mushroom_boss_state
+		var stage_text: String = "最终阶段" if int(mushroom_state.get("stage", 1)) >= 2 else "孢子 %d/5" % int(mushroom_state.get("spawned", 0))
+		tags.append({"text": stage_text, "color": Color("#ffbd75")})
 	var counter_imminent := false
 	if actor != null and actor.team == "enemy":
 		var ord_txt: String = BoardThreatViewScript.intent_order_badge(controller, actor_id)

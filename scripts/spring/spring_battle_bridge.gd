@@ -384,6 +384,19 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 		_:
 			pass
 
+	# The mushroom secret is a bespoke victory reward, not part of the
+	# ordinary elite drop pool. Grant it exactly once after this encounter wins.
+	if won and StringName(str(result.get("encounter", ""))) == &"MUSHROOM_SECRET":
+		var war_spirit_id: StringName = &"col_mushroom_war_spirit"
+		if run.grant_collectible(war_spirit_id):
+			outcome["message"] += " 击败天才少蘑，获得特殊藏品「%s」：%s。" % [
+				run.collectible_name(war_spirit_id),
+				run.collectible_acquisition_note(war_spirit_id)
+			]
+		else:
+			run.add_coins(60)
+			outcome["message"] += " 已拥有「菌王战意」，重复战利品折合 60 花钿。"
+
 	var parts: Array[String] = []
 	parts.append("战斗胜利")
 	parts.append("+%d 工坊残晶" % win_shards)

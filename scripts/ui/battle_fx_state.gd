@@ -225,6 +225,12 @@ func on_event(
 			impact_flashes.append({"cell": spawn_cell, "color": Color("#9be6b0"), "age": 0.0, "duration": 0.55})
 			append_popup(Palette.cell_center(spawn_cell) + Vector2(-26.0, -48.0), "孢子 %d" % int(event.get("spore_index", 0)), Color("#b5f2bd"), 1.0)
 			return true
+		"mushroom_spore_resolved", "mushroom_spore_canceled":
+			var spore = controller.get_actor(str(event.get("actor_id", "")))
+			if spore != null:
+				impact_flashes.append({"cell": spore.cell, "color": Color("#b5f2bd"), "age": 0.0, "duration": 0.65})
+				append_popup(Palette.cell_center(spore.cell) + Vector2(-30.0, -48.0), "孢子消散", Color("#b5f2bd"), 0.9)
+			return true
 		"mushroom_max_health_eroded":
 			var victim = controller.get_actor(str(event.get("target_id", "")))
 			if victim != null:

@@ -34,6 +34,7 @@ func _test_large_footprint_and_spawn() -> void:
 	var battle = _new_battle()
 	var boss = battle.get_actor("mushroom_boss_00")
 	_check(boss != null and boss.footprint_size == Vector2i(3, 3), "boss actor carries a 3x3 footprint")
+	_check(boss.health == 5200 and boss.attack == 0 and boss.defense == 1200 and boss.magic_resistance == 500, "boss starts with the finalized baseline stats")
 	_check(GeometryScript.closest_footprint_cell(Vector2i(3, 5), boss) == Vector2i(3, 4), "target range resolves from the nearest boss footprint cell")
 	var edge_aoe: Dictionary = {Vector2i(2, 2): true}
 	var edge_targets: Array = GeometryScript.actors_in_cells(battle, edge_aoe)
@@ -53,6 +54,7 @@ func _test_large_footprint_and_spawn() -> void:
 	_check(battle.end_player_turn(), "first enemy phase resolves")
 	var spore = battle.get_actor("mushroom_spore_01")
 	_check(spore != null and spore.is_alive(), "first spore appears as a real enemy actor")
+	_check(spore.health == 650 and spore.attack == 0 and spore.defense == 80 and spore.magic_resistance == 50, "spore uses the finalized low-stat profile")
 	_check(spore.cell != boss.cell and battle.get_occupied_cells().has(spore.cell), "spore occupies a legal reserved tile")
 	battle.queue_free()
 
@@ -80,8 +82,12 @@ func _test_five_spores_and_final_stage() -> void:
 	_check(boss.mushroom_skill_cycle == 1, "successful final skill advances the fixed three-skill cycle")
 	var hero = battle.get_actor("sevrin")
 	_check(battle.request_player_move([Vector2i(3, 5)]), "player can reposition into the mycelium warning ring")
+	var burst_intent = battle.intents.filter(func(item): return item.action_id == "mushroom_spore_burst" and item.state == IntentScript.IntentState.ACTIVE)[0]
+	_check(burst_intent.damage == 351 and burst_intent.affected_cells.size() == 9, "spore burst uses 65% ATK over a clipped 3x3 area")
 	_check(battle.end_player_turn(), "spore burst resolves as the second final skill")
 	_check(_has_action(battle, "mushroom_mycelium"), "third skill telegraphs the boss outer ring")
+	var mycelium_intent = battle.intents.filter(func(item): return item.action_id == "mushroom_mycelium" and item.state == IntentScript.IntentState.ACTIVE)[0]
+	_check(mycelium_intent.damage == 243 and mycelium_intent.affected_cells.size() == 16, "mycelium uses 45% ATK and telegraphs the full outer ring")
 	_check(battle.end_player_turn(), "mycelium resolves")
 	_check(hero.mushroom_slowed_until_turn == battle.turn_number, "mycelium slows movement for the next complete player turn")
 	_check(not battle.request_player_move([Vector2i(4, 5)]), "slowed player cannot move during the affected turn")
@@ -109,6 +115,11 @@ func _test_surviving_spore_erosion_and_heal() -> void:
 	var resolved_before: int = int(battle.mushroom_boss_state.get("resolved", 0))
 	_check(not RuntimeScript.resolve_spore_attack(battle, spore, "sevrin"), "a resolved spore cannot attack twice")
 	_check(int(battle.mushroom_boss_state.get("resolved", 0)) == resolved_before, "duplicate resolution does not increment the counter")
+	var next_cell: Vector2i = RuntimeScript.find_spawn_cell(battle, boss)
+	_check(RuntimeScript.spawn_next_spore(battle, boss.actor_id, next_cell), "second spore can be spawned for cumulative erosion test")
+	var second_spore = battle.get_actor("mushroom_spore_02")
+	_check(RuntimeScript.resolve_spore_attack(battle, second_spore, "sevrin"), "second surviving spore resolves")
+	_check(hero.max_health == 2880, "two hits each remove five percent of the original maximum, not a compounded percentage")
 	battle._finish_battle("victory")
 	_check(hero.max_health == 3200, "temporary maximum-health erosion is removed at battle end")
 	battle.queue_free()

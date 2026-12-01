@@ -21,6 +21,21 @@ var healing_efficiency: float = 0.0
 ## Encounter snapshot; equipment recalculation must not reread the hub loadout.
 var fragment_bonuses: Dictionary = {}
 
+## Food durations include the use turn and expire at the next player-turn boundary.
+## Kept separate from base stats so gear, switching and saves cannot bake buffs in.
+var angry_mushroom_turns: int = 0
+var enchanted_rice_turns: int = 0
+var mushroom_ap_turn: int = -1
+
+func combat_attack() -> int:
+	return attack * (2 if angry_mushroom_turns > 0 else 1)
+
+func combat_defense() -> int:
+	return defense * (2 if enchanted_rice_turns > 0 else 1)
+
+func movement_locked() -> bool:
+	return enchanted_rice_turns > 0
+
 var attenuation_k: int = CombatMathScript.ATTENUATION_K
 ## Defeated / downed state is read through predicate methods, exactly like
 ## is_alive(): every state query on this class takes parentheses - is_alive(),
@@ -214,7 +229,18 @@ func mitigated_damage(
 		var personal_reduction: int = clampi(final_reduction_percent, 0, 100)
 		if personal_reduction > 0 and final_damage > 0:
 			final_damage = maxi(1, floori(float(final_damage) * float(100 - personal_reduction) / 100.0))
-	return maxi(0, final_damage - maxi(0, flat_final_reduction))
+	# 食物修正所有受到的伤害，含真实伤害。
+	var food_multiplier := (1.2 if angry_mushroom_turns > 0 else 1.0) * (0.3 if enchanted_rice_turns > 0 else 1.0)
+	if final_damage > 0:
+		final_damage = maxi(1, roundi(float(final_damage) * food_multiplier))
+	# 平面减免（裂面的白瓷那类）排在百分比与倍率之后：名字里就是 final，
+	# 它是最后一层，扣完可以到 0。
+	if flat_final_reduction > 0 and final_damage > 0:
+		final_damage = maxi(0, final_damage - flat_final_reduction)
+	# 免死只作用在**最终**伤害上：先被平面减免压成非致死的，就不该触发。
+	if enchanted_rice_turns > 0 and final_damage - shield >= health:
+		return 0
+	return final_damage
 
 
 ## What a hit of `raw_damage` would cost this actor right now, shield included,
@@ -260,6 +286,13 @@ func apply_damage_with_result(
 		crit_multiplier,
 		flat_final_reduction
 	)
+	# 免死把这一击整个抵消掉时，它不该被记成"命中"：没有任何伤害落到护盾或生命上，
+	# 而 `hit` 的契约是"有一个正伤害实例打到了这个活着的角色"。`final_damage` 只有
+	# 免死这一条路径会是 0（其余路径都被 `maxi(1, ...)` 托底），所以用它判断即可。
+	# 后果：`damage_pipeline` 里的守护记账与誓约叠加都不会被这一击触发。
+	# `final_damage` 为 0 有两种来源：免死把致命一击整个抵消，或平面减免把伤害压到 0。
+	# 两者都等于"没有伤害落地"，所以都不算命中；`immune` 只用来标前者。
+	var immune: bool = final_damage <= 0 and enchanted_rice_turns > 0
 	var absorbed: int = mini(shield, final_damage)
 	shield -= absorbed
 	var health_damage: int = mini(final_damage - absorbed, health)
@@ -270,7 +303,8 @@ func apply_damage_with_result(
 		if team == "player":
 			_is_downed = true
 	return {
-		"hit": true,
+		"hit": not immune,
+		"immune": immune,
 		"absorbed": absorbed,
 		"health_damage": health_damage,
 		"final_damage": final_damage,

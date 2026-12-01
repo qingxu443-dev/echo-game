@@ -288,7 +288,7 @@ static func _try_enter_final_stage(battle) -> void:
 	battle.mushroom_boss_state = state
 	battle._emit_event("mushroom_boss_transformed", boss.actor_id, "",
 		"attack=%d defense=%d" % [boss.attack, boss.defense],
-		{"attack": boss.attack, "defense": boss.defense})
+		{"attack": boss.attack, "defense": boss.defense, "defense_lost": converted_attack})
 
 
 static func _pick_lowest_health_target(battle, fallback):

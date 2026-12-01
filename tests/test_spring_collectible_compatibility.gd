@@ -11,6 +11,7 @@ func _run() -> void:
 	_test_stat_bonuses_stack_in_the_real_run_model()
 	_test_healing_pair_respects_real_health_cap()
 	_test_duplicate_dew_is_reported_without_corrupting_the_run()
+	_test_seeded_random_combinations_preserve_run_invariants()
 	_test_additive_stat_bonuses_are_compatible()
 	_test_incompatible_write_policies_are_blocked()
 	_test_event_cycles_are_detected()
@@ -87,6 +88,34 @@ func _test_duplicate_dew_is_reported_without_corrupting_the_run() -> void:
 	var second := run.collectible_acquisition_note(&"col_black_salt")
 	_check(second == "已收纳，但效果未能生效。", "same-kind dew capacity refusal is clearly reported")
 	_check(run.dew_total() == 1 and int(run.dew.get("spring", 0)) == 1, "duplicate dew does not exceed the one-per-kind cap")
+
+
+func _test_seeded_random_combinations_preserve_run_invariants() -> void:
+	for seed_value in range(24):
+		var run = RunScript.begin(88000 + seed_value)
+		_check(run != null, "seed %d creates a valid SpringRun" % seed_value)
+		if run == null:
+			continue
+		run.hero_health = maxi(1, run.effective_max_health() - 500)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 88000 + seed_value
+		var ids: Array = CatalogScript.all_ids()
+		ids.shuffle()
+		var sample_size := mini(10, ids.size())
+		for index in range(sample_size):
+			var collectible_id := StringName(ids[index])
+			_check(run.grant_collectible(collectible_id), "seed %d grants unique collectible %s" % [seed_value, String(collectible_id)])
+			run.collectible_acquisition_note(collectible_id)
+			_check(run.hero_health >= 0 and run.hero_health <= run.effective_max_health(),
+				"seed %d keeps hero health within its ceiling" % seed_value)
+			_check(run.memory_pages >= 0 and run.memory_pages <= run.effective_page_cap(),
+				"seed %d keeps memory pages within their ceiling" % seed_value)
+			_check(run.dew_total() <= run.effective_dew_cap(),
+				"seed %d keeps total dew within its capacity" % seed_value)
+			for dew_kind in run.dew:
+				_check(int(run.dew[dew_kind]) >= 0 and int(run.dew[dew_kind]) <= 1,
+					"seed %d keeps %s dew within the per-kind limit" % [seed_value, str(dew_kind)])
+		_check(run.collectibles.size() == sample_size, "seed %d keeps every granted collectible unique" % seed_value)
 
 
 func _test_additive_stat_bonuses_are_compatible() -> void:

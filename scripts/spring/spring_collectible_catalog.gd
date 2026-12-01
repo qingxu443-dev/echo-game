@@ -246,6 +246,22 @@ const COLLECTIBLES := {
 			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false,
 		},
 	},
+	"col_cracked_porcelain": {
+		"name": "裂面的白瓷", "desc": "每场首次受到单次最终伤害达到最大生命 20% 时，该次伤害降低 30%（最多 300）；触发后本场后续治疗效果降低 8%。",
+		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "survival",
+		"effect": {"kind": "battle_rule", "rule": "cracked_porcelain"},
+		"interaction": {"triggers": ["damage_incoming", "healing_applied"], "emits": ["collectible_effect_resolved"],
+			"writes": ["battle.damage", "battle.hp"], "stack_policy": "bounded_additive", "phase": 30,
+			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false},
+	},
+	"col_rootbound_stone": {
+		"name": "盘根石", "desc": "玩家回合开始时未移动的队员受到伤害降低 15%，单人每回合最多减免 180；移动或回合结束即失效。",
+		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "formation",
+		"effect": {"kind": "battle_rule", "rule": "rootbound_stone"},
+		"interaction": {"triggers": ["player_turn_started", "actor_moved", "damage_incoming"], "emits": ["collectible_effect_resolved"],
+			"writes": ["battle.damage"], "stack_policy": "bounded_additive", "phase": 30,
+			"max_triggers": 99, "trigger_scope": "per_turn", "recursive": false},
+	},
 }
 
 static func all_ids() -> Array[String]:

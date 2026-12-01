@@ -20,6 +20,7 @@ const RouteOverlayScript = preload("res://scripts/spring/spring_route_overlay.gd
 const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const HudScript = preload("res://scripts/spring/spring_map_hud.gd")
 const CanvasScript = preload("res://scripts/spring/spring_map_canvas.gd")
+const CollectibleExplorationScript = preload("res://scripts/spring/spring_collectible_exploration.gd")
 
 const MENU_SCENE_PATH := "res://scenes/lobby/lobby.tscn"
 const VIEW: Vector2 = Vector2(1280.0, 720.0)
@@ -380,6 +381,9 @@ func _try_move() -> void:
 		status_message = "无法前进。"
 		return
 	status_message = "抵达 %s · %s" % [run.title_of(target), run.progress_label()]
+	var intel: String = CollectibleExplorationScript.reverse_compass_info(run, target)
+	if not intel.is_empty():
+		status_message += " · " + intel
 	_save()
 
 func _save() -> bool:

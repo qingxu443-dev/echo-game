@@ -30,6 +30,16 @@ const DIFFICULTY_EASY: String = "简单"
 const DIFFICULTY_NORMAL: String = "普通"
 const DIFFICULTY_HARD: String = "较高"
 
+const MUSHROOM_SECRET_ENCOUNTER: StringName = &"MUSHROOM_SECRET"
+const SPECIAL_ENCOUNTERS := {
+	"MUSHROOM_SECRET": {
+		"title": "蘑林秘境 · 天才少蘑",
+		"difficulty": DIFFICULTY_HARD,
+		"roster": ["mushroom_boss"],
+		"hint": "天才少蘑固定占据中央 3×3 区域。先处理孢子，或趁它成长前集中火力击倒它。",
+	},
+}
+
 ## §13 table. `roster` lists archetype ids, one entry per enemy on the board.
 const ENCOUNTERS := {
 	"B001": {"title": "林间巡逻", "difficulty": DIFFICULTY_EASY, "roster": ["petal_warrior", "petal_warrior"]},
@@ -154,6 +164,8 @@ static func has_encounter(encounter_id: StringName) -> bool:
 
 static func status_of(encounter_id: StringName) -> String:
 	var key := String(encounter_id)
+	if SPECIAL_ENCOUNTERS.has(key):
+		return "battle"
 	if ENCOUNTERS.has(key) or not _seasonal_entry(key).is_empty():
 		return "battle"
 	if ELITES.has(key):
@@ -195,6 +207,8 @@ static func _seasonal_entry(key: String) -> Dictionary:
 
 static func _entry(encounter_id: StringName) -> Dictionary:
 	var key := String(encounter_id)
+	if SPECIAL_ENCOUNTERS.has(key):
+		return SPECIAL_ENCOUNTERS[key]
 	if ENCOUNTERS.has(key):
 		return ENCOUNTERS[key]
 	var seasonal: Dictionary = _seasonal_entry(key)
@@ -257,7 +271,7 @@ static func build(encounter_id: StringName, character_ids: Array[String] = []) -
 	definition.enemy_archetypes = roster
 	for cell in slots:
 		definition.enemy_cells.append(cell)
-	definition.obstacles = _obstacles_for(encounter_id, slots)
+	definition.obstacles = [] if SPECIAL_ENCOUNTERS.has(String(encounter_id)) else _obstacles_for(encounter_id, slots)
 	# Empty chest_items keeps the existing random-loot behaviour. §12 makes the
 	# chest's presence probabilistic and leaves the probability open, so nothing
 	# here pins a chest count.
@@ -327,5 +341,7 @@ static func all_ids() -> Array[String]:
 	for key in ELITES.keys():
 		ids.append(String(key))
 	for key in BOSSES.keys():
+		ids.append(String(key))
+	for key in SPECIAL_ENCOUNTERS.keys():
 		ids.append(String(key))
 	return ids

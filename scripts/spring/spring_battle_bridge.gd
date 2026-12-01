@@ -123,6 +123,9 @@ static func prepare(run, encounter_id: StringName, place_id: StringName, kind: S
 			run.hero_health = clampi(roundi(float(run.hero_max_health) * health_ratio), 1, run.hero_max_health)
 	run.sync_lead_vitals()
 	suspended_map = run.to_dict()
+	var collectible_snapshot: Array[String] = []
+	for collectible_id in run.collectibles:
+		collectible_snapshot.append(String(collectible_id))
 	pending = {
 		"encounter": encounter_id,
 		"character_ids": run.party_character_ids.duplicate(),
@@ -137,7 +140,7 @@ static func prepare(run, encounter_id: StringName, place_id: StringName, kind: S
 		"hero_health": run.hero_health,
 		"hero_max_health": run.effective_max_health(),
 		"bonus_max_health": run.bonus_max_health,
-		"collectible_ids": run.collectibles.duplicate(),
+		"collectible_ids": collectible_snapshot,
 		"carry": run.battle_carry.duplicate(true),
 		# Relic bonuses are read here, not in the battle: the battle layer has no
 		# idea that relics exist.

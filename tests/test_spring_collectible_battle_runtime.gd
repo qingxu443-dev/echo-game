@@ -3,10 +3,12 @@ extends "res://tests/framework/test_case.gd"
 const ControllerScript = preload("res://scripts/battle/battle_controller.gd")
 const RunStateScript = preload("res://scripts/battle/run_state.gd")
 const APBudgetScript = preload("res://scripts/battle/ap_budget.gd")
+const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 
 func _run() -> void:
 	_test_stopped_watch_grants_once_and_respects_temporary_cap()
 	_test_pierced_coin_uses_zero_ap_turn_and_delays_its_cost()
+	_test_battle_bridge_carries_collectible_snapshot()
 
 
 func _new_battle(collectible_ids: Array[StringName]):
@@ -51,3 +53,16 @@ func _test_pierced_coin_uses_zero_ap_turn_and_delays_its_cost() -> void:
 	battle._emit_event("player_turn_started", "hero", "", "following turn")
 	_check(battle.ap.current == 2, "pierced coin pays its one-AP penalty on the following turn")
 	battle.queue_free()
+
+
+func _test_battle_bridge_carries_collectible_snapshot() -> void:
+	var state = RunStateScript.new()
+	BridgeScript.apply_payload(state, {
+		"hero_base_max_health": 2100,
+		"hero_base_attack": 600,
+		"hero_base_defense": 195,
+		"hero_base_magic_resistance": 0,
+		"collectible_ids": ["col_stopped_watch", "col_pierced_coin"],
+	})
+	_check(state.collectible_ids.has(&"col_stopped_watch"), "battle bridge transfers stopped watch ownership")
+	_check(state.collectible_ids.has(&"col_pierced_coin"), "battle bridge transfers pierced coin ownership")

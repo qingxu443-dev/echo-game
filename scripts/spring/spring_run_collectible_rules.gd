@@ -174,7 +174,7 @@ static func apply_effect(run, effect: Dictionary, fallback_message: String = "")
 				return result
 			result["message"] = "恢复 %d 点生命。" % healed
 		"reveal_hidden":
-			var has_reveal_target := not String(run.hidden_node_id).is_empty() and not run.hidden_revealed and not run.pending_hidden_reveal
+			var has_reveal_target: bool = not String(run.hidden_node_id).is_empty() and not run.hidden_revealed and not run.pending_hidden_reveal
 			if has_reveal_target:
 				run.pending_hidden_reveal = true
 			else:

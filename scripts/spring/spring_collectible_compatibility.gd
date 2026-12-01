@@ -32,7 +32,6 @@ static func analyze_catalog(catalog: Dictionary) -> Dictionary:
 	report["warnings"] = warnings
 	report["ok"] = errors.is_empty()
 	report["catalog_size"] = catalog.size()
-	report["pair_count"] = int(catalog.size() * (catalog.size() - 1) / 2)
 	return report
 
 
@@ -142,6 +141,7 @@ static func analyze(definitions: Array) -> Dictionary:
 	var warnings: Array[String] = []
 	var compatible_pairs: Array[String] = []
 	var cycles: Array[String] = []
+	var analyzed_pair_count := 0
 	var by_id: Dictionary = {}
 	var graph: Dictionary = {}
 
@@ -191,6 +191,7 @@ static func analyze(definitions: Array) -> Dictionary:
 			if _intersects(left_emits, right_triggers):
 				graph[left_id].append(right_id)
 			if left_id < right_id:
+				analyzed_pair_count += 1
 				var pair := "%s + %s" % [left_id, right_id]
 				var left_excludes := _string_array(left.get("exclusive_with", []))
 				var right_excludes := _string_array(right.get("exclusive_with", []))
@@ -226,7 +227,7 @@ static func analyze(definitions: Array) -> Dictionary:
 		errors.append("event dependency cycle detected: %s" % cycle_text)
 
 	var report := _report(errors, warnings, compatible_pairs, cycles)
-	report["pair_count"] = int(by_id.size() * (by_id.size() - 1) / 2)
+	report["pair_count"] = analyzed_pair_count
 	return report
 
 

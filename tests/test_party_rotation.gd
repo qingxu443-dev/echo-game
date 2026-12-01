@@ -306,7 +306,7 @@ func _test_surviving_equipment_next_fight() -> void:
 	var vitals := {}
 	for actor in battle.actors.values():
 		if actor.team == "player": vitals[actor.actor_id] = {"health": actor.health, "max_health": actor.max_health}
-	SpringBattleBridge.settle_result(run, {"result": "victory", "kind": "elite", "place": "elite_1", "hero_health": 1050, "hero_max_health": 2100, "party_vitals": vitals, "carry": SpringBattleBridge.pack_carry(view.run_state)})
+	SpringBattleBridge.settle_result(run, {"result": "victory", "kind": "elite", "place": "elite_1", "seed": _seed_without_battle_end_drop(run.battles_won + 1), "hero_health": 1050, "hero_max_health": 2100, "party_vitals": vitals, "carry": SpringBattleBridge.pack_carry(view.run_state)})
 	run = SpringRun.from_dict(run.to_dict())
 	view.queue_free()
 	await process_frame
@@ -331,3 +331,13 @@ func _test_all_dead_on_entry() -> void:
 	_check(_present(view.controller).is_empty() and view.run_state.party_retired.size() == 3, "all-dead entry has no phantom body or usable dead portrait")
 	view.queue_free()
 	await process_frame
+
+
+## Keep the equipment-persistence fixture isolated from the independent random-drop roll.
+func _seed_without_battle_end_drop(next_battles_won: int) -> int:
+	for candidate in range(100):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash("%d|battle_end|%d" % [candidate, next_battles_won])
+		if rng.randf() >= SpringBattleBridge.BATTLE_END_DROP_CHANCE:
+			return candidate
+	return 0

@@ -35,7 +35,7 @@ const SPECIAL_ENCOUNTERS := {
 	"MUSHROOM_SECRET": {
 		"title": "蘑林秘境 · 天才少蘑",
 		"difficulty": DIFFICULTY_HARD,
-		"roster": ["mushroom_boss"],
+		"roster": ["mushroom_boss", "mushroom_spore"],
 		"hint": "天才少蘑固定占据中央 3×3 区域。先处理孢子，或趁它成长前集中火力击倒它。",
 	},
 }
@@ -259,6 +259,7 @@ static func build(encounter_id: StringName, character_ids: Array[String] = []) -
 		# front-rank slot used by small enemies.
 		slots.clear()
 		slots.append(Vector2i(3, 3))
+		slots.append(Vector2i(1, 1))
 	if slots.size() != roster.size():
 		return null
 

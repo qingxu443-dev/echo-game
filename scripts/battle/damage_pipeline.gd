@@ -14,6 +14,7 @@ extends RefCounted
 
 const CombatMathScript = preload("res://scripts/battle/combat_math.gd")
 const TacticalPressureScript = preload("res://scripts/battle/tactical_pressure.gd")
+const MushroomBossRuntimeScript = preload("res://scripts/battle/mushroom_boss_runtime.gd")
 const DestLeeSkillEffectsScript = preload("res://scripts/battle/dest_lee_skill_effects.gd")
 
 
@@ -117,6 +118,12 @@ static func apply(
 			if intent.source_actor_id == target_actor_id and intent.intent_id != resolving_intent_id:
 				intent.cancel("source_defeated")
 		battle._emit_event("actor_defeated", target_actor_id, "", "enemy")
-		TacticalPressureScript.on_enemy_defeated(battle, target)
+		if MushroomBossRuntimeScript.is_spore(target):
+			MushroomBossRuntimeScript.on_spore_defeated(battle, target)
+			TacticalPressureScript.on_enemy_defeated(battle, target)
+		elif MushroomBossRuntimeScript.is_boss(target):
+			MushroomBossRuntimeScript.on_boss_defeated(battle, target)
+		else:
+			TacticalPressureScript.on_enemy_defeated(battle, target)
 	elif was_hit and target.team == "enemy" and target.is_alive():
 		TacticalPressureScript.on_enemy_hit(battle, attacker, target, action_id)

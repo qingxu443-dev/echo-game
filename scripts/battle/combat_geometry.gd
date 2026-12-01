@@ -146,7 +146,10 @@ static func actors_in_cells(battle, cells: Dictionary) -> Array:
 static func dash_landing(battle, caster, target, max_steps: int) -> Vector2i:
 	var cursor: Vector2i = caster.cell
 	var occupied: Dictionary = battle.get_occupied_cells(caster.actor_id)
-	for _i in range(max_steps):
+	var step_limit: int = max_steps
+	if caster.mushroom_slowed_until_turn >= battle.turn_number:
+		step_limit = mini(step_limit, 1)
+	for _i in range(step_limit):
 		var target_cell: Vector2i = closest_footprint_cell(cursor, target)
 		var next := cursor
 		if target_cell.x != cursor.x:

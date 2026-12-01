@@ -297,7 +297,7 @@ const COLLECTIBLES := {
 		"effect": {"kind": "battle_rule", "rule": "blood_contract"},
 		"interaction": {"triggers": ["battle_started", "damage_applied"], "emits": ["collectible_effect_resolved"],
 			"writes": ["battle.shield", "battle.hp"], "stack_policy": "bounded_additive", "phase": 30,
-			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false},
+			"max_triggers": 2, "trigger_scope": "per_battle", "recursive": false},
 	},
 	"col_reverse_compass": {
 		"name": "逆针罗盘", "desc": "每层首次进入未探索节点时额外显示 1 项信息：战斗显示敌人数、事件显示风险类别、商店显示藏品稀有度；每层 1 次，不揭示具体奖励。",

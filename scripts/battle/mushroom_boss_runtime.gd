@@ -90,7 +90,7 @@ static func plan_actor(battle, enemy, target):
 			BattleIntentScript.TargetMode.TILE_LOCKED, "", spawn_cell,
 			[spawn_cell], 0, 10
 		)
-	return _plan_final_skill(battle, enemy, target)
+	return _plan_final_skill(battle, enemy, _pick_lowest_health_target(battle, target))
 
 
 static func find_spawn_cell(battle, boss) -> Vector2i:
@@ -264,6 +264,19 @@ static func _try_enter_final_stage(battle) -> void:
 		{"attack": boss.attack, "defense": boss.defense})
 
 
+static func _pick_lowest_health_target(battle, fallback):
+	var best = fallback
+	var best_ratio: float = 2.0
+	for actor in battle.actors.values():
+		if actor.team != "player" or not actor.is_alive():
+			continue
+		var ratio: float = float(actor.health) / float(maxi(1, actor.max_health))
+		if ratio < best_ratio:
+			best_ratio = ratio
+			best = actor
+	return best
+
+
 static func _plan_final_skill(battle, boss, target):
 	if target == null or not target.is_alive():
 		return null
@@ -328,6 +341,5 @@ static func _boss_outer_ring(boss, grid_size: Vector2i) -> Array[Vector2i]:
 	return cells
 
 
-static func _finish_final_skill(boss, intent) -> void:
-	if intent.state == BattleIntentScript.IntentState.RESOLVED:
-		boss.mushroom_skill_cycle = (boss.mushroom_skill_cycle + 1) % 3
+static func complete_final_skill(boss) -> void:
+	boss.mushroom_skill_cycle = (boss.mushroom_skill_cycle + 1) % 3

@@ -3,6 +3,8 @@ extends "res://tests/framework/test_case.gd"
 const ControllerScript = preload("res://scripts/battle/battle_controller.gd")
 const RuntimeScript = preload("res://scripts/battle/mushroom_boss_runtime.gd")
 const IntentScript = preload("res://scripts/battle/battle_intent.gd")
+const GeometryScript = preload("res://scripts/battle/combat_geometry.gd")
+const KnockbackScript = preload("res://scripts/battle/knockback_service.gd")
 
 
 func _run() -> void:
@@ -32,6 +34,13 @@ func _test_large_footprint_and_spawn() -> void:
 	var battle = _new_battle()
 	var boss = battle.get_actor("mushroom_boss_00")
 	_check(boss != null and boss.footprint_size == Vector2i(3, 3), "boss actor carries a 3x3 footprint")
+	_check(GeometryScript.closest_footprint_cell(Vector2i(3, 4), boss) == Vector2i(3, 3), "target range resolves from the nearest boss footprint cell")
+	var edge_aoe: Dictionary = {Vector2i(2, 1): true}
+	var edge_targets: Array = GeometryScript.actors_in_cells(battle, edge_aoe)
+	_check(edge_targets.size() == 1 and edge_targets[0] == boss, "an area hitting any occupied boss tile hits the boss exactly once")
+	var boss_cell: Vector2i = boss.cell
+	_check(KnockbackScript.apply(battle, battle.get_actor("sevrin"), boss, Vector2i.RIGHT, 500) == 0, "boss is immune to displacement")
+	_check(boss.cell == boss_cell, "boss remains fixed after a knockback attempt")
 	var occupied := battle.get_occupied_cells()
 	_check(occupied.size() >= 11, "the boss reserves all nine cells alongside player and relic objects")
 	for y in range(1, 4):

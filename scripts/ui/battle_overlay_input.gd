@@ -9,7 +9,7 @@ static func select_movement(view) -> void:
 	if view.controller.phase != BattleController.BattlePhase.PLAYER: return
 	view.selected_skill = -1
 	view.fx.move_actor_id = view.controller.active_character_id
-	view.status_message = "已选中当前角色：绿区可移动，最多两格；通常消耗 1 AP。右键取消。"
+	view.status_message = "魔化糯米生效中，无法移动或位移。" if view.controller.get_active_character().movement_locked() else "已选中当前角色：绿区可移动，最多两格；通常消耗 1 AP。右键取消。"
 	view.queue_redraw()
 
 

@@ -191,8 +191,8 @@ static func resolve_spore_attack(battle, spore, target_actor_id: String) -> bool
 		healed = mini(missing, floori(float(missing) * float(SPORE_BOSS_HEAL_PERCENT) / 100.0))
 		if healed > 0:
 			boss.health += healed
-			battle._emit_event("mushroom_boss_healed", boss.actor_id, spore.actor_id,
-				"amount=%d health=%d" % [healed, boss.health],
+			battle._emit_event("mushroom_boss_healed", boss.actor_id, boss.actor_id,
+				"amount=%d health=%d spore=%d" % [healed, boss.health, spore.mushroom_spore_index],
 				{"applied": healed, "health": boss.health})
 	spore.mushroom_resolved = true
 	_mark_spore_resolved(battle, spore)

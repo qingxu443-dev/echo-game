@@ -17,6 +17,8 @@ const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectibl
 
 func _run() -> void:
 	_test_large_footprint_and_spawn()
+	_test_initial_spore_defeat_does_not_count_as_summon()
+	_test_boss_death_cancels_initial_spore()
 	_test_five_spores_and_final_stage()
 	_test_surviving_spore_erosion_and_heal()
 	_test_early_boss_death_cancels_spores()
@@ -71,11 +73,42 @@ func _test_large_footprint_and_spawn() -> void:
 	_check(battle.end_player_turn(), "first enemy phase resolves")
 	var initial_spore = battle.get_actor("mushroom_spore_01")
 	_check(initial_spore != null and initial_spore.is_defeated(), "the initial spore performs its one erosion action and resolves")
+	_check(boss.defense == 1200, "the initial spore does not grant the boss summon-defense reward")
 	_check(int(battle.mushroom_boss_state.get("resolved", 0)) == 0, "the initial spore does not count toward the five summoned spores")
 	var spore = battle.get_actor("mushroom_summoned_spore_01")
 	_check(spore != null and spore.is_alive(), "first summoned spore appears as a real enemy actor")
 	_check(spore.health == 650 and spore.attack == 0 and spore.defense == 80 and spore.magic_resistance == 50, "spore uses the finalized low-stat profile")
 	_check(spore.cell != boss.cell and battle.get_occupied_cells().has(spore.cell), "spore occupies a legal reserved tile")
+	battle.queue_free()
+
+
+func _test_initial_spore_defeat_does_not_count_as_summon() -> void:
+	var battle = _new_battle()
+	var boss = battle.get_actor("mushroom_boss_00")
+	var initial_spore = battle.get_actor("mushroom_spore_01")
+	_check(initial_spore != null and initial_spore.mushroom_spore_index == 0,
+		"the initial spore has a separate zero summon index")
+	_check(initial_spore != null and initial_spore.skill_charge_max == 0,
+		"the initial spore does not accumulate unused generic skill charge")
+	battle._apply_damage("mushroom_spore_01", 10000, "sevrin", "test_initial_spore_kill", "physical")
+	_check(initial_spore != null and initial_spore.is_defeated(), "the initial spore can be defeated before it acts")
+	_check(boss.defense == 1200, "defeating the initial spore grants no summon-defense growth")
+	_check(int(battle.mushroom_boss_state.get("spawned", 0)) == 0 and int(battle.mushroom_boss_state.get("resolved", 0)) == 0,
+		"defeating the initial spore does not advance either five-summon counter")
+	_check(battle.end_player_turn(), "the boss can still begin its own five-spore sequence")
+	_check(battle.get_actor("mushroom_summoned_spore_01") != null,
+		"the first summoned spore keeps its own distinct actor id")
+	battle.queue_free()
+
+
+func _test_boss_death_cancels_initial_spore() -> void:
+	var battle = _new_battle()
+	var initial_spore = battle.get_actor("mushroom_spore_01")
+	battle._apply_damage("mushroom_boss_00", 100000, "sevrin", "test_boss_kill_before_summon", "physical")
+	_check(battle.get_actor("mushroom_boss_00").is_defeated(), "boss can be defeated before its first summon")
+	_check(initial_spore != null and initial_spore.is_defeated(), "boss death immediately cancels the initial spore")
+	_check(battle.get_actor("mushroom_summoned_spore_01") == null,
+		"no summoned spore appears after the boss is defeated")
 	battle.queue_free()
 
 

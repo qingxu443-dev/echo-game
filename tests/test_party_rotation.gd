@@ -315,7 +315,7 @@ func _test_surviving_equipment_next_fight() -> void:
 	_check(next.run_state.equipped_armor.get("id") == &"survivor_armor" and next.controller.actors.sevrin.max_health == 3600, "worn armor and its maximum survive map JSON without duplication")
 	_check(next.run_state.backpack.is_empty() and next.run_state.party_loadouts.sakura.equipped_armor.is_empty(), "one equipped item never appears in another role or the shared bag")
 	next.run_state.unequip_slot("armor", next.controller.actors.sevrin)
-	_check(next.controller.actors.sevrin.max_health == 3200 and next.controller.actors.sevrin.health == 1600, "removing inherited armor symmetrically reclaims HP and maximum")
+	_check(next.controller.actors.sevrin.max_health == 3200 and next.controller.actors.sevrin.health == 1600, "removing inherited armor symmetrically reclaims HP and maximum", "actual=%d/%d base=%d bonus=%d armor=%s" % [next.controller.actors.sevrin.health, next.controller.actors.sevrin.max_health, next.run_state.base_max_health, next.run_state.bonus_max_health, str(next.run_state.equipped_armor)])
 	next.queue_free()
 	await process_frame
 

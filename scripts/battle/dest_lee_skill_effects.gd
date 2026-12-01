@@ -308,6 +308,7 @@ static func _run_city_burn(battle,skill,_target:String="")->bool:
 		battle.statuses.remove_status(String(center.actor_id),IGNITION)
 	E.gain_active_energy(battle,caster.actor_id)
 	battle.trigger_mushroom_rage(caster.actor_id,"attack")
+	battle.trigger_mushroom_war_spirit(caster.actor_id)
 	battle._emit_event("skill_resolved",caster.actor_id,"","skill=dest_lee_city_burn targets=%d"%centers.size())
 	battle._check_battle_end()
 	return true

@@ -201,7 +201,7 @@ const COLLECTIBLES := {
 		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "tempo",
 		"effect": {"kind": "battle_rule", "rule": "stopped_watch"},
 		"interaction": {
-			"triggers": ["enemy_skill_interrupted"], "emits": ["collectible_temporary_ap_gained"],
+			"triggers": ["enemy_skill_interrupted"], "emits": ["collectible_effect_resolved"],
 			"writes": ["battle.ap.current"], "stack_policy": "bounded_additive", "phase": 30,
 			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false,
 		},
@@ -211,7 +211,7 @@ const COLLECTIBLES := {
 		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "tempo",
 		"effect": {"kind": "battle_rule", "rule": "pierced_coin"},
 		"interaction": {
-			"triggers": ["turn_ended", "player_turn_started"], "emits": ["collectible_temporary_ap_gained"],
+			"triggers": ["turn_ended", "player_turn_started"], "emits": ["collectible_effect_resolved"],
 			"writes": ["battle.ap.current"], "stack_policy": "bounded_additive", "phase": 30,
 			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false,
 		},

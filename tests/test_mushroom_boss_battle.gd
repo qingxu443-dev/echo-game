@@ -29,8 +29,9 @@ func _run() -> void:
 func _new_battle():
 	var battle = ControllerScript.new()
 	root.add_child(battle)
-	var enemy_types: Array[String] = ["mushroom_boss"]
-	var ok: bool = battle.start_encounter(Vector2i(3, 6), [Vector2i(3, 3)], [], enemy_types)
+	var enemy_types: Array[String] = ["mushroom_boss", "mushroom_spore"]
+	var enemy_cells: Array[Vector2i] = [Vector2i(3, 3), Vector2i(1, 1)]
+	var ok: bool = battle.start_encounter(Vector2i(3, 6), enemy_cells, [], enemy_types)
 	_check(ok, "special mushroom encounter starts with the 3x3 boss")
 	return battle
 
@@ -68,8 +69,11 @@ func _test_large_footprint_and_spawn() -> void:
 	_check(not battle.request_player_move([Vector2i(3, 4)]), "player cannot enter a cell inside the boss footprint")
 	_check(_has_action(battle, "mushroom_summon"), "boss telegraphs its first spore summon")
 	_check(battle.end_player_turn(), "first enemy phase resolves")
-	var spore = battle.get_actor("mushroom_spore_01")
-	_check(spore != null and spore.is_alive(), "first spore appears as a real enemy actor")
+	var initial_spore = battle.get_actor("mushroom_spore_01")
+	_check(initial_spore != null and initial_spore.is_defeated(), "the initial spore performs its one erosion action and resolves")
+	_check(int(battle.mushroom_boss_state.get("resolved", 0)) == 0, "the initial spore does not count toward the five summoned spores")
+	var spore = battle.get_actor("mushroom_summoned_spore_01")
+	_check(spore != null and spore.is_alive(), "first summoned spore appears as a real enemy actor")
 	_check(spore.health == 650 and spore.attack == 0 and spore.defense == 80 and spore.magic_resistance == 50, "spore uses the finalized low-stat profile")
 	_check(spore.cell != boss.cell and battle.get_occupied_cells().has(spore.cell), "spore occupies a legal reserved tile")
 	battle.queue_free()
@@ -80,7 +84,7 @@ func _test_five_spores_and_final_stage() -> void:
 	for index in range(1, 6):
 		_check(_has_action(battle, "mushroom_summon"), "summon %d is telegraphed" % index)
 		_check(battle.end_player_turn(), "enemy phase %d resolves" % index)
-		var spore_id: String = "mushroom_spore_%02d" % index
+		var spore_id: String = "mushroom_summoned_spore_%02d" % index
 		var spore = battle.get_actor(spore_id)
 		_check(spore != null and spore.is_alive(), "spore %d is spawned" % index)
 		if spore == null:
@@ -130,18 +134,18 @@ func _test_surviving_spore_erosion_and_heal() -> void:
 	_check(hero.max_health == 3200, "test hero starts at the unmodified maximum")
 	_check(_has_action(battle, "mushroom_spore_erosion"), "living spore telegraphs its single-target erosion")
 	_check(battle.end_player_turn(), "living spore attacks and resolves")
-	_check(hero.max_health == 3040, "one spore reduces maximum health by five percent of the original 3200")
+	_check(hero.max_health == 2880, "the initial spore and first summoned spore each reduce maximum health by five percent")
 	_check(boss.health == 4300, "surviving spore heals ten percent of the boss's missing health")
-	var spore = battle.get_actor("mushroom_spore_01")
+	var spore = battle.get_actor("mushroom_summoned_spore_01")
 	_check(spore != null and spore.is_defeated() and spore.mushroom_resolved, "surviving spore resolves once and leaves the field")
 	var resolved_before: int = int(battle.mushroom_boss_state.get("resolved", 0))
 	_check(spore != null and not RuntimeScript.resolve_spore_attack(battle, spore, "sevrin"), "a resolved spore cannot attack twice")
 	_check(int(battle.mushroom_boss_state.get("resolved", 0)) == resolved_before, "duplicate resolution does not increment the counter")
 	var next_cell: Vector2i = RuntimeScript.find_spawn_cell(battle, boss)
 	_check(RuntimeScript.spawn_next_spore(battle, boss.actor_id, next_cell), "second spore can be spawned for cumulative erosion test")
-	var second_spore = battle.get_actor("mushroom_spore_02")
+	var second_spore = battle.get_actor("mushroom_summoned_spore_02")
 	_check(second_spore != null and RuntimeScript.resolve_spore_attack(battle, second_spore, "sevrin"), "second surviving spore resolves")
-	_check(hero.max_health == 2880, "two hits each remove five percent of the original maximum, not a compounded percentage")
+	_check(hero.max_health == 2720, "three spore hits each remove five percent of the original maximum, not a compounded percentage")
 	battle._finish_battle("victory")
 	_check(hero.max_health == 3200, "temporary maximum-health erosion is removed at battle end")
 	battle.queue_free()
@@ -160,7 +164,7 @@ func _test_all_final_stat_combinations() -> void:
 func _test_early_boss_death_cancels_spores() -> void:
 	var battle = _new_battle()
 	_check(battle.end_player_turn(), "early-death setup summons the first spore")
-	var spore = battle.get_actor("mushroom_spore_01")
+	var spore = battle.get_actor("mushroom_summoned_spore_01")
 	battle._apply_damage("mushroom_boss_00", 100000, "sevrin", "test_boss_kill", "physical")
 	_check(battle.get_actor("mushroom_boss_00").is_defeated(), "boss can be defeated before five summons")
 	_check(spore != null and spore.is_defeated(), "boss death immediately cancels the unresolved spore")
@@ -203,9 +207,9 @@ func _test_mushroom_event_choices_and_bridge() -> void:
 	var definition = EncounterCatalogScript.build(EncounterCatalogScript.MUSHROOM_SECRET_ENCOUNTER, party)
 	_check(definition != null and definition.is_valid(), "special mushroom encounter builds as a valid encounter")
 	if definition != null:
-		_check(definition.enemy_archetypes == ["mushroom_boss"], "special encounter contains the mushroom boss roster")
-		_check(definition.enemy_cells.size() == 1 and definition.enemy_cells[0] == Vector2i(3, 3),
-			"3x3 mushroom boss is centered in the battlefield")
+		_check(definition.enemy_archetypes == ["mushroom_boss", "mushroom_spore"], "special encounter contains the boss and one initial spore")
+		_check(definition.enemy_cells.size() == 2 and definition.enemy_cells[0] == Vector2i(3, 3) and definition.enemy_cells[1] == Vector2i(1, 1),
+			"3x3 mushroom boss is centered and the initial spore starts outside its footprint")
 		_check(definition.obstacles.is_empty(), "special boss arena has no conflicting obstacle placements")
 
 	var run = SpringRunScript.new()
@@ -230,6 +234,8 @@ func _test_mushroom_event_choices_and_bridge() -> void:
 	_check(started, "the registered special encounter starts through the real battle controller")
 	_check(encounter_battle.get_actor("mushroom_boss_00") != null,
 		"the special encounter creates the 3x3 boss actor rather than a generic enemy")
+	_check(encounter_battle.get_actor("mushroom_spore_01") != null,
+		"the special encounter also creates its initial spore minion")
 	encounter_battle.queue_free()
 	BattleBridgeScript.clear_pending()
 	BattleBridgeScript.suspended_map = {}

@@ -6,6 +6,39 @@ extends RefCounted
 const APBudgetScript = preload("res://scripts/battle/ap_budget.gd")
 const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
 
+## Return a flat reduction applied after mitigation. Keeping the reduction in the
+## damage pipeline means telegraph math, shields and HP all observe one final hit.
+static func incoming_flat_reduction(battle, target, attacker, raw_amount: int, damage_type: String, crit_multiplier: float = 1.0) -> int:
+	if target == null or target.team != "player" or raw_amount <= 0:
+		return 0
+	var preview: int = target.mitigated_damage(raw_amount, damage_type, 0, [], crit_multiplier)
+	var reduction: int = 0
+	if owns(battle, &"col_cracked_porcelain") and not bool(battle.ledger.collectible_triggered.get("col_cracked_porcelain", false)):
+		if preview >= ceili(float(target.max_health) * 0.20):
+			var porcelain_reduction: int = mini(300, roundi(float(preview) * 0.30))
+			if porcelain_reduction > 0:
+				reduction += porcelain_reduction
+				battle.ledger.collectible_triggered["col_cracked_porcelain"] = true
+				battle.ledger.collectible_flags["cracked_porcelain_healing_penalty"] = true
+				battle._emit_event("collectible_effect_resolved", "", target.actor_id,
+					"collectible=col_cracked_porcelain effect=damage_reduction amount=%d" % porcelain_reduction,
+					{"amount": porcelain_reduction})
+	if owns(battle, &"col_rootbound_stone") and attacker != null and attacker.team == "enemy":
+		var moved_key: String = "rootbound_moved_turn:%s" % target.actor_id
+		if int(battle.ledger.collectible_flags.get(moved_key, -1)) != battle.turn_number:
+			var reduced_by_actor: Dictionary = battle.ledger.collectible_flags.get("rootbound_reduced", {})
+			var already: int = int(reduced_by_actor.get(target.actor_id, 0))
+			var remaining: int = maxi(0, 180 - already)
+			var rootbound_reduction: int = mini(remaining, roundi(float(preview) * 0.15))
+			if rootbound_reduction > 0:
+				reduction += rootbound_reduction
+				reduced_by_actor[target.actor_id] = already + rootbound_reduction
+				battle.ledger.collectible_flags["rootbound_reduced"] = reduced_by_actor
+				battle._emit_event("collectible_effect_resolved", "", target.actor_id,
+					"collectible=col_rootbound_stone effect=damage_reduction amount=%d" % rootbound_reduction,
+					{"amount": rootbound_reduction})
+	return reduction
+
 static func owns(battle, collectible_id: StringName) -> bool:
 	return battle.run_state != null and battle.run_state.collectible_ids.has(collectible_id)
 
@@ -25,6 +58,10 @@ static func on_event(battle, event: Dictionary) -> void:
 			_apply_undying_stoneheart(battle, event)
 		"battle_victory":
 			_apply_moon_bandage(battle)
+		"actor_moved":
+			var moved_actor = battle.actors.get(str(event.get("actor_id", "")))
+			if moved_actor != null and moved_actor.team == "player":
+				battle.ledger.collectible_flags["rootbound_moved_turn:%s" % moved_actor.actor_id] = battle.turn_number
 
 
 static func _apply_stopped_watch(battle, event: Dictionary) -> void:

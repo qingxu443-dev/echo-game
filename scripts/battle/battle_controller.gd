@@ -420,10 +420,8 @@ func request_player_move(path: Array[Vector2i]) -> bool:
 	var move_cost: int = 0 if free_stride else 1
 	if not mover.is_alive() or not ap.can_spend(move_cost):
 		return false
-	if mover.mushroom_slowed_until_turn >= turn_number:
-		_emit_event("action_rejected", mover.actor_id, "", "mushroom_slowed")
-		return false
-	if not GridRulesScript.is_path_legal(mover.cell, path, grid_size, blocked_cells, get_occupied_cells(mover.actor_id), PLAYER_MOVE_MAX_STEPS):
+	var move_step_limit: int = 1 if mover.mushroom_slowed_until_turn >= turn_number else PLAYER_MOVE_MAX_STEPS
+	if not GridRulesScript.is_path_legal(mover.cell, path, grid_size, blocked_cells, get_occupied_cells(mover.actor_id), move_step_limit):
 		_emit_event("action_rejected", mover.actor_id, "", "invalid_move")
 		return false
 	if move_cost > 0 and not ap.spend(move_cost):

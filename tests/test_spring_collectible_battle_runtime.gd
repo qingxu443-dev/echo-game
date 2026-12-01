@@ -21,6 +21,7 @@ func _run() -> void:
 	_test_cracked_porcelain_reduces_one_heavy_hit_and_weakens_later_healing()
 	_test_rootbound_stone_reduction_expires_on_move_and_caps_per_turn()
 	_test_defensive_collectible_telegraphs_are_pure_and_match_resolution()
+	_test_blood_contract_grants_shield_and_nonlethal_depletion_cost()
 
 
 func _new_battle(collectible_ids: Array[StringName]):
@@ -234,3 +235,28 @@ func _test_defensive_collectible_telegraphs_are_pure_and_match_resolution() -> v
 	_check(rootbound_target.health == 5000 - quoted_rootbound,
 		"rootbound stone actual damage exactly matches its telegraph")
 	rootbound.queue_free()
+
+
+func _test_blood_contract_grants_shield_and_nonlethal_depletion_cost() -> void:
+	var battle = _new_battle([&"col_blood_contract"])
+	var holder = _add_player(battle, "hero", 1000, 1000)
+	_add_enemy(battle, "enemy")
+	battle.active_character_id = "hero"
+	battle._emit_event("battle_started", "hero", "", "encounter start")
+	_check(holder.shield == 280, "blood contract grants 280 opening shield to the active party member")
+	battle._apply_damage("hero", 280, "enemy", "shield_break", "true")
+	_check(holder.shield == 0 and holder.health == 880,
+		"blood contract deals 120 true damage after its shield is fully depleted")
+	battle._apply_damage("hero", 10, "enemy", "later_hit", "true")
+	_check(holder.health == 870, "blood contract depletion cost triggers only once per battle")
+	battle.queue_free()
+
+	var low_health = _new_battle([&"col_blood_contract"])
+	var fragile = _add_player(low_health, "hero", 50, 1000)
+	_add_enemy(low_health, "enemy")
+	low_health.active_character_id = "hero"
+	low_health._emit_event("battle_started", "hero", "", "encounter start")
+	low_health._apply_damage("hero", 280, "enemy", "shield_break", "true")
+	_check(fragile.health == 1 and not fragile.is_defeated(),
+		"blood contract's depletion cost cannot kill its holder")
+	low_health.queue_free()

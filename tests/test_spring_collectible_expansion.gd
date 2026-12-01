@@ -14,7 +14,7 @@ func _run() -> void:
 
 func _test_first_expansion_batch_is_registered() -> void:
 	var ids := CatalogScript.all_ids()
-	_check(ids.size() == 49, "the catalogue registers 44 entries plus five implemented reactive collectibles", str(ids.size()))
+	_check(ids.size() == 51, "the catalogue registers 44 entries plus seven implemented reactive collectibles", str(ids.size()))
 	var counts := {
 		CatalogScript.RARITY_COMMON: 0,
 		CatalogScript.RARITY_RARE: 0,
@@ -28,7 +28,7 @@ func _test_first_expansion_batch_is_registered() -> void:
 		if counts.has(rarity):
 			counts[rarity] += 1
 	_check(counts[CatalogScript.RARITY_COMMON] == 30, "common pool now has 30 entries", str(counts))
-	_check(counts[CatalogScript.RARITY_RARE] == 12, "rare pool contains the existing entries plus five registered additions", str(counts))
+	_check(counts[CatalogScript.RARITY_RARE] == 14, "rare pool contains the existing entries plus seven registered additions", str(counts))
 	_check(counts[CatalogScript.RARITY_EPIC] == 6, "epic pool includes the implemented undying stoneheart", str(counts))
 	_check(counts[CatalogScript.RARITY_LEGENDARY] == 1, "legendary pool remains unchanged in this batch", str(counts))
 
@@ -61,8 +61,8 @@ func _test_pool_boundaries_remain_intact() -> void:
 	var boss := CatalogScript.candidates_for("boss")
 	var legendary := CatalogScript.candidates_for("legendary")
 	_check(normal.size() == 30, "normal pool contains only the 30 common entries", str(normal.size()))
-	_check(elite.size() == 42, "elite pool contains common and rare entries only", str(elite.size()))
-	_check(boss.size() == 48, "boss pool contains common through epic entries", str(boss.size()))
+	_check(elite.size() == 44, "elite pool contains common and rare entries only", str(elite.size()))
+	_check(boss.size() == 50, "boss pool contains common through epic entries", str(boss.size()))
 	_check(legendary.size() == 1 and legendary.has("col_eternal_spring"),
 		"legendary remains an independent boss-only draw", str(legendary))
 	for id in normal:
@@ -79,8 +79,8 @@ func _test_shop_and_event_pools_exclude_boss_gated_entries() -> void:
 	var elite := CatalogScript.candidates_for("elite")
 	var normal := CatalogScript.candidates_for("normal")
 	var boss := CatalogScript.candidates_for("boss")
-	_check(shop.size() == 46, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
-	_check(event.size() == 46, "event pool contains common, rare and non-boss epic entries", str(event.size()))
+	_check(shop.size() == 48, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
+	_check(event.size() == 48, "event pool contains common, rare and non-boss epic entries", str(event.size()))
 	for source_pool in [shop, event]:
 		_check(not source_pool.has("col_keeper_seal"), "boss-gated keeper seal cannot leak into ordinary pools")
 		_check(not source_pool.has("col_petalfall_crown"), "boss-gated petalfall crown cannot leak into ordinary pools")

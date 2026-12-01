@@ -212,7 +212,8 @@ static func can_target(controller, skill_bar: Array, skill_id: String, actor_id:
 		var entry: Dictionary = _entry_for(skill_bar, skill_id)
 		if entry.is_empty():
 			return false
-		var distance: int = absi(actor.cell.x - player.cell.x) + absi(actor.cell.y - player.cell.y)
+		var aim_cell: Vector2i = CombatGeometryScript.closest_footprint_cell(player.cell, actor)
+		var distance: int = GridRulesScript.manhattan_distance(player.cell, aim_cell)
 		if distance < int(entry["min_range"]) or distance > int(entry["max_range"]):
 			return false
 		return SummonServiceScript.can_summon(controller, StringName(skill_id.substr(7)), actor_id)

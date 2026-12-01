@@ -17,7 +17,7 @@ static func on_event(battle, event: Dictionary) -> void:
 		"enemy_skill_interrupted":
 			_apply_stopped_watch(battle, event)
 		"turn_ended":
-			_arm_pierced_coin(battle)
+			_arm_pierced_coin(battle, event)
 		"player_turn_started":
 			_resolve_pierced_coin(battle)
 		"healing_applied":

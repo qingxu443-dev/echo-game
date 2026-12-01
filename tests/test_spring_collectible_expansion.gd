@@ -88,6 +88,13 @@ func _test_shop_and_event_pools_exclude_boss_gated_entries() -> void:
 		_check(not source_pool.has("col_eternal_spring"), "legendary remains outside ordinary pools")
 	_check(shop.has("col_empty_vial") and event.has("col_empty_vial"),
 		"the new rare collectible is eligible for shop and event acquisition")
+	_check(shop.has("col_cracked_porcelain") and event.has("col_cracked_porcelain")
+		and elite.has("col_rootbound_stone") and shop.has("col_key_of_forgetting")
+		and event.has("col_key_of_forgetting"),
+		"the implemented defensive and exploration collectibles enter eligible acquisition pools")
+	_check(not normal.has("col_cracked_porcelain") and not normal.has("col_rootbound_stone")
+		and not normal.has("col_key_of_forgetting"),
+		"new rare collectibles do not leak into the common-only normal battle pool")
 	_check(shop.has("col_stopped_watch") and event.has("col_stopped_watch") and elite.has("col_stopped_watch")
 		and shop.has("col_pierced_coin") and event.has("col_pierced_coin") and elite.has("col_pierced_coin")
 		and shop.has("col_shared_cup") and event.has("col_shared_cup") and elite.has("col_shared_cup")

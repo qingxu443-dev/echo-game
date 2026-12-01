@@ -283,6 +283,14 @@ const COLLECTIBLES := {
 			"writes": ["run.coins"], "stack_policy": "additive", "phase": 20,
 			"max_triggers": 1, "trigger_scope": "per_run", "recursive": false},
 	},
+	"col_four_season_thread": {
+		"name": "四时丝线", "desc": "本局首次获得一种此前未拥有的花露时，全队各恢复最大生命 4%，每人上限 90；每种花露最多触发 1 次。",
+		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "harmony",
+		"effect": {"kind": "battle_rule", "rule": "four_season_thread"},
+		"interaction": {"triggers": ["dew_gained"], "emits": ["collectible_effect_resolved"],
+			"writes": ["hero.health", "party.health"], "stack_policy": "capped_additive", "phase": 20,
+			"max_triggers": 4, "trigger_scope": "per_run", "recursive": false},
+	},
 }
 
 static func all_ids() -> Array[String]:

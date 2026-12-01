@@ -443,6 +443,8 @@ static func begin_player_turn(battle) -> void:
 	if expired_statuses > 0:
 		battle._emit_event("statuses_expired", "", "", "boundary=player_phase_start count=%d" % expired_statuses)
 	battle.turn_number += 1
+	SupplyFoodEffects.tick(battle)
+	battle.ap.reset()
 	_expire_enemy_stance_shields(battle)
 	# Ground hazards run on the same player-turn clock: sweep the lapsed ones
 	# first, then bill whoever is still standing on a live tile. Doing it in the
@@ -467,7 +469,7 @@ static func begin_player_turn(battle) -> void:
 		var member = battle.actors[actor_id]
 		if member.team == "player" and member.is_alive() and member.has_resource():
 			member.gain_resource(1)
-	battle.ap.reset()
+	SupplyFoodEffects.grant_turn_ap(battle)
 	battle.phase = battle.BattlePhase.PLAYER
 	# The commanded member may have gone down during the enemy phase. Hand command
 	# to the first one still standing, otherwise the turn starts on a character

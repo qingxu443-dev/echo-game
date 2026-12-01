@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Full-screen "黄昏补给商行" (Dusk Supply Shop) overlay:
 ##   - Top bar: back button, shop crest, and shard balance badge.
-##   - Left showcase (64%): 2x3 merchant shelves with bespoke vector item icons.
+##   - Left showcase (64%): 2x4 merchant shelves with bespoke vector item icons.
 ##   - Right sidebar (32%): selected item details (+1 / x3 buy) & packed bag list.
 
 const AtelierStashScript = preload("res://scripts/meta/atelier_stash.gd")
@@ -18,8 +18,8 @@ static func back_rect(sz: Vector2) -> Rect2:
 
 static func shelf_card_rect(sz: Vector2, index: int) -> Rect2:
 	var sx := maxf(1.0, sz.x) / 1280.0; var sy := maxf(1.0, sz.y) / 720.0
-	var col := index % 3; var row := index / 3
-	var w := 248.0 * sx; var h := 248.0 * sy; var gx := 18.0 * sx; var gy := 18.0 * sy
+	var col := index % 4; var row := index / 4
+	var w := 186.0 * sx; var h := 248.0 * sy; var gx := 14.0 * sx; var gy := 18.0 * sy
 	return Rect2(40.0 * sx + float(col) * (w + gx), 146.0 * sy + float(row) * (h + gy), w, h)
 
 
@@ -35,20 +35,20 @@ static func sidebar_rect(sz: Vector2) -> Rect2:
 static func buy_one_rect(sz: Vector2) -> Rect2:
 	var sx := maxf(1.0, sz.x) / 1280.0; var sy := maxf(1.0, sz.y) / 720.0
 	var sb := sidebar_rect(sz)
-	return Rect2(sb.position.x + 20.0 * sx, sb.position.y + 244.0 * sy, 266.0 * sx, 42.0 * sy)
+	return Rect2(sb.position.x + 20.0 * sx, sb.position.y + 270.0 * sy, 266.0 * sx, 42.0 * sy)
 
 
 static func buy_three_rect(sz: Vector2) -> Rect2:
 	var sx := maxf(1.0, sz.x) / 1280.0; var sy := maxf(1.0, sz.y) / 720.0
 	var sb := sidebar_rect(sz)
-	return Rect2(sb.position.x + 296.0 * sx, sb.position.y + 244.0 * sy, 82.0 * sx, 42.0 * sy)
+	return Rect2(sb.position.x + 296.0 * sx, sb.position.y + 270.0 * sy, 82.0 * sx, 42.0 * sy)
 
 
 static func bag_row_refund_rect(sz: Vector2, row_idx: int) -> Rect2:
 	var sx := maxf(1.0, sz.x) / 1280.0; var sy := maxf(1.0, sz.y) / 720.0
 	var sb := sidebar_rect(sz)
-	var y := sb.position.y + 340.0 * sy + float(row_idx) * 34.0 * sy
-	return Rect2(sb.end.x - 74.0 * sx, y + 3.0 * sy, 54.0 * sx, 24.0 * sy)
+	var y := sb.position.y + 362.0 * sy + float(row_idx) * 23.0 * sy
+	return Rect2(sb.end.x - 74.0 * sx, y + 1.0 * sy, 54.0 * sx, 20.0 * sy)
 
 
 static func handle_click(sz: Vector2, pos: Vector2, state: Dictionary) -> Dictionary:
@@ -112,7 +112,7 @@ static func draw(canvas: CanvasItem, font: Font, sz: Vector2, state: Dictionary,
 	canvas.draw_string(font, Vector2(40.0 * sx, 128.0 * sy), "常备炼金商品", HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(16.0 * sy), Color("#e6d5b2"))
 	canvas.draw_string(font, Vector2(154.0 * sx, 128.0 * sy), "点击查看详情 · 点 +1 快捷购入", HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(12.0 * sy), Color("#848894"))
 
-	# 2x3 Merchant Shelf Cards
+	# 2x4 Merchant Shelf Cards
 	for idx in range(AtelierStashScript.RECIPES.size()):
 		_draw_shelf_card(canvas, font, sz, idx, state, shards, mouse_pos, sx, sy)
 
@@ -153,7 +153,7 @@ static func _draw_shelf_card(canvas: CanvasItem, font: Font, sz: Vector2, idx: i
 
 	# Name & concise effect line
 	canvas.draw_string(font, Vector2(cr.position.x + 14.0 * sx, cr.position.y + 156.0 * sy), str(r["name"]), HORIZONTAL_ALIGNMENT_CENTER, cr.size.x - 28.0 * sx, roundi(16.5 * sy), Color("#fbf3e4"))
-	canvas.draw_string(font, Vector2(cr.position.x + 14.0 * sx, cr.position.y + 180.0 * sy), str(r.get("brief", r["desc"])), HORIZONTAL_ALIGNMENT_CENTER, cr.size.x - 28.0 * sx, roundi(11.5 * sy), Color("#a8a9b0"))
+	canvas.draw_string(font, Vector2(cr.position.x + 14.0 * sx, cr.position.y + 180.0 * sy), str(r.get("brief", r["desc"])), HORIZONTAL_ALIGNMENT_CENTER, cr.size.x - 28.0 * sx, roundi(10.0 * sy), Color("#a8a9b0"))
 
 	# Bottom price bar + quick +1 button
 	canvas.draw_line(Vector2(cr.position.x + 14.0 * sx, cr.end.y - 48.0 * sy), Vector2(cr.end.x - 14.0 * sx, cr.end.y - 48.0 * sy), Color(0.50, 0.52, 0.58, 0.25), 1.0)
@@ -190,11 +190,11 @@ static func _draw_sidebar(canvas: CanvasItem, font: Font, sz: Vector2, state: Di
 
 	# Flavor quote + clean effect box
 	canvas.draw_multiline_string(font, Vector2(sb.position.x + 20.0 * sx, sb.position.y + 124.0 * sy), "「%s」" % str(r.get("flavor", "")), HORIZONTAL_ALIGNMENT_LEFT, sb.size.x - 40.0 * sx, roundi(11.5 * sy), 2, Color("#9d9a92"))
-	var eff_box := Rect2(sb.position.x + 20.0 * sx, sb.position.y + 150.0 * sy, sb.size.x - 40.0 * sx, 78.0 * sy)
+	var eff_box := Rect2(sb.position.x + 20.0 * sx, sb.position.y + 150.0 * sy, sb.size.x - 40.0 * sx, 104.0 * sy)
 	canvas.draw_rect(eff_box, Color(0.085, 0.095, 0.13, 1.0), true)
 	canvas.draw_rect(Rect2(eff_box.position, Vector2(4.0 * sx, eff_box.size.y)), acc, true)
 	canvas.draw_string(font, eff_box.position + Vector2(14.0 * sx, 22.0 * sy), "使用效果", HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(11.5 * sy), acc)
-	canvas.draw_multiline_string(font, eff_box.position + Vector2(14.0 * sx, 44.0 * sy), str(r["desc"]), HORIZONTAL_ALIGNMENT_LEFT, eff_box.size.x - 26.0 * sx, roundi(13.0 * sy), 2, Color("#e9e6de"))
+	canvas.draw_multiline_string(font, eff_box.position + Vector2(14.0 * sx, 44.0 * sy), str(r["desc"]), HORIZONTAL_ALIGNMENT_LEFT, eff_box.size.x - 26.0 * sx, roundi(12.0 * sy), 4, Color("#e9e6de"))
 
 	# Buy x1 & Buy x3 buttons
 	var b1 := buy_one_rect(sz); var b3 := buy_three_rect(sz)
@@ -208,10 +208,10 @@ static func _draw_sidebar(canvas: CanvasItem, font: Font, sz: Vector2, state: Di
 	canvas.draw_string(font, b3.position + Vector2(0.0, 27.0 * sy), "×3", HORIZONTAL_ALIGNMENT_CENTER, b3.size.x, roundi(14.0 * sy), Color("#f5dea0") if can3 else Color("#6a6c74"))
 
 	# Packed Bag Manifest
-	canvas.draw_line(Vector2(sb.position.x + 20.0 * sx, sb.position.y + 304.0 * sy), Vector2(sb.end.x - 20.0 * sx, sb.position.y + 304.0 * sy), Color(0.55, 0.54, 0.50, 0.30), 1.0)
+	canvas.draw_line(Vector2(sb.position.x + 20.0 * sx, sb.position.y + 326.0 * sy), Vector2(sb.end.x - 20.0 * sx, sb.position.y + 326.0 * sy), Color(0.55, 0.54, 0.50, 0.30), 1.0)
 	var loadout: Array = state.get("loadout", [])
 	var groups := AtelierStashScript.grouped_loadout(state)
-	canvas.draw_string(font, Vector2(sb.position.x + 20.0 * sx, sb.position.y + 328.0 * sy), "随行行囊  (%d 件)" % loadout.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(14.0 * sy), Color("#e6d5b2"))
+	canvas.draw_string(font, Vector2(sb.position.x + 20.0 * sx, sb.position.y + 350.0 * sy), "随行行囊  (%d 件)" % loadout.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(14.0 * sy), Color("#e6d5b2"))
 	if groups.is_empty():
 		canvas.draw_string(font, Vector2(sb.position.x + 20.0 * sx, sb.position.y + 364.0 * sy), "尚未购置随行补给。", HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(12.5 * sy), Color("#7d818c"))
 	else:
@@ -219,10 +219,10 @@ static func _draw_sidebar(canvas: CanvasItem, font: Font, sz: Vector2, state: Di
 			var g: Dictionary = groups[i]
 			var gr: Dictionary = g["recipe"]
 			var ga := Color(str(gr.get("accent", "#d4b77b")))
-			var ry := sb.position.y + 340.0 * sy + float(i) * 34.0 * sy
-			canvas.draw_rect(Rect2(sb.position.x + 20.0 * sx, ry, sb.size.x - 40.0 * sx, 30.0 * sy), Color(0.09, 0.10, 0.14, 0.95), true)
-			canvas.draw_rect(Rect2(sb.position.x + 20.0 * sx, ry, 4.0 * sx, 30.0 * sy), ga, true)
-			canvas.draw_string(font, Vector2(sb.position.x + 34.0 * sx, ry + 20.0 * sy), "%s  ×%d" % [str(gr["name"]), int(g["count"])], HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(13.0 * sy), Color("#ece8de"))
+			var ry := sb.position.y + 362.0 * sy + float(i) * 23.0 * sy
+			canvas.draw_rect(Rect2(sb.position.x + 20.0 * sx, ry, sb.size.x - 40.0 * sx, 21.0 * sy), Color(0.09, 0.10, 0.14, 0.95), true)
+			canvas.draw_rect(Rect2(sb.position.x + 20.0 * sx, ry, 4.0 * sx, 21.0 * sy), ga, true)
+			canvas.draw_string(font, Vector2(sb.position.x + 34.0 * sx, ry + 15.0 * sy), "%s  ×%d" % [str(gr["name"]), int(g["count"])], HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(11.0 * sy), Color("#ece8de"))
 			var rb := bag_row_refund_rect(sz, i)
 			var rh := rb.has_point(mouse_pos)
 			canvas.draw_rect(rb, Color(0.32, 0.16, 0.16, 0.95) if rh else Color(0.18, 0.15, 0.16, 0.90), true)

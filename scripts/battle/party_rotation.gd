@@ -26,6 +26,11 @@ static func setup(battle, roster: Array[String]) -> void:
 
 
 ## CONTRACT: _test_single_presence_and_cost
+##
+## 定身（魔化糯米）**不拦换人**，这是有意的：`movement_locked()` 关的是"这个角色被挪到
+## 别的格子"，而换人只是把当前角色收进替补席、让队友站上同一个格子——没有任何活着的
+## 角色因此改变位置。拦下来等于给一件防御补给加了一条说明里没写的惩罚。
+## 见 `SupplyFoodEffects` 与 `test_supply_food` 的相关断言。
 static func request_switch(battle, actor_id: String) -> bool:
 	if battle.phase != battle.BattlePhase.PLAYER or actor_id == battle.active_character_id: return false
 	var actor = battle.actors.get(actor_id)

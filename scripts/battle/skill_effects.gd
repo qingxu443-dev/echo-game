@@ -264,6 +264,8 @@ static func _flowing_wind(battle, skill, aim: Variant) -> bool:
 	_credit_kills(battle, kills)
 	SkillExecutorScript.gain_active_energy(battle, caster.actor_id)
 	battle.trigger_mushroom_rage(caster.actor_id, "move_or_attack")
+	if adjacent:
+		battle.trigger_mushroom_war_spirit(caster.actor_id)
 	if adjacent and was_marked:
 		_check_echo_return(battle, caster, target)
 	var resolved_target_id: String = target.actor_id if target != null else requested_actor_id
@@ -445,6 +447,7 @@ static func _apply_segments(battle, caster, skill, targets: Array, action_id: St
 				kills += 1
 	if not targets.is_empty() and action_id != "sakura_flowing_wind":
 		battle.trigger_mushroom_rage(caster.actor_id, "attack")
+		battle.trigger_mushroom_war_spirit(caster.actor_id)
 	return kills
 
 

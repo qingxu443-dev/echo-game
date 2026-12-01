@@ -28,6 +28,7 @@ func _run() -> void:
 	await _test_supplies_are_the_other_half_of_the_choice()
 	await _test_the_choice_is_not_skippable_by_the_route_overlay()
 	await _test_closing_the_panel_leaves_the_node_unfinished()
+	await _test_rest_is_a_stable_source_of_the_region_dew()
 
 
 func _test_entering_a_rest_node_opens_the_panel() -> void:
@@ -142,4 +143,18 @@ func _test_rest_is_a_stable_source_of_the_region_dew() -> void:
 	_check(full.rest_open, "a full cap leaves the panel open rather than spending the rest")
 	_check(not full.run.completed.has(full.run.current_node), "and the node is not marked done")
 	full.queue_free()
+
+	# 单味封顶：手里已经有这一味时，总量可能才 1/4，按钮也不能亮。
+	var held := _rest_view()
+	held.run.dew["spring"] = 1
+	held._enter_here()
+	_check(not HudScript.rest_dew_available(held.run), "a kind you already hold greys the dew button out",
+		"total=%d cap=%d" % [held.run.dew_total(), held.run.effective_dew_cap()])
+	_check(held.run.dew_total() < held.run.effective_dew_cap(), "the pool is not actually full in this case")
+	HudScript.handle_rest_tap(held, HudScript.REST_DEW_BTN.get_center())
+	_check(held.rest_open and not held.run.completed.has(held.run.current_node),
+		"a second drop of the same kind never spends the rest")
+	_check(held.status_message.contains("已经持有"), "the message names the real reason, not a full pool", held.status_message)
+	_check(not held.status_message.contains("已满"), "and it does not claim the pool is full", held.status_message)
+	held.queue_free()
 	await process_frame

@@ -29,7 +29,7 @@ func _run() -> void:
 	_test_acquisition_note_matches_the_effect()
 	_test_stat_collectibles_are_unique_and_raise_dew_capacity()
 	_test_trading_a_stat_collectible_lowers_the_ceiling()
-	_test_trading_a_dew_capacity_collectible_clamps_dew()
+	_test_trading_a_page_cap_collectible_clamps_pages()
 	_test_the_boss_reward_is_picked_on_the_settlement_screen()
 	_test_the_bag_can_be_paged()
 	_test_payload_maps_vitals_and_stat_collectibles()
@@ -144,9 +144,9 @@ func _test_acquisition_note_matches_the_effect() -> void:
 	_check(run.collectible_acquisition_note(&"col_spring_vial") == "已收纳，但效果未能生效。",
 		"a passive whose effect cannot apply does not claim it was not consumed")
 	run.dew_cap = 10
-	_check(run.collectible_acquisition_note(&"col_spring_vial").begins_with("获得 3 滴春露"),
+	_check(run.collectible_acquisition_note(&"col_spring_vial").begins_with("获得 1 滴春露"),
 		"a passive that applies reports its own effect")
-	_check(run.dew_total() == 3, "the note and the applied effect come from the same call")
+	_check(run.dew_total() == 1, "the note and the applied effect come from the same call")
 	_check(run.collectible_acquisition_note(&"col_petal_purse").begins_with("获得 60 花钿"),
 		"a passive collectible resolves on acquisition, not on use")
 	# 原八件遗物是 stat 类藏品：加成是派生出来的，从不"施加"，所以提示必须描述
@@ -185,16 +185,16 @@ func _test_trading_a_stat_collectible_lowers_the_ceiling() -> void:
 ## Dew has no spending path, so losing capacity used to leave a run holding more
 ## dew than its cap - which the save validator rejects, i.e. a run that can never
 ## be saved again. The excess is discarded with the trade instead.
-func _test_trading_a_dew_capacity_collectible_clamps_dew() -> void:
+func _test_trading_a_page_cap_collectible_clamps_pages() -> void:
 	var run := _fresh_run()
-	run.dew_cap = 2
-	_check(run.grant_collectible(&"relic_homeward_bell"), "the fixture takes the +2 capacity relic")
-	_check(run.add_dew("spring", 4), "dew fills the raised capacity")
-	_check(run.dew_total() == 4, "four drops are held")
+	_check(run.grant_collectible(&"relic_homeward_bell"), "the fixture takes the +2 page-cap relic")
+	_check(run.effective_page_cap() == SpringRun.PAGE_BASE_CAP + 2, "the bell raises the page cap")
+	run.add_memory_pages(99)
+	_check(run.memory_pages == SpringRun.PAGE_BASE_CAP + 2, "pages stop at the raised cap")
 	var traded: StringName = run.consume_collectible()
-	_check(traded == &"relic_homeward_bell", "the trade takes the capacity relic")
-	_check(run.effective_dew_cap() == 2, "capacity falls back to the base")
-	_check(run.dew_total() == 2, "held dew is clamped to the new capacity")
+	_check(traded == &"relic_homeward_bell", "the trade takes the page-cap relic")
+	_check(run.effective_page_cap() == SpringRun.PAGE_BASE_CAP, "the cap falls back to the base")
+	_check(run.memory_pages == SpringRun.PAGE_BASE_CAP, "held pages are clamped to the new cap")
 	_check(SpringSaveValidation.invalid_field(run.to_dict()).is_empty(), "the run can still be saved")
 
 
@@ -203,15 +203,17 @@ func _test_stat_collectibles_are_unique_and_raise_dew_capacity() -> void:
 	_check(run.grant_collectible(&"relic_homeward_bell"), "a permanent-stat collectible can be acquired")
 	_check(not run.grant_collectible(&"relic_homeward_bell"), "it cannot be duplicated")
 	_check(not run.grant_collectible(&"relic_unknown"), "unknown ids are rejected")
-	_check(run.effective_dew_cap() == run.dew_cap + 2, "the homeward bell raises shared dew capacity by two")
+	_check(run.effective_page_cap() == SpringRun.PAGE_BASE_CAP + 2, "the homeward bell raises the page cap by two")
+	_check(run.effective_dew_cap() == run.dew_cap, "and no longer touches the dew capacity")
 	var health_run := _fresh_run()
 	_check(health_run.grant_collectible(&"relic_spring_charm"), "the spring charm can be acquired")
 	_check(health_run.effective_max_health() == SpringRun.HERO_BASE_MAX_HEALTH + 300, "the spring charm raises map-side maximum health")
 	# 把基础容量清零，这样这里量的是"藏品加成 + 容量上限"这条边界本身，
 	# 而不是基础容量的大小。
-	run.dew_cap = 0
-	_check(run.add_dew("spring", 2), "the added capacity can be filled")
-	_check(not run.add_dew("winter", 1), "dew cannot exceed the collectible-adjusted shared cap")
+	# 单一味道封顶 1：第二滴同味露进不来，换一味可以。
+	_check(run.add_dew("spring", 1), "the first drop of a kind fits")
+	_check(not run.add_dew("spring", 1), "a second drop of the same kind is refused")
+	_check(run.add_dew("winter", 1), "a different kind still fits")
 
 
 func _test_prepare_refuses_unknown() -> void:
@@ -367,7 +369,7 @@ func _test_boss_closes_the_region() -> void:
 		"the player-facing result explains why the next floor cannot open")
 	# 遗物并入藏品之后，Boss 的「必得一件永久强化」也是一件藏品，所以总数不再固定。
 	_check(run.collectibles.size() >= 1, "the boss pays at least one collectible")
-	_check(run.stat_bonus("max_health") + run.stat_bonus("attack") + run.stat_bonus("defense") + run.stat_bonus("dew_cap") > 0,
+	_check(run.stat_bonus("max_health") + run.stat_bonus("attack") + run.stat_bonus("defense") + run.stat_bonus("page_cap") > 0,
 		"the boss guarantees one permanent stat collectible while the pool remains")
 
 	# An unlocked next region is not a completed adventure: the current floor
@@ -454,7 +456,7 @@ func _test_save_keeps_the_fight_results() -> void:
 	_check(restored.hero_health == 1300, "health survives the save")
 	_check(restored.has_collectible(&"col_petal_purse"), "passive collectibles survive the save")
 	_check(restored.items == run.items, "the item bag survives the save")
-	_check(restored.collectibles.has(&"relic_homeward_bell") and restored.effective_dew_cap() == SpringRun.DEW_BASE_CAP + 2, "the capacity collectible and its bonus survive the save")
+	_check(restored.collectibles.has(&"relic_homeward_bell") and restored.effective_page_cap() == SpringRun.PAGE_BASE_CAP + 2, "the page-cap collectible and its bonus survive the save")
 	_check(restored.battles_won == 2, "the win count survives the save")
 	_check(restored.completed.has(saved_node), "finished nodes survive the save")
 	_check(restored.battle_carry["mods"] == ["heavy_push"], "the battle carry survives the save")

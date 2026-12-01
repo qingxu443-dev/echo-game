@@ -31,6 +31,7 @@ func _run() -> void:
 	_test_shelves_cover_the_whole_roster()
 	_test_roster_filters_cross_character_upgrades()
 	_test_rest_service_heals_wounded_reserve()
+	_test_service_note_agrees_with_the_button()
 	_test_full_dew_is_refused_instead_of_charged()
 
 
@@ -350,6 +351,10 @@ func _test_rows_clear_the_footer() -> void:
 	]
 	for index in range(SpringShopView.ROWS_PER_PAGE):
 		var row: Rect2 = SpringShopView.row_rect(index)
+		var action: Rect2 = SpringShopView.row_action_rect(index)
+		_check(row.encloses(action), "row %d encloses its action button" % index)
+		for button in footer:
+			_check(not action.intersects(button), "row %d's action button clears the footer" % index)
 		_check(panel.encloses(row), "row %d stays inside the panel" % index)
 		for button in footer:
 			_check(not row.intersects(button), "row %d clears the footer button at %s" % [index, button])
@@ -467,23 +472,52 @@ func _test_full_dew_is_refused_instead_of_charged() -> void:
 		"id": "dew_spring", "category": SpringShop.CATEGORY_DEW, "name": "春露",
 		"desc": "", "price": 45, "remaining": 2, "slot": 0, "item": {},
 	})
-	var cap: int = run.effective_dew_cap()
-	run.dew["spring"] = cap
+	# 已经持有本区域那一味：拒绝。四时花露每种只带一滴，多买没有意义。
+	run.dew["spring"] = 1
 	var coins_before: int = run.coins
 	var denied: Dictionary = shop.buy(0, run)
-	_check(not bool(denied["ok"]), "a full dew store refuses the purchase")
+	_check(not bool(denied["ok"]), "a dew you already hold is refused")
 	_check(run.coins == coins_before, "a refused dew purchase charges nothing")
 	_check(int(shop.stock[0]["remaining"]) == 2, "a refused dew purchase leaves the shelf untouched")
 	_check(shop.purchases.is_empty(), "a refused dew purchase is not recorded")
-	_check(str(denied["message"]).contains("花露已满"), "the player is told why")
+	_check(str(denied["message"]).contains("已经持有"), "the player is told why")
 	_check(not shop.can_buy(0, run), "the greyed-out row agrees with the refusal")
 
-	# 差一滴的位置上买得动：钱照扣，露真的进桶。
-	run.dew["spring"] = cap - 1
+	# 没持有时买得动：钱照扣，露真的进桶。
+	run.dew["spring"] = 0
 	var price: int = int(shop.stock[0]["price"])
 	coins_before = run.coins
 	var bought: Dictionary = shop.buy(0, run)
-	_check(bool(bought["ok"]), "a dew with room is sold")
+	_check(bool(bought["ok"]), "a dew you do not hold is sold")
 	_check(run.coins == coins_before - price, "the dew costs its price")
-	_check(int(run.dew["spring"]) == cap, "the drop lands in the region's own kind")
+	_check(int(run.dew["spring"]) == 1, "the drop lands in the region's own kind")
 	_check(int(shop.stock[0]["remaining"]) == 1, "the shelf loses one unit")
+
+
+## 服务页那行说明必须和按钮状态说同一件事：只看主角那一格时，"主角满血、替补
+## 带伤"会显示"生命已满"而按钮是可点的——玩家会以为点不了，或者点了以为白花钱。
+func _test_service_note_agrees_with_the_button() -> void:
+	var run := _fresh_run(9)
+	run.hero_health = run.effective_max_health()
+	run.party_vitals = {
+		run.hero_character_id: {"health": run.hero_health, "max_health": run.effective_max_health()},
+		"sevrin": {"health": 1000, "max_health": 3200},
+	}
+	var shop: SpringShop = run.enter_shop()
+	_check(shop.can_use_service(SpringShop.SERVICE_REST, run), "a wounded reserve makes the service available")
+	var note: String = SpringShopView.service_note(shop, run)
+	_check(note != "全队生命已满。", "the note does not claim the party is at full health", note)
+	_check(note.contains("生命"), "and it reports the lead's health instead", note)
+
+	var healthy := _fresh_run(9)
+	healthy.hero_health = healthy.effective_max_health()
+	healthy.party_vitals = {
+		healthy.hero_character_id: {"health": healthy.hero_health, "max_health": healthy.effective_max_health()},
+		"sevrin": {"health": 3200, "max_health": 3200},
+	}
+	var healthy_shop: SpringShop = healthy.enter_shop()
+	_check(not healthy_shop.can_use_service(SpringShop.SERVICE_REST, healthy), "a healthy party has no service")
+	_check(SpringShopView.service_note(healthy_shop, healthy) == "全队生命已满。",
+		"and the note says so")
+	_check(bool(healthy_shop.use_service(SpringShop.SERVICE_REST, healthy).get("ok", true)) == false,
+		"using it anyway is refused")

@@ -25,6 +25,7 @@ func _run() -> void:
 	_test_a_locked_route_can_be_walked_to_the_boss()
 	_test_planning_does_not_swallow_modals()
 	_test_the_lock_also_checks_the_graph()
+	_test_marching_waits_for_the_bag_and_the_pickup_prompt()
 
 
 func _test_a_hard_run_starts_planning() -> void:
@@ -202,6 +203,8 @@ class _StubView:
 	var event_open := false
 	var shop_open := false
 	var confirm_end := false
+	var items_open := false
+	var rest_open := false
 	var status_message := ""
 	const COLLECTIBLES_BTN := Rect2(1000.0, 0.0, 120.0, 40.0)
 	## 覆盖层不再自己定义 END_BTN，而是读地图视图那一份；桩必须提供它，否则
@@ -283,3 +286,20 @@ func _test_the_lock_also_checks_the_graph() -> void:
 	_check(far != &"", "the fixture has a layer-1 node")
 	far_run.route_plan.waypoints[0] = far
 	_check(not far_run.can_enter(far), "a stop the entrance has no edge to is not walkable")
+
+
+## 锁轨行军只在"没人欠决定"时前进。背包和"丢哪一件"也是决定——漏掉时会在全屏
+## 面板背后继续走：点开背包的工夫就被带进下一场战斗，或把正要玩家选的道具提示
+## 压过去。
+func _test_marching_waits_for_the_bag_and_the_pickup_prompt() -> void:
+	var run := SpringRun.begin(SEED, true)
+	var view := _StubView.new()
+	_check(not SpringRouteOverlay._waiting_on_player(view, run), "a plain map does not block the march")
+	view.items_open = true
+	_check(SpringRouteOverlay._waiting_on_player(view, run), "the item bar blocks the march")
+	view.items_open = false
+	run.pending_item_pickup = &"item_field_ration"
+	_check(SpringRouteOverlay._waiting_on_player(view, run), "a pending pickup blocks the march")
+	run.pending_item_pickup = &""
+	view.rest_open = true
+	_check(SpringRouteOverlay._waiting_on_player(view, run), "the rest panel blocks the march")

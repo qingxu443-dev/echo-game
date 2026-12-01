@@ -39,12 +39,6 @@ extends Resource
 
 const EnemyCatalogScript = preload("res://scripts/battle/enemy_catalog.gd")
 
-## Kept for readers who want the prototype trio at a glance. Validation no longer
-## uses this list: a new archetype is one .tres plus one line in EnemyCatalog, so
-## the authority for "which ids exist" has to be the catalog itself.
-const KNOWN_ARCHETYPES: Array[String] = ["vanguard", "marksman", "area_controller"]
-
-
 func is_valid() -> bool:
 	if level_id == &"" or display_name_zh.strip_edges().is_empty():
 		return false

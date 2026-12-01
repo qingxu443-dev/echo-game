@@ -22,7 +22,9 @@ func _run() -> void:
 	_test_four_season_dew_is_collectable_and_gates_the_finale()
 	_test_the_chain_runs_through_four_seasons_into_the_finale()
 	_test_the_handoff_checks_the_next_stops_own_scene()
+	_test_the_handoff_context_is_consumed_once()
 	_test_reaching_the_finale_needs_all_four_dew()
+	_test_one_kind_cannot_fill_the_whole_store()
 	_test_resources_never_go_negative()
 
 
@@ -207,6 +209,19 @@ func _test_the_chain_runs_through_four_seasons_into_the_finale() -> void:
 	_check(str(cleared["status"]) != "dew_incomplete", "collecting all four clears the dew gate")
 
 
+## 交接上下文跨场景传过来，必须"读一次就清"：一直挂着的话，下一次交接会读到
+## 上一次的旧值；而且它此前根本没有调用方——只在写入端存在的状态，等于没有。
+func _test_the_handoff_context_is_consumed_once() -> void:
+	var run := SpringRun.begin(3)
+	RegionScript.set_pending_transition(run, {
+		"next_region": "summer", "next_region_name": "夏之境", "can_enter": true,
+	})
+	var first: Dictionary = RegionScript.consume_pending_transition()
+	_check(not first.is_empty(), "the handoff context comes back once")
+	_check(str((first.get("region_transition", {}) as Dictionary).get("next_region_name", "")) == "夏之境",
+		"and carries the region the player just reached")
+	_check(RegionScript.consume_pending_transition().is_empty(), "reading it clears it")
+
 ## 交接要看"下一站"自己的场景。调用方写死夏之境时，夏→秋会去检查夏之境的门
 ## （存在），于是放行，然后载入夏之境的场景——链在第二季就断了，而且不会报错。
 func _test_the_handoff_checks_the_next_stops_own_scene() -> void:
@@ -255,3 +270,20 @@ func _test_reaching_the_finale_needs_all_four_dew() -> void:
 	_check(str(ready.finish_reason) == "finale", "all four drops open the finale ending")
 	_check(bool(ready_outcome.get("finished_run", false)), "and the run closes there")
 	_check(str(ready_outcome.get("message", "")).contains("终章"), "the player is told the finale opened")
+
+
+## 回归：容量曾是 6 且没有单味上限，玩家可以在春之境拿满 6 滴春露——然后夏辉
+## 再也取不到，终章永久锁死，而且没有任何丢弃手段。现在每种封顶 1，四味刚好
+## 占满容量，锁死在结构上不可能发生。
+func _test_one_kind_cannot_fill_the_whole_store() -> void:
+	var run := SpringRun.begin(5)
+	for _i in range(10):
+		run.add_dew("spring", 1)
+	_check(int(run.dew["spring"]) == 1, "the same kind never stacks past one")
+	_check(run.dew_total() == 1, "and it only ever takes one slot")
+
+	for kind in ["summer", "autumn", "winter"]:
+		_check(run.add_dew(kind, 1), "the other three still fit: " + kind)
+	_check(run.dew_total() == 4, "four kinds fill exactly four slots")
+	_check(run.effective_dew_cap() == 4, "which is the whole capacity")
+	_check(run.has_all_four_dew(), "so the finale gate stays reachable")

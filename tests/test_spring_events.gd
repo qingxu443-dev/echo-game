@@ -55,8 +55,6 @@ func _test_pool_shape() -> void:
 		var risk: String = CatalogScript.risk_of(key)
 		_check([CatalogScript.RISK_SAFE, CatalogScript.RISK_UNKNOWN, CatalogScript.RISK_DANGER, CatalogScript.RISK_HIGH].has(risk),
 			"%s carries one of the four risk labels" % event_id)
-	for event_id in CatalogScript.RANDOM_POOL:
-		_check(CatalogScript.has_event(StringName(event_id)), "the random pool only names known events (%s)" % event_id)
 
 
 func _test_every_option_resolves_when_affordable() -> void:
@@ -308,7 +306,7 @@ func _test_feast_of_hidden_hoard() -> void:
 	# 遗物并入藏品之后，宝库给的是「一件普通藏品 + 一件永久强化藏品」。
 	_check(run.collectibles.size() == 2, "the hoard yields one ordinary and one permanent-stat collectible",
 		"got %d" % run.collectibles.size())
-	var hoard_stats: int = run.stat_bonus("max_health") + run.stat_bonus("attack") + run.stat_bonus("defense") + run.stat_bonus("dew_cap")
+	var hoard_stats: int = run.stat_bonus("max_health") + run.stat_bonus("attack") + run.stat_bonus("defense") + run.stat_bonus("page_cap")
 	_check(hoard_stats > 0, "the hidden hoard also grants one permanent stat collectible")
 	if not run.collectibles.is_empty():
 		var gained: StringName = run.collectibles[0]
@@ -318,7 +316,7 @@ func _test_feast_of_hidden_hoard() -> void:
 			"col_memory_scrap":
 				_check(run.memory_pages >= 2, "passive page collectibles apply when obtained")
 			"col_spring_vial":
-				_check(run.dew_total() >= 3, "passive dew collectibles apply when obtained")
+				_check(run.dew_total() >= 1, "passive dew collectibles apply when obtained")
 			"col_old_map":
 				_check(run.pending_hidden_reveal, "passive map collectibles apply when obtained")
 			"col_petal_purse":

@@ -27,6 +27,15 @@ func _init(ap_maximum: int = 5) -> void:
 	current = maximum
 
 
+## 一格一格画 HUD 时该用几个格子。
+##
+## 直接用 `maximum` 会在临时加 AP（回声沙漏等）之后少画一格——玩家手里有 6 点、
+## 界面只画 5 格；直接用 `temporary_limit` 又会在平时多画两个空格，看着像"掉了上限"。
+## 所以取"正常上限"与"当前持有"的较大者，再用临时上限封顶。
+func display_ceiling() -> int:
+	return maxi(maximum, mini(current, temporary_limit(maximum) + food_bonus))
+
+
 func reset() -> void:
 	food_bonus = 0
 	current = maximum

@@ -67,6 +67,14 @@ func initialize(view) -> void:
 	if view._apply_returned_battle(): return
 	if view.run == null:
 		return
+	# 交接时 `set_pending_transition()` 把上一局的上下文留在静态里，跨场景传过来。
+	# 到这里它就是"刚抵达"的凭据：说一句再清掉，别让它一直挂着（此前没有任何
+	# 调用方消费它，等于一段只在写入端存在的状态）。
+	var arrived: Dictionary = RegionProgressionScript.consume_pending_transition()
+	if not arrived.is_empty():
+		var arrival: String = str((arrived.get("region_transition", {}) as Dictionary).get("next_region_name", ""))
+		if not arrival.is_empty():
+			view.status_message = "已抵达%s。" % arrival
 	if SpringOutro.is_complete(view.run):
 		_redirect_after_entry(view, SpringOutro.SCENE_PATH, "春之境 · 此程暂歇")
 		return
@@ -112,7 +120,7 @@ func start_new_run(view, seed_value: int, hard_mode: bool = false) -> void:
 func save(view) -> bool:
 	if view.run.save_to_file(view.save_path):
 		return true
-	view.status_message = "春之境存档写入失败。"
+	view.status_message = "%s存档写入失败。" % view.run.region_name()
 	return false
 
 func launch(view, battle_id: StringName, place_id: StringName, kind: String) -> bool:

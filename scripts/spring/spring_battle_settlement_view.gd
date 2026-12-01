@@ -42,7 +42,8 @@ static func return_button_label(result: Dictionary, run = null) -> String:
 	if region_name.is_empty():
 		region_name = RegionProgressionScript.display_name_for(StringName(str(transition.get("from_region", ""))))
 	if region_name.is_empty():
-		region_name = "春之境"
+		# 回退也走区域登记表：`spring_run` 里写着"界面只读这个，不再各自写死春之境"。
+		region_name = RegionProgressionScript.display_name_for(SpringRunScript.DEFAULT_REGION)
 	return "观看%s收尾" % region_name if is_terminal_region_outcome(result) else "返回%s" % region_name
 
 

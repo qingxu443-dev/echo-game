@@ -9,6 +9,7 @@ extends RefCounted
 
 const P = preload("res://scripts/ui/theme_palette.gd")
 const ShopScript = preload("res://scripts/spring/spring_shop.gd")
+const VitalityScript = preload("res://scripts/spring/spring_vitality.gd")
 
 const PANEL := Rect2(140.0, 68.0, 1000.0, 596.0)
 const TITLE_POS := Vector2(176.0, 118.0)
@@ -56,6 +57,13 @@ static func tab_rect(index: int) -> Rect2:
 
 static func row_rect(index: int) -> Rect2:
 	return Rect2(ROW_LEFT, ROW_TOP + float(index) * (ROW_H + ROW_GAP), ROW_WIDTH, ROW_H)
+
+
+## 行内操作按钮（购买 / 出售 / 服务）的位置只此一处。这三处在"画"和"点"里各写过
+## 一遍同样的字面量——改一处忘一处就是"看得见、点不到"，这套仓库已经踩过好几次。
+static func row_action_rect(index: int) -> Rect2:
+	var row := row_rect(index)
+	return Rect2(row.position.x + row.size.x - 128.0, row.position.y + 14.0, 108.0, 34.0)
 
 
 static func draw(canvas: CanvasItem, shop, run, tab: int, sell_page: int, message: String) -> void:
@@ -124,7 +132,7 @@ static func _draw_buy(canvas: CanvasItem, font: Font, shop, run) -> void:
 		canvas.draw_string(font, rect.position + Vector2(680.0, 28.0), price_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, P.GOLD_LIGHT if affordable else P.TEXT_DISABLED)
 		canvas.draw_string(font, rect.position + Vector2(680.0, 50.0), "余 %d" % remaining, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.TEXT_MUTED)
 		if remaining > 0:
-			var buy_rect := Rect2(rect.position.x + rect.size.x - 128.0, rect.position.y + 14.0, 108.0, 34.0)
+			var buy_rect := row_action_rect(index)
 			canvas.draw_rect(buy_rect, P.BUTTON_BG if affordable else P.BUTTON_BG_DISABLED, true)
 			canvas.draw_rect(buy_rect, P.BUTTON_BORDER if affordable else P.PANEL_BORDER, false, 1.2)
 			canvas.draw_string(font, buy_rect.position + Vector2(36.0, 23.0), "买入", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.BUTTON_TEXT if affordable else P.TEXT_DISABLED)
@@ -153,7 +161,7 @@ static func _draw_sell(canvas: CanvasItem, font: Font, run, page: int) -> void:
 		canvas.draw_string(font, rect.position + Vector2(72.0, 26.0), str(item.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, 566.0, 17, P.TEXT)
 		canvas.draw_string(font, rect.position + Vector2(72.0, 48.0), str(item.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 566.0, 12, P.TEXT_MUTED)
 		canvas.draw_string(font, rect.position + Vector2(680.0, 30.0), "%d 花钿" % price, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, P.GOLD_LIGHT)
-		var sell_rect := Rect2(rect.position.x + rect.size.x - 128.0, rect.position.y + 14.0, 108.0, 34.0)
+		var sell_rect := row_action_rect(offset)
 		canvas.draw_rect(sell_rect, P.BUTTON_BG, true)
 		canvas.draw_rect(sell_rect, P.BUTTON_BORDER, false, 1.2)
 		canvas.draw_string(font, sell_rect.position + Vector2(36.0, 23.0), "卖出", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.BUTTON_TEXT)
@@ -163,26 +171,29 @@ static func _draw_sell(canvas: CanvasItem, font: Font, run, page: int) -> void:
 	_draw_button(canvas, font, PAGE_NEXT_BTN, "下一页", current < pages - 1)
 
 
+## 服务页那行说明。能不能点由 `can_use_service()`（全队受伤判定）决定，说明也必须
+## 问同一个问题：只看主角那一格的话，"主角满血、替补带伤"会显示"生命已满"而按钮
+## 明明是可点的。
+static func service_note(shop, run) -> String:
+	if shop != null and shop.services_done.has(ShopScript.SERVICE_REST):
+		return "这次已经疗养过了。"
+	if not VitalityScript.any_wounded(run):
+		return "全队生命已满。"
+	return "生命 %d / %d" % [run.hero_health, run.effective_max_health()]
+
+
 static func _draw_service(canvas: CanvasItem, font: Font, shop, run) -> void:
 	if shop == null:
 		return
 	var rect := row_rect(0)
-	var used: bool = shop.services_done.has(ShopScript.SERVICE_REST)
-	var max_health: int = run.effective_max_health()
-	var full: bool = run.hero_health >= max_health
-	# used / full 只用来挑文案；能不能点由 SpringShop.can_use_service 决定，
+	# 能不能点由 SpringShop.can_use_service 决定，说明也必须问同一个问题，
 	# 否则界面和结算各自维护一份"已疗养 / 已满血 / 花钿够"的判断。
 	var enabled: bool = shop.can_use_service(ShopScript.SERVICE_REST, run)
 	canvas.draw_rect(rect, P.PANEL if enabled else P.PANEL_DISABLED, true)
 	canvas.draw_rect(rect, P.PANEL_BORDER, false, 1.2)
 	canvas.draw_string(font, rect.position + Vector2(18.0, 26.0), ShopScript.service_label(ShopScript.SERVICE_REST), HORIZONTAL_ALIGNMENT_LEFT, 620.0, 17, P.TEXT if enabled else P.TEXT_DISABLED)
-	var note: String = "生命 %d / %d" % [run.hero_health, max_health]
-	if used:
-		note = "这次已经疗养过了。"
-	elif full:
-		note = "生命已满。"
-	canvas.draw_string(font, rect.position + Vector2(18.0, 48.0), note, HORIZONTAL_ALIGNMENT_LEFT, 620.0, 12, P.TEXT_MUTED)
-	var action_rect := Rect2(rect.position.x + rect.size.x - 128.0, rect.position.y + 14.0, 108.0, 34.0)
+	canvas.draw_string(font, rect.position + Vector2(18.0, 48.0), service_note(shop, run), HORIZONTAL_ALIGNMENT_LEFT, 620.0, 12, P.TEXT_MUTED)
+	var action_rect := row_action_rect(0)
 	canvas.draw_rect(action_rect, P.BUTTON_BG if enabled else P.BUTTON_BG_DISABLED, true)
 	canvas.draw_rect(action_rect, P.BUTTON_BORDER if enabled else P.PANEL_BORDER, false, 1.2)
 	canvas.draw_string(font, action_rect.position + Vector2(36.0, 23.0), "疗养", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.BUTTON_TEXT if enabled else P.TEXT_DISABLED)
@@ -211,7 +222,7 @@ static func hit(position: Vector2, shop, run, tab: int, sell_page: int) -> Dicti
 					if int(entry.get("remaining", 0)) <= 0:
 						continue
 					var row := row_rect(index)
-					var buy_rect := Rect2(row.position.x + row.size.x - 128.0, row.position.y + 14.0, 108.0, 34.0)
+					var buy_rect := row_action_rect(index)
 					if buy_rect.has_point(position):
 						return {"action": ACTION_BUY, "index": index}
 		TAB_SELL:
@@ -228,12 +239,12 @@ static func hit(position: Vector2, shop, run, tab: int, sell_page: int) -> Dicti
 				if index >= bag.size():
 					break
 				var row := row_rect(offset)
-				var sell_rect := Rect2(row.position.x + row.size.x - 128.0, row.position.y + 14.0, 108.0, 34.0)
+				var sell_rect := row_action_rect(offset)
 				if sell_rect.has_point(position):
 					return {"action": ACTION_SELL, "index": index}
 		TAB_SERVICE:
 			var service_row := row_rect(0)
-			var action_rect := Rect2(service_row.position.x + service_row.size.x - 128.0, service_row.position.y + 14.0, 108.0, 34.0)
+			var action_rect := row_action_rect(0)
 			if action_rect.has_point(position):
 				return {"action": ACTION_SERVICE, "index": 0}
 	return {"action": ACTION_NONE, "index": -1}

@@ -7,6 +7,7 @@ extends RefCounted
 const P = preload("res://scripts/ui/theme_palette.gd")
 const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const RouteOverlayScript = preload("res://scripts/spring/spring_route_overlay.gd")
+const DewRulesScript = preload("res://scripts/spring/spring_run_dew.gd")
 
 const REST_PANEL := Rect2(380.0, 280.0, 520.0, 220.0)
 ## 三个选项等宽：恢复 / 补给 / 取露。原来只有前两个，各 230 宽；
@@ -32,7 +33,7 @@ static func draw_top_bar(view) -> void:
 	view.draw_string(font, Vector2(620.0, 32.0), "四时花露", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
 	view.draw_string(font, Vector2(620.0, 58.0), "%d / %d" % [run.dew_total(), run.effective_dew_cap()], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_BODY)
 	view.draw_string(font, Vector2(760.0, 32.0), "记忆残页", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
-	view.draw_string(font, Vector2(760.0, 58.0), str(run.memory_pages), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_BODY)
+	view.draw_string(font, Vector2(760.0, 58.0), "%d / %d" % [run.memory_pages, run.effective_page_cap()], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_BODY)
 	view.draw_string(font, Vector2(880.0, 32.0), "藏品", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_MUTED)
 	view.draw_string(font, Vector2(880.0, 58.0), str(run.collectibles.size()), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, P.TEXT_BODY)
 	view.draw_rect(view.ITEMS_BTN, P.BUTTON_BG, true)
@@ -75,8 +76,20 @@ static func draw_rest(view) -> void:
 	view._draw_button(REST_HEAL_BTN, "恢复全队 50% 生命", true)
 	view._draw_button(REST_SUPPLY_BTN, "获得 3 份补给", true)
 	var dew_kind: String = RealmContent.dew_kind_of(run.region_id)
-	view._draw_button(REST_DEW_BTN, "取一滴%s" % RealmContent.dew_name_of(dew_kind),
-		not dew_kind.is_empty() and run.dew_total() < run.effective_dew_cap())
+	view._draw_button(REST_DEW_BTN, "取一滴%s" % RealmContent.dew_name_of(dew_kind), rest_dew_available(run))
+
+
+## 取露按钮能不能按：这一味还没到手，且总容量还有空。
+##
+## 只看总量是不够的——单味封顶之后，手里已有春露时总量可能才 1/4，按钮却是亮的，
+## 点下去只会得到一句"花露已满"，而面板上方明明写着 1 / 4。
+static func rest_dew_available(run) -> bool:
+	var dew_kind: String = RealmContent.dew_kind_of(run.region_id)
+	if dew_kind.is_empty():
+		return false
+	if int(run.dew.get(dew_kind, 0)) >= DewRulesScript.PER_KIND_CAP:
+		return false
+	return run.dew_total() < run.effective_dew_cap()
 
 
 static func handle_rest_tap(view, point: Vector2) -> void:
@@ -97,5 +110,8 @@ static func handle_rest_tap(view, point: Vector2) -> void:
 		if not dew_kind.is_empty() and run.add_dew(dew_kind, 1):
 			view.status_message = "在此休整，取了一滴%s。" % RealmContent.dew_name_of(dew_kind)
 			view._finish_rest()
+		elif int(run.dew.get(dew_kind, 0)) >= DewRulesScript.PER_KIND_CAP:
+			# 单味封顶：总量可能才 1/4，说"已满"是骗人的。
+			view.status_message = "「%s」已经持有一滴，四时花露每种只带一滴。" % RealmContent.dew_name_of(dew_kind)
 		else:
 			view.status_message = "四时花露已满，这一滴带不走。"

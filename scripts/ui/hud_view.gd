@@ -48,6 +48,12 @@ static func draw_party(canvas: CanvasItem, controller) -> void:
 
 # --- top-left: turn + visual AP pips ----------------------------------------
 
+## 顶栏 AP 条要画几格。抽成函数是为了让它可测：这段逻辑以前写死在 `_draw` 里，
+## 临时加 AP 之后少画一格也没有任何断言能发现。
+static func ap_bar_total(controller) -> int:
+	return maxi(1, controller.ap.display_ceiling())
+
+
 static func _draw_turn_and_ap(canvas: CanvasItem, font: Font, controller) -> void:
 	var rect := P.TOP_LEFT_RECT
 	canvas.draw_string(font, rect.position + Vector2(14.0, 56.0), "回合 %02d" % controller.turn_number, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, P.TEXT_STRONG)
@@ -68,7 +74,7 @@ static func _draw_turn_and_ap(canvas: CanvasItem, font: Font, controller) -> voi
 	canvas.draw_string(font, ap_label_pos, "遗迹宝箱 %d/%d" % [b_alive, b_total], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.GOLD_PALE if b_alive > 1 else P.WARN)
 
 	var pip_start := rect.position + Vector2(14.0, 74.0)
-	var total_ap: int = maxi(1, controller.ap.maximum + controller.ap.food_bonus)
+	var total_ap: int = ap_bar_total(controller)
 	var cur_ap: int = controller.ap.current
 	var pip_count := mini(total_ap, 8)
 	var pip_w: float = minf(38.0, (rect.size.x - 28.0 - float(pip_count - 1) * 6.0) / float(pip_count))

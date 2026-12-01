@@ -189,8 +189,9 @@ func _test_resources_round_trip() -> void:
 	run.coins = 47
 	run.supplies = 5
 	run.dew_cap = 8
-	run.add_dew("spring", 3)
-	run.add_dew("winter", 2)
+	# 单一味道封顶 1，所以两味各取一滴——这条测的是"不同味道不会互相覆盖"。
+	run.add_dew("spring", 1)
+	run.add_dew("winter", 1)
 	run.memory_pages = 4
 	run.grant_collectible(&"relic_spring_charm")
 	run.grant_collectible(&"relic_old_hairpin")
@@ -199,8 +200,8 @@ func _test_resources_round_trip() -> void:
 	_check(restored.coins == 47, "coins survive a save")
 	_check(restored.supplies == 5, "supplies survive a save")
 	_check(restored.dew_cap == 8, "the 四时花露 cap survives a save")
-	_check(int(restored.dew["spring"]) == 3 and int(restored.dew["winter"]) == 2, "each 花露 keeps its own count")
-	_check(restored.dew_total() == 5, "the 花露 total is still the sum of the four")
+	_check(int(restored.dew["spring"]) == 1 and int(restored.dew["winter"]) == 1, "each 花露 keeps its own count")
+	_check(restored.dew_total() == 2, "the 花露 total is still the sum of the four")
 	_check(restored.memory_pages == 4, "记忆残页 survive a save")
 	# 遗物并入藏品后不再有独立数组，两件永久强化就是两件藏品。
 	_check(restored.collectibles.has(&"relic_spring_charm") and restored.collectibles.has(&"relic_old_hairpin"),
@@ -485,8 +486,8 @@ func _test_v6_relics_become_collectibles() -> void:
 		"the v6 relics arrive as collectibles")
 	_check(restored.collectibles.has(&"col_petal_purse"), "collectibles the save already had are kept")
 	_check(restored.stat_bonus("max_health") == 300, "the migrated charm still raises the ceiling")
-	_check(restored.stat_bonus("dew_cap") == 2, "the migrated bell still raises the dew capacity")
-	_check(restored.effective_dew_cap() == restored.dew_cap + 2, "and the capacity is actually applied")
+	_check(restored.stat_bonus("page_cap") == 2, "the migrated bell now raises the page cap")
+	_check(restored.effective_page_cap() == SpringRun.PAGE_BASE_CAP + 2, "and the page cap is actually applied")
 
 	# 重复的 id 不能变成两件——迁移是并集，不是拼接。
 	var duplicated: Dictionary = base.duplicate(true)

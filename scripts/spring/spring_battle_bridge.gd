@@ -145,6 +145,7 @@ static func prepare(run, encounter_id: StringName, place_id: StringName, kind: S
 		"relic_max_health": run.stat_bonus("max_health"),
 		"relic_attack": run.stat_bonus("attack"),
 		"relic_defense": run.stat_bonus("defense"),
+		"mushroom_rage": run.has_collectible(&"col_mushroom_rage"),
 	}
 	return true
 
@@ -166,6 +167,7 @@ static func apply_payload(run_state, payload: Dictionary) -> void:
 	run_state.relic_attack = r_atk
 	run_state.relic_defense = r_def
 	run_state.bonus_max_health = int(payload.get("bonus_max_health", 0))
+	run_state.mushroom_rage_enabled = bool(payload.get("mushroom_rage", false))
 	run_state.hero_max_health = run_state.effective_max_health()
 	run_state.hero_health = clampi(int(payload.get("hero_health", run_state.hero_max_health)), 1, run_state.hero_max_health)
 

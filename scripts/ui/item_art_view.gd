@@ -48,6 +48,9 @@ const ALIASES := {
 	"col_shared_cup": "col_medicinal_pouch",
 	"col_moon_bandage": "col_silk_bandage",
 	"col_undying_stoneheart": "col_keeper_seal",
+	"col_cracked_porcelain": "col_medicinal_pouch",
+	"col_rootbound_stone": "col_keeper_seal",
+	"col_key_of_forgetting": "col_old_map",
 }
 
 static func texture_for(item_id: String) -> Texture2D:

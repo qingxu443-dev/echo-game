@@ -5,7 +5,7 @@ class FacingProbe extends RefCounted:
 	var intents := []
 
 func _run() -> void:
-	for definition in EnemyCatalog.definitions():
+	for definition in EnemyCatalog.all_definitions():
 		var id := String(definition.archetype_id)
 		var actor := BattleActor.new("art_" + id, "enemy", Vector2i(2, 3), 100, id, 10, 0, 0)
 		actor.archetype = id

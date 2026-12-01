@@ -46,6 +46,10 @@ static func configure(battle, boss_actor_id: String) -> bool:
 	boss.mushroom_spore_index = 0
 	boss.mushroom_resolved = false
 	boss.mushroom_skill_cycle = 0
+	var base_maxima: Dictionary = {}
+	for actor in battle.actors.values():
+		if actor.team == "player":
+			base_maxima[String(actor.actor_id)] = actor.max_health
 	battle.mushroom_boss_state = {
 		"boss_id": boss_actor_id,
 		"spawned": 0,
@@ -53,7 +57,7 @@ static func configure(battle, boss_actor_id: String) -> bool:
 		"defeated": 0,
 		"stage": 1,
 		"spore_ids": [],
-		"base_max_health": {},
+		"base_max_health": base_maxima,
 		"canceled": false,
 		"defense_growth": maxi(1, roundi(float(boss.defense) * 0.10)),
 	}

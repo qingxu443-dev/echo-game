@@ -18,7 +18,7 @@ func _new_battle():
 	var battle = ControllerScript.new()
 	root.add_child(battle)
 	var enemy_types: Array[String] = ["mushroom_boss"]
-	var ok: bool = battle.start_encounter(Vector2i(3, 6), [Vector2i(3, 2)], [], enemy_types)
+	var ok: bool = battle.start_encounter(Vector2i(3, 6), [Vector2i(3, 3)], [], enemy_types)
 	_check(ok, "special mushroom encounter starts with the 3x3 boss")
 	return battle
 
@@ -34,8 +34,8 @@ func _test_large_footprint_and_spawn() -> void:
 	var battle = _new_battle()
 	var boss = battle.get_actor("mushroom_boss_00")
 	_check(boss != null and boss.footprint_size == Vector2i(3, 3), "boss actor carries a 3x3 footprint")
-	_check(GeometryScript.closest_footprint_cell(Vector2i(3, 4), boss) == Vector2i(3, 3), "target range resolves from the nearest boss footprint cell")
-	var edge_aoe: Dictionary = {Vector2i(2, 1): true}
+	_check(GeometryScript.closest_footprint_cell(Vector2i(3, 5), boss) == Vector2i(3, 4), "target range resolves from the nearest boss footprint cell")
+	var edge_aoe: Dictionary = {Vector2i(2, 2): true}
 	var edge_targets: Array = GeometryScript.actors_in_cells(battle, edge_aoe)
 	_check(edge_targets.size() == 1 and edge_targets[0] == boss, "an area hitting any occupied boss tile hits the boss exactly once")
 	var boss_cell: Vector2i = boss.cell
@@ -43,12 +43,12 @@ func _test_large_footprint_and_spawn() -> void:
 	_check(boss.cell == boss_cell, "boss remains fixed after a knockback attempt")
 	var occupied := battle.get_occupied_cells()
 	_check(occupied.size() >= 11, "the boss reserves all nine cells alongside player and relic objects")
-	for y in range(1, 4):
+	for y in range(2, 5):
 		for x in range(2, 5):
 			_check(occupied.has(Vector2i(x, y)), "boss footprint reserves cell %s" % str(Vector2i(x, y)))
-	var approach_path: Array[Vector2i] = [Vector2i(3, 5), Vector2i(3, 4)]
+	var approach_path: Array[Vector2i] = [Vector2i(3, 5)]
 	_check(battle.request_player_move(approach_path), "player can approach the boss footprint")
-	_check(not battle.request_player_move([Vector2i(3, 3)]), "player cannot enter a cell inside the boss footprint")
+	_check(not battle.request_player_move([Vector2i(3, 4)]), "player cannot enter a cell inside the boss footprint")
 	_check(_has_action(battle, "mushroom_summon"), "boss telegraphs its first spore summon")
 	_check(battle.end_player_turn(), "first enemy phase resolves")
 	var spore = battle.get_actor("mushroom_spore_01")
@@ -79,12 +79,12 @@ func _test_five_spores_and_final_stage() -> void:
 	_check(battle.get_actor("sevrin").health < hp_before, "cap slam deals mitigated physical damage")
 	_check(boss.mushroom_skill_cycle == 1, "successful final skill advances the fixed three-skill cycle")
 	var hero = battle.get_actor("sevrin")
-	_check(battle.request_player_move([Vector2i(3, 5), Vector2i(3, 4)]), "player can reposition into the mycelium warning ring")
+	_check(battle.request_player_move([Vector2i(3, 5)]), "player can reposition into the mycelium warning ring")
 	_check(battle.end_player_turn(), "spore burst resolves as the second final skill")
 	_check(_has_action(battle, "mushroom_mycelium"), "third skill telegraphs the boss outer ring")
 	_check(battle.end_player_turn(), "mycelium resolves")
 	_check(hero.mushroom_slowed_until_turn == battle.turn_number, "mycelium slows movement for the next complete player turn")
-	_check(not battle.request_player_move([Vector2i(4, 4)]), "slowed player cannot move during the affected turn")
+	_check(not battle.request_player_move([Vector2i(4, 5)]), "slowed player cannot move during the affected turn")
 	_check(battle.end_player_turn(), "the affected player turn expires")
 	_check(hero.mushroom_slowed_until_turn < battle.turn_number, "movement slow expires after one complete player turn")
 	_check(battle.request_player_move([Vector2i(4, 4)]), "movement becomes available after the slow expires")

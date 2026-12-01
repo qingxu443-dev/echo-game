@@ -165,8 +165,8 @@ func _test_duplicate_ids_are_rejected() -> void:
 
 func _test_event_cycles_are_detected() -> void:
 	var report: Dictionary = AnalyzerScript.analyze([
-		{"id": "a", "triggers": ["kill"], "emits": ["bonus_attack"], "max_triggers": 1},
-		{"id": "b", "triggers": ["bonus_attack"], "emits": ["kill"], "max_triggers": 1},
+		{"id": "a", "triggers": ["kill"], "emits": ["bonus_attack"], "max_triggers": 1, "trigger_scope": "per_action"},
+		{"id": "b", "triggers": ["bonus_attack"], "emits": ["kill"], "max_triggers": 1, "trigger_scope": "per_action"},
 	])
 	_check(not bool(report.ok), "mutually-triggering collectible effects are rejected")
 	_check(not report.cycles.is_empty(), "event cycle path is returned for debugging")
@@ -177,12 +177,12 @@ func _test_catalog_reactive_contracts_are_included_in_cycle_analysis() -> void:
 		"reactive_a": {
 			"name": "Reactive A", "rarity": "普通",
 			"effect": {"kind": "coins", "amount": 1},
-			"interaction": {"triggers": ["hit"], "emits": ["bonus"], "max_triggers": 1},
+			"interaction": {"triggers": ["hit"], "emits": ["bonus"], "max_triggers": 1, "trigger_scope": "per_action"},
 		},
 		"reactive_b": {
 			"name": "Reactive B", "rarity": "普通",
 			"effect": {"kind": "supplies", "amount": 1},
-			"interaction": {"triggers": ["bonus"], "emits": ["hit"], "max_triggers": 1},
+			"interaction": {"triggers": ["bonus"], "emits": ["hit"], "max_triggers": 1, "trigger_scope": "per_action"},
 		},
 	}
 	var report: Dictionary = AnalyzerScript.analyze_catalog(synthetic_catalog)

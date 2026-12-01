@@ -17,6 +17,8 @@ var mushroom_boss_id: String = ""
 var mushroom_resolved: bool = false
 var mushroom_skill_cycle: int = 0
 var mushroom_slowed_until_turn: int = -1
+## Attack gained from the rage mushroom during this battle only.
+var mushroom_rage_attack_bonus: int = 0
 var max_health: int
 var health: int
 var attack: int

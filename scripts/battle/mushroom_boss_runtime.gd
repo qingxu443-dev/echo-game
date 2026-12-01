@@ -128,6 +128,14 @@ static func _has_live_beacon(battle, cell: Vector2i) -> bool:
 	return int(battle.beacons[cell].get("health", 0)) > 0
 
 
+static func _is_spawn_cell_legal(battle, cell: Vector2i) -> bool:
+	if not GridRulesScript.is_inside_bounds(cell, battle.grid_size):
+		return false
+	if battle.blocked_cells.has(cell) or battle.get_occupied_cells().has(cell) or _has_live_beacon(battle, cell):
+		return false
+	return true
+
+
 static func spawn_next_spore(battle, boss_actor_id: String, requested_cell: Vector2i) -> bool:
 	var state: Dictionary = battle.mushroom_boss_state
 	if state.is_empty() or bool(state.get("canceled", false)):
@@ -137,8 +145,11 @@ static func spawn_next_spore(battle, boss_actor_id: String, requested_cell: Vect
 	var boss = battle.actors.get(boss_actor_id)
 	if not is_boss(boss) or not boss.is_alive():
 		return false
-	var cell: Vector2i = find_spawn_cell(battle, boss)
-	if cell == Vector2i(-1, -1) or cell != requested_cell:
+	var cell: Vector2i = requested_cell
+	# Revalidate the telegraphed tile, not the current first-free tile. A previous
+	# spore may die during the player turn and free an earlier ring slot; that must
+	# not invalidate this already-visible summon location.
+	if not _is_spawn_cell_legal(battle, cell):
 		return false
 	var profile = EnemyCatalogScript.get_definition(SPORE_ARCHETYPE)
 	if profile == null:

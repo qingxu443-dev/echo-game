@@ -23,6 +23,8 @@ static func defender_at(battle, cell: Vector2i) -> BattleActor:
 	)
 	projected.health = hero.health
 	projected.shield = hero.shield
+	projected.angry_mushroom_turns = hero.angry_mushroom_turns
+	projected.enchanted_rice_turns = hero.enchanted_rice_turns
 	projected.defense_penalty = hero.defense_penalty
 	projected.attenuation_k = hero.attenuation_k
 	return projected

@@ -178,7 +178,7 @@ static func _resolve_ember(battle,death:Dictionary)->void:
 			var dx=absi(target.cell.x-center.x)
 			var dy=absi(target.cell.y-center.y)
 			var mult=ORTHO if dx==0 or dy==0 else DIAGONAL
-			battle._apply_damage(target.actor_id,M.calculate_raw_damage(lee.attack,mult),lee.actor_id,EMBER_ACTION,"magical")
+			battle._apply_damage(target.actor_id,M.calculate_raw_damage(lee.combat_attack(),mult),lee.actor_id,EMBER_ACTION,"magical")
 		if target.is_alive():
 			_ignite(battle,target,1)
 	for cell in battle.beacons.keys():
@@ -189,10 +189,10 @@ static func _resolve_ember(battle,death:Dictionary)->void:
 		if dx>1 or dy>1 or (dx==0 and dy==0) or not _ray_clear(center,cell,battle.blocked_cells,true):
 			continue
 		var mult=ORTHO if dx==0 or dy==0 else DIAGONAL
-		battle.damage_beacon_at(cell,M.calculate_raw_damage(lee.attack,mult),lee.actor_id,EMBER_ACTION,true)
+		battle.damage_beacon_at(cell,M.calculate_raw_damage(lee.combat_attack(),mult),lee.actor_id,EMBER_ACTION,true)
 	battle._emit_event("dest_lee_death_ember",lee.actor_id,String(death.actor_id),"cell=%s stacks=%d"%[str(center),int(death.stacks)])
 static func _damage_objects(battle,cells:Dictionary,caster,mult:float,action:String)->void:
-	var raw=M.calculate_raw_damage(caster.attack,mult)
+	var raw=M.calculate_raw_damage(caster.combat_attack(),mult)
 	for cell in cells.keys():
 		if battle.beacons.has(cell) and str(battle.beacons[cell].get("kind",""))=="ward_node":
 			battle.damage_beacon_at(cell,raw,caster.actor_id,action,true)
@@ -204,7 +204,7 @@ static func _run_blackflame_shot(battle,skill,target_id:String)->bool:
 	if not battle.ap.spend(skill.ap_cost):
 		return false
 	begin_batch(battle)
-	battle._apply_damage(target.actor_id,M.calculate_raw_damage(caster.attack,skill.damage_multiplier),caster.actor_id,String(skill.skill_id),"magical")
+	battle._apply_damage(target.actor_id,M.calculate_raw_damage(caster.combat_attack(),skill.damage_multiplier),caster.actor_id,String(skill.skill_id),"magical")
 	if target.is_alive():
 		_ignite(battle,target,1)
 	end_batch(battle)
@@ -226,7 +226,7 @@ static func _run_black_rain(battle,skill,aim:Vector2i)->bool:
 			targets.append(actor)
 	targets.sort_custom(func(a,b):return String(a.actor_id)<String(b.actor_id))
 	begin_batch(battle)
-	var raw=M.calculate_raw_damage(caster.attack,skill.damage_multiplier)
+	var raw=M.calculate_raw_damage(caster.combat_attack(),skill.damage_multiplier)
 	for target in targets:
 		battle._apply_damage(target.actor_id,raw,caster.actor_id,String(skill.skill_id),"magical")
 	for target in targets:
@@ -276,7 +276,7 @@ static func _run_city_burn(battle,skill,_target:String="")->bool:
 		if direct or splash:
 			var can_trigger_recovery:bool=direct and enemy.is_alive()
 			var mult=CITY_BURN_DIRECT if direct else SPLASH
-			battle._apply_damage(enemy.actor_id,M.calculate_raw_damage(caster.attack,mult),caster.actor_id,String(skill.skill_id),"magical")
+			battle._apply_damage(enemy.actor_id,M.calculate_raw_damage(caster.combat_attack(),mult),caster.actor_id,String(skill.skill_id),"magical")
 			if can_trigger_recovery:
 				_try_ignition_recovery(battle,"active")
 	for center in centers:
@@ -286,7 +286,7 @@ static func _run_city_burn(battle,skill,_target:String="")->bool:
 			var dx=absi(cell.x-center.cell.x)
 			var dy=absi(cell.y-center.cell.y)
 			if dx<=1 and dy<=1 and _ray_clear(center.cell,cell,battle.blocked_cells,true):
-				battle.damage_beacon_at(cell,M.calculate_raw_damage(caster.attack,SPLASH),caster.actor_id,String(skill.skill_id),true)
+				battle.damage_beacon_at(cell,M.calculate_raw_damage(caster.combat_attack(),SPLASH),caster.actor_id,String(skill.skill_id),true)
 	end_batch(battle)
 	for center in centers:
 		battle.statuses.remove_status(String(center.actor_id),IGNITION)
@@ -314,7 +314,7 @@ static func _run_daybreak_ends(battle,skill,aim:Vector2i)->bool:
 				targets.append(actor)
 		targets.sort_custom(func(a,b):return String(a.actor_id)<String(b.actor_id))
 		begin_batch(battle)
-		var raw=M.calculate_raw_damage(caster.attack,mult)
+		var raw=M.calculate_raw_damage(caster.combat_attack(),mult)
 		for target in targets:
 			battle._apply_damage(target.actor_id,raw,caster.actor_id,String(skill.skill_id),"magical")
 		for target in targets:
@@ -341,6 +341,6 @@ static func tick_ignition(battle)->void:
 		if target==null or not target.is_alive() or status==null or status.enemy_turns_remaining==3:
 			continue
 		var mult=TWO_DOT if status.stacks>=2 else ONE_DOT
-		battle._apply_damage(id,M.calculate_raw_damage(lee.attack,mult),lee.actor_id,DOT_ACTION,"magical")
+		battle._apply_damage(id,M.calculate_raw_damage(lee.combat_attack(),mult),lee.actor_id,DOT_ACTION,"magical")
 		_try_ignition_recovery(battle,"dot")
 	end_batch(battle)

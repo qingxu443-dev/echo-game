@@ -108,6 +108,7 @@ static func can_aim_ward_node(battle, skill, node_cell: Vector2i) -> bool:
 	if dist < skill.min_range or dist > skill.max_range:
 		return false
 	if StringName(skill.executor_id) == &"sakura_flowing_wind":
+		if caster.movement_locked(): return false
 		var d: Vector2i = node_cell - caster.cell
 		if d.x != 0 and d.y != 0:
 			return false
@@ -131,13 +132,14 @@ static func _attack_ward_node(battle, skill, ward: Dictionary) -> bool:
 	if not battle.ap.spend(skill.ap_cost):
 		return false
 	if StringName(skill.executor_id) == &"sakura_flowing_wind":
+		if caster.movement_locked(): return false
 		var d: Vector2i = node_cell - caster.cell
 		var dist: int = GridRulesScript.manhattan_distance(caster.cell, node_cell)
 		if dist > 1:
 			var land: Vector2i = node_cell - Vector2i(signi(d.x), signi(d.y))
 			caster.cell = land
 			battle._emit_event("actor_moved", caster.actor_id, "", "flowing_wind dest=%s" % str(land))
-	var dmg: int = CombatMathScript.calculate_raw_damage(caster.attack, skill.damage_multiplier)
+	var dmg: int = CombatMathScript.calculate_raw_damage(caster.combat_attack(), skill.damage_multiplier)
 	battle.damage_beacon_at(node_cell, dmg, caster.actor_id, String(skill.skill_id))
 	gain_intent_from_action(battle, caster)
 	SkillExecutorScript.gain_active_energy(battle, caster.actor_id)
@@ -150,7 +152,7 @@ static func _splash_ward_nodes_around_caster(battle, skill) -> void:
 	var caster = battle.get_active_character()
 	if caster == null:
 		return
-	var dmg: int = CombatMathScript.calculate_raw_damage(caster.attack, skill.damage_multiplier)
+	var dmg: int = CombatMathScript.calculate_raw_damage(caster.combat_attack(), skill.damage_multiplier)
 	var radius: int = maxi(1, skill.max_range)
 	for cell in battle.beacons.keys():
 		var b: Dictionary = battle.beacons[cell]

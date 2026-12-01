@@ -66,9 +66,9 @@
 ## 自动检查
 
 项目已有的 `.github/workflows/suites.yml` 会在每个 PR 上执行跨平台回归：
-1. 下载并运行 Godot 4.7.2 Standard。
+1. Linux 与 Windows 分别准备 Godot 4.7.2。
 2. 导入项目资源。
-3. 执行完整 `tests/run_all.sh`，而不只运行藏品专项测试。
+3. 两个平台都执行完整测试套件：Linux 使用 `tests/run_all.sh`，Windows 使用 `tests/run_all.ps1`。
 
 专项测试由现有 `tests/run_suites.gd` 自动发现，不需要维护第二份手工清单。
 

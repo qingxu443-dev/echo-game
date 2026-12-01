@@ -261,6 +261,13 @@ func _test_four_season_thread_heals_only_on_new_dew_kinds() -> void:
 	_check(run.hero_health == after_first + 84 and int(run.party_vitals["reserve"].health) == reserve_after_first + 90,
 		"each distinct new dew kind can trigger the capped team heal once")
 
+	var downed = RunScript.begin(73109)
+	downed.hero_health = 0
+	_check(downed.grant_collectible(&"col_four_season_thread"), "four season thread can be granted to a run with a downed lead")
+	downed.collectible_acquisition_note(&"col_four_season_thread")
+	_check(downed.add_dew("summer", 1), "downed-lead fixture can still acquire a new dew kind")
+	_check(downed.hero_health == 0, "four season thread never revives a downed lead")
+
 
 func _test_reverse_compass_reveals_one_nonspoiler_fact_per_layer() -> void:
 	var run = RunScript.begin(73108)

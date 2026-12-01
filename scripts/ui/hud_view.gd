@@ -122,7 +122,7 @@ static func _draw_active_mods(canvas: CanvasItem, font: Font, controller) -> voi
 		canvas.draw_string(font, rect.position + Vector2(12, 16), "回声铭文 / 遗物 · %d" % names.size(), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 24, 11, P.CYAN)
 	for i in range(mini(names.size(), 6)):
 		var offset := Vector2(12 + (i % 3) * 88, 32 + (i / 3) * 16)
-		canvas.draw_string(canvas, rect.position + offset, "◆ " + names[i], HORIZONTAL_ALIGNMENT_LEFT, 84, 11, P.GOLD_PALE)
+		canvas.draw_string(font, rect.position + offset, "◆ " + names[i], HORIZONTAL_ALIGNMENT_LEFT, 84, 11, P.GOLD_PALE)
 
 
 # --- top-center: interactive guide / status banner --------------------------

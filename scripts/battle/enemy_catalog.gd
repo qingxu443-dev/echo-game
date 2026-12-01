@@ -70,12 +70,23 @@ static func definitions() -> Array:
 	all.append_array(SPRING_COMMON_DEFINITIONS)
 	all.append_array(SPRING_ELITE_DEFINITIONS)
 	all.append_array(SPRING_BOSS_DEFINITIONS)
+	return all
+
+
+## Special-event profiles are addressable by ID but intentionally omitted from
+## the general custom-level enemy palette and random encounter roster.
+static func special_definitions() -> Array:
+	return MUSHROOM_DEFINITIONS.duplicate()
+
+
+static func all_definitions() -> Array:
+	var all: Array = definitions()
 	all.append_array(MUSHROOM_DEFINITIONS)
 	return all
 
 
 static func get_definition(archetype_id: String) -> EnemyDefinition:
-	for definition in definitions():
+	for definition in all_definitions():
 		if String(definition.archetype_id) == archetype_id:
 			return definition
 	return null
@@ -87,6 +98,6 @@ static func has_definition(archetype_id: String) -> bool:
 
 static func known_archetype_ids() -> Array[String]:
 	var ids: Array[String] = []
-	for definition in definitions():
+	for definition in all_definitions():
 		ids.append(String(definition.archetype_id))
 	return ids

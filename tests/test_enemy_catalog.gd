@@ -16,7 +16,7 @@ func _run() -> void:
 func _test_catalog_contents() -> void:
 	var definitions: Array = CatalogScript.definitions()
 	# 3 prototype + 5 春之境 ordinary + 6 elites + 3 bosses (§13, §14, §15).
-	_check(definitions.size() == 17, "catalog exposes three prototype profiles plus 春之境's fourteen")
+	_check(definitions.size() == 19, "catalog exposes the existing seventeen profiles plus mushroom boss and spore")
 
 	for definition in definitions:
 		_check(definition != null, "profile %s loads from its .tres" % String(definition.archetype_id))
@@ -33,6 +33,9 @@ func _test_catalog_contents() -> void:
 		_check(ids.has(elite_id), "catalog knows the elite %s" % elite_id)
 	for boss_id in ["boss_petalfall", "boss_thousand_boughs", "boss_spring_echo"]:
 		_check(ids.has(boss_id), "catalog knows the boss %s" % boss_id)
+	_check(ids.has("mushroom_boss"), "catalog knows the special mushroom boss")
+	_check(ids.has("mushroom_spore"), "catalog knows the mushroom spore")
+	_check(CatalogScript.get_definition("mushroom_boss").footprint_size == Vector2i(3, 3), "mushroom boss declares its 3x3 footprint")
 	_check(CatalogScript.DEFAULT_ARCHETYPE == "vanguard", "the default archetype is the vanguard")
 
 

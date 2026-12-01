@@ -4,6 +4,7 @@ const ControllerScript = preload("res://scripts/battle/battle_controller.gd")
 const RunStateScript = preload("res://scripts/battle/run_state.gd")
 const APBudgetScript = preload("res://scripts/battle/ap_budget.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
+const BattleFlowScript = preload("res://scripts/battle/battle_flow.gd")
 
 func _run() -> void:
 	_test_stopped_watch_grants_once_and_respects_temporary_cap()
@@ -44,15 +45,25 @@ func _test_stopped_watch_grants_once_and_respects_temporary_cap() -> void:
 
 func _test_pierced_coin_uses_zero_ap_turn_and_delays_its_cost() -> void:
 	var battle = _new_battle([&"col_pierced_coin"])
+	battle.phase = battle.BattlePhase.PLAYER
 	battle.ap.current = 0
-	battle._emit_event("turn_ended", "hero", "", "turn ended at zero AP")
+	_check(BattleFlowScript.start_enemy_phase_stepped(battle), "player turn can end through the real flow")
 	battle.ap.current = 3
 	battle._emit_event("player_turn_started", "hero", "", "next turn")
-	_check(battle.ap.current == 4, "pierced coin grants one AP on the next player turn")
+	_check(battle.ap.current == 4, "pierced coin grants one AP when the preceding turn ended at zero")
 	battle.ap.current = 3
 	battle._emit_event("player_turn_started", "hero", "", "following turn")
 	_check(battle.ap.current == 2, "pierced coin pays its one-AP penalty on the following turn")
 	battle.queue_free()
+
+	var unused = _new_battle([&"col_pierced_coin"])
+	unused.phase = unused.BattlePhase.PLAYER
+	unused.ap.current = 1
+	BattleFlowScript.start_enemy_phase_stepped(unused)
+	unused.ap.current = 3
+	unused._emit_event("player_turn_started", "hero", "", "next turn")
+	_check(unused.ap.current == 3, "pierced coin does not trigger when AP remained at turn end")
+	unused.queue_free()
 
 
 func _test_battle_bridge_carries_collectible_snapshot() -> void:

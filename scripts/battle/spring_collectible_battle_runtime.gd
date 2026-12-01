@@ -36,12 +36,12 @@ static func _apply_stopped_watch(battle, event: Dictionary) -> void:
 		"collectible=col_stopped_watch effect=temporary_ap amount=1", {"amount": 1})
 
 
-static func _arm_pierced_coin(battle) -> void:
+static func _arm_pierced_coin(battle, event: Dictionary) -> void:
 	if not owns(battle, &"col_pierced_coin"):
 		return
 	if bool(battle.ledger.collectible_triggered.get("col_pierced_coin", false)):
 		return
-	if battle.ap.current != 0:
+	if int(event.get("ap_remaining", battle.ap.current)) != 0:
 		return
 	battle.ledger.collectible_triggered["col_pierced_coin"] = true
 	battle.ledger.collectible_flags["pierced_coin_pending"] = true

@@ -207,7 +207,7 @@ const COLLECTIBLES := {
 		},
 	},
 	"col_pierced_coin": {
-		"name": "穿钉银币", "desc": "回合结束时 AP 恰为 0，下回合获得 +1 临时 AP；再下一回合 AP -1。每场 1 次。",
+		"name": "穿钉银币", "desc": "玩家回合开始前剩余 AP 恰为 0，下回合获得 +1 临时 AP；再下一回合 AP -1。每场 1 次。",
 		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "tempo",
 		"effect": {"kind": "battle_rule", "rule": "pierced_coin"},
 		"interaction": {

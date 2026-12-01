@@ -9,6 +9,14 @@ var actor_id: String
 var team: String
 var archetype: String = "vanguard"
 var cell: Vector2i
+## Footprint is centered on cell. Ordinary units remain 1x1; large bosses may occupy multiple tiles.
+var footprint_size: Vector2i = Vector2i.ONE
+## Mushroom encounter-only state. Defaults keep every other actor unchanged.
+var mushroom_spore_index: int = 0
+var mushroom_boss_id: String = ""
+var mushroom_resolved: bool = false
+var mushroom_skill_cycle: int = 0
+var mushroom_slowed_until_turn: int = -1
 var max_health: int
 var health: int
 var attack: int
@@ -322,6 +330,24 @@ func is_resource_full() -> bool:
 ## cell stays blocked until the unit is revived and moved.
 func blocks_cell() -> bool:
 	return not is_benched and (is_alive() or is_downed())
+
+
+## Every tile reserved by this actor. The anchor cell is the footprint center.
+func occupied_cells() -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	var left: int = floori(float(maxi(1, footprint_size.x) - 1) / 2.0)
+	var top: int = floori(float(maxi(1, footprint_size.y) - 1) / 2.0)
+	for y in range(footprint_size.y):
+		for x in range(footprint_size.x):
+			result.append(cell + Vector2i(x - left, y - top))
+	return result
+
+
+## Used only for encounter scripts that remove a temporary enemy without a damage event.
+func defeat_without_damage() -> void:
+	health = 0
+	_is_defeated = true
+	_is_downed = false
 
 
 ## Bring a downed unit back at the given health. Reviving a unit that is not

@@ -1,9 +1,12 @@
 extends RefCounted
 
 ## Battle-side runtime for passive SpringRun collectibles.
+##
+## AP 上限一律读 `ap.temporary_maximum()`，不要自己用 `temporary_limit(maximum)`：
+## 食物（愤怒蘑菇）会往同一个池子里加 `food_bonus`，写成 `limit` 的话，池子被食物
+## 撑高之后这两处会把 +1 AP 当成"已满"直接吞掉。
 ## All state lives in BattleLedger so suspended fights resume without replaying a proc.
 
-const APBudgetScript = preload("res://scripts/battle/ap_budget.gd")
 const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
 
 static func owns(battle, collectible_id: StringName) -> bool:
@@ -33,7 +36,7 @@ static func _apply_stopped_watch(battle, event: Dictionary) -> void:
 	var key := "col_stopped_watch"
 	if bool(battle.ledger.collectible_triggered.get(key, false)):
 		return
-	var limit: int = APBudgetScript.temporary_limit(battle.ap.maximum)
+	var limit: int = battle.ap.temporary_maximum()
 	if battle.ap.current >= limit:
 		return
 	battle.ap.current = mini(limit, battle.ap.current + 1)
@@ -56,7 +59,7 @@ static func _arm_pierced_coin(battle, event: Dictionary) -> void:
 static func _resolve_pierced_coin(battle) -> void:
 	if not owns(battle, &"col_pierced_coin"):
 		return
-	var limit: int = APBudgetScript.temporary_limit(battle.ap.maximum)
+	var limit: int = battle.ap.temporary_maximum()
 	if bool(battle.ledger.collectible_flags.get("pierced_coin_pending", false)):
 		battle.ledger.collectible_flags["pierced_coin_pending"] = false
 		if battle.ap.current < limit:

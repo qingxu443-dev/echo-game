@@ -273,7 +273,7 @@ const COLLECTIBLES := {
 		"effect": {"kind": "battle_rule", "rule": "route_ledger"},
 		"interaction": {"triggers": ["map_node_completed"], "emits": ["collectible_effect_resolved"],
 			"writes": ["run.coins"], "stack_policy": "additive", "phase": 20,
-			"max_triggers": 1, "trigger_scope": "per_turn", "recursive": false},
+			"max_triggers": 1, "trigger_scope": "per_layer", "recursive": false},
 	},
 	"col_memory_lens": {
 		"name": "记忆透镜", "desc": "记忆残页上限 +1；本局首次成功购买藏品返还 30 花钿。",

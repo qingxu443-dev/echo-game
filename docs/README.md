@@ -74,6 +74,7 @@
 | 文档 | 核心内容 |
 |---|---|
 | [`ARCHITECTURE`](engineering/architecture/ARCHITECTURE.md) | 技术栈、场景与状态循环、逐模块索引、审计发现与优化项 |
+| [`COLLECTIBLE_COMPATIBILITY_QA`](engineering/architecture/COLLECTIBLE_COMPATIBILITY_QA.md) | 藏品效果资源读写契约、冲突检测、事件依赖与回归验证 |
 
 ## 质量与基线（`engineering/quality/`）
 

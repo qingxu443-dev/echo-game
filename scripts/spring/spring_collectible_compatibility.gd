@@ -13,7 +13,7 @@ const SUPPORTED_EFFECT_KINDS := [
 ]
 const REACTIVE_FIELDS := ["triggers", "emits", "reads", "writes"]
 const STACK_POLICIES := ["additive", "capped_additive", "bounded_additive", "boolean_or", "highest_only", "refresh_duration", "independent"]
-const TRIGGER_SCOPES := ["per_action", "per_turn", "per_battle"]
+const TRIGGER_SCOPES := ["per_action", "per_turn", "per_battle", "per_run"]
 
 
 static func analyze_catalog(catalog: Dictionary) -> Dictionary:
@@ -167,7 +167,7 @@ static func validate_catalog(catalog: Dictionary) -> Dictionary:
 				if not contract.has("max_triggers") or int(contract.get("max_triggers", 0)) <= 0:
 					errors.append("%s: reactive interaction needs a positive max_triggers" % collectible_id)
 				if not TRIGGER_SCOPES.has(str(contract.get("trigger_scope", ""))):
-					errors.append("%s: reactive interaction needs trigger_scope per_action, per_turn or per_battle" % collectible_id)
+					errors.append("%s: reactive interaction needs trigger_scope per_action, per_turn, per_battle or per_run" % collectible_id)
 			if bool(contract.get("recursive", false)):
 				errors.append("%s: recursive event generation is forbidden" % collectible_id)
 	return _report(errors, warnings, [], [])

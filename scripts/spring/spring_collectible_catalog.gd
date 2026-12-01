@@ -216,6 +216,36 @@ const COLLECTIBLES := {
 			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false,
 		},
 	},
+	"col_shared_cup": {
+		"name": "共饮杯", "desc": "队友获得有效治疗后，生命比例最低的另一名存活队友恢复最大生命 5%，单次上限 110；每回合 1 次。",
+		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "healing",
+		"effect": {"kind": "battle_rule", "rule": "shared_cup"},
+		"interaction": {
+			"triggers": ["healing_applied"], "emits": ["collectible_effect_resolved"],
+			"writes": ["battle.hp"], "stack_policy": "bounded_additive", "phase": 40,
+			"max_triggers": 1, "trigger_scope": "per_turn", "recursive": false,
+		},
+	},
+	"col_moon_bandage": {
+		"name": "月照绷带", "desc": "胜利结算时若无人倒地，每名存活队员恢复最大生命 8%，每人上限 160；有人倒地则全队不触发。",
+		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "healing",
+		"effect": {"kind": "battle_rule", "rule": "moon_bandage"},
+		"interaction": {
+			"triggers": ["battle_victory"], "emits": ["collectible_effect_resolved"],
+			"writes": ["battle.hp"], "stack_policy": "bounded_additive", "phase": 50,
+			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false,
+		},
+	},
+	"col_undying_stoneheart": {
+		"name": "不朽石心", "desc": "每场首次有效治疗，将实际治疗量 40% 转为目标护盾；若该次治疗有溢出则比例改为 60%；护盾上限 260；每场 1 次。",
+		"rarity": RARITY_EPIC, "pool": "any", "type": "passive", "branch": "healing",
+		"effect": {"kind": "battle_rule", "rule": "undying_stoneheart"},
+		"interaction": {
+			"triggers": ["healing_applied"], "emits": ["collectible_effect_resolved"],
+			"writes": ["battle.shield"], "stack_policy": "capped_additive", "phase": 40,
+			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false,
+		},
+	},
 }
 
 static func all_ids() -> Array[String]:

@@ -5,11 +5,17 @@ const RunStateScript = preload("res://scripts/battle/run_state.gd")
 const APBudgetScript = preload("res://scripts/battle/ap_budget.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const BattleFlowScript = preload("res://scripts/battle/battle_flow.gd")
+const ActorScript = preload("res://scripts/actors/battle_actor.gd")
+const SpringRunScript = preload("res://scripts/spring/spring_run.gd")
 
 func _run() -> void:
 	_test_stopped_watch_grants_once_and_respects_temporary_cap()
 	_test_pierced_coin_uses_zero_ap_turn_and_delays_its_cost()
 	_test_battle_bridge_carries_collectible_snapshot()
+	_test_shared_cup_heals_the_lowest_other_teammate_once_per_turn()
+	_test_undying_stoneheart_converts_actual_healing_and_overflow()
+	_test_moon_bandage_requires_a_clean_victory_and_heals_all_living_members()
+	_test_rare_and_epic_entries_reach_real_battle_reward_rolls()
 
 
 func _new_battle(collectible_ids: Array[StringName]):
@@ -77,3 +83,71 @@ func _test_battle_bridge_carries_collectible_snapshot() -> void:
 	})
 	_check(state.collectible_ids.has(&"col_stopped_watch"), "battle bridge transfers stopped watch ownership")
 	_check(state.collectible_ids.has(&"col_pierced_coin"), "battle bridge transfers pierced coin ownership")
+
+
+func _add_player(battle, actor_id: String, health: int, max_health: int = 1000):
+	var actor = ActorScript.new(actor_id, "player", Vector2i.ZERO, max_health, "test", 100, 0, 0)
+	actor.health = health
+	battle.actors[actor_id] = actor
+	return actor
+
+
+func _test_shared_cup_heals_the_lowest_other_teammate_once_per_turn() -> void:
+	var battle = _new_battle([&"col_shared_cup"])
+	var healed = _add_player(battle, "healed", 800)
+	var lowest = _add_player(battle, "lowest", 200)
+	var middle = _add_player(battle, "middle", 400)
+	battle.turn_number = 2
+	battle._emit_event("healing_applied", "healed", "healed", "test heal",
+		{"applied": 100, "scaled": 100, "health": healed.health, "max_health": healed.max_health})
+	_check(lowest.health == 250, "shared cup heals the lowest-ratio other teammate for 5% max HP")
+	_check(middle.health == 400, "shared cup does not heal a healthier teammate")
+	battle._emit_event("healing_applied", "healed", "healed", "second test heal",
+		{"applied": 100, "scaled": 100, "health": healed.health, "max_health": healed.max_health})
+	_check(lowest.health == 250, "shared cup triggers at most once per player turn")
+	battle.queue_free()
+
+
+func _test_undying_stoneheart_converts_actual_healing_and_overflow() -> void:
+	var battle = _new_battle([&"col_undying_stoneheart"])
+	var target = _add_player(battle, "target", 400)
+	battle._emit_event("healing_applied", "healer", "target", "overflow heal",
+		{"applied": 100, "scaled": 120, "health": target.health, "max_health": target.max_health})
+	_check(target.shield == 60, "undying stoneheart converts 60% of actual healing when the heal overflows")
+	battle._emit_event("healing_applied", "healer", "target", "second heal",
+		{"applied": 100, "scaled": 100, "health": target.health, "max_health": target.max_health})
+	_check(target.shield == 60, "undying stoneheart triggers only once per battle")
+	battle.queue_free()
+
+
+func _test_moon_bandage_requires_a_clean_victory_and_heals_all_living_members() -> void:
+	var battle = _new_battle([&"col_moon_bandage"])
+	var first = _add_player(battle, "first", 500)
+	var second = _add_player(battle, "second", 900)
+	battle._emit_event("battle_victory", "", "", "victory")
+	_check(first.health == 580 and second.health == 980,
+		"moon bandage heals each living teammate for 8% max HP on a clean victory")
+	battle.queue_free()
+
+	var wounded = _new_battle([&"col_moon_bandage"])
+	var downed = _add_player(wounded, "downed", 0)
+	downed._is_downed = true
+	downed._is_defeated = true
+	var survivor = _add_player(wounded, "survivor", 500)
+	wounded._emit_event("battle_victory", "", "", "victory with downed teammate")
+	_check(survivor.health == 500, "moon bandage does not trigger if any teammate is downed")
+	wounded.queue_free()
+
+
+func _test_rare_and_epic_entries_reach_real_battle_reward_rolls() -> void:
+	var run = SpringRunScript.begin(99127)
+	var elite_hand: Array[StringName] = BridgeScript.roll_reward_choices(run, "elite", 100, 99127)
+	_check(elite_hand.has(&"col_stopped_watch") and elite_hand.has(&"col_pierced_coin")
+		and elite_hand.has(&"col_shared_cup") and elite_hand.has(&"col_moon_bandage"),
+		"implemented rare collectibles are eligible for real elite and battle-end drop rolls")
+	var normal_hand: Array[StringName] = BridgeScript.roll_reward_choices(run, "normal", 100, 99127)
+	_check(not normal_hand.has(&"col_stopped_watch") and not normal_hand.has(&"col_shared_cup"),
+		"rare collectibles do not leak into common-only normal battle drops")
+	var boss_hand: Array[StringName] = BridgeScript.roll_boss_choices(run, 99127, 100)
+	_check(boss_hand.has(&"col_undying_stoneheart"),
+		"implemented epic collectible is eligible for the boss reward-choice roll")

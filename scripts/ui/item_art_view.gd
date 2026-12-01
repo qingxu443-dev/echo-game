@@ -45,6 +45,9 @@ const ALIASES := {
 	"col_empty_vial": "col_spring_vial",
 	"col_stopped_watch": "item_echo_hourglass",
 	"col_pierced_coin": "col_traveler_coin",
+	"col_shared_cup": "col_medicinal_pouch",
+	"col_moon_bandage": "col_silk_bandage",
+	"col_undying_stoneheart": "col_keeper_seal",
 }
 
 static func texture_for(item_id: String) -> Texture2D:

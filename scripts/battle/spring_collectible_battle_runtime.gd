@@ -4,6 +4,7 @@ extends RefCounted
 ## All state lives in BattleLedger so suspended fights resume without replaying a proc.
 
 const APBudgetScript = preload("res://scripts/battle/ap_budget.gd")
+const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
 
 static func owns(battle, collectible_id: StringName) -> bool:
 	return battle.run_state != null and battle.run_state.collectible_ids.has(collectible_id)
@@ -19,6 +20,11 @@ static func on_event(battle, event: Dictionary) -> void:
 			_arm_pierced_coin(battle)
 		"player_turn_started":
 			_resolve_pierced_coin(battle)
+		"healing_applied":
+			_apply_shared_cup(battle, event)
+			_apply_undying_stoneheart(battle, event)
+		"battle_victory":
+			_apply_moon_bandage(battle)
 
 
 static func _apply_stopped_watch(battle, event: Dictionary) -> void:
@@ -64,3 +70,90 @@ static func _resolve_pierced_coin(battle) -> void:
 		battle.ap.current = maxi(0, battle.ap.current - 1)
 		battle._emit_event("collectible_effect_resolved", battle.active_character_id, "",
 			"collectible=col_pierced_coin effect=next_turn_ap_penalty amount=1", {"amount": -1})
+
+
+static func _apply_shared_cup(battle, event: Dictionary) -> void:
+	if not owns(battle, &"col_shared_cup"):
+		return
+	if int(battle.ledger.collectible_flags.get("shared_cup_turn", -1)) == battle.turn_number:
+		return
+	var healed_actor_id := str(event.get("target_id", ""))
+	var healed_actor = battle.actors.get(healed_actor_id)
+	if healed_actor == null or healed_actor.team != "player":
+		return
+	var lowest_actor = null
+	var lowest_ratio: float = INF
+	for actor_id in battle.actors.keys():
+		var candidate = battle.actors[actor_id]
+		if str(actor_id) == healed_actor_id or candidate.team != "player" or not candidate.is_alive():
+			continue
+		var ratio := float(candidate.health) / maxf(1.0, float(candidate.max_health))
+		if ratio < lowest_ratio:
+			lowest_ratio = ratio
+			lowest_actor = candidate
+	if lowest_actor == null:
+		return
+	var heal_amount: int = mini(110, maxi(1, roundi(float(lowest_actor.max_health) * 0.05)))
+	var result: Dictionary = HealingPipelineScript.apply(
+		battle, lowest_actor.actor_id, heal_amount, "", "col_shared_cup"
+	)
+	if not bool(result.get("healed", false)):
+		return
+	battle.ledger.collectible_flags["shared_cup_turn"] = battle.turn_number
+	battle._emit_event("collectible_effect_resolved", healed_actor_id, lowest_actor.actor_id,
+		"collectible=col_shared_cup effect=healing amount=%d" % int(result.get("healing", 0)),
+		{"amount": int(result.get("healing", 0))})
+
+
+static func _apply_undying_stoneheart(battle, event: Dictionary) -> void:
+	if not owns(battle, &"col_undying_stoneheart"):
+		return
+	if bool(battle.ledger.collectible_triggered.get("col_undying_stoneheart", false)):
+		return
+	var applied: int = int(event.get("applied", 0))
+	if applied <= 0:
+		return
+	var target = battle.actors.get(str(event.get("target_id", "")))
+	if target == null or target.is_defeated():
+		return
+	var overflowed: bool = int(event.get("scaled", applied)) > applied
+	var ratio: float = 0.60 if overflowed else 0.40
+	var shield_amount: int = mini(260, roundi(float(applied) * ratio))
+	if shield_amount <= 0:
+		return
+	var shield_before: int = target.shield
+	target.grant_shield(shield_before + shield_amount)
+	var granted: int = maxi(0, target.shield - shield_before)
+	battle.ledger.collectible_triggered["col_undying_stoneheart"] = true
+	battle._emit_event("collectible_effect_resolved", str(event.get("actor_id", "")), str(event.get("target_id", "")),
+		"collectible=col_undying_stoneheart effect=shield amount=%d" % granted, {"amount": granted})
+
+
+static func _apply_moon_bandage(battle) -> void:
+	if not owns(battle, &"col_moon_bandage"):
+		return
+	if bool(battle.ledger.collectible_triggered.get("col_moon_bandage", false)):
+		return
+	var living_ids: Array[String] = []
+	for actor_id in battle.actors.keys():
+		var actor = battle.actors[actor_id]
+		if actor.team != "player":
+			continue
+		if actor.is_downed():
+			return
+		if actor.is_alive():
+			living_ids.append(str(actor_id))
+	if living_ids.is_empty():
+		return
+	battle.ledger.collectible_triggered["col_moon_bandage"] = true
+	var total_healing: int = 0
+	for actor_id in living_ids:
+		var actor = battle.actors[actor_id]
+		var heal_amount: int = mini(160, maxi(1, roundi(float(actor.max_health) * 0.08)))
+		var result: Dictionary = HealingPipelineScript.apply(
+			battle, actor_id, heal_amount, "", "col_moon_bandage"
+		)
+		total_healing += int(result.get("healing", 0))
+	battle._emit_event("collectible_effect_resolved", "", "",
+		"collectible=col_moon_bandage effect=team_healing amount=%d" % total_healing,
+		{"amount": total_healing})

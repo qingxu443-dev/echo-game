@@ -93,7 +93,7 @@ func _test_five_spores_and_final_stage() -> void:
 	_check(not battle.request_player_move([Vector2i(4, 5)]), "slowed player cannot move during the affected turn")
 	_check(battle.end_player_turn(), "the affected player turn expires")
 	_check(hero.mushroom_slowed_until_turn < battle.turn_number, "movement slow expires after one complete player turn")
-	_check(battle.request_player_move([Vector2i(4, 4)]), "movement becomes available after the slow expires")
+	_check(battle.request_player_move([Vector2i(4, 5)]), "movement becomes available after the slow expires")
 	battle._finish_battle("victory")
 	_check(battle.get_actor("sevrin").max_health == 3200, "battle end restores the character's original maximum health")
 	battle.queue_free()

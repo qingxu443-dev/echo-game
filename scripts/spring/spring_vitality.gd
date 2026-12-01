@@ -176,7 +176,8 @@ static func heal_team_fraction_capped(run, fraction: float, per_member_cap: int)
 	run.sync_lead_vitals()
 	var total_healed: int = 0
 	var lead_amount: int = mini(per_member_cap, roundi(float(run.effective_max_health()) * fraction))
-	total_healed += run.heal_hero(lead_amount)
+	if run.hero_health > 0:
+		total_healed += run.heal_hero(lead_amount)
 	for cid in run.party_vitals:
 		if str(cid) == run.hero_character_id:
 			continue

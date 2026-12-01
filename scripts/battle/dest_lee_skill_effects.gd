@@ -221,6 +221,7 @@ static func _run_blackflame_shot(battle,skill,target_id:String)->bool:
 	end_batch(battle)
 	E.gain_active_energy(battle,caster.actor_id)
 	battle.trigger_mushroom_rage(caster.actor_id,"attack")
+	battle.trigger_mushroom_war_spirit(caster.actor_id)
 	battle._emit_event("attack_resolved",caster.actor_id,target.actor_id,String(skill.skill_id))
 	battle._check_battle_end()
 	return true
@@ -249,6 +250,7 @@ static func _run_black_rain(battle,skill,aim:Vector2i)->bool:
 	E.gain_active_energy(battle,caster.actor_id)
 	if not targets.is_empty():
 		battle.trigger_mushroom_rage(caster.actor_id,"attack")
+		battle.trigger_mushroom_war_spirit(caster.actor_id)
 	battle._emit_event("skill_resolved",caster.actor_id,"","skill=dest_lee_black_rain targets=%d"%targets.size())
 	battle._check_battle_end()
 	return true
@@ -341,6 +343,7 @@ static func _run_daybreak_ends(battle,skill,aim:Vector2i)->bool:
 		end_batch(battle)
 	if total_targets > 0:
 		battle.trigger_mushroom_rage(caster.actor_id,"attack")
+		battle.trigger_mushroom_war_spirit(caster.actor_id)
 	battle._emit_event("skill_resolved",caster.actor_id,"","skill=dest_lee_daybreak_ends aim=%s rounds=4"%str(aim))
 	battle._check_battle_end()
 	return true

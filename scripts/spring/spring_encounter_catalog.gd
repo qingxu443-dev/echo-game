@@ -254,6 +254,11 @@ static func build(encounter_id: StringName, character_ids: Array[String] = []) -
 		return null
 
 	var slots := _enemy_slots(roster)
+	if SPECIAL_ENCOUNTERS.has(String(encounter_id)):
+		# The 3x3 footprint is centered on the board, not placed on the ordinary
+		# front-rank slot used by small enemies.
+		slots.clear()
+		slots.append(Vector2i(3, 3))
 	if slots.size() != roster.size():
 		return null
 

@@ -175,7 +175,7 @@ static func apply_effect(run, effect: Dictionary, fallback_message: String = "")
 			result["message"] = "恢复 %d 点生命。" % healed
 		"battle_rule":
 			var rule_id: String = str(effect.get("rule", ""))
-			if rule_id not in ["stopped_watch", "pierced_coin", "shared_cup", "moon_bandage", "undying_stoneheart", "cracked_porcelain", "rootbound_stone", "route_ledger", "four_season_thread", "blood_contract"]:
+			if rule_id not in ["stopped_watch", "pierced_coin", "shared_cup", "moon_bandage", "undying_stoneheart", "cracked_porcelain", "rootbound_stone", "route_ledger", "four_season_thread", "blood_contract", "reverse_compass"]:
 				return result
 			result["message"] = "战斗机制已装备，将在符合条件时触发。"
 		"reveal_hidden":

@@ -33,6 +33,9 @@ var party_retired: Array[String] = []
 var party_owner_id: String = ""
 ## Granted by the expedition's special "暴怒蘑菇" collectible. Battle-only.
 var mushroom_rage_enabled: bool = false
+## Granted by the "菌王战意" collectible. Stacks and damage bonus reset each battle.
+var mushroom_war_spirit_enabled: bool = false
+var mushroom_war_spirit_stacks: int = 0
 
 const REWARD_POOL: Array[Dictionary] = [
 	{
@@ -96,6 +99,8 @@ func reset(p_max_health: int = 3200, p_attack: int = 650, p_defense: int = 360, 
 	relic_attack = 0
 	relic_defense = 0
 	mushroom_rage_enabled = false
+	mushroom_war_spirit_enabled = false
+	mushroom_war_spirit_stacks = 0
 	bonus_max_health = 0
 	hero_max_health = base_max_health
 	hero_health = base_max_health

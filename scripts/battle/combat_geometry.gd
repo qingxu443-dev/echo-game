@@ -132,8 +132,11 @@ static func actors_in_cells(battle, cells: Dictionary) -> Array:
 	var targets: Array = []
 	for actor_id in battle.actors:
 		var actor = battle.actors[actor_id]
-		if actor.team == "enemy" and actor.is_alive() and cells.has(actor.cell):
-			targets.append(actor)
+		if actor.team == "enemy" and actor.is_alive():
+			for occupied_cell in actor.occupied_cells():
+				if cells.has(occupied_cell):
+					targets.append(actor)
+					break
 	return targets
 
 
@@ -144,11 +147,12 @@ static func dash_landing(battle, caster, target, max_steps: int) -> Vector2i:
 	var cursor: Vector2i = caster.cell
 	var occupied: Dictionary = battle.get_occupied_cells(caster.actor_id)
 	for _i in range(max_steps):
+		var target_cell: Vector2i = closest_footprint_cell(cursor, target)
 		var next := cursor
-		if target.cell.x != cursor.x:
-			next.x += signi(target.cell.x - cursor.x)
-		elif target.cell.y != cursor.y:
-			next.y += signi(target.cell.y - cursor.y)
+		if target_cell.x != cursor.x:
+			next.x += signi(target_cell.x - cursor.x)
+		elif target_cell.y != cursor.y:
+			next.y += signi(target_cell.y - cursor.y)
 		if next == cursor:
 			break
 		if GridRulesScript.manhattan_distance(next, target.cell) < 1:

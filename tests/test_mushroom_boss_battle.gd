@@ -248,9 +248,10 @@ func _test_rage_mushroom_action_cost() -> void:
 	_check(hero.attack == attack_before + 160, "movement grants attack equal to the health cost")
 	_check(hero.mushroom_rage_attack_bonus == 160, "temporary attack bonus is tracked on the actor")
 	var attack_bonus_before: int = hero.mushroom_rage_attack_bonus
-	_check(not battle.trigger_mushroom_rage(hero.actor_id, "attack") if hero.health <= 160 else battle.trigger_mushroom_rage(hero.actor_id, "attack"),
-		"rage mushroom attack trigger respects the remaining-health payment rule")
-	_check(hero.mushroom_rage_attack_bonus == attack_bonus_before + 160, "each paid attack action adds one more five-percent attack bonus")
+	_check(battle.request_skill(&"oathblade", "mushroom_boss_00"), "a successful basic attack resolves with the rage mushroom equipped")
+	_check(hero.health == health_before - 320, "a successful basic attack pays a second five-percent health cost")
+	_check(hero.attack == attack_before + 320, "a successful basic attack grants an equal second attack bonus")
+	_check(hero.mushroom_rage_attack_bonus == attack_bonus_before + 160, "each paid attack action adds exactly one five-percent attack bonus")
 	hero.health = 160
 	var unpaid_bonus: int = hero.mushroom_rage_attack_bonus
 	_check(not battle.trigger_mushroom_rage(hero.actor_id, "attack"), "rage mushroom does not down a character who cannot afford the full cost")

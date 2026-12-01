@@ -14,6 +14,7 @@ func _run() -> void:
 	_test_five_spores_and_final_stage()
 	_test_surviving_spore_erosion_and_heal()
 	_test_early_boss_death_cancels_spores()
+	_test_all_final_stat_combinations()
 
 
 func _new_battle():
@@ -78,7 +79,10 @@ func _test_five_spores_and_final_stage() -> void:
 		battle._apply_damage(spore_id, 10000, "sevrin", "test_spore_kill", "physical")
 		_check(spore.is_defeated(), "spore %d can be defeated" % index)
 		var boss = battle.get_actor("mushroom_boss_00")
-		_check(boss.defense == 1200 + 120 * index, "spore %d death adds exactly 120 defense" % index)
+		if index < 5:
+			_check(boss.defense == 1200 + 120 * index, "spore %d death adds exactly 120 defense" % index)
+		else:
+			_check(boss.attack == 540 and boss.defense == 1260, "fifth spore settlement converts the grown defense exactly once")
 	var boss = battle.get_actor("mushroom_boss_00")
 	_check(int(battle.mushroom_boss_state.get("stage", 0)) == 2, "all five resolved spores trigger the final stage")
 	_check(boss.attack == 540 and boss.defense == 1260, "five defeated spores produce 540 ATK and 1260 DEF")
@@ -132,6 +136,16 @@ func _test_surviving_spore_erosion_and_heal() -> void:
 	battle._finish_battle("victory")
 	_check(hero.max_health == 3200, "temporary maximum-health erosion is removed at battle end")
 	battle.queue_free()
+
+
+static func _test_all_final_stat_combinations() -> void:
+	var expected_attack: Array[int] = [360, 396, 432, 468, 504, 540]
+	var expected_defense: Array[int] = [840, 924, 1008, 1092, 1176, 1260]
+	for defeated_count in range(6):
+		var current_defense: int = 1200 + 120 * defeated_count
+		var result: Dictionary = RuntimeScript.final_stats_from_defense(current_defense)
+		_check(int(result.get("attack", -1)) == expected_attack[defeated_count], "%d defeated spores produce the expected attack" % defeated_count)
+		_check(int(result.get("defense", -1)) == expected_defense[defeated_count], "%d defeated spores produce the expected defense" % defeated_count)
 
 
 func _test_early_boss_death_cancels_spores() -> void:

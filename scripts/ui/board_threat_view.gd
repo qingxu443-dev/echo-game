@@ -393,6 +393,10 @@ static func action_label_zh(action_id: String) -> String:
 		"pursuit_intercept": return "拦路截击"
 		"ward_stance": return "结界突进"
 		"ward_ally": return "壁垒护佑"
+		"mushroom_spore_erosion": return "孢子侵蚀（最大生命 -5%）"
+		"mushroom_cap_slam": return "菌盖重击"
+		"mushroom_spore_burst": return "暴怒喷发"
+		"mushroom_mycelium": return "菌丝蔓延"
 		"tolerance_counter": return "容忍反击"
 		_: return ""
 

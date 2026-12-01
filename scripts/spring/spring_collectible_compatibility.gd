@@ -14,6 +14,68 @@ const SUPPORTED_EFFECT_KINDS := [
 const REACTIVE_FIELDS := ["triggers", "emits", "reads", "writes"]
 
 
+static func analyze_catalog(catalog: Dictionary) -> Dictionary:
+	var structural: Dictionary = validate_catalog(catalog)
+	var definitions := contracts_from_catalog(catalog)
+	var report: Dictionary = analyze(definitions)
+	var errors: Array = structural.get("errors", []).duplicate()
+	errors.append_array(report.get("errors", []))
+	var warnings: Array = structural.get("warnings", []).duplicate()
+	warnings.append_array(report.get("warnings", []))
+	report["errors"] = errors
+	report["warnings"] = warnings
+	report["ok"] = errors.is_empty()
+	report["catalog_size"] = catalog.size()
+	report["pair_count"] = catalog.size() * (catalog.size() - 1) / 2
+	return report
+
+
+static func contracts_from_catalog(catalog: Dictionary) -> Array[Dictionary]:
+	var definitions: Array[Dictionary] = []
+	for raw_id in catalog.keys():
+		var collectible_id := str(raw_id)
+		var entry: Dictionary = catalog[raw_id]
+		var effect: Dictionary = entry.get("effect", {})
+		var kind := str(effect.get("kind", ""))
+		var resources: Array[String] = []
+		var policy := ""
+		match kind:
+			"coins":
+				resources = ["run.coins"]
+				policy = "additive"
+			"supplies":
+				resources = ["run.supplies"]
+				policy = "additive"
+			"pages":
+				resources = ["run.memory_pages"]
+				policy = "capped_additive"
+			"heal":
+				resources = ["hero.health"]
+				policy = "capped_additive"
+			"dew":
+				var dew_kind := str(effect.get("dew_kind", ""))
+				resources = ["run.dew_total", "run.dew.%s" % dew_kind]
+				policy = "bounded_additive"
+			"max_health":
+				resources = ["hero.max_health"]
+				policy = "additive"
+			"stat":
+				resources = ["hero.stat.%s" % str(effect.get("stat", ""))]
+				policy = "additive"
+			"reveal_hidden":
+				resources = ["map.pending_hidden_reveal"]
+				policy = "boolean_or"
+		definitions.append({
+			"id": collectible_id,
+			"name": str(entry.get("name", collectible_id)),
+			"writes": resources,
+			"stack_policy": policy,
+			"phase": 10,
+			"source_kind": kind,
+		})
+	return definitions
+
+
 static func validate_catalog(catalog: Dictionary) -> Dictionary:
 	var errors: Array[String] = []
 	var warnings: Array[String] = []
@@ -106,10 +168,10 @@ static func analyze(definitions: Array) -> Dictionary:
 				if not shared_writes.is_empty():
 					var left_policy := str(left.get("stack_policy", "unspecified"))
 					var right_policy := str(right.get("stack_policy", "unspecified"))
-					if left_policy == right_policy and left_policy in ["additive", "highest_only", "refresh_duration", "independent"]:
+					if left_policy == right_policy and left_policy in ["additive", "capped_additive", "bounded_additive", "boolean_or", "highest_only", "refresh_duration", "independent"]:
 						compatible_pairs.append("%s: shared writes %s (%s)" % [pair, _join_strings(shared_writes, ", "), left_policy])
 					else:
-						errors.append("%s: conflicting write policies for %s (%s vs %s)" % [pair, ", ".join(shared_writes), left_policy, right_policy])
+						errors.append("%s: conflicting write policies for %s (%s vs %s)" % [pair, _join_strings(shared_writes, ", "), left_policy, right_policy])
 				var write_read := _intersection(
 					_string_array(left.get("writes", [])),
 					_string_array(right.get("reads", []))
@@ -127,7 +189,9 @@ static func analyze(definitions: Array) -> Dictionary:
 		cycles.append(cycle_text)
 		errors.append("event dependency cycle detected: %s" % cycle_text)
 
-	return _report(errors, warnings, compatible_pairs, cycles)
+	var report := _report(errors, warnings, compatible_pairs, cycles)
+	report["pair_count"] = by_id.size() * (by_id.size() - 1) / 2
+	return report
 
 
 static func _find_cycle_nodes(graph: Dictionary) -> Array[String]:

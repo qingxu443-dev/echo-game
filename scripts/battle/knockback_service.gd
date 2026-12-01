@@ -7,6 +7,10 @@ const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
 static func apply(battle, caster, target, direction: Vector2i, collision_damage: int, collision_events: bool = true) -> int:
 	if direction == Vector2i.ZERO:
 		return 0
+	if target != null and String(target.archetype) == "mushroom_boss":
+		if collision_events:
+			battle._emit_event("knockback_immune", caster.actor_id, target.actor_id, "reason=anchored_boss")
+		return 0
 	var step := Vector2i(signi(direction.x), signi(direction.y))
 	var dest: Vector2i = target.cell + step
 	var kills: int = 0
@@ -38,7 +42,7 @@ static func apply(battle, caster, target, direction: Vector2i, collision_damage:
 		var other = battle.actors[other_id]
 		if other.actor_id == target.actor_id:
 			continue
-		if (other.is_alive() or other.is_downed()) and other.cell == dest:
+		if (other.is_alive() or other.is_downed()) and other.occupied_cells().has(dest):
 			var t_alive: bool = target.is_alive()
 			battle._apply_damage(target.actor_id, collision_damage, caster.actor_id, "knockback_collision", "true")
 			if t_alive and target.is_defeated():

@@ -285,6 +285,11 @@ static func _try_enter_final_stage(battle) -> void:
 
 
 static func _pick_lowest_health_target(battle, fallback):
+	var guardian_id: String = battle.get_absolute_guardian()
+	if not guardian_id.is_empty():
+		var guardian = battle.actors.get(guardian_id)
+		if guardian != null and guardian.is_alive():
+			return guardian
 	var best = fallback
 	var best_ratio: float = 2.0
 	for actor in battle.actors.values():

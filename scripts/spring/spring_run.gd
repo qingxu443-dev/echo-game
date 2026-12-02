@@ -543,6 +543,11 @@ func enter_shop() -> SpringShop:
 			SpringVitality.active_roster(self), shop_price_notes, self)
 		shop_price_multiplier = 1.0
 		shop_price_notes.clear()
+		if has_collectible(&"col_debt_note") and int(collectible_state.get("debt_note_shops", 0)) < 3:
+			collectible_state["debt_note_shops"] = int(collectible_state.get("debt_note_shops", 0)) + 1
+			collectible_state["debt_note_active_shop"] = true
+	else:
+		collectible_state["debt_note_active_shop"] = has_collectible(&"col_debt_note") and int(collectible_state.get("debt_note_shops", 0)) > 0 and int(collectible_state.get("debt_note_shops", 0)) <= 3
 	return shop
 
 
@@ -560,6 +565,7 @@ func _node_salt() -> int:
 func leave_shop() -> void:
 	shop_price_multiplier = 1.0
 	shop_price_notes.clear()
+	collectible_state["debt_note_active_shop"] = false
 
 
 # --- persistence (§16.2) -----------------------------------------------------

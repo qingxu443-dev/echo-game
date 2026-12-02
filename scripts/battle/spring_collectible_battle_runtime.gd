@@ -9,7 +9,6 @@ extends RefCounted
 
 const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
 const DamagePipelineScript = preload("res://scripts/battle/damage_pipeline.gd")
-const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
 
 ## Pure preview of the flat reduction, shared with telegraph calculation.
 ## This function never mutates trigger budgets or actor state.
@@ -909,12 +908,12 @@ static func on_intents_planned(battle) -> void:
 	for enemy_id in pending_ids:
 		var has_candidate: bool = false
 		for intent in battle.intents:
-			if intent.source_actor_id != enemy_id or intent.state != BattleIntentScript.IntentState.ACTIVE:
+			if intent.source_actor_id != enemy_id or int(intent.state) != 0:
 				continue
 			if intent.action_id in ["wait", "pursuit", "ward_ally", "ward_stance", "lock_on"]:
 				continue
 			has_candidate = true
-			if intent.interruptible and intent.action_id not in ["phase_transition", "summon_phase"]:
+			if intent.interruptible and not intent.action_id.contains("phase") and not intent.action_id.contains("summon"):
 				intent.cancel("collectible_silent_judgment")
 				battle.ledger.collectible_flags.erase("silent_judgment_pending:%s" % enemy_id)
 				battle._emit_event("collectible_effect_resolved", "", enemy_id,

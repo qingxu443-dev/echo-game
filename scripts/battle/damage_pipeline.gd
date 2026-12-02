@@ -170,6 +170,7 @@ static func apply(
 			"had_chain_mark": had_chain_mark,
 			"dot_remaining_damage": dot_remaining_damage,
 			"dot_source_actor_id": dot_source_actor_id,
+			"death_cell": target.cell,
 		})
 		if MushroomBossRuntimeScript.is_spore(target):
 			MushroomBossRuntimeScript.on_spore_defeated(battle, target)

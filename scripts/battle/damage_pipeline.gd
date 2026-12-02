@@ -140,6 +140,7 @@ static func apply(
 		"shield": target.shield,
 		"action_id": action_id,
 		"damage_type": damage_type,
+		"public_intent": is_public_intent,
 		"source_actor_id": source_actor_id,
 		"final_damage": int(damage_result.get("final_damage", 0)),
 	})

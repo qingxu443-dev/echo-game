@@ -32,6 +32,7 @@ func _run() -> void:
 	_test_black_sun_fragment_transfers_and_subtracts_dot_damage()
 	_test_cinder_rebirth_converts_remaining_dot_on_death()
 	_test_outside_mirror_repeats_damage_to_another_enemy_or_grants_fallback_shield()
+	_test_gravity_well_pulls_one_adjacent_enemy_into_the_vacated_tile()
 
 
 func _new_battle(collectible_ids: Array[StringName]):
@@ -480,3 +481,22 @@ func _test_outside_mirror_repeats_damage_to_another_enemy_or_grants_fallback_shi
 	_check(only_enemy.health == 2800 and only_enemy.shield == 150,
 		"outside mirror grants 150 shield to the original target when no secondary enemy exists")
 	fallback.queue_free()
+
+
+
+func _test_gravity_well_pulls_one_adjacent_enemy_into_the_vacated_tile() -> void:
+	var battle = _new_battle([&"col_gravity_well"])
+	_add_player(battle, "hero", 1000)
+	var dead = _add_enemy(battle, "dead", 100)
+	var adjacent_a = _add_enemy(battle, "adjacent_a", 1000)
+	var adjacent_b = _add_enemy(battle, "adjacent_b", 1000)
+	dead.cell = Vector2i(3, 3)
+	adjacent_a.cell = Vector2i(3, 2)
+	adjacent_b.cell = Vector2i(4, 3)
+	battle._apply_damage(dead.actor_id, 200, "hero", "finish_enemy", "physical")
+	_check(dead.is_defeated(), "the first enemy is defeated")
+	_check(adjacent_a.cell == Vector2i(3, 3) and adjacent_b.cell == Vector2i(4, 3),
+		"gravity well pulls one adjacent enemy into the nearest newly empty tile without collisions")
+	_check(bool(battle.ledger.collectible_triggered.get("gravity_well", false)),
+		"gravity well spends its one battle trigger after a successful pull")
+	battle.queue_free()

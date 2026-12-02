@@ -519,6 +519,12 @@ static func _drop_one(run, source: String, seed_value: int) -> StringName:
 ## 首领的三选一。传说仍然走独立闸：中了就把它放进候选，其余两件从普通首领
 ## 池里补——不中的话三件都来自首领池。
 static func roll_boss_choices(run, seed_value: int, count: int = BOSS_CHOICE_COUNT) -> Array[StringName]:
+	var boss_place = run.node_here() if run != null else null
+	if run != null and boss_place != null and boss_place.kind == SpringPlace.Kind.BOSS and run.has_collectible(&"col_unwritten_route"):
+		var route_key: String = "unwritten_route_boss_%s_layer_%d" % [String(run.region_id), boss_place.layer]
+		if not bool(run.collectible_state.get(route_key, false)):
+			count = maxi(1, count - 1)
+			run.collectible_state[route_key] = true
 	var hand: Array[StringName] = []
 	var tier_rng := RandomNumberGenerator.new()
 	tier_rng.seed = hash("%d|boss_tier|%d" % [seed_value, run.battles_won])

@@ -1452,7 +1452,11 @@ static func _resolve_endless_equation(battle, tags: Array) -> void:
 			"status_chain":
 				var target = _enemy_with_most_negative_statuses(battle)
 				if target != null:
-					_collectible_damage(battle, target.actor_id, 220, "", "collectible:endless_equation", "true")
+					var source_id: String = battle.active_character_id
+					if source_id.is_empty() or battle.actors.get(source_id) == null:
+						var allies: Array = _team_actors(battle)
+						if not allies.is_empty(): source_id = allies[0].actor_id
+					_collectible_damage(battle, target.actor_id, 220, source_id, "collectible:endless_equation", "true")
 			"spatial_formation":
 				battle.ledger.collectible_flags["endless_equation_damage_bonus_turn"] = battle.turn_number + 1
 			"life_reversal":

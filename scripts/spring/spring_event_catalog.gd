@@ -296,7 +296,7 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 						run.collectible_state[str(ctx.get("unwritten_hidden_key", ""))] = true
 						ctx["unwritten_route_active"] = false
 						ctx["unwritten_route_reward"] = true
-					log.append("伪星展开了三道回响：从额外展示的藏品中选择一件。")
+					log.append("伪星展开三道回响：本次藏品奖励可从三件中选择一件，奖励总量不变。")
 					false_star_handled = true
 			if not false_star_handled:
 				for _i in range(wanted):

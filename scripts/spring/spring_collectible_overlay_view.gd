@@ -41,8 +41,15 @@ static func draw_reward_choices(view) -> void:
 	for index in range(view.run.reward_choices.size()):
 		var rect := reward_card_rect(index)
 		var collectible_id: StringName = view.run.reward_choices[index]
-		var rarity: String = CollectibleCatalogScript.rarity_of(collectible_id)
 		view.draw_rect(rect, P.PANEL, true)
+		if collectible_id == &"ashen_ticket_coins" or collectible_id == &"ashen_ticket_supplies":
+			view.draw_rect(rect, P.GOLD, false, 2.2)
+			var title: String = "50 花钿" if collectible_id == &"ashen_ticket_coins" else "1 份补给"
+			var desc: String = "立即获得 50 花钿；灰烬车票将强化本区域下一场战斗。" if collectible_id == &"ashen_ticket_coins" else "立即获得 1 份补给；灰烬车票将强化本区域下一场战斗。"
+			view.draw_string(font, rect.position + Vector2(18.0, 38.0), title, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36.0, 22, P.GOLD_LIGHT)
+			view.draw_multiline_string(font, rect.position + Vector2(18.0, 82.0), desc, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36.0, 14, 4, P.TEXT_BODY)
+			continue
+		var rarity: String = CollectibleCatalogScript.rarity_of(collectible_id)
 		# 稀有度以上给卡片描边：不用读字，扫一眼就知道哪张更值钱。
 		var border: Variant = RarityScript.border_of(rarity)
 		if border == null:

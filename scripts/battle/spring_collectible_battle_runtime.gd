@@ -22,6 +22,12 @@ static func preview_incoming_flat_reduction(battle, target, attacker, raw_amount
 	if owns(battle, &"col_cracked_porcelain") and not bool(battle.ledger.collectible_triggered.get("col_cracked_porcelain", false)):
 		if preview >= ceili(float(target.max_health) * 0.20):
 			reduction += mini(300, roundi(float(preview) * 0.30))
+	if attacker != null and attacker.team == "enemy" and bool(battle.ledger.collectible_flags.get("silent_judgment_weakened:%s" % attacker.actor_id, false)):
+		reduction += roundi(float(preview) * 0.30)
+	if attacker != null and attacker.team == "enemy" and bool(battle.ledger.collectible_flags.get("silent_judgment_weakened:%s" % attacker.actor_id, false)):
+		battle.ledger.collectible_flags.erase("silent_judgment_weakened:%s" % attacker.actor_id)
+		battle._emit_event("collectible_effect_resolved", attacker.actor_id, target.actor_id,
+			"collectible=col_silent_judgment effect=weakened_attack amount=30")
 	if owns(battle, &"col_rootbound_stone") and attacker != null and attacker.team == "enemy":
 		var moved_key: String = "rootbound_moved_turn:%s" % target.actor_id
 		if int(battle.ledger.collectible_flags.get(moved_key, -1)) != battle.turn_number:
@@ -963,7 +969,10 @@ static func on_intents_planned(battle) -> void:
 					"collectible=col_silent_judgment effect=weaken_next_attack amount=30")
 			break
 		if not has_candidate:
-			continue
+			battle.ledger.collectible_flags["silent_judgment_weakened:%s" % enemy_id] = true
+			battle.ledger.collectible_flags.erase("silent_judgment_pending:%s" % enemy_id)
+			battle._emit_event("collectible_effect_resolved", "", enemy_id,
+				"collectible=col_silent_judgment effect=weaken_next_attack amount=30")
 	_resolve_endless_equation_if_ready(battle)
 
 

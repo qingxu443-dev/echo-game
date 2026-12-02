@@ -472,7 +472,10 @@ func request_oathkeeper_judgment_mark(target_actor_id: String) -> bool:
 func request_skill(skill_id: StringName, target_actor_id: String = "", target_cell: Vector2i = Vector2i(-1, -1)) -> bool:
 	if skill_id == &"col_final_moment":
 		return CollectibleBattleRuntimeScript.activate_final_moment(self)
-	return CharacterSkillRuntimeScript.request(self, skill_id, target_actor_id, target_cell)
+	var mirror_context: Dictionary = CollectibleBattleRuntimeScript.begin_mirror_tax(self, skill_id)
+	var succeeded: bool = CharacterSkillRuntimeScript.request(self, skill_id, target_actor_id, target_cell)
+	CollectibleBattleRuntimeScript.finish_mirror_tax(self, mirror_context, succeeded)
+	return succeeded
 
 
 ## §14 樱华蓄斩: break a telegraphed charged strike that the sheet marks as

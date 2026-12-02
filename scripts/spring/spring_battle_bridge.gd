@@ -247,8 +247,9 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 	var kind: String = str(result.get("kind", KIND_BATTLE))
 	var place_id := StringName(str(result.get("place", "")))
 	var won: bool = str(result.get("result", "")) == "victory"
-	if result.has("mirror_tax_coins"):
-		run.coins = maxi(0, int(result.get("mirror_tax_coins", run.coins)))
+	var returned_mirror_tax_coins: int = int(result.get("mirror_tax_coins", -1))
+	if returned_mirror_tax_coins >= 0:
+		run.coins = maxi(0, returned_mirror_tax_coins)
 	if float(result.get("ashen_ticket_enemy_health_bonus_applied", 0.0)) > 0.0:
 		run.collectible_state.erase("ashen_ticket_enemy_health_bonus")
 		run.collectible_state.erase("ashen_ticket_enemy_health_bonus_region")

@@ -190,7 +190,7 @@ func choose_event_option(view, event_id: StringName, index: int) -> void:
 	view.event_result = result
 	view.run.pending_event = {"place": String(view.event_place.id), "result": result}
 	view.run.event_log[String(event_id)] = {"option": index, "log": result.get("log", [])}
-	if bool(result.get("false_star_reward", false)) and not view.run.reward_choices.is_empty():
+	if (bool(result.get("false_star_reward", false)) or bool(result.get("unwritten_route_reward", false))) and not view.run.reward_choices.is_empty():
 		view.run.collectible_state["false_star_pending_place"] = String(view.event_place.id)
 		view.run.pending_event.clear()
 		view.event_open = false

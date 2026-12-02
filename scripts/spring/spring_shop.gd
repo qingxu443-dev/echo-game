@@ -361,8 +361,15 @@ func buy(index: int, run) -> Dictionary:
 	purchases.append(record)
 	if int(entry["remaining"]) <= 0 and not sold_out.has(str(entry["id"])):
 		sold_out.append(str(entry["id"]))
+	var collectible_refund_note: String = ""
+	if str(entry.get("category", "")) == CATEGORY_COLLECTIBLE and run.has_collectible(&"col_memory_lens"):
+		if not bool(run.collectible_state.get("memory_lens_purchase_refund_used", false)):
+			var refund: int = int(CollectibleCatalogScript.effect_of(&"col_memory_lens").get("purchase_refund_coins", 30))
+			run.add_coins(refund)
+			run.collectible_state["memory_lens_purchase_refund_used"] = true
+			collectible_refund_note = " 记忆透镜返还 %d 花钿。" % refund
 	result["ok"] = true
-	result["message"] = "买下了「%s」。" % str(entry["name"])
+	result["message"] = "买下了「%s」。%s" % [str(entry["name"]), collectible_refund_note]
 	return result
 
 

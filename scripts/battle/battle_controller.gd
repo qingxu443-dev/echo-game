@@ -470,6 +470,8 @@ func request_oathkeeper_judgment_mark(target_actor_id: String) -> bool:
 ## Single entry point for the active character. Adding a character adds data and,
 ## only if it invents a new mechanic, one branch in CharacterSkillRuntime.
 func request_skill(skill_id: StringName, target_actor_id: String = "", target_cell: Vector2i = Vector2i(-1, -1)) -> bool:
+	if skill_id == &"col_final_moment":
+		return CollectibleBattleRuntimeScript.activate_final_moment(self)
 	return CharacterSkillRuntimeScript.request(self, skill_id, target_actor_id, target_cell)
 
 

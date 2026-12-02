@@ -64,8 +64,14 @@ static func grave_compass_info(run, target: SpringPlace) -> String:
 	if bool(run.collectible_state.get(key, false)):
 		return ""
 	run.collectible_state[key] = true
-	run.shop_price_multiplier *= 1.10
-	run.shop_price_notes.append("墓园罗盘：首领路线情报的代价，下一家商店价格 +10%。")
+	var has_later_shop: bool = false
+	for candidate in run.map.all_nodes():
+		if candidate.kind == SpringPlace.Kind.SHOP and candidate.layer > target.layer:
+			has_later_shop = true
+			break
+	if has_later_shop:
+		run.shop_price_multiplier *= 1.10
+		run.shop_price_notes.append("墓园罗盘：首领路线情报的代价，下一家商店价格 +10%。")
 	for raw_id in run.available_next():
 		if StringName(raw_id) == target.id:
 			continue
@@ -81,5 +87,5 @@ static func grave_compass_info(run, target: SpringPlace) -> String:
 				SpringPlace.Kind.HIDDEN: category = "隐藏地点"
 				SpringPlace.Kind.BOSS: category = "首领"
 			return "墓园罗盘：相邻路线类别「%s」" % category
-	return "墓园罗盘：已记录相邻路线；下一家商店价格 +10%。"
+	return "墓园罗盘：已记录相邻路线。" if not has_later_shop else "墓园罗盘：已记录相邻路线；下一家商店价格 +10%。"
 

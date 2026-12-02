@@ -643,7 +643,8 @@ func _test_mirror_tax_reserves_coins_or_nonlethal_health_and_boosts_skill_effect
 
 	var routed = _new_battle([&"col_mirror_tax"])
 	var routed_caster = _add_player(routed, "routed_caster", 1000)
-	_add_enemy(routed, "far_enemy", 3000).cell = Vector2i(6, 6)
+	var far_enemy = _add_enemy(routed, "far_enemy", 3000)
+	far_enemy.cell = Vector2i(6, 6)
 	routed_caster.ultimate_energy_max = 4
 	routed_caster.ultimate_energy = 4
 	routed.active_character_id = routed_caster.actor_id

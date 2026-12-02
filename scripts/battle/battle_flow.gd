@@ -190,6 +190,15 @@ static func start_encounter(
 	if not mushroom_boss_id.is_empty():
 		MushroomBossRuntimeScript.configure(battle, mushroom_boss_id)
 
+	var health_bonus_multiplier: float = maxf(1.0, battle.enemy_health_bonus_multiplier)
+	if health_bonus_multiplier > 1.0:
+		for actor_id in battle.actors:
+			var enemy = battle.actors[actor_id]
+			if enemy.team != "enemy" or not enemy.is_alive():
+				continue
+			enemy.max_health = maxi(1, roundi(float(enemy.max_health) * health_bonus_multiplier))
+			enemy.health = enemy.max_health
+
 	if battle.single_active_party: PartyRotation.setup(battle, roster)
 
 	# Spawn 2 Relic Beacons as stationary defense objectives on the board

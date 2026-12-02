@@ -95,6 +95,24 @@ static func resolve_one_active(battle) -> bool:
 static func finish_phase(battle) -> void:
 	var statuses = battle.statuses
 	if battle.phase != battle.BattlePhase.FINISHED:
+		# Capture the final natural ignition tick before it is applied and the
+		# status clock is decremented. A target killed by that tick is excluded.
+		var natural_ignition_expiries: Dictionary = {}
+		for actor_id in battle.actors:
+			var dot = statuses.get_status(String(actor_id), &"dest_lee_ignition")
+			if dot == null or int(dot.enemy_turns_remaining) != 1:
+				continue
+			var dot_source = battle.actors.get(dot.source_actor_id)
+			if dot_source == null:
+				continue
+			var dot_multiplier: float = 0.40 if dot.stacks >= 2 else 0.25
+			var raw_tick: int = CombatMathScript.calculate_raw_damage(dot_source.combat_attack(), dot_multiplier)
+			var reduction_key: String = "black_sun_dot_reduction:%s" % str(actor_id)
+			var reduction: int = mini(raw_tick, int(battle.ledger.collectible_flags.get(reduction_key, 0)))
+			natural_ignition_expiries[String(actor_id)] = {
+				"source_actor_id": dot.source_actor_id,
+				"remaining_damage": maxi(0, raw_tick - reduction),
+			}
 		DestLeeSkillEffectsScript.tick_ignition(battle)
 		battle._check_battle_end()
 		if battle.phase == battle.BattlePhase.FINISHED:
@@ -102,6 +120,17 @@ static func finish_phase(battle) -> void:
 		var timed_out: int = statuses.tick_enemy_phase()
 		if timed_out > 0:
 			battle._emit_event("statuses_expired", "", "", "reason=enemy_turns count=%d" % timed_out)
+		for target_id in natural_ignition_expiries:
+			var target = battle.actors.get(target_id)
+			if target == null or not target.is_alive() or statuses.has_status(target_id, &"dest_lee_ignition"):
+				continue
+			var expiry: Dictionary = natural_ignition_expiries[target_id]
+			battle._emit_event("status_expired", str(expiry.get("source_actor_id", "")), target_id,
+				"status=dest_lee_ignition reason=natural", {
+					"status_id": "dest_lee_ignition",
+					"reason": "natural",
+					"remaining_damage": int(expiry.get("remaining_damage", 0)),
+				})
 		var expired_statuses: int = statuses.expire_all_boundary(&"enemy_phase_end")
 		if expired_statuses > 0:
 			battle._emit_event("statuses_expired", "", "", "boundary=enemy_phase_end count=%d" % expired_statuses)

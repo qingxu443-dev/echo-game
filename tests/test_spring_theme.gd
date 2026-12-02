@@ -49,7 +49,13 @@ func _test_compendium_uses_live_catalogs() -> void:
 	_check(view.filtered_collectibles().size() == epic_count,
 		"the 史诗 filter narrows the list to that tier", "%d vs %d" % [view.filtered_collectibles().size(), epic_count])
 	view.collectible_filter = "传说"
-	_check(view.filtered_collectibles().size() == 1, "the 传说 filter finds the single legendary")
+	var legendary_count := 0
+	for raw_id in CollectibleCatalogScript.all_ids():
+		if CollectibleCatalogScript.rarity_of(StringName(raw_id)) == CollectibleCatalogScript.RARITY_LEGENDARY:
+			legendary_count += 1
+	_check(legendary_count > 1, "the catalogue has more than one legendary after the 100-item expansion", str(legendary_count))
+	_check(view.filtered_collectibles().size() == legendary_count,
+		"the 传说 filter matches the catalogue's legendary tier", str(view.filtered_collectibles().size()))
 	view.queue_free()
 	await process_frame
 

@@ -643,14 +643,21 @@ func _test_the_bag_can_be_paged() -> void:
 		run.collectibles.append(StringName(ids[index]))
 	var view := _BagStub.new()
 	view.run = run
+	var page_count: int = OverlayViewScript.page_count()
+	var catalogue_count: int = OverlayViewScript._visible_catalog_ids().size()
+	_check(page_count > 1, "the codex spans more than one page")
 	_check(OverlayViewScript.visible_ids(view).size() == 8, "the first page holds eight")
 	OverlayViewScript.handle_collectible_tap(view, OverlayViewScript.NEXT_PAGE.get_center())
 	_check(view.collectible_page == 1, "next page moves the cursor")
-	_check(OverlayViewScript.visible_ids(view).size() == 2, "and the last page holds the rest")
+	_check(OverlayViewScript.visible_ids(view).size() == 8, "a middle page also holds eight")
+	view.collectible_page = page_count - 1
+	var last_page_size: int = catalogue_count - (page_count - 1) * 8
+	_check(OverlayViewScript.visible_ids(view).size() == last_page_size, "and the last page holds the rest")
 	OverlayViewScript.handle_collectible_tap(view, OverlayViewScript.NEXT_PAGE.get_center())
-	_check(view.collectible_page == 1, "there is no page after the last one")
+	_check(view.collectible_page == page_count - 1, "there is no page after the last one")
 	OverlayViewScript.handle_collectible_tap(view, OverlayViewScript.PREVIOUS_PAGE.get_center())
-	_check(view.collectible_page == 0, "previous page comes back")
+	_check(view.collectible_page == page_count - 2, "previous page comes back")
+	view.collectible_page = 0
 	OverlayViewScript.handle_collectible_tap(view, OverlayViewScript.PREVIOUS_PAGE.get_center())
 	_check(view.collectible_page == 0, "and it stops at the first page")
 	OverlayViewScript.handle_collectible_tap(view, view.COLLECTIBLES_CLOSE.get_center())

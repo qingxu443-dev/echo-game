@@ -796,6 +796,9 @@ static func _has_damage_over_time(battle, actor_id: String) -> bool:
 	var actor_statuses: Dictionary = battle.statuses._statuses_by_actor.get(actor_id, {})
 	for raw_status_id in actor_statuses.keys():
 		var status_id: String = String(raw_status_id).to_lower()
+		# 当前唯一的实际 DOT 是德斯特·李的引燃；其余关键字覆盖未来通用状态。
+		if status_id == "dest_lee_ignition" or status_id.contains("ignite"):
+			return true
 		if status_id.contains("burn") or status_id.contains("poison") or status_id.contains("bleed") or status_id.contains("rot") or status_id.contains("toxin") or status_id.contains("decay"):
 			return true
 	return false

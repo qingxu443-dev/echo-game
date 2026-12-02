@@ -38,6 +38,7 @@ static func reverse_compass_info(run, place: SpringPlace) -> String:
 	if info.is_empty():
 		return ""
 	run.collectible_state[key] = true
+	_record_endless_equation_exploration_tag(run)
 	return "逆针罗盘：" + info
 
 ## Before entering an elite node, the pin reveals one coarse fact only. The
@@ -52,6 +53,7 @@ static func scout_pin_info(run, place: SpringPlace) -> String:
 	if roster.is_empty():
 		return ""
 	run.collectible_state[key] = true
+	_record_endless_equation_exploration_tag(run)
 	return "斥候别针：敌人数 %d" % roster.size()
 
 
@@ -64,6 +66,7 @@ static func grave_compass_info(run, target: SpringPlace) -> String:
 	if bool(run.collectible_state.get(key, false)):
 		return ""
 	run.collectible_state[key] = true
+	_record_endless_equation_exploration_tag(run)
 	var has_later_shop: bool = false
 	for candidate in run.map.all_nodes():
 		if candidate.kind == SpringPlace.Kind.SHOP and candidate.layer > target.layer:
@@ -123,4 +126,15 @@ static func unwritten_route_info(run, entered_place: SpringPlace) -> String:
 			SpringPlace.Kind.REST: category = "休整"
 		labels.append(category)
 	run.collectible_state[key] = true
+	_record_endless_equation_exploration_tag(run)
 	return "未书之路：下一层两条备选路线为「%s」与「%s」" % [labels[0], labels[1]]
+
+
+
+static func _record_endless_equation_exploration_tag(run) -> void:
+	if run == null or not run.has_collectible(&"col_endless_equation"):
+		return
+	var tags: Array = run.collectible_state.get("endless_equation_tags", [])
+	if not tags.has("exploration_fate"):
+		tags.append("exploration_fate")
+		run.collectible_state["endless_equation_tags"] = tags

@@ -20,7 +20,12 @@ static func owned_ids(view) -> Array[String]:
 	return ids
 
 static func visible_ids(view) -> Array[String]:
-	var ids := owned_ids(view)
+	var ids: Array[String] = []
+	for raw_id in CollectibleCatalogScript.all_ids():
+		var entry: Dictionary = CollectibleCatalogScript.COLLECTIBLES.get(raw_id, {})
+		if str(entry.get("pool", "any")) == "special":
+			continue
+		ids.append(raw_id)
 	view.collectible_page = clampi(view.collectible_page, 0, maxi(0, (ids.size() - 1) / PAGE_SIZE))
 	var start: int = view.collectible_page * PAGE_SIZE
 	return ids.slice(start, mini(start + PAGE_SIZE, ids.size()))
@@ -59,28 +64,27 @@ static func draw_collectibles(view) -> void:
 	view.draw_rect(view.COLLECTIBLE_PANEL, P.OVERLAY_BG, true)
 	view.draw_rect(view.COLLECTIBLE_PANEL, P.GOLD, false, 2.0)
 	var font := ThemeDB.fallback_font
-	view.draw_string(font, Vector2(336.0, 150.0), "藏品", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, P.GOLD_PALE)
-	view.draw_string(font, Vector2(336.0, 178.0), "被动藏品获得即生效；一次性道具在道具栏里。", HORIZONTAL_ALIGNMENT_LEFT, 590.0, 13, P.TEXT_MUTED)
+	view.draw_string(font, Vector2(336.0, 150.0), "藏品图鉴", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, P.GOLD_PALE)
+	view.draw_string(font, Vector2(336.0, 178.0), "收录未尽之春100件正式藏品；显示名称、效果、稀有度与图像位置。", HORIZONTAL_ALIGNMENT_LEFT, 590.0, 13, P.TEXT_MUTED)
 	view.draw_rect(view.COLLECTIBLES_CLOSE, P.BUTTON_BG, true)
 	view.draw_rect(view.COLLECTIBLES_CLOSE, P.BUTTON_BORDER, false, 1.2)
 	view.draw_string(font, view.COLLECTIBLES_CLOSE.position + Vector2(18.0, 23.0), "关闭", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.BUTTON_TEXT)
 	var row: int = 0
 	for item_id in visible_ids(view):
 		var id := StringName(item_id)
-		if not view.run.collectibles.has(id):
-			continue
+		var is_owned: bool = view.run.collectibles.has(id)
 		var y: float = 212.0 + float(row) * 46.0
 		var row_rarity: String = CollectibleCatalogScript.rarity_of(id)
 		ItemArtView.draw(view, item_id, Rect2(328, y - 10, 34, 34))
 		# 稀有度小圆点改贴在图标右上角，像装备界面的品质角标；名字右移让出图标位。
 		RarityScript.draw_dot(view, Vector2(357.0, y - 5.0), row_rarity)
-		view.draw_string(font, Vector2(372.0, y + 16.0), CollectibleCatalogScript.name_of(id), HORIZONTAL_ALIGNMENT_LEFT, 160.0, 15, P.TEXT_BODY)
+		view.draw_string(font, Vector2(372.0, y + 16.0), CollectibleCatalogScript.name_of(id), HORIZONTAL_ALIGNMENT_LEFT, 160.0, 15, P.TEXT_BODY if is_owned else P.TEXT_MUTED)
 		view.draw_string(font, Vector2(540.0, y + 16.0), CollectibleCatalogScript.desc_of(id), HORIZONTAL_ALIGNMENT_LEFT, 290.0, 12, P.TEXT_MUTED)
-		view.draw_string(font, Vector2(884.0, y + 14.0), "已生效", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.CYAN)
+		view.draw_string(font, Vector2(884.0, y + 14.0), "已拥有" if is_owned else "未发现", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.CYAN if is_owned else P.TEXT_DISABLED)
 		row += 1
 	if row == 0:
-		view.draw_string(font, Vector2(336.0, 250.0), "尚未获得藏品。", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, P.TEXT_MUTED)
-	var pages := maxi(1, ceili(owned_ids(view).size() / float(PAGE_SIZE)))
+		view.draw_string(font, Vector2(336.0, 250.0), "图鉴加载完成。", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, P.TEXT_MUTED)
+	var pages := maxi(1, ceili(visible_ids(view).size() / float(PAGE_SIZE)))
 	if pages > 1:
 		view.draw_string(font, Vector2(604, 596), "%d / %d" % [view.collectible_page + 1, pages], HORIZONTAL_ALIGNMENT_LEFT, 100, 12, P.TEXT_MUTED)
 		if view.collectible_page > 0: _draw_page_button(view, font, PREVIOUS_PAGE, "上一页")
@@ -97,7 +101,7 @@ static func handle_collectible_tap(view, point: Vector2) -> void:
 		view.collectible_open = false
 		return
 	# 翻页按钮画了就得点得动：以前只处理关闭，第 9 件之后的藏品永远翻不到。
-	var pages := maxi(1, ceili(owned_ids(view).size() / float(PAGE_SIZE)))
+	var pages := maxi(1, ceili(visible_ids(view).size() / float(PAGE_SIZE)))
 	if PREVIOUS_PAGE.has_point(point) and view.collectible_page > 0:
 		view.collectible_page -= 1
 	elif NEXT_PAGE.has_point(point) and view.collectible_page + 1 < pages:

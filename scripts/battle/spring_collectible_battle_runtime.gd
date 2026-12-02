@@ -1352,6 +1352,10 @@ static func finish_mirror_tax(battle, context: Dictionary, succeeded: bool) -> v
 			flags["mirror_tax_pending_cost_amount"] = cost_amount
 			flags["mirror_tax_pending_cost_actor"] = str(flags.get("mirror_tax_reservation_actor", ""))
 			flags["mirror_tax_pending_cost_turn"] = battle.turn_number
+		else:
+			flags.erase("mirror_tax_reservation_type")
+			flags.erase("mirror_tax_reservation_amount")
+			flags.erase("mirror_tax_reservation_actor")
 	else:
 		flags.erase("mirror_tax_reservation_type")
 		flags.erase("mirror_tax_reservation_amount")

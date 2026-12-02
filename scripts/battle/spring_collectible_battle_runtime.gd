@@ -783,7 +783,7 @@ static func _apply_second_shadow(battle, event: Dictionary) -> void:
 		return
 	var amount: int = mini(260, maxi(1, roundi(float(actor.combat_attack()) * 0.35)))
 	battle.ledger.collectible_triggered["second_shadow"] = true
-	DamagePipelineScript.apply(battle, target_id, amount, actor_id, "col_second_shadow", "shadow", false)
+	DamagePipelineScript.apply(battle, target_id, amount, actor_id, "col_second_shadow", "physical", false)
 
 
 static func _apply_skewed_astrolabe_action(battle, event: Dictionary, action_kind: String) -> void:

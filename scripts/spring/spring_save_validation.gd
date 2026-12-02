@@ -5,7 +5,7 @@ const SpringItemCatalog = preload("res://scripts/spring/spring_item_catalog.gd")
 
 const SECTIONS := [
 	"map", "resources", "hero", "battle_carry",
-	"event_choices", "pending_event", "event_log", "price", "shop", "route_plan", "party_vitals", "pending_battle_settlement",
+	"event_choices", "pending_event", "event_log", "price", "shop", "route_plan", "party_vitals", "pending_battle_settlement", "collectible_state",
 ]
 
 

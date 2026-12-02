@@ -33,6 +33,7 @@ func _run() -> void:
 	_test_a_duplicate_item_never_asks_to_swap()
 	_test_an_owned_stat_collectible_pays_coins_instead()
 	_test_the_hoard_fallback_speaks_of_collectibles()
+	_test_false_star_turns_one_hidden_hoard_collectible_into_three_choices()
 	_test_seasonal_event_tables_are_sound()
 
 
@@ -433,3 +434,18 @@ func _test_an_owned_stat_collectible_pays_coins_instead() -> void:
 	_check(run.collectibles.count(&"relic_spring_charm") == 1, "the owned collectible is not duplicated")
 	_check(run.coins == coins_before + 40, "a duplicate pays the fallback instead of nothing")
 	_check(not str(log).contains("获得藏品"), "the log does not claim a collectible arrived")
+
+
+
+func _test_false_star_turns_one_hidden_hoard_collectible_into_three_choices() -> void:
+	var run := _fresh_run()
+	_check(run.grant_collectible(&"col_false_star"), "false star can be granted")
+	var result: Dictionary = CatalogScript.resolve(run, &"hidden_hoard", 0)
+	_check(bool(result.get("ok", false)), "hidden hoard still resolves while false star is owned")
+	_check(bool(result.get("false_star_reward", false)), "false star marks the choice as used for this run")
+	_check(run.reward_choices.size() == 3, "false star presents three distinct collectible choices")
+	var choices: Array = run.reward_choices.duplicate()
+	_check(choices.size() == 3 and choices[0] != choices[1] and choices[1] != choices[2] and choices[0] != choices[2],
+		"false star never offers duplicate choices")
+	var second: Dictionary = CatalogScript.resolve(run, &"hidden_hoard", 0)
+	_check(not bool(second.get("false_star_reward", false)), "false star cannot trigger a second time in the same run")

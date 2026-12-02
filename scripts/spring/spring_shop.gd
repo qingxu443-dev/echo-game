@@ -292,6 +292,36 @@ func _price(category: String) -> int:
 	return maxi(1, int(round(float(base) * price_multiplier)))
 
 
+
+## Final displayed price, including the Debt Note surcharge. The surcharge is
+## clipped to the remaining run-wide 180-coin budget and is identical in UI and
+## transaction validation.
+func price_for_entry(entry: Dictionary, run) -> int:
+	var base: int = int(entry.get("price", 0))
+	return base + _debt_note_surcharge(base, run)
+
+
+func service_price(run) -> int:
+	return SERVICE_REST_COST + _debt_note_surcharge(SERVICE_REST_COST, run)
+
+
+func _debt_note_surcharge(base: int, run) -> int:
+	if run == null or not bool(run.collectible_state.get("debt_note_active_shop", false)):
+		return 0
+	if not run.has_collectible(&"col_debt_note"):
+		return 0
+	var remaining: int = maxi(0, int(run.collectible_state.get("debt_note_remaining", 0)))
+	if remaining <= 0:
+		return 0
+	return mini(remaining, maxi(0, ceili(float(base) * 0.15)))
+
+
+func _commit_debt_note_surcharge(base: int, actual: int, run) -> void:
+	var extra: int = maxi(0, actual - base)
+	if extra <= 0:
+		return
+	run.collectible_state["debt_note_remaining"] = maxi(0, int(run.collectible_state.get("debt_note_remaining", 0)) - extra)
+
 # --- buying ------------------------------------------------------------------
 
 ## 这件东西现在为什么交付不了；空字符串表示能交付。灰显和成交共用这一份判断：
@@ -317,7 +347,7 @@ func can_buy(index: int, run) -> bool:
 		return false
 	if not delivery_blocker(entry, run).is_empty():
 		return false
-	return run.coins >= int(entry.get("price", 0))
+	return run.coins >= price_for_entry(entry, run)
 
 
 ## Atomic: the coins leave and the goods arrive together, or nothing happens.
@@ -336,7 +366,8 @@ func buy(index: int, run) -> Dictionary:
 	if not blocker.is_empty():
 		result["message"] = blocker
 		return result
-	var price: int = int(entry.get("price", 0))
+	var base_price: int = int(entry.get("price", 0))
+	var price: int = price_for_entry(entry, run)
 	if not run.spend_coins(price):
 		result["message"] = "花钿不足：需要 %d，现有 %d。" % [price, run.coins]
 		return result
@@ -470,7 +501,7 @@ func can_use_service(service_id: String, run) -> bool:
 		return false
 	if not SpringVitality.any_wounded(run):
 		return false
-	return run.coins >= SERVICE_REST_COST
+	return run.coins >= service_price(run)
 
 
 ## One service per shop (§7.2 keeps "已完成服务" across visits). The rest is
@@ -486,18 +517,24 @@ func use_service(service_id: String, run) -> Dictionary:
 	if not SpringVitality.any_wounded(run):
 		result["message"] = "生命已满，不需要疗养。"
 		return result
-	if not run.spend_coins(SERVICE_REST_COST):
-		result["message"] = "花钿不足：疗养需要 %d。" % SERVICE_REST_COST
+	var base_price: int = SERVICE_REST_COST
+	var price: int = service_price(run)
+	if not run.spend_coins(price):
+		result["message"] = "花钿不足：疗养需要 %d。" % price
 		return result
 	var healed: int = run.heal_fraction(SERVICE_REST_FRACTION)
 	services_done.append(service_id)
+	_commit_debt_note_surcharge(base_price, price, run)
 	result["ok"] = true
 	result["message"] = "疗养完毕，回复 %d 点生命。" % healed
 	return result
 
 
-static func service_label(service_id: String) -> String:
+static func service_label(service_id: String, run = null) -> String:
 	if service_id == SERVICE_REST:
-		return "疗养（%d 花钿 · 回复 %d%% 生命）" % [SERVICE_REST_COST, int(SERVICE_REST_FRACTION * 100.0)]
+		var price: int = SERVICE_REST_COST
+		if run != null:
+			price = SpringShop.new().service_price(run)
+		return "疗养（%d 花钿 · 回复 %d%% 生命）" % [price, int(SERVICE_REST_FRACTION * 100.0)]
 	return service_id
 

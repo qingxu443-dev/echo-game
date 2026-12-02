@@ -2,12 +2,14 @@ extends "res://tests/framework/test_case.gd"
 
 const CatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const RunScript = preload("res://scripts/spring/spring_run.gd")
+const EventCatalogScript = preload("res://scripts/spring/spring_event_catalog.gd")
 const ItemArtViewScript = preload("res://scripts/ui/item_art_view.gd")
 const CollectibleExplorationScript = preload("res://scripts/spring/spring_collectible_exploration.gd")
 
 func _run() -> void:
 	_test_full_standard_catalog_is_100_and_all_new_entries_are_pool_eligible()
 	_test_debt_note_has_immediate_reward_and_capped_shop_surcharge()
+	_test_false_star_turns_hidden_hoard_into_a_three_item_choice()
 	_test_first_expansion_batch_is_registered()
 	_test_new_common_effects_use_supported_effect_kinds()
 	_test_pool_boundaries_remain_intact()
@@ -386,3 +388,22 @@ func _test_reverse_compass_reveals_one_nonspoiler_fact_per_layer() -> void:
 					break
 			_check(collectible_name.is_empty() or not shop_info.contains(collectible_name),
 				"reverse compass does not reveal the specific collectible reward")
+
+
+
+func _test_false_star_turns_hidden_hoard_into_a_three_item_choice() -> void:
+	var run = RunScript.begin(73111)
+	_check(run.grant_collectible(&"col_false_star"), "false star can be granted")
+	var before_count: int = run.collectibles.size()
+	var result: Dictionary = EventCatalogScript.resolve(run, &"hidden_hoard", 0)
+	_check(bool(result.get("ok", false)), "hidden hoard option resolves with false star")
+	_check(bool(result.get("false_star_reward", false)), "false star announces a deferred choice reward")
+	_check(run.reward_choices.size() == 3, "false star offers three distinct collectible choices")
+	var unique: Dictionary = {}
+	for id in run.reward_choices:
+		unique[id] = true
+		_check(not run.has_collectible(id), "%s is not already owned when offered" % String(id))
+	_check(unique.size() == 3, "false star does not offer duplicate choices")
+	_check(bool(run.collectible_state.get("false_star_used", false)), "false star can only modify one hidden reward per run")
+	_check(run.collectibles.size() == before_count + 1,
+		"false star defers the ordinary collectible while leaving the event's separate stat collectible intact")

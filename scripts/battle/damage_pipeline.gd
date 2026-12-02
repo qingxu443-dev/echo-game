@@ -92,7 +92,7 @@ static func apply(
 		if roll < clampf(float(attacker.crit_rate), 0.0, 100.0):
 			critical_multiplier = maxf(1.0, float(attacker.crit_damage) / 100.0)
 	var collectible_flat_reduction: int = CollectibleBattleRuntimeScript.incoming_flat_reduction(
-		battle, target, attacker, effective_amount, damage_type, critical_multiplier
+		battle, target, attacker, effective_amount, damage_type, critical_multiplier, action_id, resolving_intent_id
 	)
 	var no_additional_reductions: Array[int] = []
 	var damage_result: Dictionary = target.apply_damage_with_result(

@@ -44,6 +44,22 @@ static func apply(
 	var had_oathkeeper_mark: bool = target.team == "enemy" and statuses.has_status(target_actor_id, &"oathkeeper_mark")
 	var chain_mark_key: String = "chain_marks_target:%s" % target_actor_id
 	var had_chain_mark: bool = target.team == "enemy" and bool(battle.ledger.collectible_flags.get(chain_mark_key, false))
+	var dot_remaining_damage: int = 0
+	var dot_source_actor_id: String = ""
+	if target.team == "enemy":
+		var ignition = statuses.get_status(target_actor_id, &"dest_lee_ignition")
+		if ignition != null:
+			dot_source_actor_id = ignition.source_actor_id
+			var remaining_ticks: int = mini(2, maxi(0, int(ignition.enemy_turns_remaining)))
+			if action_id == "dest_lee_ignition_dot":
+				remaining_ticks = maxi(0, remaining_ticks - 1)
+			var dot_source = actors.get(dot_source_actor_id)
+			if dot_source != null:
+				var dot_multiplier: float = 0.40 if ignition.stacks >= 2 else 0.25
+				var per_tick: int = CombatMathScript.calculate_raw_damage(dot_source.combat_attack(), dot_multiplier)
+				dot_remaining_damage = per_tick * remaining_ticks
+				dot_remaining_damage -= int(battle.ledger.collectible_flags.get("black_sun_dot_reduction:%s" % target_actor_id, 0))
+				dot_remaining_damage = maxi(0, dot_remaining_damage)
 	var effective_amount: int = amount
 	var judgment_key: String = "silent_judgment_weakened:%s" % source_actor_id
 	if target.team == "player" and actors.get(source_actor_id) != null and actors[source_actor_id].team == "enemy" and bool(battle.ledger.collectible_flags.get(judgment_key, false)):
@@ -151,6 +167,8 @@ static func apply(
 		battle._emit_event("actor_defeated", target_actor_id, "", "enemy", {
 			"had_oathkeeper_mark": had_oathkeeper_mark,
 			"had_chain_mark": had_chain_mark,
+			"dot_remaining_damage": dot_remaining_damage,
+			"dot_source_actor_id": dot_source_actor_id,
 		})
 		if MushroomBossRuntimeScript.is_spore(target):
 			MushroomBossRuntimeScript.on_spore_defeated(battle, target)

@@ -69,6 +69,7 @@ func _ready() -> void:
 	controller.single_active_party = true
 	controller.run_state = run_state
 	controller.ledger.collectible_flags["mirror_tax_coins"] = int(payload.get("run_coins", 0))
+	controller.ledger.collectible_flags["endless_equation_tags"] = Array(payload.get("endless_equation_tags", [])).duplicate()
 	add_child(controller)
 	controller.battle_event.connect(_on_battle_event)
 	controller.battle_finished.connect(_on_battle_finished)

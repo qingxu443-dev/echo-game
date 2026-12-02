@@ -238,6 +238,11 @@ static func _draw_ward_node(canvas: CanvasItem, controller, cell: Vector2i, node
 # --- standee actors ----------------------------------------------------------------
 
 static func _draw_single_actor(canvas: CanvasItem, controller, actor_id: String, actor, base_pos: Vector2, fx_state: Dictionary) -> void:
+	if String(actor.archetype) == "mushroom_boss":
+		_draw_mushroom_boss(canvas, actor, base_pos, float(fx_state.get("time", 0.0)), float(fx_state.get("hit_flash", {}).get(actor_id, 0.0)))
+		_draw_mushroom_boss_hp(canvas, controller, actor, base_pos)
+		_draw_overhead_badges(canvas, controller, actor_id, base_pos + Vector2(0.0, -112.0), float(fx_state.get("time", 0.0)))
+		return
 	if actor.is_downed():
 		_draw_downed_actor(canvas, actor, base_pos)
 		return
@@ -318,6 +323,50 @@ static func _draw_single_actor(canvas: CanvasItem, controller, actor_id: String,
 	_draw_overhead_badges(canvas, controller, actor_id, foot_pos + Vector2(0.0, badge_y), t)
 
 
+static func _draw_mushroom_boss(canvas: CanvasItem, actor, base_pos: Vector2, t: float, flash: float) -> void:
+	var pulse: float = 0.5 + 0.5 * sin(t * 2.2)
+	P.draw_iso_ellipse(canvas, base_pos + Vector2(0.0, 4.0), 72.0, 38.0, P.SHADOW_COLOR, true)
+	# Broad ivory stem, visibly larger than an ordinary tactical standee.
+	var stem := PackedVector2Array([
+		base_pos + Vector2(-24.0, -6.0), base_pos + Vector2(24.0, -6.0),
+		base_pos + Vector2(18.0, -86.0), base_pos + Vector2(-18.0, -86.0),
+	])
+	canvas.draw_colored_polygon(stem, Color("#d7c7a3").lerp(Color.WHITE, flash * 0.35))
+	P.draw_polyline_closed(canvas, stem, Color("#65543f"), 2.0)
+	# Oversized red cap, drawn as a smooth polygon so no external art is required.
+	var cap_center: Vector2 = base_pos + Vector2(0.0, -91.0 - pulse * 2.0)
+	var cap := PackedVector2Array()
+	for i in range(40):
+		var angle: float = TAU * float(i) / 40.0
+		cap.append(cap_center + Vector2(cos(angle) * 78.0, sin(angle) * 38.0))
+	var cap_color := Color("#a83232").lerp(Color("#f3a05a"), flash * 0.55)
+	canvas.draw_colored_polygon(cap, cap_color)
+	P.draw_polyline_closed(canvas, cap, Color("#542323"), 2.4)
+	for spot in [Vector2(-42.0, -103.0), Vector2(0.0, -116.0), Vector2(43.0, -100.0), Vector2(-18.0, -80.0), Vector2(28.0, -78.0)]:
+		canvas.draw_circle(base_pos + spot, 6.0, Color("#f3dfbd"))
+	# Small eyes make the cap read as the boss rather than a terrain prop.
+	canvas.draw_circle(base_pos + Vector2(-16.0, -62.0), 4.0, Color("#241b18"))
+	canvas.draw_circle(base_pos + Vector2(16.0, -62.0), 4.0, Color("#241b18"))
+
+
+static func _draw_mushroom_boss_hp(canvas: CanvasItem, controller, actor, base_pos: Vector2) -> void:
+	var width: float = 148.0
+	var rect := Rect2(base_pos.x - width * 0.5, base_pos.y + 18.0, width, 7.0)
+	canvas.draw_rect(rect.grow(1.5), P.HP_BG, true)
+	var ratio: float = clampf(float(actor.health) / float(maxi(1, actor.max_health)), 0.0, 1.0)
+	if ratio > 0.0:
+		canvas.draw_rect(Rect2(rect.position, Vector2(width * ratio, rect.size.y)), P.HP_ENEMY, true)
+	var state: Dictionary = controller.mushroom_boss_state
+	var title: String = "天才少蘑  %d/%d" % [actor.health, actor.max_health]
+	var progress: String = "最终阶段"
+	if int(state.get("stage", 1)) < 2:
+		progress = "召唤 %d/5  ·  结算 %d/5  ·  击败 %d" % [int(state.get("spawned", 0)), int(state.get("resolved", 0)), int(state.get("defeated", 0))]
+	canvas.draw_string(ThemeDB.fallback_font, Vector2(base_pos.x - 88.0, base_pos.y + 39.0), title, HORIZONTAL_ALIGNMENT_CENTER, 176.0, 10, P.TEXT_ON_DARK)
+	canvas.draw_string(ThemeDB.fallback_font, Vector2(base_pos.x - 96.0, base_pos.y + 52.0), progress, HORIZONTAL_ALIGNMENT_CENTER, 192.0, 9, P.TEXT_ON_DARK)
+	var stats: String = "攻 %d  ·  防 %d  ·  法抗 %d" % [actor.attack, actor.defense, actor.magic_resistance]
+	canvas.draw_string(ThemeDB.fallback_font, Vector2(base_pos.x - 96.0, base_pos.y + 64.0), stats, HORIZONTAL_ALIGNMENT_CENTER, 192.0, 9, P.TEXT_ON_DARK)
+
+
 static func _draw_fallback_token(canvas: CanvasItem, actor, center: Vector2, flash: float) -> void:
 	var body_color := P.PLAYER_BODY if actor.team == "player" else P.ENEMY_BODY
 	var outline := P.PLAYER_OUTLINE if actor.team == "player" else P.ENEMY_OUTLINE
@@ -358,8 +407,11 @@ static func _draw_floor_status_rings(canvas: CanvasItem, controller, actor_id: S
 
 static func _draw_overhead_badges(canvas: CanvasItem, controller, actor_id: String, top_pos: Vector2, t: float = 0.0) -> void:
 	var tags: Array[Dictionary] = []
+	var actor = controller.get_actor(actor_id)
 	if controller.statuses.has_status(actor_id, &"absolute_guard"):
 		tags.append({"text": "守", "color": P.RING_GUARD})
+	if actor != null and actor.mushroom_slowed_until_turn >= controller.turn_number:
+		tags.append({"text": "缓", "color": Color("#a7c9ee")})
 	if controller.statuses.has_status(actor_id, &"oathkeeper_mark"):
 		tags.append({"text": "印", "color": P.MARK_LABEL})
 	if controller.statuses.has_status(actor_id, &"sakura_petal_mark"):
@@ -367,7 +419,18 @@ static func _draw_overhead_badges(canvas: CanvasItem, controller, actor_id: Stri
 	var ign = controller.statuses.get_status(actor_id, &"dest_lee_ignition")
 	if ign != null and ign.stacks > 0:
 		tags.append({"text": "燃%d" % ign.stacks, "color": Color("#ff8a4c")})
-	var actor = controller.get_actor(actor_id)
+	if actor != null and actor.team == "player":
+		var mushroom_state: Dictionary = controller.mushroom_boss_state
+		var base_maxima: Dictionary = mushroom_state.get("base_max_health", {})
+		var base_max: int = int(base_maxima.get(actor_id, actor.max_health))
+		if base_max > actor.max_health:
+			tags.append({"text": "蚀", "color": Color("#d5a7ee")})
+	if actor != null and String(actor.archetype) == "mushroom_spore":
+		tags.append({"text": "孢%d" % int(actor.mushroom_spore_index), "color": Color("#b5f2bd")})
+	if actor != null and String(actor.archetype) == "mushroom_boss":
+		var mushroom_state: Dictionary = controller.mushroom_boss_state
+		var stage_text: String = "最终阶段" if int(mushroom_state.get("stage", 1)) >= 2 else "孢子 %d/5" % int(mushroom_state.get("spawned", 0))
+		tags.append({"text": stage_text, "color": Color("#ffbd75")})
 	var counter_imminent := false
 	if actor != null and actor.team == "enemy":
 		var ord_txt: String = BoardThreatViewScript.intent_order_badge(controller, actor_id)
@@ -459,7 +522,7 @@ static func _find_look_target_pos(controller, actor_id: String, actor, fx_state:
 			var hcell: Vector2i = fx_state["hover_cell"]
 			for other_id in controller.actors:
 				var other = controller.actors[other_id]
-				if other.team == "enemy" and other.is_alive() and other.cell == hcell:
+				if other.team == "enemy" and other.is_alive() and other.occupied_cells().has(hcell):
 					return P.cell_center(other.cell)
 		# Otherwise face the nearest living enemy
 		var best_dist: int = 999
@@ -522,6 +585,8 @@ static func _resolve_actor_texture(actor, prefer_back: bool = false) -> Texture2
 
 	for key in lookup_keys:
 		var tex := TextureCache.get_texture(ACTOR_SPRITE_DIR + key + ".png")
+		if tex == null:
+			tex = TextureCache.get_texture(ACTOR_SPRITE_DIR + key + ".svg")
 		if tex != null:
 			return tex
 	return null

@@ -393,6 +393,11 @@ static func action_label_zh(action_id: String) -> String:
 		"pursuit_intercept": return "拦路截击"
 		"ward_stance": return "结界突进"
 		"ward_ally": return "壁垒护佑"
+		"mushroom_summon": return "孢子即将生成"
+		"mushroom_spore_erosion": return "孢子侵蚀（最大生命 -5%）"
+		"mushroom_cap_slam": return "菌盖重击"
+		"mushroom_spore_burst": return "暴怒喷发"
+		"mushroom_mycelium": return "菌丝蔓延"
 		"tolerance_counter": return "容忍反击"
 		_: return ""
 
@@ -433,7 +438,7 @@ static func push_event_callout(controller, event: Dictionary, popups: Array, imp
 static func has_living_actor_at(controller, cell: Vector2i) -> bool:
 	for actor_id in controller.actors:
 		var a = controller.actors[actor_id]
-		if a.is_alive() and a.cell == cell:
+		if a.is_alive() and a.occupied_cells().has(cell):
 			return true
 	return false
 

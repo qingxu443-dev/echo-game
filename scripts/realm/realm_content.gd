@@ -17,6 +17,7 @@ extends RefCounted
 
 const SPRING: StringName = &"spring"
 const SUMMER: StringName = &"summer"
+const SUMMER_GUARANTEED_EVENT: String = "mushroom_secret_realm"
 const AUTUMN: StringName = &"autumn"
 const WINTER: StringName = &"winter"
 ## 冬之后的终章。进它需要集齐四时花露（用户 2026-11-29 定），所以它不是一个
@@ -241,6 +242,7 @@ static func _summer_profile() -> Dictionary:
 		# 夏之境没有"没有寄出的信"——那是春之境的锚点，塞进别的季节就是错的故事。
 		"anchor_event": "",
 		"reveal_only_event": "",
+		"guaranteed_event": SUMMER_GUARANTEED_EVENT,
 		"battle_pool": _sorted(EncounterScript.SUMMER_ENCOUNTERS.keys()),
 		"elite_pool": _sorted(EncounterScript.ELITES.keys()),
 		"boss_pool": _sorted(EncounterScript.BOSS_ROTATION),
@@ -252,7 +254,7 @@ static func _summer_profile() -> Dictionary:
 static func _event_pool(table: Dictionary) -> Array:
 	var pool: Array = []
 	for event_id in _sorted(table.keys()):
-		if event_id == SPRING_REVEAL_ONLY_EVENT or event_id == SPRING_ANCHOR_EVENT:
+		if event_id == SPRING_REVEAL_ONLY_EVENT or event_id == SPRING_ANCHOR_EVENT or event_id == SUMMER_GUARANTEED_EVENT:
 			continue
 		pool.append(event_id)
 	return pool

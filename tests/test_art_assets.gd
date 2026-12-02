@@ -5,7 +5,7 @@ class FacingProbe extends RefCounted:
 	var intents := []
 
 func _run() -> void:
-	for definition in EnemyCatalog.definitions():
+	for definition in EnemyCatalog.all_definitions():
 		var id := String(definition.archetype_id)
 		var actor := BattleActor.new("art_" + id, "enemy", Vector2i(2, 3), 100, id, 10, 0, 0)
 		actor.archetype = id
@@ -14,7 +14,10 @@ func _run() -> void:
 		var back := BoardObjectsView._resolve_actor_texture(actor, true)
 		_check(front != null, id + " has a real board standee")
 		_check(back != null and back != front, id + " has its own rear view instead of front fallback")
-		_check(TextureCache.get_texture("res://assets/actors/portraits/" + id + ".png") != null, id + " inspector portrait loads")
+		var portrait := TextureCache.get_texture("res://assets/actors/portraits/" + id + ".png")
+		if portrait == null:
+			portrait = TextureCache.get_texture("res://assets/actors/portraits/" + id + ".svg")
+		_check(portrait != null, id + " inspector portrait loads")
 		if front != null:
 			_check(_is_cutout(front), id + " standee has real transparent margins and opaque subject")
 			var size := ActorArtLayout.standee_size(actor, front.get_size())

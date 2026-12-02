@@ -1,6 +1,7 @@
 class_name DestLeeSkillEffects
 extends RefCounted
 const G=preload("res://scripts/battle/grid_rules.gd")
+const C=preload("res://scripts/battle/combat_geometry.gd")
 const M=preload("res://scripts/battle/combat_math.gd")
 const E=preload("res://scripts/battle/skill_executor.gd")
 const IGNITION:StringName=&"dest_lee_ignition"
@@ -40,8 +41,9 @@ static func can_aim(battle,skill,target)->bool:
 	var caster=battle.get_active_character()
 	if caster==null or target==null or not caster.is_alive() or not target.is_alive():
 		return false
-	var d=G.manhattan_distance(caster.cell,target.cell)
-	return d>=skill.min_range and d<=skill.max_range and d<=2 and (d<=1 or _ray_clear(caster.cell,target.cell,battle.get_sight_blockers(caster.actor_id),true))
+	var aim_cell:Vector2i=C.closest_footprint_cell(caster.cell,target)
+	var d=G.manhattan_distance(caster.cell,aim_cell)
+	return d>=skill.min_range and d<=skill.max_range and d<=2 and (d<=1 or _ray_clear(caster.cell,aim_cell,battle.get_sight_blockers(caster.actor_id),true))
 static func can_aim_cell(battle,skill,aim:Vector2i)->bool:
 	var caster=battle.get_active_character()
 	if caster==null or not caster.is_alive() or not G.is_inside_bounds(aim,battle.grid_size):
@@ -65,6 +67,13 @@ static func area_cells(battle,skill,aim:Vector2i)->Dictionary:
 				continue
 			cells[cell]=true
 	return cells
+static func _actor_intersects_cells(actor, cells:Dictionary)->bool:
+	for cell in actor.occupied_cells():
+		if cells.has(cell):
+			return true
+	return false
+
+
 static func _lee(battle):
 	return battle.get_actor("dest_lee")
 static func _try_ignition_recovery(battle,trigger_kind:String)->bool:
@@ -167,16 +176,18 @@ static func _resolve_ember(battle,death:Dictionary)->void:
 		var actor=battle.actors[id]
 		if actor.team!="enemy" or not actor.is_alive():
 			continue
-		var dx=absi(actor.cell.x-center.x)
-		var dy=absi(actor.cell.y-center.y)
-		if dx<=1 and dy<=1 and _ray_clear(center,actor.cell,battle.blocked_cells,true):
+		var hit_cell:Vector2i=C.closest_footprint_cell(center,actor)
+		var dx=absi(hit_cell.x-center.x)
+		var dy=absi(hit_cell.y-center.y)
+		if dx<=1 and dy<=1 and _ray_clear(center,hit_cell,battle.blocked_cells,true):
 			targets.append(actor)
 	targets.sort_custom(func(a,b):return String(a.actor_id)<String(b.actor_id))
 	for target in targets:
 		if not battle.ledger.dest_lee_chain_hit_targets.has(target.actor_id):
 			battle.ledger.dest_lee_chain_hit_targets[target.actor_id]=true
-			var dx=absi(target.cell.x-center.x)
-			var dy=absi(target.cell.y-center.y)
+			var hit_cell:Vector2i=C.closest_footprint_cell(center,target)
+			var dx=absi(hit_cell.x-center.x)
+			var dy=absi(hit_cell.y-center.y)
 			var mult=ORTHO if dx==0 or dy==0 else DIAGONAL
 			battle._apply_damage(target.actor_id,M.calculate_raw_damage(lee.combat_attack(),mult),lee.actor_id,EMBER_ACTION,"magical")
 		if target.is_alive():
@@ -209,6 +220,8 @@ static func _run_blackflame_shot(battle,skill,target_id:String)->bool:
 		_ignite(battle,target,1)
 	end_batch(battle)
 	E.gain_active_energy(battle,caster.actor_id)
+	battle.trigger_mushroom_rage(caster.actor_id,"attack")
+	battle.trigger_mushroom_war_spirit(caster.actor_id)
 	battle._emit_event("attack_resolved",caster.actor_id,target.actor_id,String(skill.skill_id))
 	battle._check_battle_end()
 	return true
@@ -222,7 +235,7 @@ static func _run_black_rain(battle,skill,aim:Vector2i)->bool:
 	var targets:Array=[]
 	for id in battle.actors.keys():
 		var actor=battle.actors[id]
-		if actor.team=="enemy" and actor.is_alive() and cells.has(actor.cell):
+		if actor.team=="enemy" and actor.is_alive() and _actor_intersects_cells(actor,cells):
 			targets.append(actor)
 	targets.sort_custom(func(a,b):return String(a.actor_id)<String(b.actor_id))
 	begin_batch(battle)
@@ -235,6 +248,9 @@ static func _run_black_rain(battle,skill,aim:Vector2i)->bool:
 	_damage_objects(battle,cells,caster,skill.damage_multiplier,String(skill.skill_id))
 	end_batch(battle)
 	E.gain_active_energy(battle,caster.actor_id)
+	if not targets.is_empty():
+		battle.trigger_mushroom_rage(caster.actor_id,"attack")
+		battle.trigger_mushroom_war_spirit(caster.actor_id)
 	battle._emit_event("skill_resolved",caster.actor_id,"","skill=dest_lee_black_rain targets=%d"%targets.size())
 	battle._check_battle_end()
 	return true
@@ -291,6 +307,8 @@ static func _run_city_burn(battle,skill,_target:String="")->bool:
 	for center in centers:
 		battle.statuses.remove_status(String(center.actor_id),IGNITION)
 	E.gain_active_energy(battle,caster.actor_id)
+	battle.trigger_mushroom_rage(caster.actor_id,"attack")
+	battle.trigger_mushroom_war_spirit(caster.actor_id)
 	battle._emit_event("skill_resolved",caster.actor_id,"","skill=dest_lee_city_burn targets=%d"%centers.size())
 	battle._check_battle_end()
 	return true
@@ -306,13 +324,15 @@ static func _run_daybreak_ends(battle,skill,aim:Vector2i)->bool:
 	if not caster.spend_ultimate_energy(caster.ultimate_energy_max):
 		battle.ap.refund(skill.ap_cost)
 		return false
+	var total_targets: int = 0
 	for mult in skill.hit_multipliers:
 		var targets:Array=[]
 		for id in battle.actors.keys():
 			var actor=battle.actors[id]
-			if actor.team=="enemy" and actor.is_alive() and cells.has(actor.cell):
+			if actor.team=="enemy" and actor.is_alive() and _actor_intersects_cells(actor,cells):
 				targets.append(actor)
 		targets.sort_custom(func(a,b):return String(a.actor_id)<String(b.actor_id))
+		total_targets += targets.size()
 		begin_batch(battle)
 		var raw=M.calculate_raw_damage(caster.combat_attack(),mult)
 		for target in targets:
@@ -322,6 +342,9 @@ static func _run_daybreak_ends(battle,skill,aim:Vector2i)->bool:
 				_ignite(battle,target,1)
 		_damage_objects(battle,cells,caster,mult,String(skill.skill_id))
 		end_batch(battle)
+	if total_targets > 0:
+		battle.trigger_mushroom_rage(caster.actor_id,"attack")
+		battle.trigger_mushroom_war_spirit(caster.actor_id)
 	battle._emit_event("skill_resolved",caster.actor_id,"","skill=dest_lee_daybreak_ends aim=%s rounds=4"%str(aim))
 	battle._check_battle_end()
 	return true

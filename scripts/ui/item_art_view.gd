@@ -62,7 +62,12 @@ static func texture_for(item_id: String) -> Texture2D:
 		# Alias targets are constants above, so this cannot admit an arbitrary path.
 		for target in ALIASES.values(): _known_ids[str(target)] = true
 	if not _known_ids.has(art_id): return null
-	return TextureCache.get_texture(DIRECTORY + art_id + ".png")
+	var texture := TextureCache.get_texture(DIRECTORY + art_id + ".png")
+	if texture != null:
+		return texture
+	# A few newer one-off collectibles are authored as vector cutouts. Keep the
+	# established PNGs first, but let those assets use the same inventory path.
+	return TextureCache.get_texture(DIRECTORY + art_id + ".svg")
 
 static func draw(canvas: CanvasItem, item_id: String, rect: Rect2, tint: Color = Color.WHITE) -> void:
 	var texture := texture_for(item_id)

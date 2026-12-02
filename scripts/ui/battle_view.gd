@@ -68,8 +68,6 @@ func _ready() -> void:
 	controller = ControllerScript.new()
 	controller.single_active_party = true
 	controller.run_state = run_state
-	controller.ledger.collectible_flags["mirror_tax_coins"] = int(payload.get("run_coins", 0))
-	controller.ledger.collectible_flags["endless_equation_tags"] = Array(payload.get("endless_equation_tags", [])).duplicate()
 	add_child(controller)
 	controller.battle_event.connect(_on_battle_event)
 	controller.battle_finished.connect(_on_battle_finished)
@@ -118,6 +116,9 @@ func _begin_spring_fight() -> void:
 	var loot_seed: int = int(Time.get_unix_time_from_system()) & 0x7FFFFFFF
 	LootCatalogScript.seed_rng(loot_seed)
 	_start_level(0)
+	controller.ledger.collectible_flags["mirror_tax_coins"] = int(payload.get("run_coins", 0))
+	controller.ledger.collectible_flags["endless_equation_tags"] = Array(payload.get("endless_equation_tags", [])).duplicate()
+	CollectibleBattleRuntimeScript.on_intents_planned(controller)
 	var ashen_bonus: float = float(payload.get("ashen_ticket_enemy_health_bonus", 0.0))
 	if ashen_bonus > 0.0:
 		for actor_id in controller.actors:

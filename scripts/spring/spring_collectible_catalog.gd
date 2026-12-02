@@ -658,7 +658,7 @@ const COLLECTIBLES := {
 		"name": "无尽方程", "desc": "每场首次触发3种不同藏品机制标签后，按最早触发的3类各结算一次：代价交换=全队240护盾；节奏调度=+1临时AP；状态连锁=对负面状态最多敌人造成220真实伤害；空间阵位=全队伤害+12%持续1回合；生死逆转=全队恢复最大生命5%（每人上限100）；探索命运=+60花钿；队伍协同=全队160护盾。每场1次；生成效果不触发其他藏品。", "rarity": RARITY_LEGENDARY,
 		"pool": "any", "type": "passive", "branch": "advanced",
 		"effect": {"kind": "battle_rule", "rule": "endless_equation"},
-		"interaction": {"triggers": ["collectible_effect_resolved"], "emits": ["collectible_effect_resolved"],
+		"interaction": {"triggers": ["damage_applied", "status_applied", "healing_applied", "actor_moved", "enemy_skill_interrupted"], "emits": ["collectible_effect_resolved"],
 			"writes": ["battle.collectible.endless_equation"], "stack_policy": "independent", "phase": 30,
 			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false},
 	},

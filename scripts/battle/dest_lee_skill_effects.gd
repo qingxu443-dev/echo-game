@@ -364,6 +364,13 @@ static func tick_ignition(battle)->void:
 		if target==null or not target.is_alive() or status==null or status.enemy_turns_remaining==3:
 			continue
 		var mult=TWO_DOT if status.stacks>=2 else ONE_DOT
-		battle._apply_damage(id,M.calculate_raw_damage(lee.combat_attack(),mult),lee.actor_id,DOT_ACTION,"magical")
+		var raw_damage:int=M.calculate_raw_damage(lee.combat_attack(),mult)
+		var reduction_key:String="black_sun_dot_reduction:%s"%id
+		var reduction:int=mini(raw_damage,int(battle.ledger.collectible_flags.get(reduction_key,0)))
+		if reduction>0:
+			battle.ledger.collectible_flags[reduction_key]=int(battle.ledger.collectible_flags.get(reduction_key,0))-reduction
+		var final_damage:int=maxi(0,raw_damage-reduction)
+		if final_damage>0:
+			battle._apply_damage(id,final_damage,lee.actor_id,DOT_ACTION,"magical")
 		_try_ignition_recovery(battle,"dot")
 	end_batch(battle)

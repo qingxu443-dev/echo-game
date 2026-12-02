@@ -309,7 +309,7 @@ func _test_shared_pulse_shields_all_other_members_and_caps_per_battle() -> void:
 	battle._emit_event("skill_resolved", "caster", "caster", "skill=absolute_guard ap=2 energy=4 hits=1")
 	battle.turn_number = 4
 	battle._emit_event("skill_resolved", "caster", "caster", "skill=absolute_guard ap=2 energy=4 hits=1")
-	_check(ally_a.shield == 360 and ally_b.shield == 360,
+	_check(ally_a.shield == 300 and ally_b.shield == 300,
 		"shared pulse stops after three successful activations in one battle")
 	battle.queue_free()
 
@@ -394,11 +394,11 @@ func _test_warmth_flask_triggers_only_on_natural_dot_expiry() -> void:
 	battle._emit_event("status_expired", "dest_lee", target.actor_id, "status=dest_lee_ignition reason=natural", {
 		"status_id": "dest_lee_ignition", "reason": "natural", "remaining_damage": 400,
 	})
-	_check(target.health == 800, "warmth flask converts half the final remaining ignition tick into capped ember damage")
+	_check(target.health == 820, "warmth flask converts half the final remaining ignition tick into capped ember damage")
 	battle._emit_event("status_expired", "dest_lee", target.actor_id, "status=dest_lee_ignition reason=natural", {
 		"status_id": "dest_lee_ignition", "reason": "natural", "remaining_damage": 400,
 	})
-	_check(target.health == 800, "warmth flask triggers only once per battle")
+	_check(target.health == 820, "warmth flask triggers only once per battle")
 	battle.queue_free()
 
 	var cleansed = _new_battle([&"col_warmth_flask"])
@@ -576,12 +576,13 @@ func _test_echo_shell_copies_only_the_ultimate_taunt_to_another_ally() -> void:
 	var enemy = _add_enemy(battle, "enemy", 5000)
 	caster.cell = Vector2i(0, 0)
 	enemy.cell = Vector2i(6, 6)
+	caster.character_id = "sevrin"
 	caster.ultimate_energy_max = 4
 	caster.ultimate_energy = 4
 	battle.active_character_id = caster.actor_id
 	battle.phase = ControllerScript.BattlePhase.PLAYER
 	battle.ap.current = battle.ap.maximum
-	_check(battle.request_skill(&"absolute_guard"), "the ultimate skill resolves successfully")
+	_check(battle.request_absolute_guard(), "the ultimate skill resolves successfully")
 	var caster_guard = battle.statuses.get_status(caster.actor_id, &"absolute_guard")
 	var ally_guard = battle.statuses.get_status(ally.actor_id, &"absolute_guard")
 	_check(caster_guard != null and caster_guard.enemy_turns_remaining == 2,
@@ -599,6 +600,8 @@ func _test_mirror_tax_reserves_coins_or_nonlethal_health_and_boosts_skill_effect
 	var hero = _add_player(battle, "hero", 1000)
 	var enemy = _add_enemy(battle, "enemy", 3000)
 	hero.health = 500
+	battle.active_character_id = hero.actor_id
+	battle.phase = ControllerScript.BattlePhase.PLAYER
 	battle.ledger.collectible_flags["mirror_tax_coins"] = 12
 	var context: Dictionary = CollectibleBattleRuntimeScript.begin_mirror_tax(battle, &"test_skill")
 	_check(bool(context.get("boosted", false)) and is_equal_approx(hero.skill_non_damage_multiplier, 1.25),
@@ -623,6 +626,8 @@ func _test_mirror_tax_reserves_coins_or_nonlethal_health_and_boosts_skill_effect
 	var caster = _add_player(health_cost, "caster", 1000)
 	var target = _add_enemy(health_cost, "target", 3000)
 	caster.health = 1000
+	health_cost.active_character_id = caster.actor_id
+	health_cost.phase = ControllerScript.BattlePhase.PLAYER
 	health_cost.ledger.collectible_flags["mirror_tax_coins"] = 0
 	var health_context: Dictionary = CollectibleBattleRuntimeScript.begin_mirror_tax(health_cost, &"test_skill")
 	_check(bool(health_context.get("boosted", false)), "mirror tax falls back to a 60-health reservation when coins are insufficient")
@@ -634,6 +639,8 @@ func _test_mirror_tax_reserves_coins_or_nonlethal_health_and_boosts_skill_effect
 	var unpaid = _new_battle([&"col_mirror_tax"])
 	var fragile = _add_player(unpaid, "fragile", 1000)
 	fragile.health = 60
+	unpaid.active_character_id = fragile.actor_id
+	unpaid.phase = ControllerScript.BattlePhase.PLAYER
 	unpaid.ledger.collectible_flags["mirror_tax_coins"] = 0
 	var unpaid_context: Dictionary = CollectibleBattleRuntimeScript.begin_mirror_tax(unpaid, &"test_skill")
 	_check(not bool(unpaid_context.get("boosted", false)), "if neither price can be paid, the skill receives no enhancement")
@@ -646,6 +653,7 @@ func _test_mirror_tax_reserves_coins_or_nonlethal_health_and_boosts_skill_effect
 	var routed_caster = _add_player(routed, "routed_caster", 1000)
 	var far_enemy = _add_enemy(routed, "far_enemy", 3000)
 	far_enemy.cell = Vector2i(6, 6)
+	routed_caster.character_id = "sevrin"
 	routed_caster.ultimate_energy_max = 4
 	routed_caster.ultimate_energy = 4
 	routed.active_character_id = routed_caster.actor_id

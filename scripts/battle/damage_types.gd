@@ -29,7 +29,7 @@ static func resistance_for(actor, damage_type: String) -> int:
 	match damage_type:
 		PHYSICAL:
 			var penalty: int = int(actor.defense_penalty) if "defense_penalty" in actor else 0
-			return maxi(0, int(actor.defense) - maxi(0, penalty))
+			return maxi(0, int(actor.combat_defense()) - maxi(0, penalty))
 		MAGICAL:
 			return actor.magic_resistance
 		TRUE_DAMAGE:

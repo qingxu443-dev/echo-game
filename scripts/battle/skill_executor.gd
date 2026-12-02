@@ -57,7 +57,7 @@ static func absolute_guard(battle) -> bool:
 			battle.ap.refund(skill.ap_cost)
 		return false
 
-	var raw_damage: int = CombatMathScript.calculate_raw_damage(caster.defense, skill.damage_multiplier)
+	var raw_damage: int = CombatMathScript.calculate_raw_damage(caster.combat_defense(), skill.damage_multiplier)
 	var radius: int = battle.run_state.ultimate_radius() if battle.run_state != null else 1
 	var hit_targets: Array = []
 	for actor_id in actors.keys():
@@ -133,7 +133,7 @@ static func oath_shield(battle, target_actor_id: String = "") -> bool:
 	var caster_id: String = caster.actor_id
 	var vow_stacks: int = battle.get_oath_vow_stacks(caster_id)
 	var mod_bonus: int = battle.run_state.shield_bonus() if battle.run_state != null else 0
-	var raw_shield: int = roundi(float(caster.defense) * OATH_SHIELD_DEFENSE_MULTIPLIER) + vow_stacks * OATH_SHIELD_VOW_FLAT + mod_bonus
+	var raw_shield: int = roundi(float(caster.combat_defense()) * OATH_SHIELD_DEFENSE_MULTIPLIER) + vow_stacks * OATH_SHIELD_VOW_FLAT + mod_bonus
 	var shielded_ids: Array[String] = [caster_id]
 	if resolved_target_id != caster_id:
 		shielded_ids.append(resolved_target_id)
@@ -214,7 +214,7 @@ static func judgment_mark_v2(battle, target_actor_id: String) -> bool:
 		battle.ap.refund(skill.ap_cost)
 		return false
 	gain_active_energy(battle, caster_id)
-	var raw_damage: int = CombatMathScript.calculate_raw_damage(caster.defense, skill.damage_multiplier)
+	var raw_damage: int = CombatMathScript.calculate_raw_damage(caster.combat_defense(), skill.damage_multiplier)
 	battle._apply_damage(target_actor_id, raw_damage, caster_id, "oathkeeper_judgment_mark", String(skill.damage_type))
 	battle.trigger_mushroom_rage(caster_id, "attack")
 	battle.trigger_mushroom_war_spirit(caster_id)

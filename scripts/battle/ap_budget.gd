@@ -12,6 +12,12 @@ static func temporary_limit(base: int) -> int:
 
 var maximum: int
 var current: int
+## Additional room earned by mushroom grants in this turn.
+var food_bonus: int = 0
+
+func temporary_maximum() -> int:
+	return temporary_limit(maximum) + food_bonus
+
 ## Optional callback invoked whenever AP is actually spent (amount: int).
 var on_spend: Callable = Callable()
 
@@ -27,10 +33,11 @@ func _init(ap_maximum: int = 5) -> void:
 ## 界面只画 5 格；直接用 `temporary_limit` 又会在平时多画两个空格，看着像"掉了上限"。
 ## 所以取"正常上限"与"当前持有"的较大者，再用临时上限封顶。
 func display_ceiling() -> int:
-	return maxi(maximum, mini(current, temporary_limit(maximum)))
+	return maxi(maximum, mini(current, temporary_limit(maximum) + food_bonus))
 
 
 func reset() -> void:
+	food_bonus = 0
 	current = maximum
 
 

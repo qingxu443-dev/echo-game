@@ -246,6 +246,11 @@ func use_backpack_item(index: int, battle, actor) -> String:
 	if kind == LootCatalogScript.KIND_CONSUMABLE:
 		if actor == null or not actor.is_alive():
 			return "当前无法使用道具。"
+		var food := str(item.get("food_effect", ""))
+		if not food.is_empty() and (battle == null or battle.phase != battle.BattlePhase.PLAYER):
+			return "此道具只能在我方战斗回合使用。"
+		if not food.is_empty() and not SupplyFoodEffects.apply(battle, actor, food):
+			return "未知的补给效果，未消耗道具。"
 		backpack.remove_at(index)
 		var heal: int = int(item.get("heal", 0))
 		if heal > 0:
@@ -257,7 +262,7 @@ func use_backpack_item(index: int, battle, actor) -> String:
 			hero_health = actor.health
 		var ap_gain: int = int(item.get("ap_gain", 0))
 		if ap_gain > 0 and battle != null and battle.ap != null:
-			battle.ap.current = mini(APBudget.temporary_limit(battle.ap.maximum), battle.ap.current + ap_gain)
+			battle.ap.current = mini(battle.ap.temporary_maximum(), battle.ap.current + ap_gain)
 		var sh_gain: int = int(item.get("shield_gain", 0))
 		if sh_gain > 0:
 			actor.grant_shield(actor.shield + sh_gain)

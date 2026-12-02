@@ -180,7 +180,7 @@ static func _pierce_blossom(battle, skill, target_actor_id: String) -> bool:
 ## orthogonal cells. An occupied ally tile is never treated as an empty aim.
 static func flowing_wind_landing_cell(battle, skill, aim_cell: Vector2i) -> Vector2i:
 	var caster = battle.get_active_character()
-	if caster == null or not caster.is_alive():
+	if caster == null or not caster.is_alive() or caster.movement_locked():
 		return Vector2i(-1, -1)
 	if not CombatGeometryScript.can_aim_cell(battle, skill, aim_cell, 0, true):
 		return Vector2i(-1, -1)
@@ -312,7 +312,7 @@ static func _falling_petals(battle, skill, aim: Vector2i) -> bool:
 	for cell in cells:
 		var node: Dictionary = battle.beacons.get(cell, {})
 		if node.get("kind", "") == "ward_node" and int(node.get("health", 0)) > 0:
-			battle.damage_beacon_at(cell, CombatMathScript.calculate_raw_damage(caster.attack, skill.damage_multiplier), caster.actor_id, String(skill.skill_id))
+			battle.damage_beacon_at(cell, CombatMathScript.calculate_raw_damage(caster.combat_attack(), skill.damage_multiplier), caster.actor_id, String(skill.skill_id))
 	for actor in targets:
 		if actor.is_alive():
 			apply_petal_mark(battle, caster, actor)
@@ -360,7 +360,7 @@ static func _endless_fragrance(battle, skill, _target_actor_id: String = "") -> 
 		for target in targets:
 			if not target.is_alive():
 				continue
-			var raw_damage: int = CombatMathScript.calculate_raw_damage(caster.attack, multipliers[hit_index])
+			var raw_damage: int = CombatMathScript.calculate_raw_damage(caster.combat_attack(), multipliers[hit_index])
 			var action_id := "sakura_endless_fragrance_finisher" if hit_index == last_index else "sakura_endless_fragrance"
 			battle._apply_damage(target.actor_id, raw_damage, caster.actor_id, action_id, String(skill.damage_type))
 			# Only the hit that lands the killing blow counts, so a target already
@@ -459,7 +459,7 @@ static func _apply_segments(battle, caster, skill, targets: Array, action_id: St
 static func _apply_one_hit(battle, caster, target, multiplier: float, action_id: String, damage_type: String = "physical") -> bool:
 	if not target.is_alive():
 		return false
-	var raw_damage: int = CombatMathScript.calculate_raw_damage(caster.attack, multiplier)
+	var raw_damage: int = CombatMathScript.calculate_raw_damage(caster.combat_attack(), multiplier)
 	battle._apply_damage(target.actor_id, raw_damage, caster.actor_id, action_id, damage_type)
 	return not target.is_alive()
 
@@ -485,7 +485,7 @@ static func _check_echo_return(battle, caster, target, multiplier: float = ECHO_
 		return false
 	if GridRulesScript.manhattan_distance(caster.cell, target.cell) != 1:
 		return false
-	var raw_damage: int = CombatMathScript.calculate_raw_damage(caster.attack, multiplier)
+	var raw_damage: int = CombatMathScript.calculate_raw_damage(caster.combat_attack(), multiplier)
 	battle._apply_damage(target.actor_id, raw_damage, caster.actor_id, "sakura_echo_return", "physical")
 	var killed: bool = not target.is_alive()
 

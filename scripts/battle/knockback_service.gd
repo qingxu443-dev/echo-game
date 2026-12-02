@@ -5,7 +5,7 @@ const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
 
 static func apply(battle, caster, target, direction: Vector2i, collision_damage: int, collision_events: bool = true) -> int:
-	if direction == Vector2i.ZERO:
+	if direction == Vector2i.ZERO or target.movement_locked():
 		return 0
 	if target != null and String(target.archetype) == "mushroom_boss":
 		if collision_events:

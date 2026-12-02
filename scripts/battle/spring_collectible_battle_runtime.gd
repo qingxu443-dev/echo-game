@@ -97,6 +97,7 @@ static func on_event(battle, event: Dictionary) -> void:
 		"enemy_skill_interrupted":
 			_apply_stopped_watch(battle, event)
 			_apply_opening_theatre(battle, event)
+			_apply_silent_judgment(battle, event)
 		"turn_ended":
 			_arm_pierced_coin(battle, event)
 		"player_turn_started":
@@ -890,3 +891,51 @@ static func _apply_chain_of_marks(battle, event: Dictionary) -> void:
 	battle._emit_event("collectible_effect_resolved", str(event.get("actor_id", "")), next_target.actor_id,
 		"collectible=col_chain_of_marks effect=mark_transfer vulnerability=%.2f" % vulnerability,
 		{"vulnerability": vulnerability, "transfer": transfers + 1})
+
+
+
+## Called immediately after the next enemy intent set is planned.
+## A pending judgment cancels one interruptible charged action; otherwise it
+## weakens that enemy's next damaging action instead.
+static func on_intents_planned(battle) -> void:
+	if not owns(battle, &"col_silent_judgment"):
+		return
+	var pending_ids: Array[String] = []
+	for key in battle.ledger.collectible_flags.keys():
+		var key_text: String = str(key)
+		if key_text.begins_with("silent_judgment_pending:"):
+			pending_ids.append(key_text.trim_prefix("silent_judgment_pending:"))
+	for enemy_id in pending_ids:
+		var has_candidate: bool = false
+		for intent in battle.intents:
+			if intent.source_actor_id != enemy_id or intent.state != BattleIntentScript.IntentState.ACTIVE:
+				continue
+			if intent.action_id in ["wait", "pursuit", "ward_ally", "ward_stance", "lock_on"]:
+				continue
+			has_candidate = true
+			if intent.interruptible and intent.action_id not in ["phase_transition", "summon_phase"]:
+				intent.cancel("collectible_silent_judgment")
+				battle.ledger.collectible_flags.erase("silent_judgment_pending:%s" % enemy_id)
+				battle._emit_event("collectible_effect_resolved", "", enemy_id,
+					"collectible=col_silent_judgment effect=cancel_next_empowered_intent")
+			else:
+				battle.ledger.collectible_flags["silent_judgment_weakened:%s" % enemy_id] = true
+				battle.ledger.collectible_flags.erase("silent_judgment_pending:%s" % enemy_id)
+				battle._emit_event("collectible_effect_resolved", "", enemy_id,
+					"collectible=col_silent_judgment effect=weaken_next_attack amount=30")
+			break
+		if not has_candidate:
+			continue
+
+
+static func _apply_silent_judgment(battle, event: Dictionary) -> void:
+	if not owns(battle, &"col_silent_judgment"):
+		return
+	if bool(battle.ledger.collectible_triggered.get("silent_judgment", false)):
+		return
+	var enemy_id: String = str(event.get("actor_id", ""))
+	var enemy = battle.actors.get(enemy_id)
+	if enemy == null or enemy.team != "enemy":
+		return
+	battle.ledger.collectible_triggered["silent_judgment"] = true
+	battle.ledger.collectible_flags["silent_judgment_pending:%s" % enemy_id] = true

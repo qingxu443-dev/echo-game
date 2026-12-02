@@ -39,6 +39,7 @@ func _run() -> void:
 	_test_final_moment_is_an_active_skill_with_deferred_cost_and_ap_penalty()
 	_test_echo_shell_copies_only_the_ultimate_taunt_to_another_ally()
 	_test_mirror_tax_reserves_coins_or_nonlethal_health_and_boosts_skill_effects()
+	_test_endless_equation_resolves_three_distinct_tags_once_per_battle()
 
 
 func _new_battle(collectible_ids: Array[StringName]):
@@ -658,3 +659,34 @@ func _test_mirror_tax_reserves_coins_or_nonlethal_health_and_boosts_skill_effect
 	_check(int(routed.ledger.collectible_flags.get("mirror_tax_coins", -1)) == 0,
 		"the controller-integrated reservation is paid at turn end")
 	routed.queue_free()
+
+
+
+func _test_endless_equation_resolves_three_distinct_tags_once_per_battle() -> void:
+	var battle = _new_battle([&"col_endless_equation"])
+	var hero = _add_player(battle, "hero", 1000)
+	var marked = _add_enemy(battle, "marked", 5000)
+	var other = _add_enemy(battle, "other", 5000)
+	battle.active_character_id = hero.actor_id
+	battle.ap.current = 0
+	battle.ledger.collectible_flags["mirror_tax_coins"] = 10
+	battle.statuses.apply_status(&"dest_lee_ignition", hero.actor_id, marked.actor_id, 1, 2)
+	battle.statuses.apply_status(&"oathkeeper_mark", hero.actor_id, marked.actor_id, 1, 1)
+	battle.statuses.apply_status(&"stun", hero.actor_id, other.actor_id, 1, 1)
+	CollectibleBattleRuntimeScript._record_endless_equation_tag(battle, "exploration_fate")
+	CollectibleBattleRuntimeScript._record_endless_equation_tag(battle, "rhythm_scheduling")
+	_check(not bool(battle.ledger.collectible_triggered.get("endless_equation", false)),
+		"two different mechanism tags are not enough to resolve the equation")
+	CollectibleBattleRuntimeScript._record_endless_equation_tag(battle, "status_chain")
+	_check(bool(battle.ledger.collectible_triggered.get("endless_equation", false)),
+		"the third distinct tag resolves Endless Equation")
+	_check(int(battle.ledger.collectible_flags.get("mirror_tax_coins", 0)) == 70,
+		"exploration fate adds 60 coins to the battle wallet")
+	_check(battle.ap.current == 1, "rhythm scheduling grants one temporary AP")
+	_check(marked.health == 4780 and other.health == 5000,
+		"status chain deals 220 true damage to the enemy with the most negative statuses")
+	var tags_before: Array = battle.ledger.collectible_flags.get("endless_equation_tags", []).duplicate()
+	CollectibleBattleRuntimeScript._record_endless_equation_tag(battle, "team_synergy")
+	_check(tags_before.size() == 3 and battle.ledger.collectible_flags.get("endless_equation_tags", []).size() == 3,
+		"duplicate or later tags cannot retrigger the once-per-battle equation")
+	battle.queue_free()

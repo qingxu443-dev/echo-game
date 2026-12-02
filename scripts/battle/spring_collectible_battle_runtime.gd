@@ -688,6 +688,7 @@ static func _track_kill_source(battle, event: Dictionary) -> void:
 	var target = battle.actors.get(str(event.get("target_id", "")))
 	if target != null and target.team == "enemy" and target.is_defeated():
 		battle.ledger.collectible_flags["last_kill_source"] = str(event.get("actor_id", ""))
+		battle.ledger.collectible_flags["last_kill_action"] = str(event.get("action_id", ""))
 
 
 static func _apply_hungry_blade_kill(battle, event: Dictionary) -> void:
@@ -700,7 +701,7 @@ static func _apply_hungry_blade_kill(battle, event: Dictionary) -> void:
 	var count: int = int(battle.ledger.collectible_flags.get("hungry_blade_kills", 0))
 	if count >= 3:
 		return
-	var action_key: String = "%d:%s" % [battle.turn_number, source_id]
+	var action_key: String = "%d:%s" % [battle.turn_number, str(battle.ledger.collectible_flags.get("last_kill_action", ""))]
 	var used: Dictionary = battle.ledger.collectible_flags.get("hungry_blade_action_keys", {})
 	if used.has(action_key):
 		return

@@ -71,6 +71,15 @@ static func grave_compass_info(run, target: SpringPlace) -> String:
 			continue
 		var adjacent: SpringPlace = run.map.node(StringName(raw_id))
 		if adjacent != null:
-			return "墓园罗盘：相邻路线类别「%s」" % run.title_of(adjacent)
+			var category: String = "未知"
+			match adjacent.kind:
+				SpringPlace.Kind.BATTLE: category = "普通战斗"
+				SpringPlace.Kind.ELITE: category = "精英战斗"
+				SpringPlace.Kind.EVENT: category = "事件"
+				SpringPlace.Kind.SHOP: category = "商店"
+				SpringPlace.Kind.REST: category = "休整"
+				SpringPlace.Kind.HIDDEN: category = "隐藏地点"
+				SpringPlace.Kind.BOSS: category = "首领"
+			return "墓园罗盘：相邻路线类别「%s」" % category
 	return "墓园罗盘：已记录相邻路线；下一家商店价格 +10%。"
 

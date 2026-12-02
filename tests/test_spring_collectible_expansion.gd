@@ -418,7 +418,6 @@ func _test_unwritten_route_modifies_hidden_and_boss_reward_choices_per_layer() -
 	var hidden_places = run.map.places_of(SpringPlace.Kind.HIDDEN)
 	_check(not hidden_places.is_empty(), "generated Spring map contains a hidden node")
 	if hidden_places.is_empty():
-		run.queue_free()
 		return
 	run.current_node = hidden_places[0].id
 	var hidden_result: Dictionary = EventCatalogScript.resolve(run, &"hidden_hoard", 0)
@@ -437,4 +436,3 @@ func _test_unwritten_route_modifies_hidden_and_boss_reward_choices_per_layer() -
 		var second_hand: Array[StringName] = BridgeScript.roll_boss_choices(run, 73113)
 		_check(first_hand.size() == 2, "unwritten route removes one option from this layer's first boss reward")
 		_check(second_hand.size() == 3, "later boss reward rolls on the same layer return to the normal choice count")
-	run.queue_free()

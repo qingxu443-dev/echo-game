@@ -116,7 +116,7 @@ static func _draw_buy(canvas: CanvasItem, font: Font, shop, run) -> void:
 		var entry: Dictionary = shop.stock[index]
 		var rect := row_rect(index)
 		var remaining: int = int(entry.get("remaining", 0))
-		var price: int = ShopScript.price_for_entry(entry, run)
+		var price: int = shop.price_for_entry(entry, run)
 		# 能否购买由 SpringShop.can_buy 说了算：这里曾经自己写了一份
 		# `remaining > 0 and run.coins >= price`，与商店侧的规则是两份副本，
 		# 将来加限购或折扣时界面会先亮起再报错。

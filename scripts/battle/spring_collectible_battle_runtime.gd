@@ -106,6 +106,7 @@ static func on_event(battle, event: Dictionary) -> void:
 			_apply_silent_judgment(battle, event)
 		"turn_ended":
 			_arm_pierced_coin(battle, event)
+			_settle_mirror_tax(battle)
 			_expire_outside_mirror(battle, event)
 			_apply_final_moment_end_turn(battle)
 			_restore_final_moment_ap_cap(battle)
@@ -125,11 +126,13 @@ static func on_event(battle, event: Dictionary) -> void:
 		"oath_shield_applied":
 			_track_scales_of_worlds(battle, event, "shield")
 		"battle_victory":
+			_settle_mirror_tax(battle)
 			_apply_final_moment_end_turn(battle)
 			_apply_moon_bandage(battle)
 			_apply_black_spring_cost(battle)
 			_apply_disgraced_will_cost(battle)
 		"battle_defeat":
+			_settle_mirror_tax(battle)
 			_apply_final_moment_end_turn(battle)
 		"actor_moved":
 			var moved_actor = battle.actors.get(str(event.get("actor_id", "")))
@@ -355,6 +358,9 @@ static func outgoing_damage_multiplier(battle, attacker, target, action_id: Stri
 	var multiplier: float = 1.0
 	if owns(battle, &"col_final_moment") and int(battle.ledger.collectible_flags.get("final_moment_damage_turn", -1)) == battle.turn_number:
 		multiplier *= 1.25
+	var mirror_skill: String = str(battle.ledger.collectible_flags.get("mirror_tax_active_skill_id", ""))
+	if owns(battle, &"col_mirror_tax") and bool(battle.ledger.collectible_flags.get("mirror_tax_boosted", false)) and not mirror_skill.is_empty() and (action_id == mirror_skill or action_id.contains(mirror_skill)):
+		multiplier *= 1.15
 	if owns(battle, &"col_hungry_blade"):
 		multiplier *= 1.12
 	if owns(battle, &"col_borrowed_sun") and battle.turn_number <= 2:
@@ -1288,3 +1294,91 @@ static func _apply_echo_shell(battle, event: Dictionary) -> void:
 	battle.ledger.collectible_triggered["echo_shell"] = true
 	battle._emit_event("collectible_effect_resolved", caster_id, target.actor_id,
 		"collectible=col_echo_shell effect=copy_taunt duration=1", {"duration": 1})
+
+
+
+## Reserve the first skill's price before execution. A failed skill releases it;
+## a successful skill pays only at turn end.
+static func begin_mirror_tax(battle, skill_id: StringName) -> Dictionary:
+	if not owns(battle, &"col_mirror_tax") or battle.phase != battle.BattlePhase.PLAYER:
+		return {"started": false}
+	if int(battle.ledger.collectible_flags.get("mirror_tax_used_turn", -1)) == battle.turn_number:
+		return {"started": false}
+	var caster = battle.get_active_character()
+	if caster == null or not caster.is_alive():
+		return {"started": false}
+	var flags: Dictionary = battle.ledger.collectible_flags
+	var cost_type: String = ""
+	var cost_amount: int = 0
+	if int(flags.get("mirror_tax_coins", 0)) >= 12:
+		cost_type = "coins"
+		cost_amount = 12
+	elif caster.health > 60:
+		cost_type = "health"
+		cost_amount = 60
+	flags["mirror_tax_reservation_type"] = cost_type
+	flags["mirror_tax_reservation_amount"] = cost_amount
+	flags["mirror_tax_reservation_actor"] = caster.actor_id
+	flags["mirror_tax_active_skill_id"] = String(skill_id)
+	flags["mirror_tax_boosted"] = not cost_type.is_empty()
+	var previous_multipliers: Dictionary = {}
+	if not cost_type.is_empty():
+		for actor_id in battle.actors:
+			var actor = battle.actors[actor_id]
+			previous_multipliers[String(actor_id)] = actor.skill_non_damage_multiplier
+			actor.skill_non_damage_multiplier *= 1.25
+	flags["mirror_tax_previous_actor_multipliers"] = previous_multipliers
+	return {"started": true, "boosted": not cost_type.is_empty(), "skill_id": String(skill_id)}
+
+
+static func finish_mirror_tax(battle, context: Dictionary, succeeded: bool) -> void:
+	if not bool(context.get("started", false)):
+		return
+	var flags: Dictionary = battle.ledger.collectible_flags
+	var previous: Dictionary = flags.get("mirror_tax_previous_actor_multipliers", {})
+	for actor_id in previous:
+		var actor = battle.actors.get(String(actor_id))
+		if actor != null:
+			actor.skill_non_damage_multiplier = float(previous[actor_id])
+	flags.erase("mirror_tax_previous_actor_multipliers")
+	flags.erase("mirror_tax_active_skill_id")
+	flags.erase("mirror_tax_boosted")
+	if succeeded:
+		flags["mirror_tax_used_turn"] = battle.turn_number
+		var cost_type: String = str(flags.get("mirror_tax_reservation_type", ""))
+		var cost_amount: int = int(flags.get("mirror_tax_reservation_amount", 0))
+		if not cost_type.is_empty() and cost_amount > 0:
+			flags["mirror_tax_pending_cost_type"] = cost_type
+			flags["mirror_tax_pending_cost_amount"] = cost_amount
+			flags["mirror_tax_pending_cost_actor"] = str(flags.get("mirror_tax_reservation_actor", ""))
+			flags["mirror_tax_pending_cost_turn"] = battle.turn_number
+	else:
+		flags.erase("mirror_tax_reservation_type")
+		flags.erase("mirror_tax_reservation_amount")
+		flags.erase("mirror_tax_reservation_actor")
+
+
+static func _settle_mirror_tax(battle) -> void:
+	var pending_turn: int = int(battle.ledger.collectible_flags.get("mirror_tax_pending_cost_turn", -1))
+	if pending_turn != battle.turn_number:
+		return
+	var flags: Dictionary = battle.ledger.collectible_flags
+	var cost_type: String = str(flags.get("mirror_tax_pending_cost_type", ""))
+	var amount: int = int(flags.get("mirror_tax_pending_cost_amount", 0))
+	var actor_id: String = str(flags.get("mirror_tax_pending_cost_actor", ""))
+	if cost_type == "coins":
+		flags["mirror_tax_coins"] = maxi(0, int(flags.get("mirror_tax_coins", 0)) - amount)
+	elif cost_type == "health":
+		var caster = battle.actors.get(actor_id)
+		if caster != null and caster.is_alive():
+			caster.health = maxi(1, caster.health - amount)
+	flags.erase("mirror_tax_pending_cost_type")
+	flags.erase("mirror_tax_pending_cost_amount")
+	flags.erase("mirror_tax_pending_cost_actor")
+	flags.erase("mirror_tax_pending_cost_turn")
+	flags.erase("mirror_tax_reservation_type")
+	flags.erase("mirror_tax_reservation_amount")
+	flags.erase("mirror_tax_reservation_actor")
+	battle._emit_event("collectible_effect_resolved", actor_id, "",
+		"collectible=col_mirror_tax effect=paid_%s amount=%d" % [cost_type, amount],
+		{"cost_type": cost_type, "amount": amount})

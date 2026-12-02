@@ -12,6 +12,7 @@ func _run() -> void:
 	_test_debt_note_has_immediate_reward_and_capped_shop_surcharge()
 	_test_false_star_turns_hidden_hoard_into_a_three_item_choice()
 	_test_unwritten_route_modifies_hidden_and_boss_reward_choices_per_layer()
+	_test_ashen_ticket_offers_resources_and_consumes_next_battle_bonus()
 	_test_first_expansion_batch_is_registered()
 	_test_new_common_effects_use_supported_effect_kinds()
 	_test_pool_boundaries_remain_intact()
@@ -436,3 +437,46 @@ func _test_unwritten_route_modifies_hidden_and_boss_reward_choices_per_layer() -
 		var second_hand: Array[StringName] = BridgeScript.roll_boss_choices(run, 73113)
 		_check(first_hand.size() == 2, "unwritten route removes one option from this layer's first boss reward")
 		_check(second_hand.size() == 3, "later boss reward rolls on the same layer return to the normal choice count")
+
+
+
+func _test_ashen_ticket_offers_resources_and_consumes_next_battle_bonus() -> void:
+	var run = RunScript.begin(73114)
+	_check(run.grant_collectible(&"col_ashen_ticket"), "ashen ticket can be granted")
+	var battle_places = run.map.places_of(SpringPlace.Kind.BATTLE)
+	_check(not battle_places.is_empty(), "generated Spring map contains a battle node")
+	if battle_places.is_empty():
+		return
+	var place = battle_places[0]
+	run.current_node = place.id
+	var result: Dictionary = BridgeScript.settle_result(run, {
+		"result": "victory",
+		"kind": BridgeScript.KIND_BATTLE,
+		"place": String(place.id),
+		"seed": 73114,
+		"kills": [],
+		"carry": {},
+		"party_vitals": {},
+		"hero_health": run.hero_health,
+		"hero_max_health": run.effective_max_health(),
+	})
+	_check(run.reward_choices.size() == 2 and run.reward_choices.has(&"ashen_ticket_coins") and run.reward_choices.has(&"ashen_ticket_supplies"),
+		"the first non-boss victory on a layer offers 50 coins or one supply")
+	run.collectible_state["ashen_ticket_enemy_health_bonus"] = 0.08
+	run.collectible_state["ashen_ticket_enemy_health_bonus_region"] = String(run.region_id)
+	_check(is_equal_approx(BridgeScript._pending_ashen_ticket_bonus(run), 0.08),
+		"the selected ticket bonus is attached to the next battle in the same region")
+	BridgeScript.settle_result(run, {
+		"result": "victory",
+		"kind": BridgeScript.KIND_BATTLE,
+		"place": String(place.id),
+		"seed": 73115,
+		"kills": [],
+		"carry": {},
+		"party_vitals": {},
+		"hero_health": run.hero_health,
+		"hero_max_health": run.effective_max_health(),
+		"ashen_ticket_enemy_health_bonus_applied": 0.08,
+	})
+	_check(not run.collectible_state.has("ashen_ticket_enemy_health_bonus"),
+		"the bonus is consumed after the next battle actually starts and settles")

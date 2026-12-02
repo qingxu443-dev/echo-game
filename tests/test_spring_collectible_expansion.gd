@@ -7,6 +7,7 @@ const CollectibleExplorationScript = preload("res://scripts/spring/spring_collec
 
 func _run() -> void:
 	_test_full_standard_catalog_is_100_and_all_new_entries_are_pool_eligible()
+	_test_debt_note_has_immediate_reward_and_capped_shop_surcharge()
 	_test_first_expansion_batch_is_registered()
 	_test_new_common_effects_use_supported_effect_kinds()
 	_test_pool_boundaries_remain_intact()
@@ -60,6 +61,33 @@ func _test_full_standard_catalog_is_100_and_all_new_entries_are_pool_eligible() 
 		"normal=%d elite=%d boss=%d" % [normal.size(), elite.size(), boss.size()])
 	_check(boss_epic.size() == 25, "the boss epic draw excludes special mushroom collectibles")
 	_check(legendary.size() == 10, "the independent legendary draw contains all ten legendary collectibles")
+
+
+func _test_debt_note_has_immediate_reward_and_capped_shop_surcharge() -> void:
+	var run = RunScript.begin(73110)
+	_check(run != null, "debt note fixture can be created")
+	if run == null:
+		return
+	var before: int = run.coins
+	_check(run.grant_collectible(&"col_debt_note"), "debt note can be granted")
+	var note: String = run.collectible_acquisition_note(&"col_debt_note")
+	_check(run.coins == before + 150, "debt note grants 150 coins immediately")
+	_check(int(run.collectible_state.get("debt_note_remaining", 0)) == 180,
+		"debt note stores the 180-coin surcharge ceiling")
+	var shop = run.enter_shop()
+	_check(bool(run.collectible_state.get("debt_note_active_shop", false)),
+		"debt note marks the first of at most three shops")
+	if shop != null and not shop.stock.is_empty():
+		var entry: Dictionary = shop.stock[0]
+		var base: int = int(entry.get("price", 0))
+		_check(shop.price_for_entry(entry, run) >= base,
+			"debt note's actual price is never lower than the shelf price")
+		run.collectible_state["debt_note_remaining"] = 1
+		_check(shop.price_for_entry(entry, run) == base + 1,
+			"debt note clips the surcharge to the remaining budget")
+		run.leave_shop()
+		_check(shop.price_for_entry(entry, run) == base,
+			"leaving the shop restores the original displayed price")
 
 func _test_first_expansion_batch_is_registered() -> void:
 	var ids := CatalogScript.all_ids()

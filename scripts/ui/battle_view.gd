@@ -128,6 +128,7 @@ func _begin_spring_fight() -> void:
 				continue
 			enemy.max_health = maxi(1, roundi(float(enemy.max_health) * (1.0 + ashen_bonus)))
 			enemy.health = enemy.max_health
+	controller.ledger.collectible_flags["ashen_ticket_enemy_health_bonus_applied"] = ashen_bonus
 	_restore_spring_party_vitals(payload)
 
 ## Hands the outcome back to the map scene. Called from the settlement button.
@@ -161,7 +162,7 @@ func _return_to_map() -> void:
 		"party_vitals": party_vitals,
 		"carry": SpringBattleBridgeScript.pack_carry(run_state),
 		"mirror_tax_coins": int(controller.ledger.collectible_flags.get("mirror_tax_coins", payload.get("run_coins", -1))),
-		"ashen_ticket_enemy_health_bonus_applied": float(payload.get("ashen_ticket_enemy_health_bonus", 0.0)),
+		"ashen_ticket_enemy_health_bonus_applied": float(controller.ledger.collectible_flags.get("ashen_ticket_enemy_health_bonus_applied", payload.get("ashen_ticket_enemy_health_bonus", 0.0))),
 		"chests_saved": pending_rewards.size(),
 		"loot": pending_rewards.duplicate(true),
 		# Four settlement readers roll their rewards from this seed.

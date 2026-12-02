@@ -141,8 +141,8 @@ func _test_items_are_a_capped_bag() -> void:
 func _test_acquisition_note_matches_the_effect() -> void:
 	var run := _fresh_run()
 	run.dew_cap = 0
-	_check(run.collectible_acquisition_note(&"col_spring_vial") == "已收纳，但效果未能生效。",
-		"a passive whose effect cannot apply does not claim it was not consumed")
+	_check(run.collectible_acquisition_note(&"col_spring_vial") == "已收纳；四时花露容量不足，未获得额外花露。",
+		"a passive whose effect cannot apply reports the precise limitation without implying the collectible was lost")
 	run.dew_cap = 10
 	_check(run.collectible_acquisition_note(&"col_spring_vial").begins_with("获得 1 滴春露"),
 		"a passive that applies reports its own effect")

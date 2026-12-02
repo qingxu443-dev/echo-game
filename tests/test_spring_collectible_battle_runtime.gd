@@ -37,6 +37,7 @@ func _run() -> void:
 	_test_outside_mirror_repeats_damage_to_another_enemy_or_grants_fallback_shield()
 	_test_gravity_well_pulls_one_adjacent_enemy_into_the_vacated_tile()
 	_test_final_moment_is_an_active_skill_with_deferred_cost_and_ap_penalty()
+	_test_echo_shell_copies_only_the_ultimate_taunt_to_another_ally()
 
 
 func _new_battle(collectible_ids: Array[StringName]):
@@ -562,4 +563,29 @@ func _test_warmth_flask_is_emitted_by_natural_ignition_expiration() -> void:
 		"the ignition status is removed after its natural final tick")
 	_check(bool(battle.ledger.collectible_triggered.get("warmth_flask", false)),
 		"the natural expiry event consumes warmth flask's one-battle trigger")
+	battle.queue_free()
+
+
+
+func _test_echo_shell_copies_only_the_ultimate_taunt_to_another_ally() -> void:
+	var battle = _new_battle([&"col_echo_shell"])
+	var caster = _add_player(battle, "caster", 1000)
+	var ally = _add_player(battle, "ally", 1000)
+	var enemy = _add_enemy(battle, "enemy", 5000)
+	caster.cell = Vector2i(0, 0)
+	enemy.cell = Vector2i(6, 6)
+	caster.ultimate_energy_max = 4
+	caster.ultimate_energy = 4
+	battle.active_character_id = caster.actor_id
+	battle.phase = ControllerScript.BattlePhase.PLAYER
+	battle.ap.current = battle.ap.maximum
+	_check(battle.request_skill(&"absolute_guard"), "the ultimate skill resolves successfully")
+	var caster_guard = battle.statuses.get_status(caster.actor_id, &"absolute_guard")
+	var ally_guard = battle.statuses.get_status(ally.actor_id, &"absolute_guard")
+	_check(caster_guard != null and caster_guard.enemy_turns_remaining == 2,
+		"the original ultimate keeps its full two-phase taunt")
+	_check(ally_guard != null and ally_guard.enemy_turns_remaining == 1,
+		"echo shell copies only the non-damage taunt at half duration to another ally")
+	_check(bool(battle.ledger.collectible_triggered.get("echo_shell", false)),
+		"echo shell triggers only once after a successful ultimate")
 	battle.queue_free()

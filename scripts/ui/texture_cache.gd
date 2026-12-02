@@ -36,6 +36,15 @@ static func get_texture(path: String) -> Texture2D:
 	return loaded
 
 
+## CONTRACT: _test_png_and_vector_illustrations
+## PNG paintings and SVG cutouts share one lookup policy across battle and menus.
+static func get_illustration(path_stem: String) -> Texture2D:
+	var texture := get_texture(path_stem + ".png")
+	if texture != null:
+		return texture
+	return get_texture(path_stem + ".svg")
+
+
 ## Drops every cached texture. Only for tests and for tooling that rewrites assets
 ## at runtime; the game itself never needs to.
 static func clear() -> void:

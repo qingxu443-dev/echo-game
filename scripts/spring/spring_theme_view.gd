@@ -493,7 +493,7 @@ func _draw_enemies(font: Font, sx: float, sy: float) -> void:
 		var selected := index == selected_index
 		draw_rect(row, Color("#4a2735") if selected else Color("#2b202a"), true)
 		draw_rect(row, Color("#d59aa6") if selected else Color("#6b4b58", 0.45), false, 1.0)
-		var icon := TextureCache.get_texture("res://assets/actors/portraits/%s.png" % definition.archetype_id)
+		var icon := TextureCache.get_illustration("res://assets/actors/portraits/%s" % definition.archetype_id)
 		if icon != null: draw_texture_rect(icon, Rect2(row.position + Vector2(8 * sx, 6 * sy), Vector2(26 * sx, 26 * sy)), false)
 		_draw_text(font, definition.display_name_zh, row.position.x / sx + 44, row.position.y / sy + 25, 13, Color("#fff0e7"), 218)
 		_draw_text(font, str(entry.group), row.position.x / sx + 300, row.position.y / sy + 24, 10, Color("#d7aab1"), 90, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -502,7 +502,7 @@ func _draw_enemies(font: Font, sx: float, sy: float) -> void:
 	else:
 		var entry := _selected_enemy()
 		var definition: EnemyDefinition = entry.definition
-		var icon := TextureCache.get_texture("res://assets/actors/portraits/%s.png" % definition.archetype_id)
+		var icon := TextureCache.get_illustration("res://assets/actors/portraits/%s" % definition.archetype_id)
 		if icon != null: draw_texture_rect(icon, _r(1094, 208, 96, 96), false)
 		_draw_text(font, definition.display_name_zh, 552, 204, 25, Color("#fff0e7"), 500)
 		_draw_text(font, str(entry.group) + "  ·  " + str(definition.archetype_id), 554, 232, 11, Color("#d8a0ab"), 500)

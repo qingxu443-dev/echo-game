@@ -12,7 +12,7 @@ func _run() -> void:
 	_test_repeated_lookups_share_one_instance()
 	_test_missing_texture_is_cached_as_null()
 	_test_clear_forgets_every_entry()
-	_report()
+	_test_png_and_vector_illustrations()
 
 
 func _test_repeated_lookups_share_one_instance() -> void:
@@ -37,3 +37,17 @@ func _test_clear_forgets_every_entry() -> void:
 	_check(TextureCache.cached_path_count() == 2, "both probes are cached")
 	TextureCache.clear()
 	_check(TextureCache.cached_path_count() == 0, "clear drops every entry")
+
+
+func _test_png_and_vector_illustrations() -> void:
+	TextureCache.clear()
+	var painted := TextureCache.get_illustration("res://assets/actors/portraits/marksman")
+	_check(painted != null and painted.resource_path.ends_with("/marksman.png"), "painted portraits retain their PNG resource")
+	for id in ["mushroom_boss", "mushroom_spore"]:
+		var portrait := TextureCache.get_illustration("res://assets/actors/portraits/" + id)
+		_check(portrait != null and portrait.resource_path.ends_with("/%s.svg" % id), id + " vector portrait loads through the shared illustration path")
+	var missing := "res://assets/actors/portraits/__missing_illustration__"
+	var before := TextureCache.cached_path_count()
+	_check(TextureCache.get_illustration(missing) == null, "unknown illustrations retain the empty fallback")
+	_check(TextureCache.cached_path_count() == before + 2, "both supported format misses are remembered")
+	_check(TextureCache.get_illustration(missing) == null and TextureCache.cached_path_count() == before + 2, "repeated missing illustrations do not grow the cache")

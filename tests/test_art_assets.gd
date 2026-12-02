@@ -45,9 +45,23 @@ func _run() -> void:
 	_check(ItemArtView.texture_for("supply_bundle") == ItemArtView.texture_for("col_dried_ration"), "shop supplies use the same ration art")
 	_check(ItemArtView.texture_for("../../ui/main_menu_background") == null, "custom item id cannot select arbitrary resource art")
 	_check(ItemArtView.texture_for("unknown_old_item") == null, "unknown legacy items keep a text-only fallback")
+	_test_dedicated_spring_icons()
 	_test_rank_scale()
 	_test_app_icon()
 	_test_facing()
+
+func _test_dedicated_spring_icons() -> void:
+	# A reused icon passes the generic load/size checks. Check actual resource
+	# identity too, so catalogue expansion cannot silently borrow unrelated art.
+	var ids: Array[String] = SpringCollectibleCatalog.all_ids()
+	for id in SpringItemCatalog.all_ids():
+		# These three names moved catalogues without changing the physical item.
+		if id not in ["item_field_ration", "item_medicinal_pouch", "item_silk_bandage"]:
+			ids.append(id)
+	for id in ids:
+		var icon := ItemArtView.texture_for(id)
+		var own_paths := [ItemArtView.DIRECTORY + id + ".png", ItemArtView.DIRECTORY + id + ".svg"]
+		_check(icon != null and icon.resource_path in own_paths, id + " uses its own Spring illustration")
 
 func _is_cutout(texture: Texture2D) -> bool:
 	var image := texture.get_image()

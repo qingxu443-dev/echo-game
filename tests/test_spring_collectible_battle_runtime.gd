@@ -11,6 +11,7 @@ const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd"
 const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
 const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
 const DestLeeSkillEffectsScript = preload("res://scripts/battle/dest_lee_skill_effects.gd")
+const SkillBarViewScript = preload("res://scripts/ui/skill_bar_view.gd")
 
 func _run() -> void:
 	_test_stopped_watch_grants_once_and_respects_temporary_cap()
@@ -33,6 +34,7 @@ func _run() -> void:
 	_test_cinder_rebirth_converts_remaining_dot_on_death()
 	_test_outside_mirror_repeats_damage_to_another_enemy_or_grants_fallback_shield()
 	_test_gravity_well_pulls_one_adjacent_enemy_into_the_vacated_tile()
+	_test_final_moment_is_an_active_skill_with_deferred_cost_and_ap_penalty()
 
 
 func _new_battle(collectible_ids: Array[StringName]):
@@ -499,4 +501,41 @@ func _test_gravity_well_pulls_one_adjacent_enemy_into_the_vacated_tile() -> void
 		"gravity well pulls one adjacent enemy into the nearest newly empty tile without collisions")
 	_check(bool(battle.ledger.collectible_triggered.get("gravity_well", false)),
 		"gravity well spends its one battle trigger after a successful pull")
+	battle.queue_free()
+
+
+
+func _test_final_moment_is_an_active_skill_with_deferred_cost_and_ap_penalty() -> void:
+	var battle = _new_battle([&"col_final_moment"])
+	var hero = _add_player(battle, "hero", 1000)
+	var enemy = _add_enemy(battle, "enemy", 3000)
+	battle.active_character_id = hero.actor_id
+	battle.phase = ControllerScript.BattlePhase.PLAYER
+	battle.ap.maximum = 3
+	battle.ap.current = 2
+	var entries: Array = SkillBarViewScript.build_entries(battle)
+	var final_entry: Dictionary = {}
+	for entry in entries:
+		if str(entry.get("id", "")) == "col_final_moment":
+			final_entry = entry
+	_check(not final_entry.is_empty(), "final moment appears as an active button in the skill dock")
+	_check(SkillBarViewScript.is_affordable(battle, final_entry), "final moment is available before activation")
+	_check(battle.request_skill(&"col_final_moment"), "the active final moment command succeeds")
+	_check(battle.ap.current == 4, "final moment immediately grants up to two temporary AP")
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(battle, hero, enemy, "test_attack"), 1.25),
+		"final moment increases this turn's outgoing damage by 25%")
+	_check(not SkillBarViewScript.is_affordable(battle, final_entry), "final moment cannot be activated twice")
+	battle._emit_event("turn_ended", hero.actor_id, "", "turn=1", {"ap_remaining": 0})
+	_check(hero.health == 880, "final moment's end-turn cost removes 12% max health without killing")
+	_check(bool(battle.ledger.collectible_flags.get("final_moment_ap_penalty_pending", false)),
+		"final moment schedules its next-turn AP cap penalty")
+	battle.turn_number = 2
+	battle.ap.current = 5
+	battle._emit_event("player_turn_started", hero.actor_id, "", "turn=2")
+	_check(battle.ap.maximum == 2 and battle.ap.current == 4,
+		"the next player turn temporarily lowers the AP cap by one")
+	battle._emit_event("turn_ended", hero.actor_id, "", "turn=2", {"ap_remaining": 0})
+	_check(battle.ap.maximum == 3, "the AP cap returns to normal after the penalty turn")
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(battle, hero, enemy, "test_attack"), 1.0),
+		"the 25% damage boost expires at the end of the activation turn")
 	battle.queue_free()

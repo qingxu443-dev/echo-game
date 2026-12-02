@@ -352,7 +352,7 @@ func _test_silent_judgment_cancels_empowered_intent_or_weakens_next_attack() -> 
 	cancelled.intents.append(charged)
 	cancelled._emit_event("enemy_skill_interrupted", charged_enemy.actor_id, "", "action=charged_strike reason=control")
 	CollectibleBattleRuntimeScript.on_intents_planned(cancelled)
-	_check(charged.state == BattleIntentScript.IntentState.CANCELLED,
+	_check(charged.state == BattleIntentScript.IntentState.CANCELED,
 		"silent judgment cancels the interrupted elite's next interruptible empowered intent")
 	_check(not cancelled.ledger.collectible_flags.has("silent_judgment_pending:%s" % charged_enemy.actor_id),
 		"the pending judgment is consumed exactly once")

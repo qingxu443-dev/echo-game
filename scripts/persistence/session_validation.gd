@@ -34,7 +34,69 @@ static func battle_fields_error(data: Dictionary) -> String:
 	if not grid is Vector2i: return "grid_size: expected Vector2i"
 	for cell in data.controller.get("blocked_cells", {}):
 		if not cell is Vector2i or not GridRules.is_inside_bounds(cell, grid): return "blocked_cells: invalid coordinate"
+	for row in data.get("actors", []):
+		var footprint: Variant = row.get("footprint_size", Vector2i.ONE)
+		if not footprint is Vector2i or footprint.x < 1 or footprint.y < 1 or footprint.x > 5 or footprint.y > 5 or footprint.x % 2 == 0 or footprint.y % 2 == 0:
+			return "actors.footprint_size: invalid centered footprint"
+		var blocks: bool = not bool(row.get("is_benched", false)) and not bool(row.get("_is_defeated", false)) and (int(row.get("health", 0)) > 0 or bool(row.get("_is_downed", false)))
+		if blocks:
+			var center: Vector2i = row.get("cell", Vector2i(-1, -1))
+			var left: int = floori(float(footprint.x - 1) / 2.0)
+			var top: int = floori(float(footprint.y - 1) / 2.0)
+			for fy in range(footprint.y):
+				for fx in range(footprint.x):
+					var occupied_cell: Vector2i = center + Vector2i(fx - left, fy - top)
+					if not GridRules.is_inside_bounds(occupied_cell, grid):
+						return "actors.footprint_size: occupied tile outside grid"
+	var mushroom_error := _mushroom_state_error(data)
+	if not mushroom_error.is_empty(): return mushroom_error
 	return _fx_error(data.get("fx", {}))
+
+
+static func _mushroom_state_error(data: Dictionary) -> String:
+	var state: Variant = data.controller.get("mushroom_boss_state", {})
+	if not state is Dictionary:
+		return "mushroom_boss_state: expected Dictionary"
+	if state.is_empty():
+		return ""
+	var actor_rows: Dictionary = {}
+	for row in data.get("actors", []):
+		actor_rows[String(row.get("actor_id", ""))] = row
+	var boss_id: String = str(state.get("boss_id", ""))
+	if boss_id.is_empty() or not actor_rows.has(boss_id):
+		return "mushroom_boss_state.boss_id: unknown actor"
+	var boss: Dictionary = actor_rows[boss_id]
+	if String(boss.get("archetype", "")) != "mushroom_boss" or boss.get("footprint_size", Vector2i.ONE) != Vector2i(3, 3):
+		return "mushroom_boss_state: boss actor mismatch"
+	var spawned: int = int(state.get("spawned", -1))
+	var resolved: int = int(state.get("resolved", -1))
+	var defeated: int = int(state.get("defeated", -1))
+	var stage: int = int(state.get("stage", -1))
+	if spawned < 0 or spawned > 5 or resolved < 0 or resolved > spawned or defeated < 0 or defeated > resolved or (stage != 1 and stage != 2):
+		return "mushroom_boss_state: invalid phase counters"
+	var spore_ids: Variant = state.get("spore_ids", [])
+	if not spore_ids is Array or spore_ids.size() != spawned:
+		return "mushroom_boss_state.spore_ids: invalid list"
+	var seen_spores: Dictionary = {}
+	for spore_id in spore_ids:
+		var id: String = str(spore_id)
+		if seen_spores.has(id) or not actor_rows.has(id) or String(actor_rows[id].get("archetype", "")) != "mushroom_spore":
+			return "mushroom_boss_state.spore_ids: invalid actor reference"
+		seen_spores[id] = true
+	if stage == 2 and (spawned != 5 or resolved != 5):
+		return "mushroom_boss_state: final stage before all spores resolved"
+	if not state.get("canceled", false) is bool:
+		return "mushroom_boss_state.canceled: expected bool"
+	var base_maxima: Variant = state.get("base_max_health", {})
+	if not base_maxima is Dictionary:
+		return "mushroom_boss_state.base_max_health: expected Dictionary"
+	for actor_id in base_maxima:
+		if not actor_rows.has(String(actor_id)) or String(actor_rows[String(actor_id)].get("team", "")) != "player":
+			return "mushroom_boss_state.base_max_health: unknown player"
+		var maximum: Variant = base_maxima[actor_id]
+		if not maximum is int or maximum <= 0:
+			return "mushroom_boss_state.base_max_health: invalid maximum"
+	return ""
 
 
 static func map_ui_error(ui: Variant, run: SpringRun) -> String:

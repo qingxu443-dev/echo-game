@@ -142,6 +142,7 @@ func _return_to_map() -> void:
 		"result": controller.battle_result,
 		"kills": SpringBattleBridgeScript.kills_from(controller),
 		"kind": str(payload.get("kind", SpringBattleBridgeScript.KIND_BATTLE)),
+		"encounter": str(payload.get("encounter", "")),
 		"place": str(payload.get("place", "")),
 		"hero_health": hero.health if hero != null else 1,
 		"hero_max_health": hero.max_health if hero != null else 1,
@@ -160,7 +161,6 @@ func _return_to_map() -> void:
 	var error := SceneTravel.change(get_tree(), SpringBattleBridgeScript.MAP_SCENE_PATH)
 	if error != OK:
 		push_error("无法返回春之境。Error: %s" % error)
-
 
 func _open_spring_settlement(result: Dictionary) -> void:
 	SpringSettlementHandoffScript.open(self, result)
@@ -349,7 +349,6 @@ func _switch_character() -> void:
 	var current_index: int = roster.find(controller.active_character_id)
 	_request_party_switch(roster[(current_index + 1) % roster.size()])
 
-
 func _request_party_switch(actor_id: String) -> void:
 	if fx.party_switch_left > 0.0: return
 	if not controller.request_switch_character(actor_id):
@@ -459,7 +458,7 @@ func _handle_tap(position: Vector2) -> void:
 
 	for actor_id in controller.actors:
 		var actor = controller.actors[actor_id]
-		if actor.team == "enemy" and actor.is_alive() and actor.cell == cell:
+		if actor.team == "enemy" and actor.is_alive() and actor.occupied_cells().has(cell):
 			if selected_skill >= 0:
 				_use_skill_on(actor_id)
 			else:
@@ -476,7 +475,7 @@ func _handle_tap(position: Vector2) -> void:
 	# which is how Oath Shield's revival reach gets a tap surface.
 	for actor_id in controller.actors:
 		var member = controller.actors[actor_id]
-		if member.team == "player" and (member.is_alive() or member.is_downed()) and member.cell == cell:
+		if member.team == "player" and (member.is_alive() or member.is_downed()) and member.occupied_cells().has(cell):
 			if selected_skill >= 0:
 				var chosen: Dictionary = skill_bar[selected_skill]
 				if str(chosen["mode"]) == "ally":

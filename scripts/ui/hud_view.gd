@@ -108,11 +108,18 @@ static func _draw_active_mods(canvas: CanvasItem, font: Font, controller) -> voi
 	canvas.draw_string(font, P.BAG_BTN.position + Vector2(14.0, 22.0), "[B] 装备/背包 (%d) · %s/%s" % [bag_n, w_tag, a_tag], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.BUTTON_TEXT if bag_n > 0 else P.TEXT_FAINT)
 
 	var names: Array[String] = controller.run_state.active_mod_names()
-	if names.is_empty():
+	var war_spirit_active: bool = controller.run_state.mushroom_war_spirit_enabled
+	if names.is_empty() and not war_spirit_active:
 		return
 	var rect := GameplayHudLayout.MODS
 	_draw_card(canvas, rect, Color(0.12, 0.14, 0.17, 0.90), P.CYAN)
-	canvas.draw_string(font, rect.position + Vector2(12, 16), "回声铭文 / 遗物 · %d" % names.size(), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 24, 11, P.CYAN)
+	if war_spirit_active:
+		var stacks: int = clampi(controller.run_state.mushroom_war_spirit_stacks, 0, 10)
+		canvas.draw_string(font, rect.position + Vector2(12, 16),
+			"菌王战意 %d/10 · 伤害 +%d%%" % [stacks, stacks * 3],
+			HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 24, 12, P.GOLD_LIGHT)
+	else:
+		canvas.draw_string(font, rect.position + Vector2(12, 16), "回声铭文 / 遗物 · %d" % names.size(), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 24, 11, P.CYAN)
 	for i in range(mini(names.size(), 6)):
 		var offset := Vector2(12 + (i % 3) * 88, 32 + (i / 3) * 16)
 		canvas.draw_string(font, rect.position + offset, "◆ " + names[i], HORIZONTAL_ALIGNMENT_LEFT, 84, 11, P.GOLD_PALE)

@@ -9,6 +9,8 @@ const SkillDefinitionScript = preload("res://scripts/battle/skill_definition.gd"
 const SkillRegistryScript = preload("res://scripts/battle/skill_registry.gd")
 
 static func full_description(skill_id: StringName) -> String:
+	if skill_id == &"col_final_moment":
+		return "【终末时刻 · 0 AP】本回合伤害提高 25%，立即获得最多 2 点临时 AP；回合结束全队失去 12% 当前生命上限（不会致死），下回合 AP 上限 -1。"
 	var skill = SkillRegistryScript.get_skill(skill_id)
 	if skill == null:
 		return ""
@@ -45,6 +47,8 @@ static func build_entries(controller) -> Array:
 			skill.max_range,
 			skill.slot
 		))
+	if controller.run_state != null and controller.run_state.collectible_ids.has(&"col_final_moment"):
+		entries.append(_entry(&"col_final_moment", "终末时刻", "本回合伤害 +25% · 最多 +2 AP", 0, "self", 0, 0, &"collectible"))
 	return entries
 
 
@@ -86,6 +90,8 @@ static func is_affordable(controller, skill: Dictionary) -> bool:
 	# Nothing is castable before the battle starts: showing a lit skill bar during
 	# deployment invites a click that can only be refused.
 	if controller.phase == controller.BattlePhase.DEPLOY:
+		return false
+	if str(skill.get("id", "")) == "col_final_moment" and bool(controller.ledger.collectible_triggered.get("final_moment", false)):
 		return false
 	if not controller.ap.can_spend(int(skill["cost"])):
 		return false

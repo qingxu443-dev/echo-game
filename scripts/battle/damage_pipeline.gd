@@ -50,6 +50,7 @@ static func apply(
 		battle._emit_event("status_consumed", source_actor_id, target_actor_id, "status=oathkeeper_mark mult=%.2f" % vuln_mult)
 
 	effective_amount = TacticalPressureScript.adjust_incoming_damage(battle, target, effective_amount, action_id)
+	effective_amount = roundi(float(effective_amount) * CollectibleBattleRuntimeScript.outgoing_damage_multiplier(battle, actors.get(source_actor_id), target, action_id))
 	var attacker = actors.get(source_actor_id)
 	# The war spirit multiplies outgoing player damage from the second attack
 	# onward. All segments in the same action see the same pre-action stack count.
@@ -114,8 +115,17 @@ static func apply(
 		"critical": bool(damage_result.get("was_critical", false)),
 		"health": target.health,
 		"shield": target.shield,
+		"action_id": action_id,
+		"damage_type": damage_type,
+		"source_actor_id": source_actor_id,
+		"final_damage": int(damage_result.get("final_damage", 0)),
 	})
 
+	if target.team == "player" and target.is_downed():
+		var downed_key: String = "member_downed:%s" % target_actor_id
+		if not bool(battle.ledger.collectible_flags.get(downed_key, false)):
+			battle.ledger.collectible_flags[downed_key] = true
+			battle._emit_event("member_downed", source_actor_id, target_actor_id, "action=%s" % action_id, {"action_id": action_id})
 	if target.is_defeated():
 		# Snapshot death-time statuses before generic defeat cleanup removes them.
 		DestLeeSkillEffectsScript.on_target_defeated(battle, target, source_actor_id, action_id)

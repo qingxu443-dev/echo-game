@@ -10,6 +10,7 @@ const SpringRunScript = preload("res://scripts/spring/spring_run.gd")
 const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
 const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
 const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
+const DestLeeSkillEffectsScript = preload("res://scripts/battle/dest_lee_skill_effects.gd")
 
 func _run() -> void:
 	_test_stopped_watch_grants_once_and_respects_temporary_cap()
@@ -27,6 +28,9 @@ func _run() -> void:
 	_test_predator_line_requires_three_distinct_orthogonal_directions()
 	_test_chain_of_marks_transfers_twice_at_diminishing_strength()
 	_test_silent_judgment_cancels_empowered_intent_or_weakens_next_attack()
+	_test_warmth_flask_triggers_only_on_natural_dot_expiry()
+	_test_black_sun_fragment_transfers_and_subtracts_dot_damage()
+	_test_cinder_rebirth_converts_remaining_dot_on_death()
 
 
 func _new_battle(collectible_ids: Array[StringName]):
@@ -371,3 +375,73 @@ func _test_silent_judgment_cancels_empowered_intent_or_weakens_next_attack() -> 
 	_check(not weakened.ledger.collectible_flags.has("silent_judgment_weakened:%s" % enemy.actor_id),
 		"the fallback reduction is consumed by the enemy's next damaging action")
 	weakened.queue_free()
+
+
+
+func _test_warmth_flask_triggers_only_on_natural_dot_expiry() -> void:
+	var battle = _new_battle([&"col_warmth_flask"])
+	_add_player(battle, "dest_lee", 1000)
+	var target = _add_enemy(battle, "target", 1000)
+	battle._emit_event("status_expired", "dest_lee", target.actor_id, "status=dest_lee_ignition reason=natural", {
+		"status_id": "dest_lee_ignition", "reason": "natural", "remaining_damage": 400,
+	})
+	_check(target.health == 800, "warmth flask converts half the final remaining ignition tick into capped ember damage")
+	battle._emit_event("status_expired", "dest_lee", target.actor_id, "status=dest_lee_ignition reason=natural", {
+		"status_id": "dest_lee_ignition", "reason": "natural", "remaining_damage": 400,
+	})
+	_check(target.health == 800, "warmth flask triggers only once per battle")
+	battle.queue_free()
+
+	var cleansed = _new_battle([&"col_warmth_flask"])
+	_add_player(cleansed, "dest_lee", 1000)
+	var safe_target = _add_enemy(cleansed, "safe_target", 1000)
+	cleansed._emit_event("status_expired", "dest_lee", safe_target.actor_id, "status=dest_lee_ignition reason=cleansed", {
+		"status_id": "dest_lee_ignition", "reason": "cleansed", "remaining_damage": 400,
+	})
+	_check(safe_target.health == 1000, "warmth flask does not trigger on cleanse or non-natural removal")
+	cleansed.queue_free()
+
+
+func _test_black_sun_fragment_transfers_and_subtracts_dot_damage() -> void:
+	var battle = _new_battle([&"col_black_sun_fragment"])
+	var lee = _add_player(battle, "dest_lee", 1000)
+	lee.attack = 1000
+	var source = _add_enemy(battle, "ignited", 5000)
+	var first = _add_enemy(battle, "adjacent_a", 5000)
+	var second = _add_enemy(battle, "adjacent_b", 5000)
+	source.cell = Vector2i(3, 3)
+	first.cell = Vector2i(4, 3)
+	second.cell = Vector2i(3, 4)
+	battle.statuses.apply_status(&"dest_lee_ignition", lee.actor_id, source.actor_id, 1, 2)
+	var ignition = battle.statuses.get_status(source.actor_id, &"dest_lee_ignition")
+	ignition.enemy_turns_remaining = 2
+	battle.statuses.apply_status(&"stun", "hero", source.actor_id, 1, 1)
+	battle._emit_event("status_applied", "hero", source.actor_id, "status=stun")
+	var transferred: int = int(battle.ledger.collectible_flags.get("black_sun_dot_reduction:%s" % source.actor_id, 0))
+	_check(transferred == 175, "black sun transfers 35% of the two remaining ignition ticks, within per-target caps")
+	_check(first.health == 4880 and second.health == 4945,
+		"black sun distributes the transferred amount across at most two adjacent enemies")
+	DestLeeSkillEffectsScript.tick_ignition(battle)
+	_check(source.health == 5000 - (250 - transferred),
+		"the original ignition damage is reduced by exactly the amount transferred to neighbors")
+	_check(int(battle.ledger.collectible_flags.get("black_sun_dot_reduction:%s" % source.actor_id, 0)) == 0,
+		"the transferred-damage reduction is consumed by subsequent ignition ticks")
+	battle.queue_free()
+
+
+func _test_cinder_rebirth_converts_remaining_dot_on_death() -> void:
+	var battle = _new_battle([&"col_cinder_rebirth"])
+	var lee = _add_player(battle, "dest_lee", 1000)
+	lee.attack = 1000
+	_add_player(battle, "hero", 1000)
+	var dead = _add_enemy(battle, "dot_dead", 100)
+	var highest = _add_enemy(battle, "highest", 3000)
+	_add_enemy(battle, "middle", 2000)
+	battle.statuses.apply_status(&"dest_lee_ignition", lee.actor_id, dead.actor_id, 1, 2)
+	var ignition = battle.statuses.get_status(dead.actor_id, &"dest_lee_ignition")
+	ignition.enemy_turns_remaining = 2
+	battle._apply_damage(dead.actor_id, 200, "hero", "finish_dot_target", "physical")
+	_check(dead.is_defeated(), "the ignition carrier is defeated")
+	_check(highest.health == 2800,
+		"cinder rebirth converts 40% of remaining ignition damage into capped immediate damage on the healthiest enemy")
+	battle.queue_free()

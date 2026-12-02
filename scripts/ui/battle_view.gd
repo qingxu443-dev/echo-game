@@ -3,6 +3,7 @@ extends Node2D
 ## Battle screen orchestrator.
 
 const ControllerScript = preload("res://scripts/battle/battle_controller.gd")
+const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
 const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 const LevelCatalogScript = preload("res://scripts/battle/level_catalog.gd")
 const Palette = preload("res://scripts/ui/theme_palette.gd")

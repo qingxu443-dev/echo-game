@@ -87,6 +87,7 @@ static func on_event(battle, event: Dictionary) -> void:
 			_apply_prisoner_chain(battle, event)
 			_track_scales_of_worlds(battle, event, "attack")
 			_track_kill_source(battle, event)
+			_apply_predator_line(battle, event)
 		"status_applied":
 			_apply_broken_mask(battle, event)
 			_apply_myriad_shard(battle, event)
@@ -129,8 +130,10 @@ static func on_event(battle, event: Dictionary) -> void:
 			_apply_skewed_astrolabe_action(battle, event, "skill")
 			_apply_clockwork_action(battle, event, "skill")
 			_apply_second_shadow(battle, event)
+			_apply_shared_pulse(battle, event)
 		"actor_defeated":
 			_apply_hungry_blade_kill(battle, event)
+			_apply_chain_of_marks(battle, event)
 
 
 static func _apply_stopped_watch(battle, event: Dictionary) -> void:
@@ -799,3 +802,90 @@ static func _has_damage_over_time(battle, actor_id: String) -> bool:
 		if status_id.contains("burn") or status_id.contains("poison") or status_id.contains("bleed") or status_id.contains("rot") or status_id.contains("toxin") or status_id.contains("decay"):
 			return true
 	return false
+
+
+## Ultimate-skill resonance: shield living allies other than the caster.
+static func _apply_shared_pulse(battle, event: Dictionary) -> void:
+	if not owns(battle, &"col_shared_pulse"):
+		return
+	if not str(event.get("detail", "")).contains("energy="):
+		return
+	var caster_id: String = str(event.get("actor_id", ""))
+	var turn_key: String = "shared_pulse_turn:%d" % battle.turn_number
+	if bool(battle.ledger.collectible_flags.get(turn_key, false)):
+		return
+	if int(battle.ledger.collectible_flags.get("shared_pulse_count", 0)) >= 3:
+		return
+	var granted: int = 0
+	for ally in _team_actors(battle):
+		if ally.actor_id == caster_id:
+			continue
+		granted += _grant_shield(battle, ally, 120, "col_shared_pulse")
+	battle.ledger.collectible_flags[turn_key] = true
+	battle.ledger.collectible_flags["shared_pulse_count"] = int(battle.ledger.collectible_flags.get("shared_pulse_count", 0)) + 1
+	battle._emit_event("collectible_effect_resolved", caster_id, "",
+		"collectible=col_shared_pulse effect=team_shield amount=%d" % granted, {"amount": granted})
+
+
+## Three distinct orthogonal attack directions converge on one target.
+static func _apply_predator_line(battle, event: Dictionary) -> void:
+	if not owns(battle, &"col_predator_line"):
+		return
+	var attacker = battle.actors.get(str(event.get("actor_id", "")))
+	var target = battle.actors.get(str(event.get("target_id", "")))
+	if attacker == null or target == null or attacker.team != "player" or target.team != "enemy":
+		return
+	if str(event.get("action_id", "")).begins_with("collectible:"):
+		return
+	var delta: Vector2i = target.cell - attacker.cell
+	if (absi(delta.x) + absi(delta.y)) <= 0:
+		return
+	if delta.x != 0 and delta.y != 0:
+		return
+	var direction := Vector2i(signi(delta.x), signi(delta.y))
+	var key: String = "predator_line_dirs:%d:%s" % [battle.turn_number, target.actor_id]
+	var directions: Array = battle.ledger.collectible_flags.get(key, [])
+	if not directions.has(direction):
+		directions.append(direction)
+		battle.ledger.collectible_flags[key] = directions
+	if directions.size() < 3:
+		return
+	var trigger_key: String = "predator_line_triggered:%d:%s" % [battle.turn_number, target.actor_id]
+	if bool(battle.ledger.collectible_flags.get(trigger_key, false)):
+		return
+	battle.ledger.collectible_flags[trigger_key] = true
+	DamagePipelineScript.apply(battle, target.actor_id, 220, attacker.actor_id,
+		"collectible:predator_line", "true", false)
+	battle._emit_event("collectible_effect_resolved", attacker.actor_id, target.actor_id,
+		"collectible=col_predator_line effect=converging_strike amount=220", {"amount": 220})
+
+
+## Transfer an expiring mark to the healthiest unmarked enemy, at diminishing strength.
+static func _apply_chain_of_marks(battle, event: Dictionary) -> void:
+	if not owns(battle, &"col_chain_of_marks"):
+		return
+	if not bool(event.get("had_oathkeeper_mark", false)) and not bool(event.get("had_chain_mark", false)):
+		return
+	var transfers: int = int(battle.ledger.collectible_flags.get("chain_of_marks_transfers", 0))
+	if transfers >= 2:
+		return
+	var candidates: Array = []
+	for actor_id in battle.actors:
+		var candidate = battle.actors[actor_id]
+		if candidate.team != "enemy" or not candidate.is_alive() or candidate.actor_id == str(event.get("actor_id", "")):
+			continue
+		if bool(battle.ledger.collectible_flags.get("chain_marks_target:%s" % candidate.actor_id, false)):
+			continue
+		candidates.append(candidate)
+	if candidates.is_empty():
+		return
+	candidates.sort_custom(func(a, b): return a.health > b.health)
+	var next_target = candidates[0]
+	var vulnerability: float = 0.18 if transfers == 0 else 0.10
+	var mark_key: String = "chain_marks_target:%s" % next_target.actor_id
+	battle.ledger.collectible_flags[mark_key] = true
+	battle.ledger.collectible_flags["collectible_vulnerability:%s" % next_target.actor_id] = vulnerability
+	battle.ledger.collectible_flags["chain_of_marks_transfers"] = transfers + 1
+	battle._emit_event("collectible_effect_resolved", str(event.get("actor_id", "")), next_target.actor_id,
+		"collectible=col_chain_of_marks effect=mark_transfer vulnerability=%.2f" % vulnerability,
+		{"vulnerability": vulnerability, "transfer": transfers + 1})

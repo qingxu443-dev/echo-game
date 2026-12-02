@@ -3,6 +3,7 @@ extends RefCounted
 
 const MemoryThreadScript = preload("res://scripts/spring/spring_memory_thread.gd")
 const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
+const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 
 ## The ten 春之境 events (设计汇总 2026-11-26 §10.2) and their resolution.
 ##
@@ -156,6 +157,8 @@ static func resolve(run, event_id: StringName, index: int) -> Dictionary:
 	var ctx := {
 		"battle": &"",
 		"reveal_hidden": false,
+		"false_star_active": event_id == &"hidden_hoard" and run.has_collectible(&"col_false_star") and not bool(run.collectible_state.get("false_star_used", false)),
+		"false_star_reward": false,
 	}
 	var log: Array = []
 	for effect in option.get("effects", []):
@@ -175,6 +178,7 @@ static func resolve(run, event_id: StringName, index: int) -> Dictionary:
 	result["log"] = log
 	result["battle"] = ctx["battle"]
 	result["reveal_hidden"] = ctx["reveal_hidden"]
+	result["false_star_reward"] = bool(ctx.get("false_star_reward", false))
 	return result
 
 
@@ -264,6 +268,24 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 				var given: StringName = run.consume_collectible()
 				if given != &"":
 					log.append("交出藏品「%s」。" % run.collectible_name(given))
+			if bool(ctx.get("false_star_active", false)) and wanted == 1 and not bool(effect.get("consume_one", false)):
+				var candidates: Array[StringName] = []
+				for raw_id in CollectibleCatalogScript.candidates_for("event"):
+					var candidate_id: StringName = StringName(raw_id)
+					if not run.has_collectible(candidate_id) and not CollectibleCatalogScript.is_consumable(candidate_id):
+						candidates.append(candidate_id)
+				var choices: Array[StringName] = []
+				while not candidates.is_empty() and choices.size() < 3:
+					var pick_index: int = rng.randi_range(0, candidates.size() - 1)
+					choices.append(candidates[pick_index])
+					candidates.remove_at(pick_index)
+				if choices.size() >= 2:
+					run.reward_choices.assign(choices)
+					run.collectible_state["false_star_used"] = true
+					ctx["false_star_active"] = false
+					ctx["false_star_reward"] = true
+					log.append("伪星展开了三道回响：从额外展示的藏品中选择一件。")
+					continue
 			for _i in range(wanted):
 				var gained: StringName = run.grant_random_collectible(rng)
 				if gained != &"":

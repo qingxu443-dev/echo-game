@@ -441,7 +441,7 @@ func request_player_move(path: Array[Vector2i]) -> bool:
 		trigger_mushroom_rage(mover.actor_id, "move")
 	SkillExecutorScript.gain_active_energy(self, mover.actor_id)
 	CharacterSkillRuntimeScript.gain_intent_from_action(self, mover)
-	_emit_event("actor_moved", mover.actor_id, "", str(mover.cell))
+	_emit_event("actor_moved", mover.actor_id, "", str(mover.cell), {"steps": path.size()})
 	_check_battle_end()
 	return true
 

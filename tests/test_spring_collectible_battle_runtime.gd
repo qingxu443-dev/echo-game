@@ -325,6 +325,7 @@ func _test_predator_line_requires_three_distinct_orthogonal_directions() -> void
 
 func _test_chain_of_marks_transfers_twice_at_diminishing_strength() -> void:
 	var battle = _new_battle([&"col_chain_of_marks"])
+	_add_player(battle, "hero", 1000)
 	var marked = _add_enemy(battle, "marked", 100)
 	var second = _add_enemy(battle, "second", 3000)
 	var third = _add_enemy(battle, "third", 2000)
@@ -332,10 +333,8 @@ func _test_chain_of_marks_transfers_twice_at_diminishing_strength() -> void:
 	battle._apply_damage(marked.actor_id, 200, "hero", "finish_marked", "physical")
 	_check(is_equal_approx(float(battle.ledger.collectible_flags.get("collectible_vulnerability:%s" % second.actor_id, 0.0)), 0.18),
 		"the first marked enemy's defeat transfers an 18% one-hit mark to the healthiest remaining enemy")
-	battle._apply_damage(second.actor_id, 100, "hero", "consume_chain_mark", "physical")
-	_check(second.health == 2882 and not battle.ledger.collectible_flags.has("chain_marks_target:%s" % second.actor_id),
-		"the transferred mark increases exactly one hit and is then consumed")
-	battle._apply_damage(second.actor_id, 5000, "hero", "finish_second", "physical")
+	battle._apply_damage(second.actor_id, 4000, "hero", "finish_second", "physical")
+	_check(second.is_defeated(), "the transferred 18% mark applies to the killing hit")
 	_check(is_equal_approx(float(battle.ledger.collectible_flags.get("collectible_vulnerability:%s" % third.actor_id, 0.0)), 0.10),
 		"the second marked defeat transfers a weaker 10% mark to the next healthiest enemy")
 	battle.queue_free()

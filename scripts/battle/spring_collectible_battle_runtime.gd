@@ -1471,15 +1471,15 @@ static func _resolve_endless_equation(battle, tags: Array) -> void:
 			"team_synergy":
 				for ally in _team_actors(battle):
 					_grant_shield(battle, ally, 160, "col_endless_equation")
-				_:
-					continue
+			_:
+				continue
 	for actor_id in previous_multipliers:
 		var actor = battle.actors.get(String(actor_id))
 		if actor != null:
 			actor.skill_non_damage_multiplier = float(previous_multipliers[actor_id])
 	battle.collectible_dispatching = was_dispatching
 	battle._emit_event("collectible_effect_resolved", "", "",
-		"collectible=col_endless_equation effect=three_tags tags=%s" % ",".join(tags),
+		"collectible=col_endless_equation effect=three_tags tags=%s" % str(tags),
 		{"tags": tags.duplicate()})
 	battle._check_battle_end()
 
@@ -1497,7 +1497,7 @@ static func _enemy_with_most_negative_statuses(battle):
 			if status_id.contains("burn") or status_id.contains("poison") or status_id.contains("bleed") or status_id.contains("stun") or status_id.contains("slow") or status_id.contains("root") or status_id.contains("mark") or status_id.contains("vulnerable") or status_id.contains("ignition") or status_id.contains("weaken") or status_id.contains("rot"):
 				negative_count += 1
 		if negative_count > 0:
-				candidates.append({"actor": actor, "count": negative_count})
+			candidates.append({"actor": actor, "count": negative_count})
 	if candidates.is_empty():
 		return null
 	candidates.sort_custom(func(a, b): return int(a["count"]) > int(b["count"]))

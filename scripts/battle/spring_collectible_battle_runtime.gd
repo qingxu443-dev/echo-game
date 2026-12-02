@@ -110,6 +110,7 @@ static func on_event(battle, event: Dictionary) -> void:
 			_expire_outside_mirror(battle, event)
 			_apply_final_moment_end_turn(battle)
 			_restore_final_moment_ap_cap(battle)
+			_expire_endless_equation_bonus(battle)
 		"player_turn_started":
 			_resolve_pierced_coin(battle)
 			_apply_final_moment_ap_penalty(battle)
@@ -290,6 +291,7 @@ static func _apply_moon_bandage(battle) -> void:
 	battle._emit_event("collectible_effect_resolved", "", "",
 		"collectible=col_moon_bandage effect=team_healing amount=%d" % total_healing,
 		{"amount": total_healing})
+	if total_healing > 0: _record_endless_equation_tag(battle, "life_reversal")
 
 
 static func _apply_blood_contract_start(battle) -> void:
@@ -358,6 +360,8 @@ static func outgoing_damage_multiplier(battle, attacker, target, action_id: Stri
 	var multiplier: float = 1.0
 	if owns(battle, &"col_final_moment") and int(battle.ledger.collectible_flags.get("final_moment_damage_turn", -1)) == battle.turn_number:
 		multiplier *= 1.25
+	if owns(battle, &"col_endless_equation") and int(battle.ledger.collectible_flags.get("endless_equation_damage_bonus_turn", -1)) == battle.turn_number:
+		multiplier *= 1.12
 	var mirror_skill: String = str(battle.ledger.collectible_flags.get("mirror_tax_active_skill_id", ""))
 	if owns(battle, &"col_mirror_tax") and bool(battle.ledger.collectible_flags.get("mirror_tax_boosted", false)) and not mirror_skill.is_empty() and (action_id == mirror_skill or action_id.contains(mirror_skill)):
 		multiplier *= 1.15
@@ -543,6 +547,7 @@ static func _apply_skewed_astrolabe_action(battle, event: Dictionary, action_kin
 		var limit: int = battle.ap.temporary_maximum()
 		if battle.ap.current < limit:
 			battle.ap.current += 1
+			_record_endless_equation_tag(battle, "rhythm_scheduling")
 			battle.ledger.collectible_triggered["skewed_astrolabe"] = true
 			battle.ledger.collectible_flags["skewed_astrolabe_ready:%s" % actor_id] = true
 			battle._emit_event("collectible_effect_resolved", actor_id, "",
@@ -569,6 +574,7 @@ static func _apply_clockwork_action(battle, event: Dictionary, action_kind: Stri
 		if battle.ap.current >= limit:
 			return
 		battle.ap.current += 1
+		_record_endless_equation_tag(battle, "rhythm_scheduling")
 		battle.ledger.collectible_flags[count_key] = count + 1
 		battle.ledger.collectible_flags["clockwork_battle_count"] = int(battle.ledger.collectible_flags.get("clockwork_battle_count", 0)) + 1
 		battle._emit_event("collectible_effect_resolved", actor_id, "",
@@ -853,6 +859,7 @@ static func _apply_shared_pulse(battle, event: Dictionary) -> void:
 	battle.ledger.collectible_flags["shared_pulse_count"] = int(battle.ledger.collectible_flags.get("shared_pulse_count", 0)) + 1
 	battle._emit_event("collectible_effect_resolved", caster_id, "",
 		"collectible=col_shared_pulse effect=team_shield amount=%d" % granted, {"amount": granted})
+	if granted > 0: _record_endless_equation_tag(battle, "team_synergy")
 
 
 ## Three distinct orthogonal attack directions converge on one target.
@@ -884,6 +891,7 @@ static func _apply_predator_line(battle, event: Dictionary) -> void:
 	battle.ledger.collectible_flags[trigger_key] = true
 	DamagePipelineScript.apply(battle, target.actor_id, 220, attacker.actor_id,
 		"collectible:predator_line", "true", false)
+	_record_endless_equation_tag(battle, "spatial_formation")
 	battle._emit_event("collectible_effect_resolved", attacker.actor_id, target.actor_id,
 		"collectible=col_predator_line effect=converging_strike amount=220", {"amount": 220})
 
@@ -917,6 +925,7 @@ static func _apply_chain_of_marks(battle, event: Dictionary) -> void:
 	battle._emit_event("collectible_effect_resolved", str(event.get("actor_id", "")), next_target.actor_id,
 		"collectible=col_chain_of_marks effect=mark_transfer vulnerability=%.2f" % vulnerability,
 		{"vulnerability": vulnerability, "transfer": transfers + 1})
+	_record_endless_equation_tag(battle, "status_chain")
 
 
 
@@ -925,6 +934,7 @@ static func _apply_chain_of_marks(battle, event: Dictionary) -> void:
 ## weakens that enemy's next damaging action instead.
 static func on_intents_planned(battle) -> void:
 	if not owns(battle, &"col_silent_judgment"):
+		_resolve_endless_equation_if_ready(battle)
 		return
 	var pending_ids: Array[String] = []
 	for key in battle.ledger.collectible_flags.keys():
@@ -952,6 +962,7 @@ static func on_intents_planned(battle) -> void:
 			break
 		if not has_candidate:
 			continue
+	_resolve_endless_equation_if_ready(battle)
 
 
 static func _apply_silent_judgment(battle, event: Dictionary) -> void:
@@ -1092,6 +1103,7 @@ static func _apply_cinder_rebirth(battle, event: Dictionary) -> void:
 		"collectible:cinder_rebirth")
 	battle._emit_event("collectible_effect_resolved", str(event.get("dot_source_actor_id", "")), target.actor_id,
 		"collectible=col_cinder_rebirth effect=death_ember amount=%d" % amount, {"amount": amount})
+	_record_endless_equation_tag(battle, "status_chain")
 	battle._check_battle_end()
 
 
@@ -1194,6 +1206,7 @@ static func _apply_gravity_well(battle, event: Dictionary) -> void:
 	battle._emit_event("actor_moved", pulled.actor_id, "", str(death_cell), {"steps": 1, "forced": true})
 	battle._emit_event("collectible_effect_resolved", dead_id, pulled.actor_id,
 		"collectible=col_gravity_well effect=pulled_one_cell", {"steps": 1})
+	_record_endless_equation_tag(battle, "spatial_formation")
 
 
 
@@ -1388,3 +1401,102 @@ static func _settle_mirror_tax(battle) -> void:
 	battle._emit_event("collectible_effect_resolved", actor_id, "",
 		"collectible=col_mirror_tax effect=paid_%s amount=%d" % [cost_type, amount],
 		{"cost_type": cost_type, "amount": amount})
+	if amount > 0: _record_endless_equation_tag(battle, "cost_exchange")
+
+
+
+## Endless Equation records distinct mechanism families as their effects really
+## occur. Three different tags resolve once per battle, in first-trigger order.
+static func _record_endless_equation_tag(battle, tag: String) -> void:
+	if not owns(battle, &"col_endless_equation") or bool(battle.ledger.collectible_triggered.get("endless_equation", false)):
+		return
+	var was_dispatching: bool = battle.collectible_dispatching
+	battle.collectible_dispatching = true
+	var tags: Array = battle.ledger.collectible_flags.get("endless_equation_tags", [])
+	if not tags.has(tag):
+		tags.append(tag)
+		battle.ledger.collectible_flags["endless_equation_tags"] = tags
+	if tags.size() >= 3:
+		_resolve_endless_equation(battle, tags.slice(0, 3))
+	battle.collectible_dispatching = was_dispatching
+
+
+static func _resolve_endless_equation_if_ready(battle) -> void:
+	if not owns(battle, &"col_endless_equation") or bool(battle.ledger.collectible_triggered.get("endless_equation", false)):
+		return
+	var tags: Array = battle.ledger.collectible_flags.get("endless_equation_tags", [])
+	if tags.size() >= 3:
+		_resolve_endless_equation(battle, tags.slice(0, 3))
+
+
+static func _resolve_endless_equation(battle, tags: Array) -> void:
+	if bool(battle.ledger.collectible_triggered.get("endless_equation", false)):
+		return
+	battle.ledger.collectible_triggered["endless_equation"] = true
+	battle.ledger.collectible_flags["endless_equation_resolved_tags"] = tags.duplicate()
+	var was_dispatching: bool = battle.collectible_dispatching
+	battle.collectible_dispatching = true
+	var previous_multipliers: Dictionary = {}
+	for actor_id in battle.actors:
+		var actor = battle.actors[actor_id]
+		previous_multipliers[String(actor_id)] = actor.skill_non_damage_multiplier
+		actor.skill_non_damage_multiplier = 1.0
+	for raw_tag in tags:
+		match str(raw_tag):
+			"cost_exchange":
+				for ally in _team_actors(battle):
+					_grant_shield(battle, ally, 240, "col_endless_equation")
+			"rhythm_scheduling":
+				if battle.ap.current < battle.ap.temporary_maximum():
+					battle.ap.current += 1
+			"status_chain":
+				var target = _enemy_with_most_negative_statuses(battle)
+				if target != null:
+					_collectible_damage(battle, target.actor_id, 220, "", "collectible:endless_equation", "true")
+			"spatial_formation":
+				battle.ledger.collectible_flags["endless_equation_damage_bonus_turn"] = battle.turn_number + 1
+			"life_reversal":
+				for ally in _team_actors(battle):
+					var requested: int = mini(100, maxi(1, roundi(float(ally.max_health) * 0.05)))
+					ally.health = mini(ally.max_health, ally.health + requested)
+			"exploration_fate":
+				battle.ledger.collectible_flags["mirror_tax_coins"] = int(battle.ledger.collectible_flags.get("mirror_tax_coins", 0)) + 60
+			"team_synergy":
+				for ally in _team_actors(battle):
+					_grant_shield(battle, ally, 160, "col_endless_equation")
+				_:
+					continue
+	for actor_id in previous_multipliers:
+		var actor = battle.actors.get(String(actor_id))
+		if actor != null:
+			actor.skill_non_damage_multiplier = float(previous_multipliers[actor_id])
+	battle.collectible_dispatching = was_dispatching
+	battle._emit_event("collectible_effect_resolved", "", "",
+		"collectible=col_endless_equation effect=three_tags tags=%s" % ",".join(tags),
+		{"tags": tags.duplicate()})
+	battle._check_battle_end()
+
+
+static func _enemy_with_most_negative_statuses(battle):
+	var candidates: Array = []
+	for actor_id in battle.actors:
+		var actor = battle.actors[actor_id]
+		if actor.team != "enemy" or not actor.is_alive():
+			continue
+		var statuses: Dictionary = battle.statuses._statuses_by_actor.get(actor.actor_id, {})
+		var negative_count: int = 0
+		for raw_status_id in statuses.keys():
+			var status_id: String = String(raw_status_id).to_lower()
+			if status_id.contains("burn") or status_id.contains("poison") or status_id.contains("bleed") or status_id.contains("stun") or status_id.contains("slow") or status_id.contains("root") or status_id.contains("mark") or status_id.contains("vulnerable") or status_id.contains("ignition") or status_id.contains("weaken") or status_id.contains("rot"):
+				negative_count += 1
+		if negative_count > 0:
+				candidates.append({"actor": actor, "count": negative_count})
+	if candidates.is_empty():
+		return null
+	candidates.sort_custom(func(a, b): return int(a.count) > int(b.count))
+	return candidates[0].actor
+
+
+static func _expire_endless_equation_bonus(battle) -> void:
+	if int(battle.ledger.collectible_flags.get("endless_equation_damage_bonus_turn", -1)) == battle.turn_number:
+		battle.ledger.collectible_flags.erase("endless_equation_damage_bonus_turn")

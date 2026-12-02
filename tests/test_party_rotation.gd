@@ -177,6 +177,7 @@ func _run_party() -> SpringRun:
 
 
 func _scene(run: SpringRun):
+	print("DIAG party run ids=%s max_stat=%d base=%d carry=%d" % [str(run.collectibles), run.stat_bonus("max_health"), run.hero_base_max_health, run.carry_max_health])
 	_check(SpringBattleBridge.prepare(run, &"B001", &"battle_1"), "prepare the actual map-to-battle handshake")
 	var view = Scene.instantiate()
 	root.add_child(view)
@@ -305,7 +306,7 @@ func _test_surviving_equipment_next_fight() -> void:
 	var vitals := {}
 	for actor in battle.actors.values():
 		if actor.team == "player": vitals[actor.actor_id] = {"health": actor.health, "max_health": actor.max_health}
-	SpringBattleBridge.settle_result(run, {"result": "victory", "kind": "elite", "place": "elite_1", "hero_health": 1050, "hero_max_health": 2100, "party_vitals": vitals, "carry": SpringBattleBridge.pack_carry(view.run_state)})
+	SpringBattleBridge.settle_result(run, {"result": "victory", "kind": "elite", "place": "elite_1", "seed": _seed_without_battle_end_drop(run.battles_won + 1), "hero_health": 1050, "hero_max_health": 2100, "party_vitals": vitals, "carry": SpringBattleBridge.pack_carry(view.run_state)})
 	run = SpringRun.from_dict(run.to_dict())
 	view.queue_free()
 	await process_frame
@@ -315,7 +316,7 @@ func _test_surviving_equipment_next_fight() -> void:
 	_check(next.run_state.equipped_armor.get("id") == &"survivor_armor" and next.controller.actors.sevrin.max_health == 3600, "worn armor and its maximum survive map JSON without duplication")
 	_check(next.run_state.backpack.is_empty() and next.run_state.party_loadouts.sakura.equipped_armor.is_empty(), "one equipped item never appears in another role or the shared bag")
 	next.run_state.unequip_slot("armor", next.controller.actors.sevrin)
-	_check(next.controller.actors.sevrin.max_health == 3200 and next.controller.actors.sevrin.health == 1600, "removing inherited armor symmetrically reclaims HP and maximum")
+	_check(next.controller.actors.sevrin.max_health == 3200 and next.controller.actors.sevrin.health == 1600, "removing inherited armor symmetrically reclaims HP and maximum", "actual=%d/%d base=%d bonus=%d armor=%s" % [next.controller.actors.sevrin.health, next.controller.actors.sevrin.max_health, next.run_state.base_max_health, next.run_state.bonus_max_health, str(next.run_state.equipped_armor)])
 	next.queue_free()
 	await process_frame
 
@@ -330,3 +331,13 @@ func _test_all_dead_on_entry() -> void:
 	_check(_present(view.controller).is_empty() and view.run_state.party_retired.size() == 3, "all-dead entry has no phantom body or usable dead portrait")
 	view.queue_free()
 	await process_frame
+
+
+## Keep the equipment-persistence fixture isolated from the independent random-drop roll.
+func _seed_without_battle_end_drop(next_battles_won: int) -> int:
+	for candidate in range(100):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash("%d|battle_end|%d" % [candidate, next_battles_won])
+		if rng.randf() >= SpringBattleBridge.BATTLE_END_DROP_CHANCE:
+			return candidate
+	return 0

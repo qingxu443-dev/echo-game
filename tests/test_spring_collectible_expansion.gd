@@ -1,0 +1,83 @@
+extends "res://tests/framework/test_case.gd"
+
+const CatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
+
+func _run() -> void:
+	_test_first_expansion_batch_is_registered()
+	_test_new_common_effects_use_supported_effect_kinds()
+	_test_pool_boundaries_remain_intact()
+	_test_branch_metadata_and_rare_outlier()
+
+
+func _test_first_expansion_batch_is_registered() -> void:
+	var ids := CatalogScript.all_ids()
+	# main 上补给与蘑林批次又加了 2 件 special 史诗，本批 25 件叠在 21 件既有藏品之上。
+	_check(ids.size() == 46, "the first implementation batch registers 25 new entries on top of 21 existing ones", str(ids.size()))
+	var counts := {
+		CatalogScript.RARITY_COMMON: 0,
+		CatalogScript.RARITY_RARE: 0,
+		CatalogScript.RARITY_EPIC: 0,
+		CatalogScript.RARITY_LEGENDARY: 0,
+	}
+	for raw_id in ids:
+		var id := StringName(raw_id)
+		var rarity := CatalogScript.rarity_of(id)
+		_check(counts.has(rarity), "%s uses a known rarity" % raw_id, rarity)
+		if counts.has(rarity):
+			counts[rarity] += 1
+	_check(counts[CatalogScript.RARITY_COMMON] == 30, "common pool now has 30 entries", str(counts))
+	_check(counts[CatalogScript.RARITY_RARE] == 8, "rare pool retains the existing seven plus the new rare", str(counts))
+	_check(counts[CatalogScript.RARITY_EPIC] == 7, "epic pool keeps the two mushroom specials on top of the original five", str(counts))
+	_check(counts[CatalogScript.RARITY_LEGENDARY] == 1, "legendary pool remains unchanged in this batch", str(counts))
+
+
+func _test_new_common_effects_use_supported_effect_kinds() -> void:
+	var new_ids: Array[String] = [
+		"col_spring_coin_knot", "col_wayfarer_map_scrap", "col_dried_pear",
+		"col_clean_water_skin", "col_mossy_compass", "col_warm_ash",
+		"col_blunt_training_ring", "col_guard_thread", "col_scorched_seed",
+		"col_broken_arrowhead", "col_silk_step", "col_stone_button",
+		"col_petal_ink", "col_cinder_glove", "col_oath_scrap",
+		"col_dull_bell", "col_medicinal_sachet", "col_rain_thread",
+		"col_enemy_notebook", "col_bamboo_token", "col_faded_ribbon",
+		"col_sakura_seed", "col_black_salt", "col_guardian_chalk",
+		"col_empty_vial",
+	]
+	_check(new_ids.size() == 25, "the batch test enumerates all 25 new ids")
+	for raw_id in new_ids:
+		var id := StringName(raw_id)
+		_check(CatalogScript.has_collectible(id), "%s exists in the catalogue" % raw_id)
+		var effect := CatalogScript.effect_of(id)
+		_check(["coins", "supplies", "pages", "heal", "dew", "stat", "reveal_hidden"].has(str(effect.get("kind", ""))),
+			"%s uses an effect kind handled by SpringRunCollectibleRules" % raw_id, str(effect))
+		_check(not CatalogScript.desc_of(id).is_empty(), "%s has a player-facing description" % raw_id)
+
+
+func _test_pool_boundaries_remain_intact() -> void:
+	var normal := CatalogScript.candidates_for("normal")
+	var elite := CatalogScript.candidates_for("elite")
+	var boss := CatalogScript.candidates_for("boss")
+	var legendary := CatalogScript.candidates_for("legendary")
+	_check(normal.size() == 30, "normal pool contains only the 30 common entries", str(normal.size()))
+	_check(elite.size() == 38, "elite pool contains common and rare entries only", str(elite.size()))
+	_check(boss.size() == 43, "boss pool contains common through epic entries", str(boss.size()))
+	_check(legendary.size() == 1 and legendary.has("col_eternal_spring"),
+		"legendary remains an independent boss-only draw", str(legendary))
+	for id in normal:
+		_check(CatalogScript.rarity_of(StringName(id)) == CatalogScript.RARITY_COMMON, "%s is common" % id)
+	for id in elite:
+		_check(not [CatalogScript.RARITY_EPIC, CatalogScript.RARITY_LEGENDARY].has(CatalogScript.rarity_of(StringName(id))),
+			"%s is not epic or legendary" % id)
+
+func _test_branch_metadata_and_rare_outlier() -> void:
+	_check(CatalogScript.rarity_of(&"col_empty_vial") == CatalogScript.RARITY_RARE,
+		"the empty vial is the one rare item in this first batch")
+	for id in [
+		"col_warm_ash", "col_blunt_training_ring", "col_guard_thread",
+		"col_scorched_seed", "col_broken_arrowhead", "col_silk_step",
+		"col_oath_scrap", "col_cinder_glove", "col_sakura_seed",
+		"col_guardian_chalk",
+	]:
+		var entry: Dictionary = CatalogScript.COLLECTIBLES.get(id, {})
+		_check(not str(entry.get("branch", "")).is_empty(),
+			"%s carries a build branch tag" % id)

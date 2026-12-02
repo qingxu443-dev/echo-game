@@ -16,6 +16,32 @@ const ALIASES := {
 	# 春水煎 / 旅人茶 还没有专属美术，先借同题材的图标；换图时只改这两行。
 	"item_spring_draught": "col_spring_vial",
 	"item_traveler_tea": "col_herb_bundle",
+	# The first Spring collectible expansion temporarily reuses normalized existing cutout art.
+	"col_spring_coin_knot": "col_petal_purse",
+	"col_wayfarer_map_scrap": "col_old_map",
+	"col_dried_pear": "col_herb_bundle",
+	"col_clean_water_skin": "col_dried_ration",
+	"col_mossy_compass": "col_old_map",
+	"col_warm_ash": "col_spring_vial",
+	"col_blunt_training_ring": "relic_sakura_wand",
+	"col_guard_thread": "relic_fallen_petal_sachet",
+	"col_scorched_seed": "col_spring_vial",
+	"col_broken_arrowhead": "relic_sakura_wand",
+	"col_silk_step": "col_silk_bandage",
+	"col_stone_button": "relic_spring_charm",
+	"col_petal_ink": "col_ink_stone",
+	"col_cinder_glove": "relic_battle_wrist",
+	"col_oath_scrap": "item_vow_talisman",
+	"col_dull_bell": "relic_homeward_bell",
+	"col_medicinal_sachet": "col_medicinal_pouch",
+	"col_rain_thread": "col_traveler_coin",
+	"col_enemy_notebook": "col_old_map",
+	"col_bamboo_token": "col_dried_ration",
+	"col_faded_ribbon": "relic_spring_charm",
+	"col_sakura_seed": "relic_sakura_wand",
+	"col_black_salt": "col_spring_vial",
+	"col_guardian_chalk": "col_keeper_seal",
+	"col_empty_vial": "col_spring_vial",
 }
 
 static func texture_for(item_id: String) -> Texture2D:

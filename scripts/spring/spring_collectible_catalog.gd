@@ -102,6 +102,108 @@ const COLLECTIBLES := {
 		"name": "拾花篮", "desc": "记忆残页上限 +1。", "rarity": RARITY_COMMON,
 		"pool": "any", "type": "passive", "effect": {"kind": "stat", "stat": "page_cap", "amount": 1},
 	},
+
+	# --- 春之境 100 藏品扩充：普通批次（第一批 25 件） -----------------------
+	"col_spring_coin_knot": {
+		"name": "春绳钱结", "desc": "获得 50 花钿。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "economy", "effect": {"kind": "coins", "amount": 50},
+	},
+	"col_wayfarer_map_scrap": {
+		"name": "旅图碎角", "desc": "获得 1 页记忆残页。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "exploration", "effect": {"kind": "pages", "amount": 1},
+	},
+	"col_dried_pear": {
+		"name": "蜜渍梨干", "desc": "恢复 120 点生命。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "survival", "effect": {"kind": "heal", "amount": 120},
+	},
+	"col_clean_water_skin": {
+		"name": "清水皮囊", "desc": "获得 1 份补给。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "economy", "effect": {"kind": "supplies", "amount": 1},
+	},
+	"col_mossy_compass": {
+		"name": "苔纹罗盘", "desc": "在地图上标出一处隐藏地点。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "exploration", "effect": {"kind": "reveal_hidden"},
+	},
+	"col_warm_ash": {
+		"name": "温炉余灰", "desc": "获得 1 滴夏露。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "ember", "effect": {"kind": "dew", "dew_kind": "summer", "amount": 1},
+	},
+	"col_blunt_training_ring": {
+		"name": "钝口练习环", "desc": "本局攻击 +20。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "blade", "effect": {"kind": "stat", "stat": "attack", "amount": 20},
+	},
+	"col_guard_thread": {
+		"name": "守门红线", "desc": "本局防御 +20。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "oath", "effect": {"kind": "stat", "stat": "defense", "amount": 20},
+	},
+	"col_scorched_seed": {
+		"name": "焦籽", "desc": "本局最大生命 +80。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "ember", "effect": {"kind": "stat", "stat": "max_health", "amount": 80},
+	},
+	"col_broken_arrowhead": {
+		"name": "断箭镞", "desc": "本局攻击 +25。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "mark", "effect": {"kind": "stat", "stat": "attack", "amount": 25},
+	},
+	"col_silk_step": {
+		"name": "软底布鞋", "desc": "本局防御 +15。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "mobility", "effect": {"kind": "stat", "stat": "defense", "amount": 15},
+	},
+	"col_stone_button": {
+		"name": "青石纽扣", "desc": "本局最大生命 +100。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "survival", "effect": {"kind": "stat", "stat": "max_health", "amount": 100},
+	},
+	"col_petal_ink": {
+		"name": "花瓣墨", "desc": "获得 2 页记忆残页。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "blade", "effect": {"kind": "pages", "amount": 2},
+	},
+	"col_cinder_glove": {
+		"name": "灰烬手套", "desc": "本局攻击 +30。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "ember", "effect": {"kind": "stat", "stat": "attack", "amount": 30},
+	},
+	"col_oath_scrap": {
+		"name": "誓词残页", "desc": "本局防御 +25。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "oath", "effect": {"kind": "stat", "stat": "defense", "amount": 25},
+	},
+	"col_dull_bell": {
+		"name": "哑铃铛", "desc": "获得 2 份补给。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "control", "effect": {"kind": "supplies", "amount": 2},
+	},
+	"col_medicinal_sachet": {
+		"name": "药香小袋", "desc": "恢复 100 点生命。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "survival", "effect": {"kind": "heal", "amount": 100},
+	},
+	"col_rain_thread": {
+		"name": "雨丝", "desc": "获得 45 花钿。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "mobility", "effect": {"kind": "coins", "amount": 45},
+	},
+	"col_enemy_notebook": {
+		"name": "敌情札记", "desc": "在地图上标出一处隐藏地点。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "mark", "effect": {"kind": "reveal_hidden"},
+	},
+	"col_bamboo_token": {
+		"name": "竹节令", "desc": "获得 2 份补给。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "economy", "effect": {"kind": "supplies", "amount": 2},
+	},
+	"col_faded_ribbon": {
+		"name": "褪色缎带", "desc": "本局最大生命 +120。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "oath", "effect": {"kind": "stat", "stat": "max_health", "amount": 120},
+	},
+	"col_sakura_seed": {
+		"name": "樱种", "desc": "本局攻击 +35。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "blade", "effect": {"kind": "stat", "stat": "attack", "amount": 35},
+	},
+	"col_black_salt": {
+		"name": "黑盐", "desc": "获得 1 滴春露。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "ember", "effect": {"kind": "dew", "dew_kind": "spring", "amount": 1},
+	},
+	"col_guardian_chalk": {
+		"name": "守阵粉笔", "desc": "本局防御 +30。", "rarity": RARITY_COMMON,
+		"pool": "any", "type": "passive", "branch": "formation", "effect": {"kind": "stat", "stat": "defense", "amount": 30},
+	},
+	"col_empty_vial": {
+		"name": "空花露瓶", "desc": "获得 1 滴秋露。", "rarity": RARITY_RARE,
+		"pool": "any", "type": "passive", "branch": "harmony", "effect": {"kind": "dew", "dew_kind": "autumn", "amount": 1},
+	},
 }
 
 static func all_ids() -> Array[String]:

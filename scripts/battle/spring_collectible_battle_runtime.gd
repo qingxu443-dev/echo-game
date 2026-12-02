@@ -359,6 +359,7 @@ static func outgoing_damage_multiplier(battle, attacker, target, action_id: Stri
 	if vulnerability > 0.0:
 		multiplier *= 1.0 + vulnerability
 		battle.ledger.collectible_flags.erase(vulnerable_key)
+		battle.ledger.collectible_flags.erase("chain_marks_target:%s" % target.actor_id)
 	if owns(battle, &"col_hunters_lens") and target.skill_charge > 0:
 		var action_key: String = "%s:%s:%d" % [attacker.actor_id, action_id, battle.turn_number]
 		var actions: Dictionary = battle.ledger.collectible_flags.get("hunters_lens_actions", {})

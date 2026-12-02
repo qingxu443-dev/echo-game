@@ -295,7 +295,12 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 					if bool(ctx.get("unwritten_route_active", false)):
 						run.collectible_state[str(ctx.get("unwritten_hidden_key", ""))] = true
 						ctx["unwritten_route_active"] = false
-						ctx["unwritten_route_reward"] = true
+							ctx["unwritten_route_reward"] = true
+					if run.has_collectible(&"col_endless_equation"):
+						var tags: Array = run.collectible_state.get("endless_equation_tags", [])
+						if not tags.has("exploration_fate"):
+							tags.append("exploration_fate")
+							run.collectible_state["endless_equation_tags"] = tags
 					log.append("伪星展开三道回响：本次藏品奖励可从三件中选择一件，奖励总量不变。")
 					false_star_handled = true
 			if not false_star_handled:

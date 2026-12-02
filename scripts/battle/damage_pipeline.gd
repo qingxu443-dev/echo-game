@@ -41,6 +41,9 @@ static func apply(
 	if target.is_defeated() or target.is_benched:
 		return
 
+	var had_oathkeeper_mark: bool = target.team == "enemy" and statuses.has_status(target_actor_id, &"oathkeeper_mark")
+	var chain_mark_key: String = "chain_marks_target:%s" % target_actor_id
+	var had_chain_mark: bool = target.team == "enemy" and bool(battle.ledger.collectible_flags.get(chain_mark_key, false))
 	var effective_amount: int = amount
 	# Judgment Mark vulnerability: next hit on a marked enemy deals +30% (or +55% with Deep Judgment mod) and consumes the mark.
 	if target.team == "enemy" and action_id != "oathkeeper_judgment_mark" and statuses.has_status(target_actor_id, &"oathkeeper_mark"):
@@ -141,7 +144,10 @@ static func apply(
 		for intent in battle.intents:
 			if intent.source_actor_id == target_actor_id and intent.intent_id != resolving_intent_id:
 				intent.cancel("source_defeated")
-		battle._emit_event("actor_defeated", target_actor_id, "", "enemy")
+		battle._emit_event("actor_defeated", target_actor_id, "", "enemy", {
+			"had_oathkeeper_mark": had_oathkeeper_mark,
+			"had_chain_mark": had_chain_mark,
+		})
 		if MushroomBossRuntimeScript.is_spore(target):
 			MushroomBossRuntimeScript.on_spore_defeated(battle, target)
 			TacticalPressureScript.on_enemy_defeated(battle, target)

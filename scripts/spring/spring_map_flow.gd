@@ -224,6 +224,18 @@ func handle_reward_tap(view, point: Vector2) -> void:
 		if not view.reward_card_rect(index).has_point(point):
 			continue
 		var collectible_id: StringName = view.run.reward_choices[index]
+		if collectible_id == &"ashen_ticket_coins" or collectible_id == &"ashen_ticket_supplies":
+			if collectible_id == &"ashen_ticket_coins":
+				view.run.add_coins(50)
+				view.status_message = "灰烬车票：获得 50 花钿。下一场战斗敌人最大生命 +8%。"
+			else:
+				view.run.add_supplies(1)
+				view.status_message = "灰烬车票：获得 1 份补给。下一场战斗敌人最大生命 +8%。"
+			view.run.collectible_state["ashen_ticket_enemy_health_bonus"] = 0.08
+			view.run.collectible_state["ashen_ticket_enemy_health_bonus_region"] = String(view.run.region_id)
+			view.run.reward_choices.clear()
+			view._save()
+			return
 		if not view.run.grant_collectible(collectible_id):
 			view.status_message = "这件藏品已不再可领取。"
 			view.run.reward_choices.clear()

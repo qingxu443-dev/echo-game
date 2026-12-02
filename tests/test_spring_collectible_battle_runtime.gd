@@ -671,8 +671,8 @@ func _test_endless_equation_resolves_three_distinct_tags_once_per_battle() -> vo
 	battle.ap.current = 0
 	battle.ledger.collectible_flags["mirror_tax_coins"] = 10
 	battle.statuses.apply_status(&"dest_lee_ignition", hero.actor_id, marked.actor_id, 1, 2)
-	battle.statuses.apply_status(&"oathkeeper_mark", hero.actor_id, marked.actor_id, 1, 1)
-	battle.statuses.apply_status(&"stun", hero.actor_id, other.actor_id, 1, 1)
+	battle.statuses.apply_status(&"stun", hero.actor_id, marked.actor_id, 1, 1)
+	battle.statuses.apply_status(&"poison", hero.actor_id, other.actor_id, 1, 1)
 	CollectibleBattleRuntimeScript._record_endless_equation_tag(battle, "exploration_fate")
 	CollectibleBattleRuntimeScript._record_endless_equation_tag(battle, "rhythm_scheduling")
 	_check(not bool(battle.ledger.collectible_triggered.get("endless_equation", false)),

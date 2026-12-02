@@ -40,6 +40,7 @@ func _run() -> void:
 	_test_echo_shell_copies_only_the_ultimate_taunt_to_another_ally()
 	_test_mirror_tax_reserves_coins_or_nonlethal_health_and_boosts_skill_effects()
 	_test_endless_equation_resolves_three_distinct_tags_once_per_battle()
+	_test_silent_judgment_falls_back_to_weakened_next_attack()
 
 
 func _new_battle(collectible_ids: Array[StringName]):
@@ -697,4 +698,26 @@ func _test_endless_equation_resolves_three_distinct_tags_once_per_battle() -> vo
 	CollectibleBattleRuntimeScript._record_endless_equation_tag(battle, "team_synergy")
 	_check(tags_before.size() == 3 and battle.ledger.collectible_flags.get("endless_equation_tags", []).size() == 3,
 		"duplicate or later tags cannot retrigger the once-per-battle equation")
+	battle.queue_free()
+
+
+
+func _test_silent_judgment_falls_back_to_weakened_next_attack() -> void:
+	var battle = _new_battle([&"col_silent_judgment"])
+	var hero = _add_player(battle, "hero", 1000)
+	var enemy = _add_enemy(battle, "enemy", 1000)
+	battle._emit_event("enemy_skill_interrupted", enemy.actor_id, "", "action=charge reason=knockback")
+	_check(bool(battle.ledger.collectible_flags.get("silent_judgment_pending:enemy", false)),
+		"successful interrupt arms Silent Judgment for the next intent plan")
+	battle.intents.clear()
+	CollectibleBattleRuntimeScript.on_intents_planned(battle)
+	_check(bool(battle.ledger.collectible_flags.get("silent_judgment_weakened:enemy", false)),
+		"when no eligible empowered intent exists, Silent Judgment weakens the enemy's next attack")
+	var before: int = hero.health
+	var reduction: int = CollectibleBattleRuntimeScript.incoming_flat_reduction(battle, hero, enemy, 300, "physical")
+	_check(reduction > 0, "the next attack receives a visible 30% damage reduction")
+	battle._apply_damage(hero.actor_id, 300, enemy.actor_id, "enemy_basic_attack", "physical")
+	_check(not bool(battle.ledger.collectible_flags.get("silent_judgment_weakened:enemy", false)),
+		"the fallback is consumed by exactly one enemy attack")
+	_check(hero.health > before - 300, "the weakened attack deals less damage than its unmodified amount")
 	battle.queue_free()

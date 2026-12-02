@@ -141,6 +141,7 @@ static func on_event(battle, event: Dictionary) -> void:
 				_apply_skewed_astrolabe_action(battle, event, "move")
 				_apply_clockwork_action(battle, event, "move")
 		"skill_resolved":
+			_apply_echo_shell(battle, event)
 			_apply_skewed_astrolabe_action(battle, event, "skill")
 			_apply_clockwork_action(battle, event, "skill")
 			_apply_second_shadow(battle, event)
@@ -1251,3 +1252,39 @@ static func _restore_final_moment_ap_cap(battle) -> void:
 	battle.ledger.collectible_flags.erase("final_moment_ap_restore_turn")
 	battle._emit_event("collectible_effect_resolved", "", "",
 		"collectible=col_final_moment effect=restore_ap_cap")
+
+
+
+## Absolute Guard is the current ultimate with a non-damage taunt effect.
+## Echo Shell copies only that status to one other living party member at half
+## duration; it never repeats the ultimate's damage or its other side effects.
+static func _apply_echo_shell(battle, event: Dictionary) -> void:
+	if not owns(battle, &"col_echo_shell") or bool(battle.ledger.collectible_triggered.get("echo_shell", false)):
+		return
+	if not str(event.get("detail", "")).contains("energy="):
+		return
+	var caster_id: String = str(event.get("actor_id", ""))
+	if not battle.statuses.has_status(caster_id, &"absolute_guard"):
+		return
+	var candidates: Array = []
+	for ally in _team_actors(battle):
+		if ally.actor_id == caster_id or battle.statuses.has_status(ally.actor_id, &"absolute_guard"):
+			continue
+		candidates.append(ally)
+	if candidates.is_empty():
+		return
+	candidates.sort_custom(func(a, b): return String(a.actor_id) < String(b.actor_id))
+	var index: int = posmod(hash("%s:%d:echo_shell" % [caster_id, battle.turn_number]), candidates.size())
+	var target = candidates[index]
+	var was_dispatching: bool = battle.collectible_dispatching
+	battle.collectible_dispatching = true
+	battle.statuses.apply_status(&"absolute_guard", caster_id, target.actor_id, 1, 1, -1, &"", &"replace")
+	var copied = battle.statuses.get_status(target.actor_id, &"absolute_guard")
+	if copied != null:
+		copied.enemy_turns_remaining = 1
+	battle.collectible_dispatching = was_dispatching
+	if copied == null:
+		return
+	battle.ledger.collectible_triggered["echo_shell"] = true
+	battle._emit_event("collectible_effect_resolved", caster_id, target.actor_id,
+		"collectible=col_echo_shell effect=copy_taunt duration=1", {"duration": 1})

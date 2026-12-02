@@ -39,3 +39,38 @@ static func reverse_compass_info(run, place: SpringPlace) -> String:
 		return ""
 	run.collectible_state[key] = true
 	return "逆针罗盘：" + info
+
+## Before entering an elite node, the pin reveals one coarse fact only. The
+## per-layer key is persisted in SpringRun.collectible_state.
+static func scout_pin_info(run, place: SpringPlace) -> String:
+	if run == null or place == null or place.kind != SpringPlace.Kind.ELITE or not run.has_collectible(&"col_scout_pin"):
+		return ""
+	var key: String = "scout_pin_%s_layer_%d" % [String(run.region_id), place.layer]
+	if bool(run.collectible_state.get(key, false)):
+		return ""
+	var roster: Array[String] = EncounterCatalogScript.roster_of(place.payload)
+	if roster.is_empty():
+		return ""
+	run.collectible_state[key] = true
+	return "斥候别针：敌人数 %d" % roster.size()
+
+
+## On the first boss-route commitment each layer, reveal one adjacent branch's
+## category without naming its reward, and price the next shop at +10%.
+static func grave_compass_info(run, target: SpringPlace) -> String:
+	if run == null or target == null or target.kind != SpringPlace.Kind.BOSS or not run.has_collectible(&"col_grave_compass"):
+		return ""
+	var key: String = "grave_compass_%s_layer_%d" % [String(run.region_id), target.layer]
+	if bool(run.collectible_state.get(key, false)):
+		return ""
+	run.collectible_state[key] = true
+	run.shop_price_multiplier *= 1.10
+	run.shop_price_notes.append("墓园罗盘：首领路线情报的代价，下一家商店价格 +10%。")
+	for raw_id in run.available_next():
+		if StringName(raw_id) == target.id:
+			continue
+		var adjacent: SpringPlace = run.map.node(StringName(raw_id))
+		if adjacent != null:
+			return "墓园罗盘：相邻路线类别「%s」" % run.title_of(adjacent)
+	return "墓园罗盘：已记录相邻路线；下一家商店价格 +10%。"
+

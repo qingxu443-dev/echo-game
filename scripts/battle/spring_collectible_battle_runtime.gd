@@ -9,6 +9,7 @@ extends RefCounted
 
 const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
 const DamagePipelineScript = preload("res://scripts/battle/damage_pipeline.gd")
+const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
 
 ## Pure preview of the flat reduction, shared with telegraph calculation.
 ## This function never mutates trigger budgets or actor state.

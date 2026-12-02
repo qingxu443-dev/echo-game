@@ -578,17 +578,11 @@ func to_dict() -> Dictionary:
 	return SpringRunSave.image(self)
 
 
-static func from_dict(data: Dictionary) -> SpringRun:
-	return SpringRunSave.restore(data)
+static func from_dict(data: Dictionary) -> SpringRun: return SpringRunSave.restore(data)
 
 
 func save_to_file(path: String) -> bool:
-	var image := to_dict()
-	var error := SpringSaveValidation.invalid_field(image)
-	if not error.is_empty():
-		push_warning("SpringRun.save_to_file: invalid field " + error)
-		return false
-	return SaveFile.write_json(path, image)
+	return SpringRunSave.save_to_file(self, path)
 
 
 static func load_from_file(path: String) -> SpringRun:

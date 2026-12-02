@@ -643,6 +643,9 @@ func _test_the_bag_can_be_paged() -> void:
 		run.collectibles.append(StringName(ids[index]))
 	var view := _BagStub.new()
 	view.run = run
+	var page_count: int = OverlayViewScript.page_count()
+	var catalogue_count: int = OverlayViewScript._visible_catalog_ids().size()
+	_check(page_count > 1, "the codex spans more than one page")
 	_check(OverlayViewScript.visible_ids(view).size() == 8, "the first page holds eight")
 	OverlayViewScript.handle_collectible_tap(view, OverlayViewScript.NEXT_PAGE.get_center())
 	_check(view.collectible_page == 1, "next page moves the cursor")

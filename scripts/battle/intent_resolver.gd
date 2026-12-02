@@ -95,24 +95,8 @@ static func resolve_one_active(battle) -> bool:
 static func finish_phase(battle) -> void:
 	var statuses = battle.statuses
 	if battle.phase != battle.BattlePhase.FINISHED:
-		# Capture the final natural ignition tick before it is applied and the
-		# status clock is decremented. A target killed by that tick is excluded.
-		var natural_ignition_expiries: Dictionary = {}
-		for actor_id in battle.actors:
-			var dot = statuses.get_status(String(actor_id), &"dest_lee_ignition")
-			if dot == null or int(dot.enemy_turns_remaining) != 1:
-				continue
-			var dot_source = battle.actors.get(dot.source_actor_id)
-			if dot_source == null:
-				continue
-			var dot_multiplier: float = 0.40 if dot.stacks >= 2 else 0.25
-			var raw_tick: int = CombatMathScript.calculate_raw_damage(dot_source.combat_attack(), dot_multiplier)
-			var reduction_key: String = "black_sun_dot_reduction:%s" % str(actor_id)
-			var reduction: int = mini(raw_tick, int(battle.ledger.collectible_flags.get(reduction_key, 0)))
-			natural_ignition_expiries[String(actor_id)] = {
-				"source_actor_id": dot.source_actor_id,
-				"remaining_damage": maxi(0, raw_tick - reduction),
-			}
+		# 引燃的最后一跳在应用前先拍照，余温瓶需要它。
+		var natural_ignition_expiries: Dictionary = DestLeeSkillEffectsScript.capture_natural_ignition_expiries(battle)
 		DestLeeSkillEffectsScript.tick_ignition(battle)
 		battle._check_battle_end()
 		if battle.phase == battle.BattlePhase.FINISHED:

@@ -132,43 +132,7 @@ func _restore_spring_party_vitals(payload: Dictionary) -> void:
 	SpringBattleBridgeScript.restore_party_vitals(controller, payload)
 
 func _return_to_map() -> void:
-	PartyLoadout.capture(controller)
-	var hero = controller.get_active_character()
-	var payload: Dictionary = SpringBattleBridgeScript.pending
-	var party_vitals: Dictionary = {}
-	for actor_id in controller.actors:
-		var actor = controller.actors[actor_id]
-		if actor.team == "player":
-			party_vitals[str(actor_id)] = {
-				"health": actor.health,
-				"max_health": actor.max_health,
-				"base_max_health": PartyLoadout.unscaled_max_health(actor),
-			}
-	var result := {
-		"result": controller.battle_result,
-		"kills": SpringBattleBridgeScript.kills_from(controller),
-		"kind": str(payload.get("kind", SpringBattleBridgeScript.KIND_BATTLE)),
-		"encounter": str(payload.get("encounter", "")),
-		"place": str(payload.get("place", "")),
-		"hero_health": hero.health if hero != null else 1,
-		"hero_max_health": hero.max_health if hero != null else 1,
-		"party_vitals": party_vitals,
-		"carry": SpringBattleBridgeScript.pack_carry(run_state),
-		"mirror_tax_coins": int(controller.ledger.collectible_flags.get("mirror_tax_coins", payload.get("run_coins", -1))),
-		"ashen_ticket_enemy_health_bonus_applied": float(controller.ledger.collectible_flags.get("ashen_ticket_enemy_health_bonus_applied", payload.get("ashen_ticket_enemy_health_bonus", 0.0))),
-		"chests_saved": pending_rewards.size(),
-		"loot": pending_rewards.duplicate(true),
-		# Four settlement readers roll their rewards from this seed.
-		"seed": LootCatalogScript.current_seed(),
-	}
-	if spring_mode:
-		_open_spring_settlement(result)
-		return
-	SpringBattleBridgeScript.last_result = result
-	SpringBattleBridgeScript.clear_pending()
-	var error := SceneTravel.change(get_tree(), SpringBattleBridgeScript.MAP_SCENE_PATH)
-	if error != OK:
-		push_error("无法返回春之境。Error: %s" % error)
+	SpringSettlementHandoffScript.return_to_map(self)
 
 func _open_spring_settlement(result: Dictionary) -> void:
 	SpringSettlementHandoffScript.open(self, result)

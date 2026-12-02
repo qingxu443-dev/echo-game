@@ -80,6 +80,7 @@ static func on_event(battle, event: Dictionary) -> void:
 			_apply_borrowed_sun_start(battle)
 			_apply_black_spring_start(battle)
 		"damage_applied":
+			_track_outside_mirror(battle, event)
 			_resolve_blood_contract_depletion(battle, event)
 			_apply_last_petals(battle, event)
 			_apply_copper_choir(battle, event)
@@ -105,6 +106,7 @@ static func on_event(battle, event: Dictionary) -> void:
 			_apply_silent_judgment(battle, event)
 		"turn_ended":
 			_arm_pierced_coin(battle, event)
+			_expire_outside_mirror(battle, event)
 		"player_turn_started":
 			_resolve_pierced_coin(battle)
 			_apply_stillwater_formation(battle)
@@ -1075,3 +1077,67 @@ static func _apply_cinder_rebirth(battle, event: Dictionary) -> void:
 	battle._emit_event("collectible_effect_resolved", str(event.get("dot_source_actor_id", "")), target.actor_id,
 		"collectible=col_cinder_rebirth effect=death_ember amount=%d" % amount, {"amount": amount})
 	battle._check_battle_end()
+
+
+
+## Mirror the first successful player hit against the enemy that used a public
+## damage intent in the preceding enemy phase.
+static func _track_outside_mirror(battle, event: Dictionary) -> void:
+	if not owns(battle, &"col_outside_mirror") or bool(battle.ledger.collectible_triggered.get("outside_mirror", false)):
+		return
+	var source = battle.actors.get(str(event.get("actor_id", "")))
+	var target = battle.actors.get(str(event.get("target_id", "")))
+	if source == null or target == null:
+		return
+	if source.team == "enemy" and target.team == "player" and bool(event.get("public_intent", false)):
+		if bool(battle.ledger.collectible_flags.get("outside_mirror_recorded", false)):
+			return
+		battle.ledger.collectible_flags["outside_mirror_recorded"] = true
+		battle.ledger.collectible_flags["outside_mirror_enemy_id"] = source.actor_id
+		battle.ledger.collectible_flags["outside_mirror_damage_type"] = str(event.get("damage_type", "physical"))
+		battle.ledger.collectible_flags["outside_mirror_expiry_turn"] = battle.turn_number + 1
+		return
+	if source.team != "player" or target.team != "enemy":
+		return
+	if not bool(battle.ledger.collectible_flags.get("outside_mirror_recorded", false)):
+		return
+	if str(battle.ledger.collectible_flags.get("outside_mirror_enemy_id", "")) != target.actor_id:
+		return
+	if battle.turn_number > int(battle.ledger.collectible_flags.get("outside_mirror_expiry_turn", -1)):
+		return
+	var applied: int = int(event.get("applied", 0))
+	if applied <= 0:
+		return
+	battle.ledger.collectible_triggered["outside_mirror"] = true
+	var mirror_amount: int = mini(300, roundi(float(applied) * 0.35))
+	var candidates: Array = []
+	for actor_id in battle.actors:
+		var candidate = battle.actors[actor_id]
+		if candidate.team == "enemy" and candidate.is_alive() and candidate.actor_id != target.actor_id:
+			candidates.append(candidate)
+	candidates.sort_custom(func(a, b): return String(a.actor_id) < String(b.actor_id))
+	if candidates.is_empty():
+		_grant_shield(battle, target, 150, "col_outside_mirror")
+	else:
+		var index: int = posmod(hash("%s:%d:%d" % [target.actor_id, battle.turn_number, int(event.get("sequence", 0))]), candidates.size())
+		var reflected_target = candidates[index]
+		_collectible_damage(battle, reflected_target.actor_id, mirror_amount, source.actor_id,
+			"collectible:outside_mirror", str(battle.ledger.collectible_flags.get("outside_mirror_damage_type", "physical")))
+		battle._emit_event("collectible_effect_resolved", source.actor_id, reflected_target.actor_id,
+			"collectible=col_outside_mirror effect=mirrored_hit amount=%d" % mirror_amount, {"amount": mirror_amount})
+	battle.ledger.collectible_flags.erase("outside_mirror_recorded")
+	battle.ledger.collectible_flags.erase("outside_mirror_enemy_id")
+	battle.ledger.collectible_flags.erase("outside_mirror_damage_type")
+	battle.ledger.collectible_flags.erase("outside_mirror_expiry_turn")
+	battle._check_battle_end()
+
+
+static func _expire_outside_mirror(battle, event: Dictionary) -> void:
+	if not bool(battle.ledger.collectible_flags.get("outside_mirror_recorded", false)):
+		return
+	if battle.turn_number < int(battle.ledger.collectible_flags.get("outside_mirror_expiry_turn", -1)):
+		return
+	battle.ledger.collectible_flags.erase("outside_mirror_recorded")
+	battle.ledger.collectible_flags.erase("outside_mirror_enemy_id")
+	battle.ledger.collectible_flags.erase("outside_mirror_damage_type")
+	battle.ledger.collectible_flags.erase("outside_mirror_expiry_turn")

@@ -6,6 +6,7 @@ const ItemArtViewScript = preload("res://scripts/ui/item_art_view.gd")
 const CollectibleExplorationScript = preload("res://scripts/spring/spring_collectible_exploration.gd")
 
 func _run() -> void:
+	_test_full_standard_catalog_is_100_and_all_new_entries_are_pool_eligible()
 	_test_first_expansion_batch_is_registered()
 	_test_new_common_effects_use_supported_effect_kinds()
 	_test_pool_boundaries_remain_intact()
@@ -19,9 +20,50 @@ func _run() -> void:
 	_test_new_collectibles_have_icon_aliases()
 
 
+
+func _test_full_standard_catalog_is_100_and_all_new_entries_are_pool_eligible() -> void:
+	var standard_count := 0
+	for raw_id in CatalogScript.all_ids():
+		if raw_id in ["col_mushroom_rage", "col_mushroom_war_spirit"]:
+			continue
+		standard_count += 1
+	_check(standard_count == 100, "the standard Spring collectible set contains exactly 100 entries", str(standard_count))
+	var new_ids: Array[String] = [
+		"col_warmth_flask", "col_silent_spur", "col_hunters_lens", "col_broken_mask",
+		"col_last_petals", "col_scout_pin", "col_debt_note", "col_hungry_blade",
+		"col_empty_throne", "col_echo_shell", "col_grave_compass", "col_salt_of_mercy",
+		"col_copper_choir", "col_ashen_ticket", "col_false_star", "col_myriad_shard",
+		"col_skewed_astrolabe", "col_prisoner_chain", "col_disgraced_will", "col_mirror_tax",
+		"col_iron_weather", "col_red_thread_engine", "col_black_sun_fragment", "col_cinder_rebirth",
+		"col_burning_contract", "col_chain_of_marks", "col_opening_theatre", "col_predator_line",
+		"col_stillwater_formation", "col_shared_pulse", "col_fate_spindle", "col_borrowed_sun",
+		"col_gravity_well", "col_second_shadow", "col_outside_mirror", "col_scales_of_worlds",
+		"col_final_moment", "col_crown_of_zero", "col_unwritten_route", "col_clockwork_kingdom",
+		"col_black_spring", "col_silent_judgment", "col_endless_equation",
+	]
+	_check(new_ids.size() == 43, "the completion batch enumerates all 43 missing designs")
+	for raw_id in new_ids:
+		var id := StringName(raw_id)
+		_check(CatalogScript.has_collectible(id), "%s exists in the final catalogue" % raw_id)
+		_check(not CatalogScript.name_of(id).is_empty() and not CatalogScript.desc_of(id).is_empty(),
+			"%s has a visible name and complete effect description" % raw_id)
+		_check(CatalogScript.effect_of(id).get("kind", "") == "battle_rule",
+			"%s is registered as a runtime battle rule" % raw_id)
+		_check(ItemArtViewScript.ALIASES.has(raw_id), "%s has an image placeholder" % raw_id)
+	var normal := CatalogScript.candidates_for("normal")
+	var elite := CatalogScript.candidates_for("elite")
+	var boss := CatalogScript.candidates_for("boss")
+	var boss_epic := CatalogScript.candidates_for("boss_epic")
+	var legendary := CatalogScript.candidates_for("legendary")
+	_check(normal.size() == 30 and elite.size() == 65 and boss.size() == 90,
+		"all rarity bands are represented in their intended battle pools",
+		"normal=%d elite=%d boss=%d" % [normal.size(), elite.size(), boss.size()])
+	_check(boss_epic.size() == 25, "the boss epic draw excludes special mushroom collectibles")
+	_check(legendary.size() == 10, "the independent legendary draw contains all ten legendary collectibles")
+
 func _test_first_expansion_batch_is_registered() -> void:
 	var ids := CatalogScript.all_ids()
-	_check(ids.size() == 59, "the catalogue registers 44 entries plus thirteen implemented collectibles", str(ids.size()))
+	_check(ids.size() == 102, "the catalogue contains 100 standard collectibles plus two mushroom-special collectibles", str(ids.size()))
 	var counts := {
 		CatalogScript.RARITY_COMMON: 0,
 		CatalogScript.RARITY_RARE: 0,
@@ -35,9 +77,9 @@ func _test_first_expansion_batch_is_registered() -> void:
 		if counts.has(rarity):
 			counts[rarity] += 1
 	_check(counts[CatalogScript.RARITY_COMMON] == 30, "common pool now has 30 entries", str(counts))
-	_check(counts[CatalogScript.RARITY_RARE] == 20, "rare pool contains the existing entries plus twelve registered additions", str(counts))
-	_check(counts[CatalogScript.RARITY_EPIC] == 8, "epic pool includes the implemented undying stoneheart", str(counts))
-	_check(counts[CatalogScript.RARITY_LEGENDARY] == 1, "legendary pool remains unchanged in this batch", str(counts))
+	_check(counts[CatalogScript.RARITY_RARE] == 35, "rare pool contains all 35 registered entries", str(counts))
+	_check(counts[CatalogScript.RARITY_EPIC] == 27, "epic pool includes 25 standard entries plus two mushroom-special entries", str(counts))
+	_check(counts[CatalogScript.RARITY_LEGENDARY] == 10, "all ten legendary entries are registered", str(counts))
 
 
 func _test_new_common_effects_use_supported_effect_kinds() -> void:
@@ -68,9 +110,9 @@ func _test_pool_boundaries_remain_intact() -> void:
 	var boss := CatalogScript.candidates_for("boss")
 	var legendary := CatalogScript.candidates_for("legendary")
 	_check(normal.size() == 30, "normal pool contains only the 30 common entries", str(normal.size()))
-	_check(elite.size() == 50, "elite pool contains common and rare entries only", str(elite.size()))
-	_check(boss.size() == 56, "boss pool contains common through epic entries", str(boss.size()))
-	_check(legendary.size() == 1 and legendary.has("col_eternal_spring"),
+	_check(elite.size() == 65, "elite pool contains common and rare entries only", str(elite.size()))
+	_check(boss.size() == 90, "boss pool contains common through epic entries", str(boss.size()))
+	_check(legendary.size() == 10 and legendary.has("col_eternal_spring") and legendary.has("col_endless_equation"),
 		"legendary remains an independent boss-only draw", str(legendary))
 	for id in normal:
 		_check(CatalogScript.rarity_of(StringName(id)) == CatalogScript.RARITY_COMMON, "%s is common" % id)
@@ -86,8 +128,8 @@ func _test_shop_and_event_pools_exclude_boss_gated_entries() -> void:
 	var elite := CatalogScript.candidates_for("elite")
 	var normal := CatalogScript.candidates_for("normal")
 	var boss := CatalogScript.candidates_for("boss")
-	_check(shop.size() == 54, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
-	_check(event.size() == 54, "event pool contains common, rare and non-boss epic entries", str(event.size()))
+	_check(shop.size() == 88, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
+	_check(event.size() == 88, "event pool contains common, rare and non-boss epic entries", str(event.size()))
 	for source_pool in [shop, event]:
 		_check(not source_pool.has("col_keeper_seal"), "boss-gated keeper seal cannot leak into ordinary pools")
 		_check(not source_pool.has("col_petalfall_crown"), "boss-gated petalfall crown cannot leak into ordinary pools")

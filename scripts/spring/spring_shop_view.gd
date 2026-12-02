@@ -116,7 +116,7 @@ static func _draw_buy(canvas: CanvasItem, font: Font, shop, run) -> void:
 		var entry: Dictionary = shop.stock[index]
 		var rect := row_rect(index)
 		var remaining: int = int(entry.get("remaining", 0))
-		var price: int = int(entry.get("price", 0))
+		var price: int = shop.price_for_entry(entry, run)
 		# 能否购买由 SpringShop.can_buy 说了算：这里曾经自己写了一份
 		# `remaining > 0 and run.coins >= price`，与商店侧的规则是两份副本，
 		# 将来加限购或折扣时界面会先亮起再报错。
@@ -191,7 +191,7 @@ static func _draw_service(canvas: CanvasItem, font: Font, shop, run) -> void:
 	var enabled: bool = shop.can_use_service(ShopScript.SERVICE_REST, run)
 	canvas.draw_rect(rect, P.PANEL if enabled else P.PANEL_DISABLED, true)
 	canvas.draw_rect(rect, P.PANEL_BORDER, false, 1.2)
-	canvas.draw_string(font, rect.position + Vector2(18.0, 26.0), ShopScript.service_label(ShopScript.SERVICE_REST), HORIZONTAL_ALIGNMENT_LEFT, 620.0, 17, P.TEXT if enabled else P.TEXT_DISABLED)
+	canvas.draw_string(font, rect.position + Vector2(18.0, 26.0), ShopScript.service_label(ShopScript.SERVICE_REST, run), HORIZONTAL_ALIGNMENT_LEFT, 620.0, 17, P.TEXT if enabled else P.TEXT_DISABLED)
 	canvas.draw_string(font, rect.position + Vector2(18.0, 48.0), service_note(shop, run), HORIZONTAL_ALIGNMENT_LEFT, 620.0, 12, P.TEXT_MUTED)
 	var action_rect := row_action_rect(0)
 	canvas.draw_rect(action_rect, P.BUTTON_BG if enabled else P.BUTTON_BG_DISABLED, true)

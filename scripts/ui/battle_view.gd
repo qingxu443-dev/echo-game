@@ -122,7 +122,6 @@ func _begin_spring_fight() -> void:
 	controller.ledger.collectible_flags["mirror_tax_coins"] = int(payload.get("run_coins", 0))
 	controller.ledger.collectible_flags["endless_equation_tags"] = Array(payload.get("endless_equation_tags", [])).duplicate()
 	CollectibleBattleRuntimeScript.on_intents_planned(controller)
-	controller.ledger.collectible_flags["ashen_ticket_enemy_health_bonus_applied"] = ashen_bonus
 	_restore_spring_party_vitals(payload)
 
 ## Hands the outcome back to the map scene. Called from the settlement button.

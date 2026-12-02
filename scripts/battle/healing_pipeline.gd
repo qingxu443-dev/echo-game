@@ -25,6 +25,25 @@ static func apply(
 	var scaled_amount: int = healer.scaled_healing_amount(base_amount) if healer != null else base_amount
 	if target.team == "player" and bool(battle.ledger.collectible_flags.get("cracked_porcelain_healing_penalty", false)):
 		scaled_amount = maxi(1, floori(float(scaled_amount) * 0.92))
+	
+	# 慈悲之盐：只在目标确为全队最低生命比例时补充治疗；治疗生命比例高于施法者时，
+	# 先承担 15% 的原治疗折损。此处统一结算，所有治疗来源都遵守同一规则。
+	if target.team == "player" and battle.run_state != null and battle.run_state.collectible_ids.has(&"col_salt_of_mercy"):
+		var healer_ratio: float = 1.0
+		if healer != null and healer.team == "player":
+			healer_ratio = float(healer.health) / maxf(1.0, float(healer.max_health))
+		var target_ratio: float = float(target.health) / maxf(1.0, float(target.max_health))
+		if healer != null and healer.team == "player" and target_ratio > healer_ratio:
+			scaled_amount = maxi(1, floori(float(scaled_amount) * 0.85))
+		var lowest_ratio: float = target_ratio
+		for actor_id in battle.actors:
+			var candidate = battle.actors[actor_id]
+			if candidate.team == "player" and candidate.is_alive():
+				lowest_ratio = minf(lowest_ratio, float(candidate.health) / maxf(1.0, float(candidate.max_health)))
+		var salt_key: String = "salt_of_mercy_turn:%d" % battle.turn_number
+		if target_ratio <= lowest_ratio + 0.0001 and not bool(battle.ledger.collectible_flags.get(salt_key, false)):
+			scaled_amount += mini(120, roundi(float(target.max_health) * 0.06))
+			battle.ledger.collectible_flags[salt_key] = true
 	var actual_healing: int = mini(scaled_amount, maxi(0, target.max_health - target.health))
 	if actual_healing <= 0:
 		return {"healed": false, "healing": 0, "reason": "already_full"}
@@ -47,6 +66,7 @@ static func apply(
 			"scaled": scaled_amount,
 			"health": target.health,
 			"max_health": target.max_health,
+			"action_id": action_id,
 		}
 	)
 	return {

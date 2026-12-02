@@ -92,7 +92,7 @@ func _test_duplicate_dew_is_reported_without_corrupting_the_run() -> void:
 	_check(first.begins_with("获得 1 滴春露"), "first spring dew is accepted")
 	_check(run.grant_collectible(&"col_black_salt"), "second spring dew collectible can be granted")
 	var second := run.collectible_acquisition_note(&"col_black_salt")
-	_check(second == "已收纳，但效果未能生效。", "same-kind dew capacity refusal is clearly reported")
+	_check(second == "已收纳；四时花露容量不足，未获得额外花露。", "same-kind dew capacity refusal is clearly reported without implying the collectible was lost")
 	_check(run.dew_total() == 1 and int(run.dew.get("spring", 0)) == 1, "duplicate dew does not exceed the one-per-kind cap")
 
 

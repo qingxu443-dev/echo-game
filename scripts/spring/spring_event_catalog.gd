@@ -154,11 +154,16 @@ static func resolve(run, event_id: StringName, index: int) -> Dictionary:
 	# Seeded so a replayed choice on the same run rolls the same way.
 	rng.seed = hash("%d|%s|%d" % [run.seed_value, String(event_id), index])
 
+	var current_place = run.node_here() if run != null else null
+	var unwritten_hidden_key: String = "unwritten_route_hidden_%s_layer_%d" % [String(run.region_id), current_place.layer] if current_place != null else ""
 	var ctx := {
 		"battle": &"",
 		"reveal_hidden": false,
 		"false_star_active": event_id == &"hidden_hoard" and run.has_collectible(&"col_false_star") and not bool(run.collectible_state.get("false_star_used", false)),
+		"unwritten_route_active": event_id == &"hidden_hoard" and run.has_collectible(&"col_unwritten_route") and not unwritten_hidden_key.is_empty() and not bool(run.collectible_state.get(unwritten_hidden_key, false)),
+		"unwritten_hidden_key": unwritten_hidden_key,
 		"false_star_reward": false,
+		"unwritten_route_reward": false,
 	}
 	var log: Array = []
 	for effect in option.get("effects", []):
@@ -179,6 +184,7 @@ static func resolve(run, event_id: StringName, index: int) -> Dictionary:
 	result["battle"] = ctx["battle"]
 	result["reveal_hidden"] = ctx["reveal_hidden"]
 	result["false_star_reward"] = bool(ctx.get("false_star_reward", false))
+	result["unwritten_route_reward"] = bool(ctx.get("unwritten_route_reward", false))
 	return result
 
 
@@ -269,7 +275,7 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 				if given != &"":
 					log.append("交出藏品「%s」。" % run.collectible_name(given))
 			var false_star_handled: bool = false
-			if bool(ctx.get("false_star_active", false)) and wanted == 1 and not bool(effect.get("consume_one", false)):
+			if (bool(ctx.get("false_star_active", false)) or bool(ctx.get("unwritten_route_active", false))) and wanted == 1 and not bool(effect.get("consume_one", false)):
 				var candidates: Array[StringName] = []
 				for raw_id in CollectibleCatalogScript.candidates_for("event"):
 					var candidate_id: StringName = StringName(raw_id)
@@ -282,9 +288,14 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 					candidates.remove_at(pick_index)
 				if choices.size() >= 2:
 					run.reward_choices.assign(choices)
-					run.collectible_state["false_star_used"] = true
-					ctx["false_star_active"] = false
-					ctx["false_star_reward"] = true
+					if bool(ctx.get("false_star_active", false)):
+						run.collectible_state["false_star_used"] = true
+						ctx["false_star_active"] = false
+						ctx["false_star_reward"] = true
+					if bool(ctx.get("unwritten_route_active", false)):
+						run.collectible_state[str(ctx.get("unwritten_hidden_key", ""))] = true
+						ctx["unwritten_route_active"] = false
+						ctx["unwritten_route_reward"] = true
 					log.append("伪星展开了三道回响：从额外展示的藏品中选择一件。")
 					false_star_handled = true
 			if not false_star_handled:

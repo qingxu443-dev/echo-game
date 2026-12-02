@@ -198,6 +198,7 @@ static func start_encounter(
 				continue
 			enemy.max_health = maxi(1, roundi(float(enemy.max_health) * health_bonus_multiplier))
 			enemy.health = enemy.max_health
+		battle.ledger.collectible_flags["ashen_ticket_enemy_health_bonus_applied"] = health_bonus_multiplier - 1.0
 
 	if battle.single_active_party: PartyRotation.setup(battle, roster)
 

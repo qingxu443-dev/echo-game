@@ -49,6 +49,7 @@ static func contracts_from_catalog(catalog: Dictionary) -> Array[Dictionary]:
 		var effect: Dictionary = effect_value
 		var kind := str(effect.get("kind", ""))
 		var resources: Array[String] = []
+		var write_policies: Dictionary = {}
 		var policy := ""
 		match kind:
 			"coins":
@@ -56,6 +57,8 @@ static func contracts_from_catalog(catalog: Dictionary) -> Array[Dictionary]:
 				policy = "additive"
 			"supplies":
 				resources = ["run.supplies"]
+				if int(effect.get("bonus_coins", 0)) > 0:
+					resources.append("run.coins")
 				policy = "additive"
 			"pages":
 				resources = ["run.memory_pages"]
@@ -75,26 +78,36 @@ static func contracts_from_catalog(catalog: Dictionary) -> Array[Dictionary]:
 				policy = "additive"
 			"reveal_hidden":
 				resources = ["map.pending_hidden_reveal"]
+				write_policies["map.pending_hidden_reveal"] = "boolean_or"
 				policy = "boolean_or"
+				if int(effect.get("fallback_coins", 0)) > 0:
+					resources.append("run.coins")
+					write_policies["run.coins"] = "additive"
+					policy = "independent"
 			"mushroom_rage":
 				# 暴怒蘑菇：整场战斗的开关 + 战斗内攻击加成，战终由运行时清空。
 				resources = ["run.mushroom_rage_enabled", "battle.attack_bonus"]
+				write_policies["run.mushroom_rage_enabled"] = "boolean_or"
+				write_policies["battle.attack_bonus"] = "independent"
 				policy = "boolean_or"
 			"mushroom_war_spirit":
 				# 菌王战意：开关 + 0..10 层，层数每场战斗独立累计并在战终清零。
 				resources = ["run.mushroom_war_spirit_enabled", "run.mushroom_war_spirit_stacks"]
+				write_policies["run.mushroom_war_spirit_enabled"] = "boolean_or"
+				write_policies["run.mushroom_war_spirit_stacks"] = "capped_additive"
 				policy = "boolean_or"
 		var definition := {
 			"id": collectible_id,
 			"name": str(entry.get("name", collectible_id)),
 			"writes": resources,
 			"stack_policy": policy,
+			"write_policies": write_policies,
 			"phase": 10,
 			"source_kind": kind,
 		}
 		if entry.get("interaction", {}) is Dictionary:
 			var interaction: Dictionary = entry.get("interaction", {})
-			for field in ["triggers", "emits", "reads", "exclusive_with"]:
+			for field in ["triggers", "emits", "reads", "exclusive_with", "write_policies"]:
 				if interaction.has(field):
 					definition[field] = interaction[field]
 			if interaction.has("writes"):
@@ -147,6 +160,10 @@ static func validate_catalog(catalog: Dictionary) -> Dictionary:
 				errors.append("%s: %s amount must be positive" % [collectible_id, kind])
 		if kind == "dew" and str(effect.get("dew_kind", "")).is_empty():
 			errors.append("%s: dew effect has no dew_kind" % collectible_id)
+		if effect.has("bonus_coins") and int(effect.get("bonus_coins", 0)) <= 0:
+			errors.append("%s: bonus_coins must be positive when declared" % collectible_id)
+		if effect.has("fallback_coins") and int(effect.get("fallback_coins", 0)) <= 0:
+			errors.append("%s: fallback_coins must be positive when declared" % collectible_id)
 		if entry.has("interaction"):
 			if not entry["interaction"] is Dictionary:
 				errors.append("%s: interaction contract must be a Dictionary" % collectible_id)
@@ -192,6 +209,15 @@ static func analyze(definitions: Array) -> Dictionary:
 				errors.append("%s: %s must be an Array" % [collectible_id, field])
 		var writes := _string_array(definition.get("writes", []))
 		var stack_policy := str(definition.get("stack_policy", ""))
+		var write_policies_value = definition.get("write_policies", {})
+		if not write_policies_value is Dictionary:
+			errors.append("%s: write_policies must be a Dictionary" % collectible_id)
+		else:
+			for resource in write_policies_value:
+				if not writes.has(str(resource)):
+					errors.append("%s: write_policies references unwritten resource '%s'" % [collectible_id, str(resource)])
+				if not STACK_POLICIES.has(str(write_policies_value[resource])):
+					errors.append("%s: unsupported write policy '%s' for %s" % [collectible_id, str(write_policies_value[resource]), str(resource)])
 		if not writes.is_empty() and not STACK_POLICIES.has(stack_policy):
 			errors.append("%s: unknown or missing stack_policy '%s'" % [collectible_id, stack_policy])
 		var reactive := not _string_array(definition.get("triggers", [])).is_empty() or not _string_array(definition.get("emits", [])).is_empty()
@@ -229,15 +255,23 @@ static func analyze(definitions: Array) -> Dictionary:
 					continue
 				var shared_writes := _intersection(_string_array(left.get("writes", [])), _string_array(right.get("writes", [])))
 				if not shared_writes.is_empty():
-					var left_policy := str(left.get("stack_policy", "unspecified"))
-					var right_policy := str(right.get("stack_policy", "unspecified"))
-					if left_policy == right_policy and STACK_POLICIES.has(left_policy):
-						compatible_pairs.append("%s: shared writes %s (%s)" % [pair, _join_strings(shared_writes, ", "), left_policy])
-						for resource in shared_writes:
+					var compatible_resources: Array[String] = []
+					var conflicts: Array[String] = []
+					var left_policies: Dictionary = left.get("write_policies", {})
+					var right_policies: Dictionary = right.get("write_policies", {})
+					for resource in shared_writes:
+						var left_policy := str(left_policies.get(resource, left.get("stack_policy", "unspecified")))
+						var right_policy := str(right_policies.get(resource, right.get("stack_policy", "unspecified")))
+						if left_policy == right_policy and STACK_POLICIES.has(left_policy):
+							compatible_resources.append("%s (%s)" % [resource, left_policy])
 							if resource.begins_with("run.dew.") and resource != "run.dew_total":
 								warnings.append("%s: both collectibles target the one-per-kind slot %s; the later grant is expected to be refused safely" % [pair, resource])
-					else:
-						errors.append("%s: conflicting write policies for %s (%s vs %s)" % [pair, _join_strings(shared_writes, ", "), left_policy, right_policy])
+						else:
+							conflicts.append("%s (%s vs %s)" % [resource, left_policy, right_policy])
+					if not compatible_resources.is_empty():
+						compatible_pairs.append("%s: shared writes %s" % [pair, _join_strings(compatible_resources, ", ")])
+					if not conflicts.is_empty():
+						errors.append("%s: conflicting write policies for %s" % [pair, _join_strings(conflicts, ", ")])
 				var write_read := _intersection(
 					_string_array(left.get("writes", [])),
 					_string_array(right.get("reads", []))

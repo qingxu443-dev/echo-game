@@ -150,6 +150,9 @@ static func apply_effect(run, effect: Dictionary, fallback_message: String = "")
 			run.add_coins(int(effect.get("amount", 0)))
 		"supplies":
 			run.add_supplies(int(effect.get("amount", 0)))
+			var bonus_coins: int = int(effect.get("bonus_coins", 0))
+			if bonus_coins > 0:
+				run.add_coins(bonus_coins)
 		"pages":
 			run.add_memory_pages(int(effect.get("amount", 0)))
 		"dew":
@@ -177,7 +180,16 @@ static func apply_effect(run, effect: Dictionary, fallback_message: String = "")
 				return result
 			result["message"] = "恢复 %d 点生命。" % healed
 		"reveal_hidden":
-			run.pending_hidden_reveal = true
+			var has_reveal_target: bool = not String(run.hidden_node_id).is_empty() and not run.hidden_revealed and not run.pending_hidden_reveal
+			if has_reveal_target:
+				run.pending_hidden_reveal = true
+			else:
+				var fallback_coins: int = maxi(0, int(effect.get("fallback_coins", 0)))
+				if fallback_coins <= 0:
+					result["message"] = "当前没有可揭示的隐藏地点。"
+					return result
+				run.add_coins(fallback_coins)
+				result["message"] = "没有可揭示的隐藏地点，改得 %d 花钿。" % fallback_coins
 		_:
 			return result
 	result["ok"] = true

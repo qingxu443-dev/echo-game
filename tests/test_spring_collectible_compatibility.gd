@@ -20,6 +20,7 @@ func _run() -> void:
 	_test_unbounded_reactive_effects_are_blocked()
 	_test_explicit_exclusions_are_detected()
 	_test_ordered_read_write_interaction_is_not_misreported()
+	_test_per_resource_stack_policies()
 
 
 func _test_current_catalog_has_valid_effect_contracts() -> void:
@@ -78,7 +79,7 @@ func _test_healing_pair_respects_real_health_cap() -> void:
 	_check(run.grant_collectible(&"col_medicinal_sachet"), "second healing collectible can be granted")
 	var second := run.collectible_acquisition_note(&"col_medicinal_sachet")
 	_check(second.contains("恢复"), "second healing effect resolves")
-	_check(run.hero_health == run.effective_max_health() - 80, "combined healing restores the exact 220 HP without exceeding the cap")
+	_check(run.hero_health == run.effective_max_health(), "the two 160 HP heals restore the available 300 HP without exceeding the cap")
 
 
 func _test_duplicate_dew_is_reported_without_corrupting_the_run() -> void:
@@ -212,6 +213,24 @@ func _test_explicit_exclusions_are_detected() -> void:
 	])
 	_check(not bool(unknown_target.ok), "an exclusion referencing an unknown collectible id is rejected")
 
+
+
+
+func _test_per_resource_stack_policies() -> void:
+	var report: Dictionary = AnalyzerScript.analyze([
+		{
+			"id": "compass",
+			"writes": ["map.pending_hidden_reveal", "run.coins"],
+			"stack_policy": "independent",
+			"write_policies": {
+				"map.pending_hidden_reveal": "boolean_or",
+				"run.coins": "additive",
+			},
+		},
+		{"id": "old_map", "writes": ["map.pending_hidden_reveal"], "stack_policy": "boolean_or"},
+		{"id": "coin_purse", "writes": ["run.coins"], "stack_policy": "additive"},
+	])
+	_check(bool(report.ok), "one effect may declare distinct compatible policies per resource", str(report.errors))
 
 func _test_ordered_read_write_interaction_is_not_misreported() -> void:
 	var report: Dictionary = AnalyzerScript.analyze([

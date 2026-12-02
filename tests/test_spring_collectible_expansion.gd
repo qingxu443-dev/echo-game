@@ -3,6 +3,7 @@ extends "res://tests/framework/test_case.gd"
 const CatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const RunScript = preload("res://scripts/spring/spring_run.gd")
 const EventCatalogScript = preload("res://scripts/spring/spring_event_catalog.gd")
+const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const ItemArtViewScript = preload("res://scripts/ui/item_art_view.gd")
 const CollectibleExplorationScript = preload("res://scripts/spring/spring_collectible_exploration.gd")
 
@@ -10,6 +11,7 @@ func _run() -> void:
 	_test_full_standard_catalog_is_100_and_all_new_entries_are_pool_eligible()
 	_test_debt_note_has_immediate_reward_and_capped_shop_surcharge()
 	_test_false_star_turns_hidden_hoard_into_a_three_item_choice()
+	_test_unwritten_route_modifies_hidden_and_boss_reward_choices_per_layer()
 	_test_first_expansion_batch_is_registered()
 	_test_new_common_effects_use_supported_effect_kinds()
 	_test_pool_boundaries_remain_intact()
@@ -407,3 +409,32 @@ func _test_false_star_turns_hidden_hoard_into_a_three_item_choice() -> void:
 	_check(bool(run.collectible_state.get("false_star_used", false)), "false star can only modify one hidden reward per run")
 	_check(run.collectibles.size() == before_count + 1,
 		"false star defers the ordinary collectible while leaving the event's separate stat collectible intact")
+
+
+
+func _test_unwritten_route_modifies_hidden_and_boss_reward_choices_per_layer() -> void:
+	var run = RunScript.begin(73112)
+	_check(run.grant_collectible(&"col_unwritten_route"), "unwritten route can be granted")
+	var hidden_places = run.map.places_of(SpringPlace.Kind.HIDDEN)
+	_check(not hidden_places.is_empty(), "generated Spring map contains a hidden node")
+	if hidden_places.is_empty():
+		run.queue_free()
+		return
+	run.current_node = hidden_places[0].id
+	var hidden_result: Dictionary = EventCatalogScript.resolve(run, &"hidden_hoard", 0)
+	_check(bool(hidden_result.get("unwritten_route_reward", false)),
+		"unwritten route activates the hidden-node reward choice")
+	_check(run.reward_choices.size() == 3,
+		"unwritten route offers three hidden reward candidates without increasing reward count")
+	var hidden_key: String = "unwritten_route_hidden_%s_layer_%d" % [String(run.region_id), hidden_places[0].layer]
+	_check(bool(run.collectible_state.get(hidden_key, false)), "the hidden reward trigger is saved per layer")
+
+	var boss_places = run.map.places_of(SpringPlace.Kind.BOSS)
+	_check(not boss_places.is_empty(), "generated Spring map contains a boss node")
+	if not boss_places.is_empty():
+		run.current_node = boss_places[0].id
+		var first_hand: Array[StringName] = BridgeScript.roll_boss_choices(run, 73112)
+		var second_hand: Array[StringName] = BridgeScript.roll_boss_choices(run, 73113)
+		_check(first_hand.size() == 2, "unwritten route removes one option from this layer's first boss reward")
+		_check(second_hand.size() == 3, "later boss reward rolls on the same layer return to the normal choice count")
+	run.queue_free()

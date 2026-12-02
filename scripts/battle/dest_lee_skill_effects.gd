@@ -348,6 +348,28 @@ static func _run_daybreak_ends(battle,skill,aim:Vector2i)->bool:
 	battle._emit_event("skill_resolved",caster.actor_id,"","skill=dest_lee_daybreak_ends aim=%s rounds=4"%str(aim))
 	battle._check_battle_end()
 	return true
+## 记录本回合会自然结束的引燃，供藏品「余温瓶」在跳伤后读取剩余伤害。
+static func capture_natural_ignition_expiries(battle) -> Dictionary:
+	var expiries: Dictionary = {}
+	var statuses = battle.statuses
+	for actor_id in battle.actors:
+		var dot = statuses.get_status(String(actor_id), IGNITION)
+		if dot == null or int(dot.enemy_turns_remaining) != 1:
+			continue
+		var dot_source = battle.actors.get(dot.source_actor_id)
+		if dot_source == null:
+			continue
+		var dot_multiplier: float = TWO_DOT if dot.stacks >= 2 else ONE_DOT
+		var raw_tick: int = M.calculate_raw_damage(dot_source.combat_attack(), dot_multiplier)
+		var reduction_key: String = "black_sun_dot_reduction:%s" % str(actor_id)
+		var reduction: int = mini(raw_tick, int(battle.ledger.collectible_flags.get(reduction_key, 0)))
+		expiries[String(actor_id)] = {
+			"source_actor_id": dot.source_actor_id,
+			"remaining_damage": maxi(0, raw_tick - reduction),
+		}
+	return expiries
+
+
 static func tick_ignition(battle)->void:
 	var ids:Array[String]=[]
 	for id in battle.actors.keys():

@@ -19,13 +19,22 @@ static func owned_ids(view) -> Array[String]:
 			ids.append(id)
 	return ids
 
-static func visible_ids(view) -> Array[String]:
+static func _visible_catalog_ids() -> Array[String]:
 	var ids: Array[String] = []
 	for raw_id in CollectibleCatalogScript.all_ids():
 		var entry: Dictionary = CollectibleCatalogScript.COLLECTIBLES.get(raw_id, {})
 		if str(entry.get("pool", "any")) == "special":
 			continue
 		ids.append(raw_id)
+	return ids
+
+
+static func page_count() -> int:
+	return maxi(1, ceili(_visible_catalog_ids().size() / float(PAGE_SIZE)))
+
+
+static func visible_ids(view) -> Array[String]:
+	var ids := _visible_catalog_ids()
 	view.collectible_page = clampi(view.collectible_page, 0, maxi(0, (ids.size() - 1) / PAGE_SIZE))
 	var start: int = view.collectible_page * PAGE_SIZE
 	return ids.slice(start, mini(start + PAGE_SIZE, ids.size()))
@@ -95,12 +104,7 @@ static func draw_collectibles(view) -> void:
 		row += 1
 	if row == 0:
 		view.draw_string(font, Vector2(336.0, 250.0), "图鉴加载完成。", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, P.TEXT_MUTED)
-	var total_ids: int = 0
-	for raw_id in CollectibleCatalogScript.all_ids():
-		var entry: Dictionary = CollectibleCatalogScript.COLLECTIBLES.get(raw_id, {})
-		if str(entry.get("pool", "any")) != "special":
-			total_ids += 1
-	var pages := maxi(1, ceili(total_ids / float(PAGE_SIZE)))
+	var pages := page_count()
 	if pages > 1:
 		view.draw_string(font, Vector2(604, 596), "%d / %d" % [view.collectible_page + 1, pages], HORIZONTAL_ALIGNMENT_LEFT, 100, 12, P.TEXT_MUTED)
 		if view.collectible_page > 0: _draw_page_button(view, font, PREVIOUS_PAGE, "上一页")
@@ -117,12 +121,7 @@ static func handle_collectible_tap(view, point: Vector2) -> void:
 		view.collectible_open = false
 		return
 	# 翻页按钮画了就得点得动：以前只处理关闭，第 9 件之后的藏品永远翻不到。
-	var total_ids: int = 0
-	for raw_id in CollectibleCatalogScript.all_ids():
-		var entry: Dictionary = CollectibleCatalogScript.COLLECTIBLES.get(raw_id, {})
-		if str(entry.get("pool", "any")) != "special":
-			total_ids += 1
-	var pages := maxi(1, ceili(total_ids / float(PAGE_SIZE)))
+	var pages := page_count()
 	if PREVIOUS_PAGE.has_point(point) and view.collectible_page > 0:
 		view.collectible_page -= 1
 	elif NEXT_PAGE.has_point(point) and view.collectible_page + 1 < pages:

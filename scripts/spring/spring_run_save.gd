@@ -255,3 +255,13 @@ static func names_to_strings(values: Array) -> Array[String]:
 	for value in values:
 		result.append(String(value))
 	return result
+
+
+## 写盘入口：由 SpringRun 转发，避免玩法模块继续承担 I/O 细节。
+static func save_to_file(run, path: String) -> bool:
+	var image: Dictionary = run.to_dict()
+	var error: String = SpringSaveValidation.invalid_field(image)
+	if not error.is_empty():
+		push_warning("SpringRun.save_to_file: invalid field " + error)
+		return false
+	return SaveFile.write_json(path, image)

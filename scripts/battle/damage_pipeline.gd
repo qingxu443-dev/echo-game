@@ -61,10 +61,6 @@ static func apply(
 				dot_remaining_damage -= int(battle.ledger.collectible_flags.get("black_sun_dot_reduction:%s" % target_actor_id, 0))
 				dot_remaining_damage = maxi(0, dot_remaining_damage)
 	var effective_amount: int = amount
-	var judgment_key: String = "silent_judgment_weakened:%s" % source_actor_id
-	if target.team == "player" and actors.get(source_actor_id) != null and actors[source_actor_id].team == "enemy" and bool(battle.ledger.collectible_flags.get(judgment_key, false)):
-		effective_amount = roundi(float(effective_amount) * 0.70)
-		battle.ledger.collectible_flags.erase(judgment_key)
 	# Judgment Mark vulnerability: next hit on a marked enemy deals +30% (or +55% with Deep Judgment mod) and consumes the mark.
 	if target.team == "enemy" and action_id != "oathkeeper_judgment_mark" and statuses.has_status(target_actor_id, &"oathkeeper_mark"):
 		var vuln_mult: float = battle.run_state.mark_vulnerability_multiplier() if battle.run_state != null else 1.30

@@ -101,7 +101,7 @@ static func handle_collectible_tap(view, point: Vector2) -> void:
 		view.collectible_open = false
 		return
 	# 翻页按钮画了就得点得动：以前只处理关闭，第 9 件之后的藏品永远翻不到。
-	var pages := maxi(1, ceili(owned_ids(view).size() / float(PAGE_SIZE)))
+	var pages := maxi(1, ceili(visible_ids(view).size() / float(PAGE_SIZE)))
 	if PREVIOUS_PAGE.has_point(point) and view.collectible_page > 0:
 		view.collectible_page -= 1
 	elif NEXT_PAGE.has_point(point) and view.collectible_page + 1 < pages:

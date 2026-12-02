@@ -15,6 +15,8 @@ extends Resource
 ## (锋 / 射 / 术) so the player can tell archetypes apart at a glance.
 @export var glyph: String = "锋"
 @export var health: int = 0
+## Rectangular footprint centered on the spawned cell. Normal enemies are 1x1.
+@export var footprint_size: Vector2i = Vector2i.ONE
 @export var attack: int = 0
 @export var defense: int = 0
 @export var magic_resistance: int = 0
@@ -64,6 +66,10 @@ func is_valid() -> bool:
 	if archetype_id == &"" or display_name_zh.strip_edges().is_empty():
 		return false
 	if health <= 0:
+		return false
+	if footprint_size.x <= 0 or footprint_size.y <= 0 or footprint_size.x > 5 or footprint_size.y > 5:
+		return false
+	if footprint_size.x % 2 == 0 or footprint_size.y % 2 == 0:
 		return false
 	if attack < 0 or defense < 0 or magic_resistance < 0:
 		return false

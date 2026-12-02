@@ -21,7 +21,8 @@ func _run() -> void:
 
 func _test_first_expansion_batch_is_registered() -> void:
 	var ids := CatalogScript.all_ids()
-	_check(ids.size() == 57, "the catalogue registers 44 entries plus thirteen implemented collectibles", str(ids.size()))
+	# 21 件既有 + 25 件首批 + 5 件反应式 + 8 件防御/探索；蘑林批次另含 2 件 special 史诗。
+	_check(ids.size() == 59, "the catalogue registers 46 entries plus thirteen implemented collectibles", str(ids.size()))
 	var counts := {
 		CatalogScript.RARITY_COMMON: 0,
 		CatalogScript.RARITY_RARE: 0,
@@ -36,7 +37,7 @@ func _test_first_expansion_batch_is_registered() -> void:
 			counts[rarity] += 1
 	_check(counts[CatalogScript.RARITY_COMMON] == 30, "common pool now has 30 entries", str(counts))
 	_check(counts[CatalogScript.RARITY_RARE] == 20, "rare pool contains the existing entries plus twelve registered additions", str(counts))
-	_check(counts[CatalogScript.RARITY_EPIC] == 6, "epic pool includes the implemented undying stoneheart", str(counts))
+	_check(counts[CatalogScript.RARITY_EPIC] == 8, "epic pool includes the two mushroom specials and the implemented undying stoneheart", str(counts))
 	_check(counts[CatalogScript.RARITY_LEGENDARY] == 1, "legendary pool remains unchanged in this batch", str(counts))
 
 

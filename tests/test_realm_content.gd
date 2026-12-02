@@ -127,11 +127,36 @@ func _test_summer_uses_its_own_pools() -> void:
 				_check(EncounterScript.SUMMER_ENCOUNTERS.has(payload),
 					"seed %d: %s is a summer encounter" % [run_seed, payload])
 			elif place.kind == PlaceScript.Kind.EVENT:
-				_check(payload.begins_with("summer_"),
-					"seed %d: %s comes from the summer event table" % [run_seed, payload])
+				_check(payload.begins_with("summer_") or payload == RealmScript.SUMMER_GUARANTEED_EVENT,
+					"seed %d: %s comes from the summer event table or its guaranteed special event" % [run_seed, payload])
 		summer_bosses[_boss_of(run_seed, RealmScript.SUMMER)] = true
 	_check(summer_bosses.size() == EncounterScript.BOSS_ROTATION.size(),
 		"the summer boss pool rotates every candidate", str(summer_bosses.keys()))
+
+	# The mushroom event is mandatory once per summer run, but its node is
+	# selected from all eligible event nodes rather than pinned to a fixed layer.
+	var positions := {"front": 0, "middle": 0, "back": 0}
+	for run_seed in range(64):
+		var map = GeneratorScript.generate(run_seed, RealmScript.SUMMER)
+		ContentScript.fill(map, run_seed, RealmScript.SUMMER)
+		var mushroom_places: Array = []
+		for place in map.all_nodes():
+			if place.kind == PlaceScript.Kind.EVENT and String(place.payload) == RealmScript.SUMMER_GUARANTEED_EVENT:
+				mushroom_places.append(place)
+		_check(mushroom_places.size() == 1, "summer seed %d has exactly one guaranteed mushroom event" % run_seed)
+		if mushroom_places.size() == 1:
+			var layer: int = map.layer_of(mushroom_places[0].id)
+			if layer <= 2:
+				positions["front"] += 1
+			elif layer <= 6:
+				positions["middle"] += 1
+			else:
+				positions["back"] += 1
+	_check(positions["front"] > 0, "the guaranteed event can appear in the front section", str(positions))
+	_check(positions["middle"] > 0, "the guaranteed event can appear in the middle section", str(positions))
+	_check(positions["back"] > 0, "the guaranteed event can appear in the back section", str(positions))
+	_check(not RealmScript.profile(RealmScript.SUMMER).get("event_pool", []).has(RealmScript.SUMMER_GUARANTEED_EVENT),
+		"the guaranteed event is not left in the ordinary random event pool")
 
 	var sample = GeneratorScript.generate(3, RealmScript.SUMMER)
 	var elites := 0

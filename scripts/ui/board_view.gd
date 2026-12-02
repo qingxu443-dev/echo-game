@@ -11,6 +11,7 @@ extends RefCounted
 ## layers depend downward only: BoardView -> {threat, objects} -> palette.
 
 const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
+const CombatGeometryScript = preload("res://scripts/battle/combat_geometry.gd")
 const P = preload("res://scripts/ui/theme_palette.gd")
 const BoardThreatViewScript = preload("res://scripts/ui/board_threat_view.gd")
 const BoardObjectsViewScript = preload("res://scripts/ui/board_objects_view.gd")
@@ -158,7 +159,10 @@ static func _draw_target_hints(canvas: CanvasItem, controller, selected_skill: i
 			if not can_target(controller, skill_bar, sid, str(actor_id)):
 				continue
 			var enemy = controller.actors[actor_id]
-			BoardOverlayRegion.draw(canvas, {enemy.cell: true}, BoardOverlayRegion.SKILL_FILL, BoardOverlayRegion.SKILL_LINE)
+			var enemy_footprint: Dictionary = {}
+			for occupied_cell in enemy.occupied_cells():
+				enemy_footprint[occupied_cell] = true
+			BoardOverlayRegion.draw(canvas, enemy_footprint, BoardOverlayRegion.SKILL_FILL, BoardOverlayRegion.SKILL_LINE)
 			var will_melee: bool = hero != null and (GridRulesScript.manhattan_distance(hero.cell, enemy.cell) == 1 or sid == "sakura_flowing_wind")
 			if will_melee and enemy.melee_tolerance_max > 0 and enemy.melee_tolerance + 1 >= enemy.melee_tolerance_max:
 				var tip_pos := P.cell_center(enemy.cell) + Vector2(-46.0, -P.STANDEE_HEIGHT - 28.0)
@@ -209,7 +213,8 @@ static func can_target(controller, skill_bar: Array, skill_id: String, actor_id:
 		var entry: Dictionary = _entry_for(skill_bar, skill_id)
 		if entry.is_empty():
 			return false
-		var distance: int = absi(actor.cell.x - player.cell.x) + absi(actor.cell.y - player.cell.y)
+		var aim_cell: Vector2i = CombatGeometryScript.closest_footprint_cell(player.cell, actor)
+		var distance: int = GridRulesScript.manhattan_distance(player.cell, aim_cell)
 		if distance < int(entry["min_range"]) or distance > int(entry["max_range"]):
 			return false
 		return SummonServiceScript.can_summon(controller, StringName(skill_id.substr(7)), actor_id)

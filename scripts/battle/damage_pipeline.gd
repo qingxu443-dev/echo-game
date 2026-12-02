@@ -14,6 +14,7 @@ extends RefCounted
 
 const CombatMathScript = preload("res://scripts/battle/combat_math.gd")
 const TacticalPressureScript = preload("res://scripts/battle/tactical_pressure.gd")
+const MushroomBossRuntimeScript = preload("res://scripts/battle/mushroom_boss_runtime.gd")
 const DestLeeSkillEffectsScript = preload("res://scripts/battle/dest_lee_skill_effects.gd")
 const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
 
@@ -49,8 +50,16 @@ static func apply(
 		battle._emit_event("status_consumed", source_actor_id, target_actor_id, "status=oathkeeper_mark mult=%.2f" % vuln_mult)
 
 	effective_amount = TacticalPressureScript.adjust_incoming_damage(battle, target, effective_amount, action_id)
-	var critical_multiplier := 1.0
 	var attacker = actors.get(source_actor_id)
+	# The war spirit multiplies outgoing player damage from the second attack
+	# onward. All segments in the same action see the same pre-action stack count.
+	if attacker != null and attacker.team == "player" and target.team == "enemy":
+		var run_state = battle.run_state
+		if run_state != null and run_state.mushroom_war_spirit_enabled:
+			var stacks: int = clampi(run_state.mushroom_war_spirit_stacks, 0, 10)
+			if stacks > 0:
+				effective_amount = roundi(float(effective_amount) * (1.0 + float(stacks) * 0.03))
+	var critical_multiplier := 1.0
 	if attacker != null and attacker.team == "player" and float(attacker.crit_rate) > 0.0:
 		# Hash the persisted action sequence so critical rolls remain reproducible
 		# after a suspended battle is resumed.
@@ -123,6 +132,12 @@ static func apply(
 			if intent.source_actor_id == target_actor_id and intent.intent_id != resolving_intent_id:
 				intent.cancel("source_defeated")
 		battle._emit_event("actor_defeated", target_actor_id, "", "enemy")
-		TacticalPressureScript.on_enemy_defeated(battle, target)
+		if MushroomBossRuntimeScript.is_spore(target):
+			MushroomBossRuntimeScript.on_spore_defeated(battle, target)
+			TacticalPressureScript.on_enemy_defeated(battle, target)
+		elif MushroomBossRuntimeScript.is_boss(target) and not battle.mushroom_boss_state.is_empty():
+			MushroomBossRuntimeScript.on_boss_defeated(battle, target)
+		else:
+			TacticalPressureScript.on_enemy_defeated(battle, target)
 	elif was_hit and target.team == "enemy" and target.is_alive():
 		TacticalPressureScript.on_enemy_hit(battle, attacker, target, action_id)

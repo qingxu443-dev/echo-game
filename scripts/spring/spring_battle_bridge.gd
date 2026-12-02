@@ -149,6 +149,8 @@ static func prepare(run, encounter_id: StringName, place_id: StringName, kind: S
 		"relic_max_health": run.stat_bonus("max_health"),
 		"relic_attack": run.stat_bonus("attack"),
 		"relic_defense": run.stat_bonus("defense"),
+		"mushroom_rage": run.has_collectible(&"col_mushroom_rage"),
+		"mushroom_war_spirit": run.has_collectible(&"col_mushroom_war_spirit"),
 	}
 	return true
 
@@ -170,6 +172,9 @@ static func apply_payload(run_state, payload: Dictionary) -> void:
 	run_state.relic_attack = r_atk
 	run_state.relic_defense = r_def
 	run_state.bonus_max_health = int(payload.get("bonus_max_health", 0))
+	run_state.mushroom_rage_enabled = bool(payload.get("mushroom_rage", false))
+	run_state.mushroom_war_spirit_enabled = bool(payload.get("mushroom_war_spirit", false))
+	run_state.mushroom_war_spirit_stacks = 0
 	run_state.collectible_ids.clear()
 	for collectible_id in payload.get("collectible_ids", []):
 		run_state.collectible_ids.append(StringName(str(collectible_id)))
@@ -385,6 +390,20 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 				outcome["finished_run"] = not bool(transition.get("can_enter", false))
 		_:
 			pass
+
+	# The mushroom secret is a bespoke victory reward, not part of the
+	# ordinary elite drop pool. Grant it exactly once after this encounter wins.
+	if won and StringName(str(result.get("encounter", ""))) == &"MUSHROOM_SECRET":
+		var war_spirit_id: StringName = &"col_mushroom_war_spirit"
+		if run.grant_collectible(war_spirit_id):
+			var reward_text: String = "击败天才少蘑，获得特殊藏品「%s」：%s。" % [
+				run.collectible_name(war_spirit_id),
+				run.collectible_acquisition_note(war_spirit_id)
+			]
+			outcome["message"] = (str(outcome["message"]) + " " if not str(outcome["message"]).is_empty() else "") + reward_text
+		else:
+			run.add_coins(60)
+			outcome["message"] += " 已拥有「菌王战意」，重复战利品折合 60 花钿。"
 
 	var parts: Array[String] = []
 	parts.append("战斗胜利")

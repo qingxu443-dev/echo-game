@@ -17,6 +17,7 @@ const HazardFieldScript = preload("res://scripts/battle/hazard_field.gd")
 const CharacterCatalogScript = preload("res://scripts/battle/character_catalog.gd")
 const LootCatalogScript = preload("res://scripts/battle/loot_catalog.gd")
 const TacticalPressureScript = preload("res://scripts/battle/tactical_pressure.gd")
+const MushroomBossRuntimeScript = preload("res://scripts/battle/mushroom_boss_runtime.gd")
 const FragmentStoreScript = preload("res://scripts/fragments/fragment_store.gd")
 
 
@@ -86,18 +87,31 @@ static func start_encounter(
 			return false
 
 	var candidate_enemy_cells: Dictionary = {}
-	for cell in enemy_cells:
-		if not GridRulesScript.is_inside_bounds(cell, battle.grid_size) or seen_cells.has(cell):
+	for index in range(enemy_cells.size()):
+		var anchor: Vector2i = enemy_cells[index]
+		if not GridRulesScript.is_inside_bounds(anchor, battle.grid_size) or seen_cells.has(anchor):
 			return false
-		if candidate_blockers.has(cell) or candidate_enemy_cells.has(cell):
+		var archetype: String = EnemyCatalogScript.DEFAULT_ARCHETYPE if enemy_archetypes.is_empty() else enemy_archetypes[index]
+		var profile: EnemyDefinition = EnemyCatalogScript.get_definition(archetype)
+		if profile == null:
 			return false
-		candidate_enemy_cells[cell] = true
+		var left: int = floori(float(profile.footprint_size.x - 1) / 2.0)
+		var top: int = floori(float(profile.footprint_size.y - 1) / 2.0)
+		for fy in range(profile.footprint_size.y):
+			for fx in range(profile.footprint_size.x):
+				var cell: Vector2i = anchor + Vector2i(fx - left, fy - top)
+				if not GridRulesScript.is_inside_bounds(cell, battle.grid_size):
+					return false
+				if seen_cells.has(cell) or candidate_blockers.has(cell) or candidate_enemy_cells.has(cell):
+					return false
+				candidate_enemy_cells[cell] = true
 
 	battle.ap.maximum = laws.ap_pool
 	battle.law_overrides = anomaly_overrides.duplicate(true)
 	battle.attenuation_k = laws.attenuation_k
 	if battle.single_active_party and battle.run_state != null and not battle.run_state.party_loadouts.is_empty(): PartyLoadout.capture(battle)
 	battle.actors.clear()
+	battle.mushroom_boss_state = {}
 	battle.beacons.clear()
 	battle.dropped_loot.clear()
 	battle.statuses.clear_all()
@@ -162,6 +176,18 @@ static func start_encounter(
 		enemy_unit.skill_charge = 3
 		TacticalPressureScript.init_enemy_pressure(enemy_unit)
 		battle.actors[enemy_id] = enemy_unit
+		if MushroomBossRuntimeScript.is_boss(enemy_unit):
+			enemy_unit.skill_charge_max = 0
+
+	# Configure after the full roster is spawned so initial spores can be linked
+	# to the boss without being mistaken for its five later summons.
+	var mushroom_boss_id := ""
+	for actor_id in battle.actors:
+		if MushroomBossRuntimeScript.is_boss(battle.actors[actor_id]):
+			mushroom_boss_id = String(actor_id)
+			break
+	if not mushroom_boss_id.is_empty():
+		MushroomBossRuntimeScript.configure(battle, mushroom_boss_id)
 
 	if battle.single_active_party: PartyRotation.setup(battle, roster)
 
@@ -236,6 +262,10 @@ static func _spawn_default_beacons(
 		used[c] = true
 	for c in blockers:
 		used[c] = true
+	# Large units reserve their complete footprint; relic chests must not spawn
+	# inside the visual or collision area of the 3x3 mushroom boss.
+	for occupied_cell in battle.get_occupied_cells():
+		used[occupied_cell] = true
 	var owned_mods: Array[StringName] = []
 	var excluded_upgrades: Array[StringName] = []
 	if battle.run_state != null:
@@ -516,6 +546,14 @@ static func check_battle_end(battle) -> void:
 static func finish_battle(battle, result: String) -> void:
 	if battle.phase == battle.BattlePhase.FINISHED:
 		return
+	MushroomBossRuntimeScript.cancel_unresolved_spores(battle)
+	MushroomBossRuntimeScript.restore_temporary_max_health(battle)
+	if battle.run_state != null and battle.run_state.mushroom_war_spirit_enabled:
+		var final_stacks: int = battle.run_state.mushroom_war_spirit_stacks
+		battle.run_state.mushroom_war_spirit_stacks = 0
+		battle._emit_event("mushroom_war_spirit_cleared", "", "",
+			"reason=battle_finished previous_stacks=%d" % final_stacks,
+			{"previous_stacks": final_stacks})
 	battle.phase = battle.BattlePhase.FINISHED
 	battle.battle_result = result
 	for intent in battle.intents:

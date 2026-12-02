@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<defs>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#fff0a8"/>
+    <stop offset="1" stop-color="#c78a35"/>
+  </linearGradient>
+  <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#e6a45c"/>
+    <stop offset="1" stop-color="#8e493b"/>
+  </linearGradient>
+</defs>
+<path d="M128 18 L151 52 L195 42 L190 86 L231 112 L201 145 L216 188 L171 193 L151 235 L128 208 L105 235 L85 193 L40 188 L55 145 L25 112 L66 86 L61 42 L105 52Z" fill="url(#gold)" stroke="#694326" stroke-width="8" stroke-linejoin="round"/>
+<path d="M60 124 Q66 61 128 52 Q190 61 196 124 Q173 151 128 153 Q83 151 60 124Z" fill="url(#cap)" stroke="#5b302b" stroke-width="8"/>
+<path d="M83 121 Q128 139 173 121" fill="none" stroke="#f6d69b" stroke-width="7" stroke-linecap="round"/>
+<path d="M97 146 Q92 183 102 207 Q128 224 154 207 Q164 183 159 146Z" fill="#ead7b6" stroke="#65432e" stroke-width="7"/>
+<g fill="#f7e8bf">
+  <circle cx="95" cy="92" r="9"/><circle cx="128" cy="78" r="11"/><circle cx="161" cy="92" r="9"/>
+</g>
+<path d="M103 173 L116 181 M153 173 L140 181" stroke="#4b2c2a" stroke-width="8" stroke-linecap="round"/>
+<path d="M114 194 Q128 203 142 194" fill="none" stroke="#4b2c2a" stroke-width="7" stroke-linecap="round"/>
+<path d="M28 35 L43 54 M228 35 L213 54 M15 206 L43 194 M241 206 L213 194" stroke="#fff0a8" stroke-width="7" stroke-linecap="round"/>
+</svg>

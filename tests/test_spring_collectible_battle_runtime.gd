@@ -295,6 +295,7 @@ func _test_blood_contract_grants_shield_and_nonlethal_depletion_cost() -> void:
 func _test_shared_pulse_shields_all_other_members_and_caps_per_battle() -> void:
 	var battle = _new_battle([&"col_shared_pulse"])
 	var caster = _add_player(battle, "caster", 1000)
+	caster.character_id = "sevrin"
 	var ally_a = _add_player(battle, "ally_a", 1000)
 	var ally_b = _add_player(battle, "ally_b", 1000)
 	battle._emit_event("skill_resolved", "caster", "caster", "skill=absolute_guard ap=2 energy=4 hits=1")
@@ -724,4 +725,48 @@ func _test_silent_judgment_falls_back_to_weakened_next_attack() -> void:
 	battle._emit_event("enemy_action_resolved", enemy.actor_id, hero.actor_id, "enemy_multi_hit")
 	_check(not bool(battle.ledger.collectible_flags.get("silent_judgment_weakened:enemy", false)),
 		"the fallback is consumed after the enemy action resolves")
+	battle.queue_free()
+
+
+
+func _test_shared_pulse_recognizes_each_playable_character_ultimate() -> void:
+	var cases: Array[Dictionary] = [
+		{"character": "sevrin", "skill": "absolute_guard"},
+		{"character": "sakura", "skill": "sakura_endless_fragrance"},
+		{"character": "dest_lee", "skill": "dest_lee_daybreak_ends"},
+	]
+	for item in cases:
+		var battle = _new_battle([&"col_shared_pulse"])
+		var caster = _add_player(battle, "caster", 1000)
+		caster.character_id = str(item["character"])
+		var ally = _add_player(battle, "ally", 1000)
+		battle._emit_event("skill_resolved", caster.actor_id, caster.actor_id, "skill=%s ap=2" % str(item["skill"]))
+		_check(ally.shield == 120, "%s ultimate activates shared pulse" % str(item["character"]))
+		battle.queue_free()
+
+
+func _test_echo_shell_copies_dest_lee_ultimate_ignition_to_one_other_enemy() -> void:
+	var battle = _new_battle([&"col_echo_shell"])
+	var lee = _add_player(battle, "lee", 1000)
+	lee.character_id = "dest_lee"
+	lee.ultimate_energy_max = 5
+	lee.ultimate_energy = 5
+	var first = _add_enemy(battle, "first", 5000)
+	var second = _add_enemy(battle, "second", 5000)
+	first.cell = Vector2i(2, 0)
+	second.cell = Vector2i(6, 6)
+	lee.cell = Vector2i(0, 0)
+	battle.active_character_id = lee.actor_id
+	battle.phase = ControllerScript.BattlePhase.PLAYER
+	battle.ap.current = battle.ap.maximum
+	_check(battle.request_skill(&"dest_lee_daybreak_ends", "", Vector2i(2, 0)),
+		"Dest Lee's ultimate resolves with Echo Shell owned")
+	var original = battle.statuses.get_status(first.actor_id, &"dest_lee_ignition")
+	var copied = battle.statuses.get_status(second.actor_id, &"dest_lee_ignition")
+	_check(original != null and original.enemy_turns_remaining == 2,
+		"the ultimate's original ignition keeps its normal duration")
+	_check(copied != null and copied.enemy_turns_remaining == 1,
+		"Echo Shell copies one ignition effect at half duration to another legal enemy")
+	_check(bool(battle.ledger.collectible_triggered.get("echo_shell", false)),
+		"the copied ultimate side effect consumes Echo Shell's once-per-battle trigger")
 	battle.queue_free()

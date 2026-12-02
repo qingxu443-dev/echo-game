@@ -13,6 +13,7 @@ func _run() -> void:
 	_test_false_star_turns_hidden_hoard_into_a_three_item_choice()
 	_test_unwritten_route_modifies_hidden_and_boss_reward_choices_per_layer()
 	_test_ashen_ticket_offers_resources_and_consumes_next_battle_bonus()
+	_test_mirror_tax_coin_balance_returns_to_the_run_after_battle()
 	_test_first_expansion_batch_is_registered()
 	_test_new_common_effects_use_supported_effect_kinds()
 	_test_pool_boundaries_remain_intact()
@@ -480,3 +481,19 @@ func _test_ashen_ticket_offers_resources_and_consumes_next_battle_bonus() -> voi
 	})
 	_check(not run.collectible_state.has("ashen_ticket_enemy_health_bonus"),
 		"the bonus is consumed after the next battle actually starts and settles")
+
+
+
+func _test_mirror_tax_coin_balance_returns_to_the_run_after_battle() -> void:
+	var run = RunScript.begin(73116)
+	run.coins = 30
+	BridgeScript.settle_result(run, {
+		"result": "defeat",
+		"kind": BridgeScript.KIND_BATTLE,
+		"place": "",
+		"carry": {},
+		"hero_health": run.hero_health,
+		"hero_max_health": run.effective_max_health(),
+		"mirror_tax_coins": 18,
+	})
+	_check(run.coins == 18, "mirror tax's battle-local coin wallet is written back to the expedition after settlement")

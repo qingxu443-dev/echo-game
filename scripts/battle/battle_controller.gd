@@ -28,6 +28,7 @@ const DamagePipelineScript = preload("res://scripts/battle/damage_pipeline.gd")
 const HazardFieldScript = preload("res://scripts/battle/hazard_field.gd")
 const IntentResolverScript = preload("res://scripts/battle/intent_resolver.gd")
 const CharacterSkillRuntimeScript = preload("res://scripts/battle/character_skill_runtime.gd")
+const MushroomCollectibleRuntimeScript = preload("res://scripts/battle/mushroom_collectible_runtime.gd")
 const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
 const SummonCatalogScript = preload("res://scripts/battle/summon_catalog.gd")
 const CharacterCatalogScript = preload("res://scripts/battle/character_catalog.gd")
@@ -90,6 +91,8 @@ var party_order: Array[String] = []
 var ledger: BattleLedger = BattleLedger.new()
 ## Optional roguelite RunState attached by BattleView (persists HP & mods across levels).
 var run_state: RunStateScript = null
+## Empty outside the special mushroom encounter. Runtime state is encounter-local and never saved.
+var mushroom_boss_state: Dictionary = {}
 
 
 func _ready() -> void:
@@ -164,7 +167,8 @@ func get_sight_blockers(exclude_actor_id: String = "") -> Dictionary:
 	for actor_id in actors:
 		var actor = actors[actor_id]
 		if actor_id != exclude_actor_id and actor.blocks_cell():
-			blockers[actor.cell] = actor_id
+			for occupied_cell in actor.occupied_cells():
+				blockers[occupied_cell] = actor_id
 	for b_cell in beacons:
 		var b: Dictionary = beacons[b_cell]
 		if int(b.get("health", 0)) > 0 and bool(b.get("blocks_sight", true)):
@@ -178,7 +182,8 @@ func get_occupied_cells(exclude_actor_id: String = "") -> Dictionary:
 		var actor = actors[actor_id]
 		# §12: a downed body still holds its cell, so it blocks movement.
 		if actor_id != exclude_actor_id and actor.blocks_cell():
-			occupied[actor.cell] = actor_id
+			for occupied_cell in actor.occupied_cells():
+				occupied[occupied_cell] = actor_id
 	for b_cell in beacons:
 		var b: Dictionary = beacons[b_cell]
 		if int(b.get("health", 0)) > 0:
@@ -416,7 +421,8 @@ func request_player_move(path: Array[Vector2i]) -> bool:
 	var move_cost: int = 0 if free_stride else 1
 	if not mover.is_alive() or mover.movement_locked() or not ap.can_spend(move_cost):
 		return false
-	if not GridRulesScript.is_path_legal(mover.cell, path, grid_size, blocked_cells, get_occupied_cells(mover.actor_id), PLAYER_MOVE_MAX_STEPS):
+	var move_step_limit: int = 1 if mover.mushroom_slowed_until_turn >= turn_number else PLAYER_MOVE_MAX_STEPS
+	if not GridRulesScript.is_path_legal(mover.cell, path, grid_size, blocked_cells, get_occupied_cells(mover.actor_id), move_step_limit):
 		_emit_event("action_rejected", mover.actor_id, "", "invalid_move")
 		return false
 	if move_cost > 0 and not ap.spend(move_cost):
@@ -429,11 +435,22 @@ func request_player_move(path: Array[Vector2i]) -> bool:
 	# to get here. `trigger_for` owns the once-per-turn rule, so a two-step move
 	# across two hazard tiles still hurts exactly once.
 	HazardFieldScript.trigger_for(self, mover)
+	if mover.is_alive():
+		trigger_mushroom_rage(mover.actor_id, "move")
 	SkillExecutorScript.gain_active_energy(self, mover.actor_id)
 	CharacterSkillRuntimeScript.gain_intent_from_action(self, mover)
 	_emit_event("actor_moved", mover.actor_id, "", str(mover.cell))
 	_check_battle_end()
 	return true
+
+
+## Kept as a controller facade; collectible behavior lives outside the battle owner.
+func trigger_mushroom_rage(actor_id: String, action_kind: String) -> bool:
+	return MushroomCollectibleRuntimeScript.trigger_rage(self, actor_id, action_kind)
+
+
+func trigger_mushroom_war_spirit(actor_id: String) -> bool:
+	return MushroomCollectibleRuntimeScript.trigger_war_spirit(self, actor_id)
 
 
 func request_absolute_guard() -> bool:

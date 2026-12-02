@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="384" viewBox="0 0 256 384">
+<defs><linearGradient id="cap" x2="0" y2="1"><stop stop-color="#c95142"/><stop offset="1" stop-color="#71242d"/></linearGradient><linearGradient id="stem" x2="1" y2="0"><stop stop-color="#e2d0ad"/><stop offset="1" stop-color="#8f7152"/></linearGradient></defs>
+<path d="M89 204 Q128 188 167 204 L178 345 Q128 368 78 345Z" fill="url(#stem)" stroke="#49352c" stroke-width="7"/>
+<path d="M29 181 Q37 78 128 49 Q219 78 227 181 Q200 222 128 225 Q56 222 29 181Z" fill="url(#cap)" stroke="#54252b" stroke-width="9"/>
+<path d="M46 166 Q128 198 210 166" fill="none" stroke="#e99a70" stroke-width="8" opacity=".7"/>
+<g fill="#f1d9b5" stroke="#88403a" stroke-width="3"><ellipse cx="73" cy="116" rx="15" ry="11"/><ellipse cx="128" cy="85" rx="18" ry="13"/><ellipse cx="183" cy="116" rx="15" ry="11"/><ellipse cx="103" cy="164" rx="11" ry="8"/><ellipse cx="154" cy="164" rx="11" ry="8"/></g>
+<path d="M104 250 Q128 270 152 250" fill="none" stroke="#927253" stroke-width="6" stroke-linecap="round"/>
+<path d="M64 345 Q128 330 192 345" fill="none" stroke="#6d8a4b" stroke-width="10" stroke-linecap="round"/>
+</svg>

@@ -268,6 +268,7 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 				var given: StringName = run.consume_collectible()
 				if given != &"":
 					log.append("交出藏品「%s」。" % run.collectible_name(given))
+			var false_star_handled: bool = false
 			if bool(ctx.get("false_star_active", false)) and wanted == 1 and not bool(effect.get("consume_one", false)):
 				var candidates: Array[StringName] = []
 				for raw_id in CollectibleCatalogScript.candidates_for("event"):
@@ -285,15 +286,16 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 					ctx["false_star_active"] = false
 					ctx["false_star_reward"] = true
 					log.append("伪星展开了三道回响：从额外展示的藏品中选择一件。")
-					continue
-			for _i in range(wanted):
-				var gained: StringName = run.grant_random_collectible(rng)
-				if gained != &"":
-					log.append("获得藏品「%s」：%s" % [run.collectible_name(gained), run.collectible_acquisition_note(gained)])
-				else:
-					var fallback_coins: int = 20
-					run.add_coins(fallback_coins)
-					log.append("藏品已收集齐全，换得 %d 花钿。" % fallback_coins)
+					false_star_handled = true
+			if not false_star_handled:
+				for _i in range(wanted):
+					var gained: StringName = run.grant_random_collectible(rng)
+					if gained != &"":
+						log.append("获得藏品「%s」：%s" % [run.collectible_name(gained), run.collectible_acquisition_note(gained)])
+					else:
+						var fallback_coins: int = 20
+						run.add_coins(fallback_coins)
+						log.append("藏品已收集齐全，换得 %d 花钿。" % fallback_coins)
 		EFFECT_ITEM:
 			var wanted_item: String = str(effect.get("item_id", ""))
 			var gained_item: StringName = StringName(wanted_item) if not wanted_item.is_empty() else _random_item(rng)

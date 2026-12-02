@@ -1303,18 +1303,18 @@ static func _apply_echo_shell(battle, event: Dictionary) -> void:
 	if not _is_ultimate_skill(battle, event):
 		return
 	var caster_id: String = str(event.get("actor_id", ""))
-	var skill_id: String = _skill_id_from_detail(str(event.get("detail", "")))
+	var skill_id: StringName = _skill_id_from_detail(str(event.get("detail", "")))
 	var candidates: Array = []
 	var copied_status: StringName = &""
 	match skill_id:
-		"absolute_guard":
+		&"absolute_guard":
 			if not battle.statuses.has_status(caster_id, &"absolute_guard"):
 				return
 			copied_status = &"absolute_guard"
 			for ally in _team_actors(battle):
 				if ally.actor_id != caster_id and not battle.statuses.has_status(ally.actor_id, copied_status):
 					candidates.append(ally)
-		"dest_lee_daybreak_ends":
+		&"dest_lee_daybreak_ends":
 			copied_status = &"dest_lee_ignition"
 			for actor_id in battle.actors:
 				var enemy = battle.actors[actor_id]

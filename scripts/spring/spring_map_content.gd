@@ -55,6 +55,24 @@ static func fill(map: SpringRunMap, run_seed: int, region: StringName = RealmCon
 	var used_events: Dictionary = {}
 	var anchor_placed: bool = false
 
+	# 夏之境的蘑林秘境是每局必遇的区域特殊事件，但不能钉死在某一层。
+	# 用独立 RNG 从本局所有普通事件节点中抽一个，既覆盖前/中/后段，
+	# 也不改变这张地图其余遭遇与事件的既有抽签序列。
+	var guaranteed_event: String = str(profile.get("guaranteed_event", ""))
+	var guaranteed_place_id: StringName = &""
+	if not guaranteed_event.is_empty():
+		var candidates: Array = []
+		for candidate in map.all_nodes():
+			if candidate.kind == SpringPlace.Kind.EVENT:
+				candidates.append(candidate)
+		if not candidates.is_empty():
+			var position_rng := RandomNumberGenerator.new()
+			position_rng.seed = content_seed(run_seed) ^ 0x4D555348
+			var chosen = candidates[position_rng.randi_range(0, candidates.size() - 1)]
+			guaranteed_place_id = chosen.id
+		else:
+			push_error("SpringMapContent: guaranteed event has no eligible event node")
+
 	for layer in range(map.layer_count()):
 		var band: Array = bands[layer] if layer < bands.size() else ["普通", "较高"]
 		for place in map.nodes_in(layer):
@@ -78,7 +96,9 @@ static func fill(map: SpringRunMap, run_seed: int, region: StringName = RealmCon
 					# 没有锚点的区域（秋/冬）必须走抽签：空锚点会被当成"已放置"，
 					# 让第一个事件节点拿到空 id，变成一个点不动的死节点。
 					var event_id: String = ""
-					if not anchor_placed and not anchor_event.is_empty():
+					if place.id == guaranteed_place_id and not guaranteed_event.is_empty():
+						event_id = guaranteed_event
+					elif not anchor_placed and not anchor_event.is_empty():
 						event_id = anchor_event
 						anchor_placed = true
 					else:

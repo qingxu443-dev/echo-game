@@ -16,6 +16,7 @@ const HazardFieldScript = preload("res://scripts/battle/hazard_field.gd")
 const IntentSupportScript = preload("res://scripts/battle/intent_support.gd")
 const TacticalPressureScript = preload("res://scripts/battle/tactical_pressure.gd")
 const DestLeeSkillEffectsScript = preload("res://scripts/battle/dest_lee_skill_effects.gd")
+const MushroomBossResolverScript = preload("res://scripts/battle/mushroom_boss_resolver.gd")
 
 const ABSOLUTE_GUARD_COUNTER_MULTIPLIER: float = 1.5
 ## Same six-cell reach the planner uses for 百花锁命. Kept here because the shot
@@ -76,6 +77,8 @@ static func resolve_one_active(battle) -> bool:
 				_shadow_raid(battle, intent)
 			"rot_curse":
 				_rot_curse(battle, intent)
+			"mushroom_summon", "mushroom_spore_erosion", "mushroom_cap_slam", "mushroom_spore_burst", "mushroom_mycelium":
+				MushroomBossResolverScript.resolve(battle, intent)
 			"wait":
 				intent.mark_resolved()
 				battle._emit_event("enemy_action_resolved", intent.source_actor_id, "", "wait")

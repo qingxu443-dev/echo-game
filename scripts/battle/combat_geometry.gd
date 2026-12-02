@@ -33,7 +33,19 @@ static func can_aim(battle, skill, target, depth_bonus: int = 0, needs_orthogona
 	var caster = battle.get_active_character()
 	if caster == null or target == null or not target.is_alive():
 		return false
-	return can_aim_cell(battle, skill, target.cell, depth_bonus, needs_orthogonal_lane)
+	var aim_cell: Vector2i = closest_footprint_cell(caster.cell, target)
+	return can_aim_cell(battle, skill, aim_cell, depth_bonus, needs_orthogonal_lane)
+
+
+static func closest_footprint_cell(from_cell: Vector2i, target) -> Vector2i:
+	var best: Vector2i = target.cell
+	var best_distance: int = 2147483647
+	for cell in target.occupied_cells():
+		var distance: int = GridRulesScript.manhattan_distance(from_cell, cell)
+		if distance < best_distance:
+			best_distance = distance
+			best = cell
+	return best
 
 
 static func can_aim_cell(battle, skill, cell: Vector2i, depth_bonus: int = 0, needs_orthogonal_lane: bool = false) -> bool:
@@ -120,8 +132,11 @@ static func actors_in_cells(battle, cells: Dictionary) -> Array:
 	var targets: Array = []
 	for actor_id in battle.actors:
 		var actor = battle.actors[actor_id]
-		if actor.team == "enemy" and actor.is_alive() and cells.has(actor.cell):
-			targets.append(actor)
+		if actor.team == "enemy" and actor.is_alive():
+			for occupied_cell in actor.occupied_cells():
+				if cells.has(occupied_cell):
+					targets.append(actor)
+					break
 	return targets
 
 
@@ -131,12 +146,16 @@ static func actors_in_cells(battle, cells: Dictionary) -> Array:
 static func dash_landing(battle, caster, target, max_steps: int) -> Vector2i:
 	var cursor: Vector2i = caster.cell
 	var occupied: Dictionary = battle.get_occupied_cells(caster.actor_id)
-	for _i in range(max_steps):
+	var step_limit: int = max_steps
+	if caster.mushroom_slowed_until_turn >= battle.turn_number:
+		step_limit = mini(step_limit, 1)
+	for _i in range(step_limit):
+		var target_cell: Vector2i = closest_footprint_cell(cursor, target)
 		var next := cursor
-		if target.cell.x != cursor.x:
-			next.x += signi(target.cell.x - cursor.x)
-		elif target.cell.y != cursor.y:
-			next.y += signi(target.cell.y - cursor.y)
+		if target_cell.x != cursor.x:
+			next.x += signi(target_cell.x - cursor.x)
+		elif target_cell.y != cursor.y:
+			next.y += signi(target_cell.y - cursor.y)
 		if next == cursor:
 			break
 		if GridRulesScript.manhattan_distance(next, target.cell) < 1:

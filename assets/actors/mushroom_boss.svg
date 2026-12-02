@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="384" viewBox="0 0 256 384">
+<defs><linearGradient id="cap" x2="0" y2="1"><stop stop-color="#ef7950"/><stop offset="1" stop-color="#8f2630"/></linearGradient><linearGradient id="stem" x2="1" y2="0"><stop stop-color="#ead9b6"/><stop offset="1" stop-color="#9c7956"/></linearGradient></defs>
+<path d="M88 202 Q128 184 168 202 L178 346 Q128 372 78 346Z" fill="url(#stem)" stroke="#49352c" stroke-width="7"/>
+<path d="M105 235 Q128 251 151 235" fill="none" stroke="#82664e" stroke-width="5" stroke-linecap="round"/>
+<path d="M32 180 Q35 82 128 54 Q221 82 224 180 Q203 216 128 219 Q53 216 32 180Z" fill="url(#cap)" stroke="#54252b" stroke-width="9"/>
+<path d="M47 164 Q128 194 209 164" fill="none" stroke="#f4b07b" stroke-width="8" opacity=".75"/>
+<g fill="#f5dfbd" stroke="#9a4a3e" stroke-width="3"><ellipse cx="82" cy="113" rx="15" ry="11"/><ellipse cx="129" cy="91" rx="18" ry="13"/><ellipse cx="177" cy="119" rx="15" ry="11"/><ellipse cx="111" cy="159" rx="10" ry="8"/><ellipse cx="160" cy="158" rx="10" ry="8"/></g>
+<path d="M95 208 Q70 226 54 260 L77 270 Q98 247 112 232 M161 208 Q186 226 202 260 L179 270 Q158 247 144 232" fill="#c7a77d" stroke="#49352c" stroke-width="7" stroke-linejoin="round"/>
+<ellipse cx="108" cy="206" rx="7" ry="11" fill="#251c1b"/><ellipse cx="148" cy="206" rx="7" ry="11" fill="#251c1b"/>
+<path d="M112 232 Q128 244 144 232" fill="none" stroke="#633c31" stroke-width="6" stroke-linecap="round"/>
+<path d="M65 343 Q128 328 191 343" fill="none" stroke="#6d8a4b" stroke-width="10" stroke-linecap="round"/>
+</svg>

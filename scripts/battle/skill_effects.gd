@@ -188,12 +188,12 @@ static func flowing_wind_landing_cell(battle, skill, aim_cell: Vector2i) -> Vect
 	var target: Variant = null
 	for actor_id in battle.actors:
 		var candidate = battle.actors[actor_id]
-		if candidate.team == "enemy" and candidate.is_alive() and candidate.cell == aim_cell:
+		if candidate.team == "enemy" and candidate.is_alive() and candidate.occupied_cells().has(aim_cell):
 			target = candidate
 			break
 	if target != null:
 		var strike_landing: Vector2i = CombatGeometryScript.dash_landing(battle, caster, target, FLOWING_WIND_DASH_STEPS)
-		if GridRulesScript.manhattan_distance(strike_landing, target.cell) == 1:
+		if GridRulesScript.manhattan_distance(strike_landing, CombatGeometryScript.closest_footprint_cell(strike_landing, target)) == 1:
 			return strike_landing
 		return Vector2i(-1, -1)
 	# A positional cast must land on an unoccupied tile no more than two cells
@@ -247,7 +247,7 @@ static func _flowing_wind(battle, skill, aim: Variant) -> bool:
 	var from_cell: Vector2i = caster.cell
 	caster.cell = landing
 	battle._emit_event("actor_moved", caster.actor_id, "", str(landing))
-	var adjacent: bool = target != null and GridRulesScript.manhattan_distance(caster.cell, target.cell) == 1
+	var adjacent: bool = target != null and GridRulesScript.manhattan_distance(caster.cell, CombatGeometryScript.closest_footprint_cell(caster.cell, target)) == 1
 	var was_marked: bool = adjacent and battle.statuses.has_status(target.actor_id, PETAL_MARK)
 	var kills: int = 0
 	if adjacent:
@@ -263,6 +263,9 @@ static func _flowing_wind(battle, skill, aim: Variant) -> bool:
 	gain_intent_from_action(battle, caster)
 	_credit_kills(battle, kills)
 	SkillExecutorScript.gain_active_energy(battle, caster.actor_id)
+	battle.trigger_mushroom_rage(caster.actor_id, "move_or_attack")
+	if adjacent:
+		battle.trigger_mushroom_war_spirit(caster.actor_id)
 	if adjacent and was_marked:
 		_check_echo_return(battle, caster, target)
 	var resolved_target_id: String = target.actor_id if target != null else requested_actor_id
@@ -366,6 +369,8 @@ static func _endless_fragrance(battle, skill, _target_actor_id: String = "") -> 
 				kills += 1
 	gain_intent_from_action(battle, caster)
 	_credit_kills(battle, kills)
+	battle.trigger_mushroom_rage(caster.actor_id, "attack")
+	battle.trigger_mushroom_war_spirit(caster.actor_id)
 	battle._emit_event("skill_resolved", caster.actor_id, "", "skill=sakura_endless_fragrance hits=%d targets=%d" % [multipliers.size(), targets.size()])
 	battle._check_battle_end()
 	return true
@@ -441,6 +446,9 @@ static func _apply_segments(battle, caster, skill, targets: Array, action_id: St
 				continue
 			if _apply_one_hit(battle, caster, target, multiplier, action_id, String(skill.damage_type)):
 				kills += 1
+	if not targets.is_empty() and action_id != "sakura_flowing_wind":
+		battle.trigger_mushroom_rage(caster.actor_id, "attack")
+		battle.trigger_mushroom_war_spirit(caster.actor_id)
 	return kills
 
 

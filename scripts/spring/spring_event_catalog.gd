@@ -181,6 +181,33 @@ static func resolve(run, event_id: StringName, index: int) -> Dictionary:
 static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Array, ctx: Dictionary) -> void:
 	var kind: String = str(effect.get("kind", ""))
 	match kind:
+		"mushroom_red_choice":
+			if rng.randf() < 0.60:
+				ctx["battle"] = &"MUSHROOM_SECRET"
+				log.append("红色蘑菇骤然发烫，菌丝深处传来沉重的脚步声。")
+				log.append("遭遇特殊首领：天才少蘑。")
+			else:
+				var rage_id: StringName = &"col_mushroom_rage"
+				if run.grant_collectible(rage_id):
+					log.append("蘑菇的热意留在掌心。获得特殊藏品「暴怒蘑菇」。")
+					log.append(run.collectible_acquisition_note(rage_id))
+				else:
+					run.add_coins(40)
+					log.append("暴怒蘑菇的力量已被记录，重复的孢子凝成 40 花钿。")
+		"mushroom_green_choice":
+			run.add_coins(50)
+			log.append("获得 50 花钿。")
+			for reward_index in range(2):
+				var gained: StringName = run.grant_random_collectible(rng, "normal")
+				if gained != &"":
+					log.append("获得普通藏品「%s」：%s" % [run.collectible_name(gained), run.collectible_acquisition_note(gained)])
+				else:
+					run.add_coins(30)
+					log.append("普通藏品已收集齐全，折合 30 花钿。")
+		"mushroom_pink_choice":
+			var lost_supplies: int = run.supplies
+			run.supplies = 0
+			log.append("粉色蘑菇吸走了行囊里的补给，失去 %d 份补给。" % lost_supplies)
 		EFFECT_COINS:
 			var coin_delta: int = int(effect.get("amount", 0))
 			var coins_before: int = run.coins

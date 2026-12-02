@@ -15,6 +15,7 @@ static func create(
 		roundi(profile.magic_resistance * stat_multiplier)
 	)
 	actor.glyph = profile.glyph
+	actor.footprint_size = profile.footprint_size
 	actor.display_name_zh = profile.display_name_zh
 	actor.skill_charge_max = 3
 	actor.move_steps = profile.move_steps

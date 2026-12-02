@@ -89,13 +89,14 @@ static func request(battle, summon_id: StringName, target_actor_id: String) -> b
 static func find_hunter_cell(battle, target) -> Vector2i:
 	var offsets: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 	var occupied: Dictionary = battle.get_occupied_cells()
-	for offset in offsets:
-		var cell: Vector2i = target.cell + offset
-		if not GridRulesScript.is_inside_bounds(cell, battle.grid_size):
-			continue
-		if battle.blocked_cells.has(cell) or occupied.has(cell):
-			continue
-		return cell
+	for target_cell in target.occupied_cells():
+		for offset in offsets:
+			var cell: Vector2i = target_cell + offset
+			if not GridRulesScript.is_inside_bounds(cell, battle.grid_size):
+				continue
+			if battle.blocked_cells.has(cell) or occupied.has(cell):
+				continue
+			return cell
 	return Vector2i(-1, -1)
 
 

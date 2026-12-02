@@ -35,7 +35,7 @@ func _test_pool_sizes() -> void:
 	_check(CatalogScript.ENCOUNTERS.size() == 12, "the ordinary pool holds the document's twelve fights")
 	_check(CatalogScript.ELITES.size() == 5, "the elite pool holds five fights")
 	_check(CatalogScript.BOSSES.size() == 3, "there are three bosses")
-	_check(CatalogScript.all_ids().size() == 20, "the catalog knows twenty encounters in total")
+	_check(CatalogScript.all_ids().size() == 21, "the catalog knows twenty standard encounters plus the mushroom special encounter")
 	var unique: Dictionary = {}
 	for encounter_id in CatalogScript.all_ids():
 		_check(not unique.has(encounter_id), "encounter id %s is unique" % encounter_id)
@@ -146,7 +146,10 @@ func _test_built_boards_are_legal() -> void:
 		_check(definition.describe_layout_error().is_empty(), "%s has a self-consistent layout (%s)" % [encounter_id, definition.describe_layout_error()])
 		_check(definition.enemy_cells.size() == CatalogScript.roster_of(key).size(), "%s places one cell per enemy" % encounter_id)
 		_check(not definition.enemy_cells.has(definition.player_cell), "%s never puts an enemy on the hero" % encounter_id)
-		_check(definition.obstacles.size() == 2, "%s places two obstacles" % encounter_id)
+		if key == CatalogScript.MUSHROOM_SECRET_ENCOUNTER:
+			_check(definition.obstacles.is_empty(), "the 3x3 mushroom boss arena leaves obstacle cells clear")
+		else:
+			_check(definition.obstacles.size() == 2, "%s places two obstacles" % encounter_id)
 		for cell in definition.obstacles:
 			_check(not definition.enemy_cells.has(cell), "%s keeps obstacles off enemies" % encounter_id)
 			_check(cell != definition.player_cell, "%s keeps obstacles off the hero" % encounter_id)
@@ -210,6 +213,10 @@ func _test_unknown_id_is_refused() -> void:
 	_check(CatalogScript.status_of(&"B001") == "battle", "B001 reports as a battle")
 	_check(CatalogScript.status_of(&"E-B002") == "elite", "E-B002 reports as an elite")
 	_check(CatalogScript.status_of(&"boss_petalfall") == "boss", "the boss reports as a boss")
+	_check(CatalogScript.status_of(CatalogScript.MUSHROOM_SECRET_ENCOUNTER) == "elite",
+		"the mushroom secret reports as a special elite battle")
+	_check(CatalogScript.is_elite_or_boss(CatalogScript.MUSHROOM_SECRET_ENCOUNTER),
+		"the mushroom special encounter uses elite settlement rewards")
 
 
 func _test_a_generated_map_only_uses_known_fights() -> void:

@@ -27,6 +27,13 @@ static func begin_player_action(battle) -> void:
 
 
 static func init_enemy_pressure(enemy) -> void:
+	if enemy != null and String(enemy.archetype) == "mushroom_boss":
+		enemy.melee_tolerance = 0
+		enemy.melee_tolerance_max = 0
+		enemy.armor_max = 0
+		enemy.armor_layers = 0
+		enemy.boss_phase = 1
+		return
 	enemy.melee_tolerance = 0
 	# Melee tolerance counter applies to Elites & Bosses (tier >= 1) so clearing
 	# ordinary adds stays crisp while tough foes demand deliberate counterplay.
@@ -59,6 +66,8 @@ static func reset_turn_tolerance(battle) -> void:
 static func adjust_incoming_damage(battle, target, amount: int, action_id: String) -> int:
 	if target == null or target.team != "enemy" or amount <= 0:
 		return amount
+	if String(target.archetype) == "mushroom_boss":
+		return amount
 	if action_id in ["oathkeeper_judgment_mark", "absolute_guard_counter", "tolerance_counter"]:
 		return amount
 	if target.armor_layers > 0:
@@ -72,6 +81,8 @@ static func adjust_incoming_damage(battle, target, amount: int, action_id: Strin
 ## fires immediate counter at 2/2, and triggers Boss Phase-2 enrage at <=50% HP.
 static func on_enemy_hit(battle, source, target, action_id: String) -> void:
 	if target == null or target.team != "enemy" or not target.is_alive():
+		return
+	if String(target.archetype) == "mushroom_boss":
 		return
 	if source == null or source.team != "player" or not source.is_alive():
 		return
@@ -276,6 +287,8 @@ static func try_reactive_melee_target(battle, source, intent) -> String:
 ## player must read and counter a two-beat attack sequence.
 static func build_boss_combo_intent(battle, boss, primary_intent, target, threatened: Dictionary):
 	if boss == null or not boss.is_alive() or int(boss.tier) < 2:
+		return null
+	if String(boss.archetype) == "mushroom_boss":
 		return null
 	if battle.turn_number < 2 and boss.boss_phase < 2:
 		return null

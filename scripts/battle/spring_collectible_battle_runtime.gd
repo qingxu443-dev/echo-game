@@ -1075,6 +1075,7 @@ static func _apply_black_sun_fragment(battle, event: Dictionary) -> void:
 	battle._emit_event("collectible_effect_resolved", ignition.source_actor_id, target.actor_id,
 		"collectible=col_black_sun_fragment effect=dot_transfer amount=%d" % transferred,
 		{"amount": transferred, "targets": mini(2, adjacent.size())})
+	_record_endless_equation_tag(battle, "status_chain")
 	battle._check_battle_end()
 
 

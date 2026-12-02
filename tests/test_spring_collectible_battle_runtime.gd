@@ -714,7 +714,7 @@ func _test_silent_judgment_falls_back_to_weakened_next_attack() -> void:
 	_check(bool(battle.ledger.collectible_flags.get("silent_judgment_weakened:enemy", false)),
 		"when no eligible empowered intent exists, Silent Judgment weakens the enemy's next attack")
 	var before: int = hero.health
-	var reduction: int = CollectibleBattleRuntimeScript.incoming_flat_reduction(battle, hero, enemy, 300, "physical")
+	var reduction: int = CollectibleBattleRuntimeScript.preview_incoming_flat_reduction(battle, hero, enemy, 300, "physical")
 	_check(reduction > 0, "the next attack receives a visible 30% damage reduction")
 	battle._apply_damage(hero.actor_id, 300, enemy.actor_id, "enemy_basic_attack", "physical")
 	_check(not bool(battle.ledger.collectible_flags.get("silent_judgment_weakened:enemy", false)),

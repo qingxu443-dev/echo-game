@@ -9,6 +9,7 @@ const ActorScript = preload("res://scripts/actors/battle_actor.gd")
 const SpringRunScript = preload("res://scripts/spring/spring_run.gd")
 const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
 const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
+const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
 
 func _run() -> void:
 	_test_stopped_watch_grants_once_and_respects_temporary_cap()
@@ -25,6 +26,7 @@ func _run() -> void:
 	_test_shared_pulse_shields_all_other_members_and_caps_per_battle()
 	_test_predator_line_requires_three_distinct_orthogonal_directions()
 	_test_chain_of_marks_transfers_twice_at_diminishing_strength()
+	_test_silent_judgment_cancels_empowered_intent_or_weakens_next_attack()
 
 
 func _new_battle(collectible_ids: Array[StringName]):
@@ -338,3 +340,34 @@ func _test_chain_of_marks_transfers_twice_at_diminishing_strength() -> void:
 	_check(is_equal_approx(float(battle.ledger.collectible_flags.get("collectible_vulnerability:%s" % third.actor_id, 0.0)), 0.10),
 		"the second marked defeat transfers a weaker 10% mark to the next healthiest enemy")
 	battle.queue_free()
+
+
+
+func _test_silent_judgment_cancels_empowered_intent_or_weakens_next_attack() -> void:
+	var cancelled = _new_battle([&"col_silent_judgment"])
+	var charged_enemy = _add_enemy(cancelled, "charged_enemy")
+	var charged = BattleIntentScript.new("charged_intent", charged_enemy.actor_id, "charged_strike",
+		BattleIntentScript.TargetMode.TILE_LOCKED, "", Vector2i.ZERO, [Vector2i.ZERO], 300, 1)
+	charged.interruptible = true
+	cancelled.intents.append(charged)
+	cancelled._emit_event("enemy_skill_interrupted", charged_enemy.actor_id, "", "action=charged_strike reason=control")
+	CollectibleBattleRuntimeScript.on_intents_planned(cancelled)
+	_check(charged.state == BattleIntentScript.IntentState.CANCELLED,
+		"silent judgment cancels the interrupted elite's next interruptible empowered intent")
+	_check(not cancelled.ledger.collectible_flags.has("silent_judgment_pending:%s" % charged_enemy.actor_id),
+		"the pending judgment is consumed exactly once")
+	cancelled.queue_free()
+
+	var weakened = _new_battle([&"col_silent_judgment"])
+	var enemy = _add_enemy(weakened, "enemy")
+	var hero = _add_player(weakened, "hero", 1000)
+	var basic = BattleIntentScript.new("basic_intent", enemy.actor_id, "basic_melee",
+		BattleIntentScript.TargetMode.ACTOR_LOCKED, hero.actor_id, hero.cell, [], 100, 1)
+	weakened.intents.append(basic)
+	weakened._emit_event("enemy_skill_interrupted", enemy.actor_id, "", "action=charged_strike reason=control")
+	CollectibleBattleRuntimeScript.on_intents_planned(weakened)
+	weakened._apply_damage(hero.actor_id, 100, enemy.actor_id, "basic_melee", "physical")
+	_check(hero.health == 930, "when no empowered intent follows, silent judgment reduces the next attack by 30%")
+	_check(not weakened.ledger.collectible_flags.has("silent_judgment_weakened:%s" % enemy.actor_id),
+		"the fallback reduction is consumed by the enemy's next damaging action")
+	weakened.queue_free()

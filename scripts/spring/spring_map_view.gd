@@ -386,6 +386,8 @@ func _try_move() -> void:
 		status_message = "无法前进。"
 		return
 	status_message = "抵达 %s · %s" % [run.title_of(target), run.progress_label()]
+	var unwritten_info: String = CollectibleExplorationScript.unwritten_route_info(run, target)
+	if not unwritten_info.is_empty(): route_intel.append(unwritten_info)
 	for intel_line in route_intel:
 		status_message += " · " + intel_line
 	var intel: String = CollectibleExplorationScript.reverse_compass_info(run, target)

@@ -143,6 +143,7 @@ static func prepare(run, encounter_id: StringName, place_id: StringName, kind: S
 		"collectible_ids": collectible_snapshot,
 		"carry": run.battle_carry.duplicate(true),
 		"run_coins": run.coins,
+		"endless_equation_tags": Array(run.collectible_state.get("endless_equation_tags", [])).duplicate(),
 		# Relic bonuses are read here, not in the battle: the battle layer has no
 		# idea that relics exist.
 		# 键名沿用 relic_*：这是战斗层的入参槽位，改名要连带动 party_loadout 与

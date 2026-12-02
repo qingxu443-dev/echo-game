@@ -68,6 +68,7 @@ func _ready() -> void:
 	controller = ControllerScript.new()
 	controller.single_active_party = true
 	controller.run_state = run_state
+	controller.ledger.collectible_flags["mirror_tax_coins"] = int(payload.get("run_coins", 0))
 	add_child(controller)
 	controller.battle_event.connect(_on_battle_event)
 	controller.battle_finished.connect(_on_battle_finished)
@@ -156,6 +157,7 @@ func _return_to_map() -> void:
 		"hero_max_health": hero.max_health if hero != null else 1,
 		"party_vitals": party_vitals,
 		"carry": SpringBattleBridgeScript.pack_carry(run_state),
+		"mirror_tax_coins": int(controller.ledger.collectible_flags.get("mirror_tax_coins", payload.get("run_coins", 0))),
 		"ashen_ticket_enemy_health_bonus_applied": float(payload.get("ashen_ticket_enemy_health_bonus", 0.0)),
 		"chests_saved": pending_rewards.size(),
 		"loot": pending_rewards.duplicate(true),

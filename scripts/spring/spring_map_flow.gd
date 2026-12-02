@@ -190,6 +190,14 @@ func choose_event_option(view, event_id: StringName, index: int) -> void:
 	view.event_result = result
 	view.run.pending_event = {"place": String(view.event_place.id), "result": result}
 	view.run.event_log[String(event_id)] = {"option": index, "log": result.get("log", [])}
+	if bool(result.get("false_star_reward", false)) and not view.run.reward_choices.is_empty():
+		view.run.collectible_state["false_star_pending_place"] = String(view.event_place.id)
+		view.run.pending_event.clear()
+		view.event_open = false
+		view.event_result = {}
+		view.status_message = "；".join(result.get("log", []))
+		view._save()
+		return
 	if bool(result.get("reveal_hidden", false)) or view.run.pending_hidden_reveal:
 		view.run.pending_hidden_reveal = false
 		view._reveal_hidden_place()
@@ -224,6 +232,10 @@ func handle_reward_tap(view, point: Vector2) -> void:
 		var effect_note: String = view.run.collectible_acquisition_note(collectible_id)
 		view.status_message = "获得藏品「%s」：%s" % [view.run.collectible_name(collectible_id), effect_note]
 		view.run.reward_choices.clear()
+		var false_star_place: String = str(view.run.collectible_state.get("false_star_pending_place", ""))
+		if not false_star_place.is_empty():
+			view.run.collectible_state.erase("false_star_pending_place")
+			view.run.complete_node(StringName(false_star_place))
 		if view.run.pending_hidden_reveal:
 			view.run.pending_hidden_reveal = false
 			view._reveal_hidden_place()

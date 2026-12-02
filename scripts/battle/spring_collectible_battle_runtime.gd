@@ -426,7 +426,10 @@ static func _grant_shield(battle, actor, amount: int, collectible_id: String) ->
 	if actor == null or not actor.is_alive() or amount <= 0:
 		return 0
 	var before: int = actor.shield
+	var previous_multiplier: float = actor.skill_non_damage_multiplier
+	actor.skill_non_damage_multiplier = 1.0
 	actor.grant_shield(actor.shield + amount)
+	actor.skill_non_damage_multiplier = previous_multiplier
 	var granted: int = maxi(0, actor.shield - before)
 	if granted > 0:
 		battle._emit_event("collectible_effect_resolved", "", actor.actor_id,

@@ -89,3 +89,38 @@ static func grave_compass_info(run, target: SpringPlace) -> String:
 			return "墓园罗盘：相邻路线类别「%s」" % category
 	return "墓园罗盘：已记录相邻路线。" if not has_later_shop else "墓园罗盘：已记录相邻路线；下一家商店价格 +10%。"
 
+
+
+
+## After the first route commitment on each layer, reveal two categories on the
+## next reachable layer. This is information only: it never changes graph edges
+## or creates nodes.
+static func unwritten_route_info(run, entered_place: SpringPlace) -> String:
+	if run == null or entered_place == null or not run.has_collectible(&"col_unwritten_route"):
+		return ""
+	var key: String = "unwritten_route_%s_layer_%d" % [String(run.region_id), entered_place.layer]
+	if bool(run.collectible_state.get(key, false)):
+		return ""
+	var candidates: Array = []
+	for raw_id in run.available_next():
+		var candidate: SpringPlace = run.map.node(StringName(raw_id))
+		if candidate != null:
+			candidates.append(candidate)
+	candidates.sort_custom(func(a, b): return String(a.id) < String(b.id))
+	if candidates.size() < 2:
+		return ""
+	var labels: Array[String] = []
+	for index in range(2):
+		var candidate: SpringPlace = candidates[index]
+		var category: String = "未知"
+		match candidate.kind:
+			SpringPlace.Kind.BATTLE: category = "普通战斗"
+			SpringPlace.Kind.ELITE: category = "精英战斗"
+			SpringPlace.Kind.BOSS: category = "首领"
+			SpringPlace.Kind.EVENT: category = "事件"
+			SpringPlace.Kind.HIDDEN: category = "隐藏地点"
+			SpringPlace.Kind.SHOP: category = "商店"
+			SpringPlace.Kind.REST: category = "休整"
+		labels.append(category)
+	run.collectible_state[key] = true
+	return "未书之路：下一层两条备选路线为「%s」与「%s」" % [labels[0], labels[1]]

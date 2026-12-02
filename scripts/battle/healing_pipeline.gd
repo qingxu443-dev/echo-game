@@ -23,6 +23,9 @@ static func apply(
 	# Environmental heals with no source actor use the unmodified base amount.
 	var healer = battle.actors.get(source_actor_id)
 	var scaled_amount: int = healer.scaled_healing_amount(base_amount) if healer != null else base_amount
+	var mirror_skill_id: String = str(battle.ledger.collectible_flags.get("mirror_tax_active_skill_id", ""))
+	if not mirror_skill_id.is_empty() and bool(battle.ledger.collectible_flags.get("mirror_tax_boosted", false)) and (action_id == mirror_skill_id or action_id.contains(mirror_skill_id)):
+		scaled_amount = roundi(float(scaled_amount) * 1.25)
 	if target.team == "player" and bool(battle.ledger.collectible_flags.get("cracked_porcelain_healing_penalty", false)):
 		scaled_amount = maxi(1, floori(float(scaled_amount) * 0.92))
 	

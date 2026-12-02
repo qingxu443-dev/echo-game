@@ -151,6 +151,7 @@ static func prepare(run, encounter_id: StringName, place_id: StringName, kind: S
 		"relic_defense": run.stat_bonus("defense"),
 		"mushroom_rage": run.has_collectible(&"col_mushroom_rage"),
 		"mushroom_war_spirit": run.has_collectible(&"col_mushroom_war_spirit"),
+		"ashen_ticket_enemy_health_bonus": _pending_ashen_ticket_bonus(run),
 	}
 	return true
 
@@ -244,6 +245,9 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 	var kind: String = str(result.get("kind", KIND_BATTLE))
 	var place_id := StringName(str(result.get("place", "")))
 	var won: bool = str(result.get("result", "")) == "victory"
+	if float(result.get("ashen_ticket_enemy_health_bonus_applied", 0.0)) > 0.0:
+		run.collectible_state.erase("ashen_ticket_enemy_health_bonus")
+		run.collectible_state.erase("ashen_ticket_enemy_health_bonus_region")
 
 	var carry: Dictionary = result.get("carry", run.battle_carry)
 	if carry.get("single_active_party", false):
@@ -390,6 +394,17 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 				outcome["finished_run"] = not bool(transition.get("can_enter", false))
 		_:
 			pass
+
+	# Ashen Ticket: one choice after the first non-boss victory on each layer.
+	if won and kind != KIND_BOSS and run.has_collectible(&"col_ashen_ticket"):
+		var ticket_place = run.map.node(place_id) if run.map != null else null
+		if ticket_place != null:
+			var ticket_key: String = "ashen_ticket_%s_layer_%d" % [String(run.region_id), ticket_place.layer]
+			if not bool(run.collectible_state.get(ticket_key, false)) and run.reward_choices.is_empty():
+				run.collectible_state[ticket_key] = true
+				run.reward_choices.assign([&"ashen_ticket_coins", &"ashen_ticket_supplies"])
+				outcome["reward_choices"] = run.reward_choices.duplicate()
+				outcome["message"] += " 灰烬车票：选择 +50 花钿，或 +1 补给；之后本区域下一场战斗敌人生命 +8%。"
 
 	# The mushroom secret is a bespoke victory reward, not part of the
 	# ordinary elite drop pool. Grant it exactly once after this encounter wins.
@@ -578,3 +593,15 @@ static func continue_run(run) -> Dictionary:
 	outcome["ok"] = true
 	outcome["message"] = "消耗 %d 份补给续行，回复至 %d / %d。" % [CONTINUE_SUPPLY_COST, run.hero_health, lead_max]
 	return outcome
+
+
+
+static func _pending_ashen_ticket_bonus(run) -> float:
+	if run == null:
+		return 0.0
+	var bonus_region: String = str(run.collectible_state.get("ashen_ticket_enemy_health_bonus_region", ""))
+	if bonus_region.is_empty() or bonus_region != String(run.region_id):
+		run.collectible_state.erase("ashen_ticket_enemy_health_bonus")
+		run.collectible_state.erase("ashen_ticket_enemy_health_bonus_region")
+		return 0.0
+	return float(run.collectible_state.get("ashen_ticket_enemy_health_bonus", 0.0))

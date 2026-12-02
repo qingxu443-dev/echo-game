@@ -116,6 +116,14 @@ func _begin_spring_fight() -> void:
 	var loot_seed: int = int(Time.get_unix_time_from_system()) & 0x7FFFFFFF
 	LootCatalogScript.seed_rng(loot_seed)
 	_start_level(0)
+	var ashen_bonus: float = float(payload.get("ashen_ticket_enemy_health_bonus", 0.0))
+	if ashen_bonus > 0.0:
+		for actor_id in controller.actors:
+			var enemy = controller.actors[actor_id]
+			if enemy.team != "enemy" or not enemy.is_alive():
+				continue
+			enemy.max_health = maxi(1, roundi(float(enemy.max_health) * (1.0 + ashen_bonus)))
+			enemy.health = enemy.max_health
 	_restore_spring_party_vitals(payload)
 
 ## Hands the outcome back to the map scene. Called from the settlement button.
@@ -148,6 +156,7 @@ func _return_to_map() -> void:
 		"hero_max_health": hero.max_health if hero != null else 1,
 		"party_vitals": party_vitals,
 		"carry": SpringBattleBridgeScript.pack_carry(run_state),
+		"ashen_ticket_enemy_health_bonus_applied": float(payload.get("ashen_ticket_enemy_health_bonus", 0.0)),
 		"chests_saved": pending_rewards.size(),
 		"loot": pending_rewards.duplicate(true),
 		# Four settlement readers roll their rewards from this seed.

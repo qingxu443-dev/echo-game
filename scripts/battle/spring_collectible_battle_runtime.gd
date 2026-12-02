@@ -1497,8 +1497,8 @@ static func _enemy_with_most_negative_statuses(battle):
 				candidates.append({"actor": actor, "count": negative_count})
 	if candidates.is_empty():
 		return null
-	candidates.sort_custom(func(a, b): return int(a.count) > int(b.count))
-	return candidates[0].actor
+	candidates.sort_custom(func(a, b): return int(a["count"]) > int(b["count"]))
+	return candidates[0]["actor"]
 
 
 static func _expire_endless_equation_bonus(battle) -> void:

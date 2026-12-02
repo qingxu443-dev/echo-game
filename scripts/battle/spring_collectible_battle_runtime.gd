@@ -786,4 +786,16 @@ static func _apply_second_shadow(battle, event: Dictionary) -> void:
 	battle.ledger.collectible_triggered["second_shadow"] = true
 	DamagePipelineScript.apply(battle, target_id, amount, actor_id, "col_second_shadow", "physical", false)
 
-
+## Returns whether an enemy currently carries a damage-over-time status.
+## Status ids are intentionally inspected rather than hard-coded to one character:
+## all sources (skills, enemy abilities and future generic status effects) share
+## BattleStatusCollection's actor -> status dictionary.
+static func _has_damage_over_time(battle, actor_id: String) -> bool:
+	if battle == null or battle.statuses == null or actor_id.is_empty():
+		return false
+	var actor_statuses: Dictionary = battle.statuses._statuses_by_actor.get(actor_id, {})
+	for raw_status_id in actor_statuses.keys():
+		var status_id: String = String(raw_status_id).to_lower()
+		if status_id.contains("burn") or status_id.contains("poison") or status_id.contains("bleed") or status_id.contains("rot") or status_id.contains("toxin") or status_id.contains("decay"):
+			return true
+	return false

@@ -324,7 +324,7 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 			# twice would hand out two different answers to the same question.
 			# 首领必掉，但**改成三选一**（用户 2026-11-29 定）：终局奖励值得让玩家
 			# 自己挑，而不是抽到什么算什么。
-			var boss_hand: Array[StringName] = roll_boss_choices(run, int(result.get("seed", run.seed_value)))
+			var boss_hand: Array[StringName] = roll_boss_choices(run, int(result.get("seed", run.seed_value)), BOSS_CHOICE_COUNT, place_id)
 			if boss_hand.size() >= 2:
 				run.reward_choices.assign(boss_hand)
 				outcome["reward_choices"] = boss_hand
@@ -542,8 +542,8 @@ static func _drop_one(run, source: String, seed_value: int) -> StringName:
 
 ## 首领的三选一。传说仍然走独立闸：中了就把它放进候选，其余两件从普通首领
 ## 池里补——不中的话三件都来自首领池。
-static func roll_boss_choices(run, seed_value: int, count: int = BOSS_CHOICE_COUNT) -> Array[StringName]:
-	var boss_place = run.node_here() if run != null else null
+static func roll_boss_choices(run, seed_value: int, count: int = BOSS_CHOICE_COUNT, place_id: StringName = &"") -> Array[StringName]:
+	var boss_place = run.map.node(place_id) if run != null and run.map != null and not place_id.is_empty() else (run.node_here() if run != null else null)
 	if run != null and boss_place != null and boss_place.kind == SpringPlace.Kind.BOSS and run.has_collectible(&"col_unwritten_route"):
 		var route_key: String = "unwritten_route_boss_%s_layer_%d" % [String(run.region_id), boss_place.layer]
 		if not bool(run.collectible_state.get(route_key, false)):

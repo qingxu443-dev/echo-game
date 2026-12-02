@@ -4,6 +4,7 @@ const CatalogScript = preload("res://scripts/spring/spring_collectible_catalog.g
 const RunScript = preload("res://scripts/spring/spring_run.gd")
 const EventCatalogScript = preload("res://scripts/spring/spring_event_catalog.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
+const ExplorationScript = preload("res://scripts/spring/spring_collectible_exploration.gd")
 const ItemArtViewScript = preload("res://scripts/ui/item_art_view.gd")
 const CollectibleExplorationScript = preload("res://scripts/spring/spring_collectible_exploration.gd")
 
@@ -14,6 +15,7 @@ func _run() -> void:
 	_test_unwritten_route_modifies_hidden_and_boss_reward_choices_per_layer()
 	_test_ashen_ticket_offers_resources_and_consumes_next_battle_bonus()
 	_test_mirror_tax_coin_balance_returns_to_the_run_after_battle()
+	_test_exploration_collectibles_seed_endless_equation_tag()
 	_test_first_expansion_batch_is_registered()
 	_test_new_common_effects_use_supported_effect_kinds()
 	_test_pool_boundaries_remain_intact()
@@ -497,3 +499,18 @@ func _test_mirror_tax_coin_balance_returns_to_the_run_after_battle() -> void:
 		"mirror_tax_coins": 18,
 	})
 	_check(run.coins == 18, "mirror tax's battle-local coin wallet is written back to the expedition after settlement")
+
+
+
+func _test_exploration_collectibles_seed_endless_equation_tag() -> void:
+	var run = RunScript.begin(73117)
+	_check(run.grant_collectible(&"col_endless_equation"), "endless equation can be granted")
+	_check(run.grant_collectible(&"col_scout_pin"), "scout pin can be granted")
+	var elite_places = run.map.places_of(SpringPlace.Kind.ELITE)
+	_check(not elite_places.is_empty(), "generated Spring map contains an elite node")
+	if elite_places.is_empty():
+		return
+	var info: String = ExplorationScript.scout_pin_info(run, elite_places[0])
+	_check(not info.is_empty(), "scout pin reveals the elite roster")
+	var tags: Array = run.collectible_state.get("endless_equation_tags", [])
+	_check(tags.has("exploration_fate"), "an actual exploration effect records the exploration-fate mechanism tag")

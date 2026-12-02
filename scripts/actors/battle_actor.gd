@@ -216,7 +216,8 @@ func mitigated_damage(
 	damage_type: String = "physical",
 	final_reduction_percent: int = 0,
 	additional_reduction_percents: Array[int] = [],
-	crit_multiplier: float = 1.0
+	crit_multiplier: float = 1.0,
+	flat_final_reduction: int = 0
 ) -> int:
 	if _is_defeated or raw_damage <= 0:
 		return 0
@@ -238,11 +239,15 @@ func mitigated_damage(
 		var personal_reduction: int = clampi(final_reduction_percent, 0, 100)
 		if personal_reduction > 0 and final_damage > 0:
 			final_damage = maxi(1, floori(float(final_damage) * float(100 - personal_reduction) / 100.0))
-	# Food explicitly modifies all received damage, including true damage.
+	# 食物修正所有受到的伤害，含真实伤害。
 	var food_multiplier := (1.2 if angry_mushroom_turns > 0 else 1.0) * (0.3 if enchanted_rice_turns > 0 else 1.0)
 	if final_damage > 0:
 		final_damage = maxi(1, roundi(float(final_damage) * food_multiplier))
-	# A lethal instance is wholly immune: no HP or shield is spent.
+	# 平面减免（裂面的白瓷那类）排在百分比与倍率之后：名字里就是 final，
+	# 它是最后一层，扣完可以到 0。
+	if flat_final_reduction > 0 and final_damage > 0:
+		final_damage = maxi(0, final_damage - flat_final_reduction)
+	# 免死只作用在**最终**伤害上：先被平面减免压成非致死的，就不该触发。
 	if enchanted_rice_turns > 0 and final_damage - shield >= health:
 		return 0
 	return final_damage
@@ -253,9 +258,11 @@ func mitigated_damage(
 ## apply_damage_with_result, which shares mitigated_damage underneath.
 func preview_damage(
 	raw_damage: int,
-	damage_type: String = "physical"
+	damage_type: String = "physical",
+	flat_final_reduction: int = 0
 ) -> int:
-	var final_damage: int = mitigated_damage(raw_damage, damage_type)
+	var no_additional_reductions: Array[int] = []
+	var final_damage: int = mitigated_damage(raw_damage, damage_type, 0, no_additional_reductions, 1.0, flat_final_reduction)
 	var absorbed: int = mini(shield, final_damage)
 	return mini(final_damage - absorbed, health)
 
@@ -265,7 +272,8 @@ func apply_damage_with_result(
 	damage_type: String = "physical",
 	final_reduction_percent: int = 0,
 	additional_reduction_percents: Array[int] = [],
-	crit_multiplier: float = 1.0
+	crit_multiplier: float = 1.0,
+	flat_final_reduction: int = 0
 ) -> Dictionary:
 	## Detailed result for new combat systems. "hit" means a valid positive
 	## damage instance reached this living actor, even if shield absorbs all of it.
@@ -285,13 +293,16 @@ func apply_damage_with_result(
 		damage_type,
 		final_reduction_percent,
 		additional_reduction_percents,
-		crit_multiplier
+		crit_multiplier,
+		flat_final_reduction
 	)
 	# 免死把这一击整个抵消掉时，它不该被记成"命中"：没有任何伤害落到护盾或生命上，
 	# 而 `hit` 的契约是"有一个正伤害实例打到了这个活着的角色"。`final_damage` 只有
 	# 免死这一条路径会是 0（其余路径都被 `maxi(1, ...)` 托底），所以用它判断即可。
 	# 后果：`damage_pipeline` 里的守护记账与誓约叠加都不会被这一击触发。
-	var immune: bool = final_damage <= 0
+	# `final_damage` 为 0 有两种来源：免死把致命一击整个抵消，或平面减免把伤害压到 0。
+	# 两者都等于"没有伤害落地"，所以都不算命中；`immune` 只用来标前者。
+	var immune: bool = final_damage <= 0 and enchanted_rice_turns > 0
 	var absorbed: int = mini(shield, final_damage)
 	shield -= absorbed
 	var health_damage: int = mini(final_damage - absorbed, health)

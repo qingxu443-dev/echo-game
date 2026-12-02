@@ -23,6 +23,8 @@ static func apply(
 	# Environmental heals with no source actor use the unmodified base amount.
 	var healer = battle.actors.get(source_actor_id)
 	var scaled_amount: int = healer.scaled_healing_amount(base_amount) if healer != null else base_amount
+	if target.team == "player" and bool(battle.ledger.collectible_flags.get("cracked_porcelain_healing_penalty", false)):
+		scaled_amount = maxi(1, floori(float(scaled_amount) * 0.92))
 	var actual_healing: int = mini(scaled_amount, maxi(0, target.max_health - target.health))
 	if actual_healing <= 0:
 		return {"healed": false, "healing": 0, "reason": "already_full"}

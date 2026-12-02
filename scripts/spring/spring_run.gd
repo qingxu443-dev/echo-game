@@ -122,6 +122,8 @@ var carry_max_health: int = 0
 
 ## §6.1: collectibles are never duplicated, so this is a set with an order.
 var collectibles: Array[StringName] = []
+## Persistent, idempotent one-run state for map/shop collectible triggers.
+var collectible_state: Dictionary = {}
 
 ## What the battle layer needs to hand back: gear, backpack and skill mods. Kept
 ## as an opaque snapshot on purpose - SpringRun must not start interpreting
@@ -304,6 +306,7 @@ func complete_node(node_id: StringName) -> void:
 		return
 	completed[node_id] = true
 	var node: SpringPlace = map.node(node_id) if map != null else null
+	CollectibleRulesScript.on_node_completed(self, node)
 	if node != null and node.kind == SpringPlace.Kind.BOSS:
 		finish_run("cleared")
 
@@ -353,15 +356,15 @@ func reveal_hidden() -> bool:
 
 ## 四时花露的规则在 spring_run_dew.gd：四种共享上限、集齐四味才能进终章。
 func dew_total() -> int: return DewRulesScript.total(self)
-func add_dew(kind: String, amount: int) -> bool: return DewRulesScript.add(self, kind, amount)
+func add_dew(kind: String, amount: int) -> bool:
+	return DewRulesScript.add_with_collectible_effect(self, kind, amount)
 func has_all_four_dew() -> bool: return DewRulesScript.has_all_four(self)
 func missing_dew_kinds() -> Array[String]: return DewRulesScript.missing_kinds(self)
 
 
 ## §5.4: when the storage is full the player must be told, never silently
 ## dropped. Returning false is that signal.
-func effective_dew_cap() -> int:
-	return CollectibleRulesScript.effective_dew_cap(self)
+func effective_dew_cap() -> int: return CollectibleRulesScript.effective_dew_cap(self)
 
 
 func add_coins(amount: int) -> void:

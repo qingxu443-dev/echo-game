@@ -7,6 +7,8 @@ const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const BattleFlowScript = preload("res://scripts/battle/battle_flow.gd")
 const ActorScript = preload("res://scripts/actors/battle_actor.gd")
 const SpringRunScript = preload("res://scripts/spring/spring_run.gd")
+const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
+const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
 
 func _run() -> void:
 	_test_stopped_watch_grants_once_and_respects_temporary_cap()
@@ -16,6 +18,10 @@ func _run() -> void:
 	_test_undying_stoneheart_converts_actual_healing_and_overflow()
 	_test_moon_bandage_requires_a_clean_victory_and_heals_all_living_members()
 	_test_rare_and_epic_entries_reach_real_battle_reward_rolls()
+	_test_cracked_porcelain_reduces_one_heavy_hit_and_weakens_later_healing()
+	_test_rootbound_stone_reduction_expires_on_move_and_caps_per_turn()
+	_test_defensive_collectible_telegraphs_are_pure_and_match_resolution()
+	_test_blood_contract_grants_shield_and_nonlethal_depletion_cost()
 
 
 func _new_battle(collectible_ids: Array[StringName]):
@@ -163,3 +169,104 @@ func _test_rare_and_epic_entries_reach_real_battle_reward_rolls() -> void:
 	var boss_hand: Array[StringName] = BridgeScript.roll_boss_choices(run, 99127, 100)
 	_check(boss_hand.has(&"col_undying_stoneheart"),
 		"implemented epic collectible is eligible for the boss reward-choice roll")
+
+
+func _add_enemy(battle, actor_id: String, health: int = 5000):
+	var actor = ActorScript.new(actor_id, "enemy", Vector2i(1, 0), health, "test", 100, 0, 0)
+	battle.actors[actor_id] = actor
+	return actor
+
+
+func _test_cracked_porcelain_reduces_one_heavy_hit_and_weakens_later_healing() -> void:
+	var battle = _new_battle([&"col_cracked_porcelain"])
+	var target = _add_player(battle, "hero", 1000, 1000)
+	_add_enemy(battle, "enemy")
+	battle._apply_damage("hero", 300, "enemy", "heavy_hit", "physical")
+	_check(target.health == 790, "cracked porcelain reduces a qualifying 300-damage hit by 30%")
+	_check(bool(battle.ledger.collectible_triggered.get("col_cracked_porcelain", false)),
+		"cracked porcelain consumes its one trigger after a qualifying hit")
+	var heal := HealingPipelineScript.apply(battle, "hero", 100, "", "test_heal")
+	_check(int(heal.get("healing", 0)) == 92, "cracked porcelain reduces subsequent effective healing by 8%")
+	battle.queue_free()
+
+	var light = _new_battle([&"col_cracked_porcelain"])
+	var light_target = _add_player(light, "hero", 1000, 1000)
+	_add_enemy(light, "enemy")
+	light._apply_damage("hero", 100, "enemy", "light_hit", "physical")
+	_check(light_target.health == 900 and not light.ledger.collectible_triggered.has("col_cracked_porcelain"),
+		"cracked porcelain does not consume its trigger below the 20% maximum-health threshold")
+	light.queue_free()
+
+
+func _test_rootbound_stone_reduction_expires_on_move_and_caps_per_turn() -> void:
+	var battle = _new_battle([&"col_rootbound_stone"])
+	var target = _add_player(battle, "hero", 5000, 5000)
+	_add_enemy(battle, "enemy")
+	battle.turn_number = 1
+	battle._apply_damage("hero", 1000, "enemy", "hit_one", "physical")
+	_check(target.health == 4150, "rootbound stone reduces stationary incoming damage by 15%")
+	battle._apply_damage("hero", 1000, "enemy", "hit_two", "physical")
+	_check(target.health == 3180, "rootbound stone caps its total reduction at 180 per member per turn")
+	battle._emit_event("actor_moved", "hero", "", "moved")
+	battle._apply_damage("hero", 1000, "enemy", "hit_after_move", "physical")
+	_check(target.health == 2180, "rootbound stone stops protecting a member after that member moves")
+	battle.turn_number = 2
+	battle._apply_damage("hero", 1000, "enemy", "hit_next_turn", "physical")
+	_check(target.health == 1330, "rootbound stone restores its capped reduction budget on the next player turn")
+	battle.queue_free()
+
+
+func _test_defensive_collectible_telegraphs_are_pure_and_match_resolution() -> void:
+	var porcelain = _new_battle([&"col_cracked_porcelain"])
+	var porcelain_target = _add_player(porcelain, "hero", 1000, 1000)
+	_add_enemy(porcelain, "enemy")
+	var porcelain_intent = BattleIntentScript.new("intent_p", "enemy", "heavy_hit",
+		BattleIntentScript.TargetMode.ACTOR_LOCKED, "hero", Vector2i.ZERO, [], 300, 0, "physical")
+	var quoted_porcelain: int = porcelain_intent.preview_health_damage(porcelain)
+	_check(quoted_porcelain == 210, "cracked porcelain telegraph previews the reduced final hit")
+	_check(not porcelain.ledger.collectible_triggered.has("col_cracked_porcelain"),
+		"previewing cracked porcelain does not consume its trigger")
+	porcelain._apply_damage("hero", 300, "enemy", "heavy_hit", "physical")
+	_check(porcelain_target.health == 1000 - quoted_porcelain,
+		"cracked porcelain actual damage exactly matches its telegraph")
+	porcelain.queue_free()
+
+	var rootbound = _new_battle([&"col_rootbound_stone"])
+	var rootbound_target = _add_player(rootbound, "hero", 5000, 5000)
+	_add_enemy(rootbound, "enemy")
+	rootbound.turn_number = 1
+	var rootbound_intent = BattleIntentScript.new("intent_r", "enemy", "heavy_hit",
+		BattleIntentScript.TargetMode.ACTOR_LOCKED, "hero", Vector2i.ZERO, [], 1000, 0, "physical")
+	var quoted_rootbound: int = rootbound_intent.preview_health_damage(rootbound)
+	_check(quoted_rootbound == 850, "rootbound stone telegraph previews its stationary reduction")
+	_check(not rootbound.ledger.collectible_flags.has("rootbound_reduced"),
+		"previewing rootbound stone does not consume its per-turn budget")
+	rootbound._apply_damage("hero", 1000, "enemy", "heavy_hit", "physical")
+	_check(rootbound_target.health == 5000 - quoted_rootbound,
+		"rootbound stone actual damage exactly matches its telegraph")
+	rootbound.queue_free()
+
+
+func _test_blood_contract_grants_shield_and_nonlethal_depletion_cost() -> void:
+	var battle = _new_battle([&"col_blood_contract"])
+	var holder = _add_player(battle, "hero", 1000, 1000)
+	_add_enemy(battle, "enemy")
+	battle.active_character_id = "hero"
+	battle._emit_event("battle_started", "hero", "", "encounter start")
+	_check(holder.shield == 280, "blood contract grants 280 opening shield to the active party member")
+	battle._apply_damage("hero", 280, "enemy", "shield_break", "true")
+	_check(holder.shield == 0 and holder.health == 880,
+		"blood contract deals 120 true damage after its shield is fully depleted")
+	battle._apply_damage("hero", 10, "enemy", "later_hit", "true")
+	_check(holder.health == 870, "blood contract depletion cost triggers only once per battle")
+	battle.queue_free()
+
+	var low_health = _new_battle([&"col_blood_contract"])
+	var fragile = _add_player(low_health, "hero", 50, 1000)
+	_add_enemy(low_health, "enemy")
+	low_health.active_character_id = "hero"
+	low_health._emit_event("battle_started", "hero", "", "encounter start")
+	low_health._apply_damage("hero", 280, "enemy", "shield_break", "true")
+	_check(fragile.health == 1 and not fragile.is_defeated(),
+		"blood contract's depletion cost cannot kill its holder")
+	low_health.queue_free()

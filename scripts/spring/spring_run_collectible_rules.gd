@@ -114,7 +114,8 @@ static func collectible_acquisition_note(run, collectible_id: StringName) -> Str
 	var applied: Dictionary = apply_collectible_effect(run, collectible_id)
 	if bool(applied.get("ok", false)):
 		return str(applied.get("message", "效果已结算。"))
-	return "已收纳，但效果未能生效。"
+	var failure_message: String = str(applied.get("message", ""))
+	return failure_message if not failure_message.is_empty() else "已收纳，但效果未能生效。"
 
 
 static func apply_collectible_effect(run, collectible_id: StringName) -> Dictionary:
@@ -158,7 +159,7 @@ static func apply_effect(run, effect: Dictionary, fallback_message: String = "")
 		"dew":
 			var dew_kind: String = str(effect.get("dew_kind", "spring"))
 			if not run.add_dew(dew_kind, int(effect.get("amount", 0))):
-				result["message"] = "四时花露容量不足，这次没有消耗。"
+				result["message"] = "已收纳；四时花露容量不足，未获得额外花露。"
 				return result
 		"max_health":
 			run.add_bonus_max_health(int(effect.get("amount", 0)))
@@ -181,12 +182,16 @@ static func apply_effect(run, effect: Dictionary, fallback_message: String = "")
 			result["message"] = "恢复 %d 点生命。" % healed
 		"battle_rule":
 			var rule_id: String = str(effect.get("rule", ""))
-			if rule_id not in ["stopped_watch", "pierced_coin"]:
+			if rule_id not in ["stopped_watch", "pierced_coin", "shared_cup", "moon_bandage", "undying_stoneheart", "cracked_porcelain", "rootbound_stone", "route_ledger", "four_season_thread", "blood_contract", "reverse_compass"]:
 				return result
 			result["message"] = "战斗机制已装备，将在符合条件时触发。"
 		"reveal_hidden":
 			var has_reveal_target: bool = not String(run.hidden_node_id).is_empty() and not run.hidden_revealed and not run.pending_hidden_reveal
 			if has_reveal_target:
+				var page_cost: int = maxi(0, int(effect.get("page_cost", 0)))
+				if page_cost > 0 and not run.spend_memory_pages(page_cost):
+					result["message"] = "记忆残页不足，无法揭示隐藏地点。"
+					return result
 				run.pending_hidden_reveal = true
 			else:
 				var fallback_coins: int = maxi(0, int(effect.get("fallback_coins", 0)))
@@ -201,3 +206,16 @@ static func apply_effect(run, effect: Dictionary, fallback_message: String = "")
 	if str(result.get("message", "")).is_empty():
 		result["message"] = fallback_message
 	return result
+
+
+## Route-ledger reward: one payment per eligible layer, persisted on the run.
+static func on_node_completed(run, node: SpringPlace) -> void:
+	if node == null or not run.has_collectible(&"col_route_ledger"):
+		return
+	if node.kind not in [SpringPlace.Kind.EVENT, SpringPlace.Kind.HIDDEN, SpringPlace.Kind.REST]:
+		return
+	var ledger_key: String = "route_ledger_%s_layer_%d" % [String(run.region_id), node.layer]
+	if bool(run.collectible_state.get(ledger_key, false)):
+		return
+	run.collectible_state[ledger_key] = true
+	run.add_coins(35)

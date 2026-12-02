@@ -2,6 +2,8 @@ extends "res://tests/framework/test_case.gd"
 
 const CatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const RunScript = preload("res://scripts/spring/spring_run.gd")
+const ItemArtViewScript = preload("res://scripts/ui/item_art_view.gd")
+const CollectibleExplorationScript = preload("res://scripts/spring/spring_collectible_exploration.gd")
 
 func _run() -> void:
 	_test_first_expansion_batch_is_registered()
@@ -10,12 +12,16 @@ func _run() -> void:
 	_test_shop_and_event_pools_exclude_boss_gated_entries()
 	_test_first_batch_numeric_effects_match_the_balance_spec()
 	_test_branch_metadata_and_rare_outlier()
+	_test_key_of_forgetting_spends_pages_only_when_a_hidden_site_exists()
+	_test_route_ledger_pays_once_per_layer_and_survives_save()
+	_test_four_season_thread_heals_only_on_new_dew_kinds()
+	_test_reverse_compass_reveals_one_nonspoiler_fact_per_layer()
+	_test_new_collectibles_have_icon_aliases()
 
 
 func _test_first_expansion_batch_is_registered() -> void:
 	var ids := CatalogScript.all_ids()
-	# 21 件既有 + 25 件首批 + 5 件反应式；其中 main 的蘑林批次另含 2 件 special 史诗。
-	_check(ids.size() == 51, "the catalogue registers 46 entries plus five implemented reactive collectibles", str(ids.size()))
+	_check(ids.size() == 59, "the catalogue registers 44 entries plus thirteen implemented collectibles", str(ids.size()))
 	var counts := {
 		CatalogScript.RARITY_COMMON: 0,
 		CatalogScript.RARITY_RARE: 0,
@@ -29,8 +35,8 @@ func _test_first_expansion_batch_is_registered() -> void:
 		if counts.has(rarity):
 			counts[rarity] += 1
 	_check(counts[CatalogScript.RARITY_COMMON] == 30, "common pool now has 30 entries", str(counts))
-	_check(counts[CatalogScript.RARITY_RARE] == 12, "rare pool contains the existing entries plus five registered additions", str(counts))
-	_check(counts[CatalogScript.RARITY_EPIC] == 8, "epic pool includes the two mushroom specials and the implemented undying stoneheart", str(counts))
+	_check(counts[CatalogScript.RARITY_RARE] == 20, "rare pool contains the existing entries plus twelve registered additions", str(counts))
+	_check(counts[CatalogScript.RARITY_EPIC] == 8, "epic pool includes the implemented undying stoneheart", str(counts))
 	_check(counts[CatalogScript.RARITY_LEGENDARY] == 1, "legendary pool remains unchanged in this batch", str(counts))
 
 
@@ -62,8 +68,8 @@ func _test_pool_boundaries_remain_intact() -> void:
 	var boss := CatalogScript.candidates_for("boss")
 	var legendary := CatalogScript.candidates_for("legendary")
 	_check(normal.size() == 30, "normal pool contains only the 30 common entries", str(normal.size()))
-	_check(elite.size() == 42, "elite pool contains common and rare entries only", str(elite.size()))
-	_check(boss.size() == 48, "boss pool contains common through epic entries", str(boss.size()))
+	_check(elite.size() == 50, "elite pool contains common and rare entries only", str(elite.size()))
+	_check(boss.size() == 56, "boss pool contains common through epic entries", str(boss.size()))
 	_check(legendary.size() == 1 and legendary.has("col_eternal_spring"),
 		"legendary remains an independent boss-only draw", str(legendary))
 	for id in normal:
@@ -80,14 +86,26 @@ func _test_shop_and_event_pools_exclude_boss_gated_entries() -> void:
 	var elite := CatalogScript.candidates_for("elite")
 	var normal := CatalogScript.candidates_for("normal")
 	var boss := CatalogScript.candidates_for("boss")
-	_check(shop.size() == 46, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
-	_check(event.size() == 46, "event pool contains common, rare and non-boss epic entries", str(event.size()))
+	_check(shop.size() == 54, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
+	_check(event.size() == 54, "event pool contains common, rare and non-boss epic entries", str(event.size()))
 	for source_pool in [shop, event]:
 		_check(not source_pool.has("col_keeper_seal"), "boss-gated keeper seal cannot leak into ordinary pools")
 		_check(not source_pool.has("col_petalfall_crown"), "boss-gated petalfall crown cannot leak into ordinary pools")
 		_check(not source_pool.has("col_eternal_spring"), "legendary remains outside ordinary pools")
 	_check(shop.has("col_empty_vial") and event.has("col_empty_vial"),
 		"the new rare collectible is eligible for shop and event acquisition")
+	_check(shop.has("col_cracked_porcelain") and event.has("col_cracked_porcelain")
+		and elite.has("col_rootbound_stone") and shop.has("col_key_of_forgetting")
+		and event.has("col_key_of_forgetting") and shop.has("col_route_ledger")
+		and event.has("col_route_ledger") and shop.has("col_memory_lens")
+		and event.has("col_memory_lens") and shop.has("col_four_season_thread")
+		and event.has("col_four_season_thread") and shop.has("col_blood_contract")
+		and event.has("col_blood_contract") and shop.has("col_reverse_compass")
+		and event.has("col_reverse_compass"),
+		"the implemented defensive, exploration and economy collectibles enter eligible acquisition pools")
+	_check(not normal.has("col_cracked_porcelain") and not normal.has("col_rootbound_stone")
+		and not normal.has("col_key_of_forgetting"),
+		"new rare collectibles do not leak into the common-only normal battle pool")
 	_check(shop.has("col_stopped_watch") and event.has("col_stopped_watch") and elite.has("col_stopped_watch")
 		and shop.has("col_pierced_coin") and event.has("col_pierced_coin") and elite.has("col_pierced_coin")
 		and shop.has("col_shared_cup") and event.has("col_shared_cup") and elite.has("col_shared_cup")
@@ -145,3 +163,156 @@ func _test_branch_metadata_and_rare_outlier() -> void:
 		var entry: Dictionary = CatalogScript.COLLECTIBLES.get(id, {})
 		_check(not str(entry.get("branch", "")).is_empty(),
 			"%s carries a build branch tag" % id)
+
+
+func _test_key_of_forgetting_spends_pages_only_when_a_hidden_site_exists() -> void:
+	var run = RunScript.begin(73103)
+	_check(run != null, "key of forgetting fixture can be created")
+	if run == null:
+		return
+	run.memory_pages = 1
+	run.hidden_node_id = &"hidden_test"
+	run.hidden_revealed = false
+	run.pending_hidden_reveal = false
+	_check(run.grant_collectible(&"col_key_of_forgetting"), "key of forgetting can be granted")
+	var note: String = run.collectible_acquisition_note(&"col_key_of_forgetting")
+	_check(run.memory_pages == 0 and run.pending_hidden_reveal,
+		"key of forgetting spends exactly one page only after confirming a reveal target")
+	_check(note.contains("揭示"), "key of forgetting reports its reveal effect")
+
+	var no_target = RunScript.begin(73104)
+	no_target.memory_pages = 1
+	no_target.hidden_node_id = &""
+	_check(no_target.grant_collectible(&"col_key_of_forgetting"), "key of forgetting can be granted without a hidden target")
+	no_target.collectible_acquisition_note(&"col_key_of_forgetting")
+	_check(no_target.memory_pages == 1, "missing hidden target does not consume a page")
+
+	var no_pages = RunScript.begin(73105)
+	no_pages.memory_pages = 0
+	no_pages.hidden_node_id = &"hidden_test"
+	_check(no_pages.grant_collectible(&"col_key_of_forgetting"), "key of forgetting can be granted with no pages")
+	var failed_note: String = no_pages.collectible_acquisition_note(&"col_key_of_forgetting")
+	_check(no_pages.memory_pages == 0 and not no_pages.pending_hidden_reveal,
+		"insufficient pages neither consume resources nor reveal the hidden site")
+	_check(failed_note.contains("残页不足"), "insufficient pages are reported clearly")
+
+
+func _test_route_ledger_pays_once_per_layer_and_survives_save() -> void:
+	var run = RunScript.begin(73106)
+	_check(run != null, "route ledger fixture can be created")
+	if run == null:
+		return
+	_check(run.grant_collectible(&"col_route_ledger"), "route ledger can be granted")
+	run.collectible_acquisition_note(&"col_route_ledger")
+	var first_noncombat = null
+	var next_layer_noncombat = null
+	for place in run.map.all_nodes():
+		if place.kind not in [SpringPlace.Kind.EVENT, SpringPlace.Kind.HIDDEN, SpringPlace.Kind.REST]:
+			continue
+		if first_noncombat == null:
+			first_noncombat = place
+		elif place.layer != first_noncombat.layer:
+			next_layer_noncombat = place
+			break
+	_check(first_noncombat != null, "generated map has a noncombat node for route ledger")
+	if first_noncombat == null:
+		return
+	var before: int = run.coins
+	run.complete_node(first_noncombat.id)
+	_check(run.coins == before + 35, "route ledger grants 35 coins after the first completed noncombat node")
+	run.complete_node(first_noncombat.id)
+	_check(run.coins == before + 35, "re-completing the same node cannot pay route ledger twice")
+	if next_layer_noncombat != null:
+		run.complete_node(next_layer_noncombat.id)
+		_check(run.coins == before + 70, "route ledger pays once again on a different layer")
+	var loaded = RunScript.from_dict(run.to_dict())
+	_check(loaded != null, "route ledger state survives a save round trip")
+	if loaded != null:
+		var key: String = "route_ledger_%s_layer_%d" % [String(run.region_id), first_noncombat.layer]
+		_check(bool(loaded.collectible_state.get(key, false)), "completed layer reward remains recorded after loading")
+
+
+func _test_new_collectibles_have_icon_aliases() -> void:
+	for collectible_id in ["col_cracked_porcelain", "col_rootbound_stone", "col_key_of_forgetting", "col_route_ledger", "col_memory_lens", "col_four_season_thread", "col_blood_contract", "col_reverse_compass"]:
+		_check(ItemArtViewScript.ALIASES.has(collectible_id), "%s has a safe icon mapping" % collectible_id)
+
+
+func _test_four_season_thread_heals_only_on_new_dew_kinds() -> void:
+	var run = RunScript.begin(73107)
+	_check(run != null, "four season thread fixture can be created")
+	if run == null:
+		return
+	run.hero_health = 1000
+	run.party_vitals["reserve"] = {"health": 1000, "max_health": 5000, "base_max_health": 5000}
+	_check(run.grant_collectible(&"col_four_season_thread"), "four season thread can be granted")
+	run.collectible_acquisition_note(&"col_four_season_thread")
+	var lead_before: int = run.hero_health
+	var reserve_before: int = int(run.party_vitals["reserve"].health)
+	_check(run.add_dew("summer", 1), "the first new dew kind can be acquired")
+	_check(run.hero_health == lead_before + 84, "four season thread heals the lead for 4% max HP")
+	_check(int(run.party_vitals["reserve"].health) == reserve_before + 90,
+		"four season thread caps each reserve's 4% healing at 90")
+	var after_first: int = run.hero_health
+	var reserve_after_first: int = int(run.party_vitals["reserve"].health)
+	_check(not run.add_dew("summer", 1), "a duplicate dew kind is refused by the one-per-kind rule")
+	_check(run.hero_health == after_first and int(run.party_vitals["reserve"].health) == reserve_after_first,
+		"duplicate dew cannot trigger four season thread again")
+	_check(run.add_dew("autumn", 1), "a different dew kind can be acquired")
+	_check(run.hero_health == after_first + 84 and int(run.party_vitals["reserve"].health) == reserve_after_first + 90,
+		"each distinct new dew kind can trigger the capped team heal once")
+
+	var downed = RunScript.begin(73109)
+	downed.hero_health = 0
+	_check(downed.grant_collectible(&"col_four_season_thread"), "four season thread can be granted to a run with a downed lead")
+	downed.collectible_acquisition_note(&"col_four_season_thread")
+	_check(downed.add_dew("summer", 1), "downed-lead fixture can still acquire a new dew kind")
+	_check(downed.hero_health == 0, "four season thread never revives a downed lead")
+
+
+func _test_reverse_compass_reveals_one_nonspoiler_fact_per_layer() -> void:
+	var run = RunScript.begin(73108)
+	_check(run != null, "reverse compass fixture can be created")
+	if run == null:
+		return
+	_check(run.grant_collectible(&"col_reverse_compass"), "reverse compass can be granted")
+	run.collectible_acquisition_note(&"col_reverse_compass")
+	var battle_places: Array = run.map.places_of(SpringPlace.Kind.BATTLE)
+	_check(not battle_places.is_empty(), "map has a battle node for reverse compass")
+	if battle_places.is_empty():
+		return
+	var battle_place = battle_places[0]
+	var battle_info: String = CollectibleExplorationScript.reverse_compass_info(run, battle_place)
+	_check(battle_info.contains("敌人数"), "battle intel reveals enemy count")
+	_check(CollectibleExplorationScript.reverse_compass_info(run, battle_place).is_empty(),
+		"reverse compass reveals only once on a layer")
+
+	var event_places: Array = run.map.places_of(SpringPlace.Kind.EVENT)
+	_check(not event_places.is_empty(), "map has an event node for reverse compass")
+	var event_place = null
+	for candidate in event_places:
+		if candidate.layer != battle_place.layer:
+			event_place = candidate
+			break
+	if event_place != null:
+		var event_info: String = CollectibleExplorationScript.reverse_compass_info(run, event_place)
+		_check(event_info.contains("事件风险类别"), "event intel reveals its risk category without its reward")
+
+	var shop_places: Array = run.map.places_of(SpringPlace.Kind.SHOP)
+	_check(not shop_places.is_empty(), "map has a shop node for reverse compass")
+	var shop_place = null
+	for candidate in shop_places:
+		if candidate.layer != battle_place.layer and (event_place == null or candidate.layer != event_place.layer):
+			shop_place = candidate
+			break
+	if shop_place != null:
+		run.current_node = shop_place.id
+		var shop_info: String = CollectibleExplorationScript.reverse_compass_info(run, shop_place)
+		_check(shop_info.contains("藏品稀有度"), "shop intel reveals collectible rarity")
+		if run.shop != null:
+			var collectible_name: String = ""
+			for entry in run.shop.stock:
+				if str(entry.get("category", "")) == SpringShop.CATEGORY_COLLECTIBLE:
+					collectible_name = str(entry.get("name", ""))
+					break
+			_check(collectible_name.is_empty() or not shop_info.contains(collectible_name),
+				"reverse compass does not reveal the specific collectible reward")

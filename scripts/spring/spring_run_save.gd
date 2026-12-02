@@ -59,6 +59,7 @@ static func image(run: SpringRun) -> Dictionary:
 			"base_magic_resistance": run.hero_base_magic_resistance,
 		},
 		"collectibles": names_to_strings(run.collectibles),
+		"collectible_state": run.collectible_state.duplicate(true),
 		"battle_carry": run.battle_carry.duplicate(true),
 		"battles_won": run.battles_won,
 		"pending_event": run.pending_event.duplicate(true),
@@ -158,6 +159,7 @@ static func restore(data: Dictionary) -> SpringRun:
 	run.hero_max_health = run.effective_max_health()
 	for collectible_id in data.get("collectibles", []):
 		run.collectibles.append(StringName(collectible_id))
+	run.collectible_state = data.get("collectible_state", {}).duplicate(true)
 	var carry: Dictionary = data.get("battle_carry", {})
 	if not carry.is_empty():
 		run.battle_carry = carry.duplicate(true)

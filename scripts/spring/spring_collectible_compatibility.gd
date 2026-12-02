@@ -96,6 +96,14 @@ static func contracts_from_catalog(catalog: Dictionary) -> Array[Dictionary]:
 				write_policies["run.mushroom_war_spirit_enabled"] = "boolean_or"
 				write_policies["run.mushroom_war_spirit_stacks"] = "capped_additive"
 				policy = "boolean_or"
+			"mushroom_rage":
+				# 暴怒蘑菇：整场战斗的开关 + 战斗内攻击加成，战终由运行时清空。
+				resources = ["run.mushroom_rage_enabled", "battle.attack_bonus"]
+				policy = "boolean_or"
+			"mushroom_war_spirit":
+				# 菌王战意：开关 + 0..10 层，层数每场战斗独立累计并在战终清零。
+				resources = ["run.mushroom_war_spirit_enabled", "run.mushroom_war_spirit_stacks"]
+				policy = "boolean_or"
 		var definition := {
 			"id": collectible_id,
 			"name": str(entry.get("name", collectible_id)),

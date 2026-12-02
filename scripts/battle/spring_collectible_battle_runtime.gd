@@ -8,7 +8,6 @@ extends RefCounted
 ## All state lives in BattleLedger so suspended fights resume without replaying a proc.
 
 const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
-const DamagePipelineScript = preload("res://scripts/battle/damage_pipeline.gd")
 const CombatMathScript = preload("res://scripts/battle/combat_math.gd")
 const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 
@@ -766,7 +765,7 @@ static func _apply_myriad_shard(battle, event: Dictionary) -> void:
 	if statuses.size() < 2:
 		return
 	battle.ledger.collectible_flags["myriad_shard_count"] = count + 1
-	DamagePipelineScript.apply(battle, target.actor_id, 140, "", "col_myriad_shard", "true", false)
+	battle._apply_damage(target.actor_id, 140, "", "col_myriad_shard", "true", false)
 	var adjacent: Array = []
 	for actor_id in battle.actors:
 		var candidate = battle.actors[actor_id]
@@ -775,7 +774,7 @@ static func _apply_myriad_shard(battle, event: Dictionary) -> void:
 		if abs(candidate.cell.x - target.cell.x) + abs(candidate.cell.y - target.cell.y) == 1:
 			adjacent.append(candidate)
 	for index in range(mini(2, adjacent.size())):
-		DamagePipelineScript.apply(battle, adjacent[index].actor_id, 140, "", "col_myriad_shard", "true", false)
+		battle._apply_damage(adjacent[index].actor_id, 140, "", "col_myriad_shard", "true", false)
 
 
 static func _apply_prisoner_chain(battle, event: Dictionary) -> void:
@@ -821,7 +820,7 @@ static func _apply_second_shadow(battle, event: Dictionary) -> void:
 		return
 	var amount: int = mini(260, maxi(1, roundi(float(actor.combat_attack()) * 0.35)))
 	battle.ledger.collectible_triggered["second_shadow"] = true
-	DamagePipelineScript.apply(battle, target_id, amount, actor_id, "col_second_shadow", "physical", false)
+	battle._apply_damage(target_id, amount, actor_id, "col_second_shadow", "physical", false)
 
 ## Returns whether an enemy currently carries a damage-over-time status.
 ## Status ids are intentionally inspected rather than hard-coded to one character:
@@ -889,7 +888,7 @@ static func _apply_predator_line(battle, event: Dictionary) -> void:
 	if bool(battle.ledger.collectible_flags.get(trigger_key, false)):
 		return
 	battle.ledger.collectible_flags[trigger_key] = true
-	DamagePipelineScript.apply(battle, target.actor_id, 220, attacker.actor_id,
+	battle._apply_damage(target.actor_id, 220, attacker.actor_id,
 		"collectible:predator_line", "true", false)
 	_record_endless_equation_tag(battle, "spatial_formation")
 	battle._emit_event("collectible_effect_resolved", attacker.actor_id, target.actor_id,
@@ -984,7 +983,7 @@ static func _collectible_damage(battle, target_id: String, amount: int, source_i
 		return
 	var was_dispatching: bool = battle.collectible_dispatching
 	battle.collectible_dispatching = true
-	DamagePipelineScript.apply(battle, target_id, amount, source_id, action_id, damage_type, false)
+	battle._apply_damage(target_id, amount, source_id, action_id, damage_type, false)
 	battle.collectible_dispatching = was_dispatching
 
 

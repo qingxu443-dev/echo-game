@@ -107,8 +107,11 @@ static func on_event(battle, event: Dictionary) -> void:
 		"turn_ended":
 			_arm_pierced_coin(battle, event)
 			_expire_outside_mirror(battle, event)
+			_apply_final_moment_end_turn(battle)
+			_restore_final_moment_ap_cap(battle)
 		"player_turn_started":
 			_resolve_pierced_coin(battle)
+			_apply_final_moment_ap_penalty(battle)
 			_apply_stillwater_formation(battle)
 			_apply_iron_weather(battle)
 			_resolve_borrowed_sun(battle)
@@ -122,9 +125,12 @@ static func on_event(battle, event: Dictionary) -> void:
 		"oath_shield_applied":
 			_track_scales_of_worlds(battle, event, "shield")
 		"battle_victory":
+			_apply_final_moment_end_turn(battle)
 			_apply_moon_bandage(battle)
 			_apply_black_spring_cost(battle)
 			_apply_disgraced_will_cost(battle)
+		"battle_defeat":
+			_apply_final_moment_end_turn(battle)
 		"actor_moved":
 			var moved_actor = battle.actors.get(str(event.get("actor_id", "")))
 			if moved_actor != null and moved_actor.team == "player":
@@ -346,6 +352,8 @@ static func outgoing_damage_multiplier(battle, attacker, target, action_id: Stri
 	if attacker == null or target == null or attacker.team != "player" or target.team != "enemy":
 		return 1.0
 	var multiplier: float = 1.0
+	if owns(battle, &"col_final_moment") and int(battle.ledger.collectible_flags.get("final_moment_damage_turn", -1)) == battle.turn_number:
+		multiplier *= 1.25
 	if owns(battle, &"col_hungry_blade"):
 		multiplier *= 1.12
 	if owns(battle, &"col_borrowed_sun") and battle.turn_number <= 2:
@@ -1179,3 +1187,67 @@ static func _apply_gravity_well(battle, event: Dictionary) -> void:
 	battle._emit_event("actor_moved", pulled.actor_id, "", str(death_cell), {"steps": 1, "forced": true})
 	battle._emit_event("collectible_effect_resolved", dead_id, pulled.actor_id,
 		"collectible=col_gravity_well effect=pulled_one_cell", {"steps": 1})
+
+
+
+## Public action used by the skill dock. The cost is deferred until turn end.
+static func activate_final_moment(battle) -> bool:
+	if not owns(battle, &"col_final_moment") or battle.phase != battle.BattlePhase.PLAYER:
+		return false
+	if bool(battle.ledger.collectible_triggered.get("final_moment", false)):
+		return false
+	var caster = battle.get_active_character()
+	if caster == null or not caster.is_alive():
+		return false
+	var before: int = battle.ap.current
+	var gained: int = mini(2, maxi(0, battle.ap.temporary_maximum() - battle.ap.current))
+	battle.ap.current += gained
+	battle.ledger.collectible_triggered["final_moment"] = true
+	battle.ledger.collectible_flags["final_moment_damage_turn"] = battle.turn_number
+	battle.ledger.collectible_flags["final_moment_end_cost_turn"] = battle.turn_number
+	battle._emit_event("collectible_effect_resolved", caster.actor_id, "",
+		"collectible=col_final_moment effect=damage_and_ap damage=25 ap=%d" % gained,
+		{"ap_gained": gained, "ap_before": before, "ap_after": battle.ap.current})
+	return true
+
+
+static func _apply_final_moment_end_turn(battle) -> void:
+	var activation_turn: int = int(battle.ledger.collectible_flags.get("final_moment_end_cost_turn", -1))
+	if activation_turn < 0 or activation_turn != battle.turn_number:
+		return
+	var total_loss: int = 0
+	for ally in _team_actors(battle):
+		var requested: int = maxi(1, roundi(float(ally.max_health) * 0.12))
+		var actual: int = mini(requested, maxi(0, ally.health - 1))
+		ally.health -= actual
+		total_loss += actual
+	battle.ledger.collectible_flags.erase("final_moment_end_cost_turn")
+	battle.ledger.collectible_flags.erase("final_moment_damage_turn")
+	battle.ledger.collectible_flags["final_moment_ap_penalty_pending"] = true
+	battle._emit_event("collectible_effect_resolved", "", "",
+		"collectible=col_final_moment effect=nonlethal_team_cost amount=%d" % total_loss,
+		{"amount": total_loss})
+
+
+static func _apply_final_moment_ap_penalty(battle) -> void:
+	if not bool(battle.ledger.collectible_flags.get("final_moment_ap_penalty_pending", false)):
+		return
+	var original_max: int = battle.ap.maximum
+	battle.ap.maximum = maxi(0, original_max - 1)
+	battle.ap.current = mini(battle.ap.current, battle.ap.temporary_maximum())
+	battle.ledger.collectible_flags["final_moment_ap_restore_max"] = original_max
+	battle.ledger.collectible_flags["final_moment_ap_restore_turn"] = battle.turn_number
+	battle.ledger.collectible_flags["final_moment_ap_penalty_pending"] = false
+	battle._emit_event("collectible_effect_resolved", "", "",
+		"collectible=col_final_moment effect=next_turn_ap_cap amount=-1")
+
+
+static func _restore_final_moment_ap_cap(battle) -> void:
+	var restore_turn: int = int(battle.ledger.collectible_flags.get("final_moment_ap_restore_turn", -1))
+	if restore_turn != battle.turn_number:
+		return
+	battle.ap.maximum = int(battle.ledger.collectible_flags.get("final_moment_ap_restore_max", battle.ap.maximum))
+	battle.ledger.collectible_flags.erase("final_moment_ap_restore_max")
+	battle.ledger.collectible_flags.erase("final_moment_ap_restore_turn")
+	battle._emit_event("collectible_effect_resolved", "", "",
+		"collectible=col_final_moment effect=restore_ap_cap")

@@ -31,6 +31,7 @@ func _run() -> void:
 	_test_warmth_flask_triggers_only_on_natural_dot_expiry()
 	_test_black_sun_fragment_transfers_and_subtracts_dot_damage()
 	_test_cinder_rebirth_converts_remaining_dot_on_death()
+	_test_outside_mirror_repeats_damage_to_another_enemy_or_grants_fallback_shield()
 
 
 func _new_battle(collectible_ids: Array[StringName]):
@@ -445,3 +446,37 @@ func _test_cinder_rebirth_converts_remaining_dot_on_death() -> void:
 	_check(highest.health == 2800,
 		"cinder rebirth converts 40% of remaining ignition damage into capped immediate damage on the healthiest enemy")
 	battle.queue_free()
+
+
+
+func _test_outside_mirror_repeats_damage_to_another_enemy_or_grants_fallback_shield() -> void:
+	var battle = _new_battle([&"col_outside_mirror"])
+	var hero = _add_player(battle, "hero", 1000)
+	var recorded_enemy = _add_enemy(battle, "recorded_enemy", 3000)
+	var secondary = _add_enemy(battle, "secondary", 3000)
+	battle.turn_number = 1
+	battle._emit_event("damage_applied", recorded_enemy.actor_id, hero.actor_id, "enemy public attack", {
+		"public_intent": true, "damage_type": "magical", "applied": 100, "sequence": 10,
+	})
+	_check(bool(battle.ledger.collectible_flags.get("outside_mirror_recorded", false)),
+		"outside mirror records the first enemy public damage intent")
+	battle.turn_number = 2
+	battle._apply_damage(recorded_enemy.actor_id, 400, hero.actor_id, "player_attack", "physical")
+	_check(recorded_enemy.health == 2600 and secondary.health == 2860,
+		"the next-turn hit mirrors 35% of its actual damage to another enemy using the recorded damage type")
+	_check(bool(battle.ledger.collectible_triggered.get("outside_mirror", false)),
+		"outside mirror can trigger only once per battle")
+	battle.queue_free()
+
+	var fallback = _new_battle([&"col_outside_mirror"])
+	var fallback_hero = _add_player(fallback, "hero", 1000)
+	var only_enemy = _add_enemy(fallback, "only_enemy", 3000)
+	fallback.turn_number = 1
+	fallback._emit_event("damage_applied", only_enemy.actor_id, fallback_hero.actor_id, "enemy public attack", {
+		"public_intent": true, "damage_type": "physical", "applied": 100, "sequence": 11,
+	})
+	fallback.turn_number = 2
+	fallback._apply_damage(only_enemy.actor_id, 200, fallback_hero.actor_id, "player_attack", "physical")
+	_check(only_enemy.health == 2800 and only_enemy.shield == 150,
+		"outside mirror grants 150 shield to the original target when no secondary enemy exists")
+	fallback.queue_free()

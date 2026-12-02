@@ -37,16 +37,26 @@ static func preview_incoming_flat_reduction(battle, target, attacker, raw_amount
 
 ## Commit the reductions selected by the pure preview. State is changed only
 ## when the actual hit resolves, never while the telegraph is being drawn.
-static func incoming_flat_reduction(battle, target, attacker, raw_amount: int, damage_type: String, crit_multiplier: float = 1.0) -> int:
+static func incoming_flat_reduction(battle, target, attacker, raw_amount: int, damage_type: String, crit_multiplier: float = 1.0, action_id: String = "", resolving_intent_id: String = "") -> int:
 	var reduction: int = preview_incoming_flat_reduction(battle, target, attacker, raw_amount, damage_type, crit_multiplier)
 	if reduction <= 0 or target == null:
 		return 0
 	var no_additional_reductions: Array[int] = []
 	var preview: int = target.mitigated_damage(raw_amount, damage_type, 0, no_additional_reductions, crit_multiplier)
-	if attacker != null and attacker.team == "enemy" and bool(battle.ledger.collectible_flags.get("silent_judgment_weakened:%s" % attacker.actor_id, false)):
-		battle.ledger.collectible_flags.erase("silent_judgment_weakened:%s" % attacker.actor_id)
-		battle._emit_event("collectible_effect_resolved", attacker.actor_id, target.actor_id,
-			"collectible=col_silent_judgment effect=weakened_attack amount=30")
+	if attacker != null and attacker.team == "enemy":
+		var weakened_key: String = "silent_judgment_weakened:%s" % attacker.actor_id
+		var active_key: String = "silent_judgment_active_intent:%s" % attacker.actor_id
+		if bool(battle.ledger.collectible_flags.get(weakened_key, false)):
+			var token: String = resolving_intent_id if not resolving_intent_id.is_empty() else action_id
+			var active_token: String = str(battle.ledger.collectible_flags.get(active_key, ""))
+			if active_token.is_empty() or active_token == token:
+				if active_token.is_empty():
+					battle.ledger.collectible_flags[active_key] = token
+					battle._emit_event("collectible_effect_resolved", attacker.actor_id, target.actor_id,
+						"collectible=col_silent_judgment effect=weakened_attack amount=30")
+				if resolving_intent_id.is_empty():
+					battle.ledger.collectible_flags.erase(weakened_key)
+					battle.ledger.collectible_flags.erase(active_key)
 	if owns(battle, &"col_cracked_porcelain") and not bool(battle.ledger.collectible_triggered.get("col_cracked_porcelain", false)):
 		if preview >= ceili(float(target.max_health) * 0.20):
 			var porcelain_reduction: int = mini(300, roundi(float(preview) * 0.30))
@@ -109,6 +119,8 @@ static func on_event(battle, event: Dictionary) -> void:
 			_apply_stopped_watch(battle, event)
 			_apply_opening_theatre(battle, event)
 			_apply_silent_judgment(battle, event)
+		"enemy_action_resolved", "enemy_action_missed":
+			_clear_silent_judgment_action(battle, event)
 		"turn_ended":
 			_arm_pierced_coin(battle, event)
 			_settle_mirror_tax(battle)
@@ -1510,3 +1522,12 @@ static func _enemy_with_most_negative_statuses(battle):
 static func _expire_endless_equation_bonus(battle) -> void:
 	if int(battle.ledger.collectible_flags.get("endless_equation_damage_bonus_turn", -1)) == battle.turn_number:
 		battle.ledger.collectible_flags.erase("endless_equation_damage_bonus_turn")
+
+
+
+static func _clear_silent_judgment_action(battle, event: Dictionary) -> void:
+	var enemy_id: String = str(event.get("actor_id", ""))
+	if enemy_id.is_empty():
+		return
+	battle.ledger.collectible_flags.erase("silent_judgment_weakened:%s" % enemy_id)
+	battle.ledger.collectible_flags.erase("silent_judgment_active_intent:%s" % enemy_id)

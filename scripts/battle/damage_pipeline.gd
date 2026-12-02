@@ -41,6 +41,25 @@ static func apply(
 	if target.is_defeated() or target.is_benched:
 		return
 
+	var had_oathkeeper_mark: bool = target.team == "enemy" and statuses.has_status(target_actor_id, &"oathkeeper_mark")
+	var chain_mark_key: String = "chain_marks_target:%s" % target_actor_id
+	var had_chain_mark: bool = target.team == "enemy" and bool(battle.ledger.collectible_flags.get(chain_mark_key, false))
+	var dot_remaining_damage: int = 0
+	var dot_source_actor_id: String = ""
+	if target.team == "enemy":
+		var ignition = statuses.get_status(target_actor_id, &"dest_lee_ignition")
+		if ignition != null:
+			dot_source_actor_id = ignition.source_actor_id
+			var remaining_ticks: int = mini(2, maxi(0, int(ignition.enemy_turns_remaining)))
+			if action_id == "dest_lee_ignition_dot":
+				remaining_ticks = maxi(0, remaining_ticks - 1)
+			var dot_source = actors.get(dot_source_actor_id)
+			if dot_source != null:
+				var dot_multiplier: float = 0.40 if ignition.stacks >= 2 else 0.25
+				var per_tick: int = CombatMathScript.calculate_raw_damage(dot_source.combat_attack(), dot_multiplier)
+				dot_remaining_damage = per_tick * remaining_ticks
+				dot_remaining_damage -= int(battle.ledger.collectible_flags.get("black_sun_dot_reduction:%s" % target_actor_id, 0))
+				dot_remaining_damage = maxi(0, dot_remaining_damage)
 	var effective_amount: int = amount
 	# Judgment Mark vulnerability: next hit on a marked enemy deals +30% (or +55% with Deep Judgment mod) and consumes the mark.
 	if target.team == "enemy" and action_id != "oathkeeper_judgment_mark" and statuses.has_status(target_actor_id, &"oathkeeper_mark"):
@@ -50,6 +69,7 @@ static func apply(
 		battle._emit_event("status_consumed", source_actor_id, target_actor_id, "status=oathkeeper_mark mult=%.2f" % vuln_mult)
 
 	effective_amount = TacticalPressureScript.adjust_incoming_damage(battle, target, effective_amount, action_id)
+	effective_amount = roundi(float(effective_amount) * CollectibleBattleRuntimeScript.outgoing_damage_multiplier(battle, actors.get(source_actor_id), target, action_id))
 	var attacker = actors.get(source_actor_id)
 	# The war spirit multiplies outgoing player damage from the second attack
 	# onward. All segments in the same action see the same pre-action stack count.
@@ -68,7 +88,7 @@ static func apply(
 		if roll < clampf(float(attacker.crit_rate), 0.0, 100.0):
 			critical_multiplier = maxf(1.0, float(attacker.crit_damage) / 100.0)
 	var collectible_flat_reduction: int = CollectibleBattleRuntimeScript.incoming_flat_reduction(
-		battle, target, attacker, effective_amount, damage_type, critical_multiplier
+		battle, target, attacker, effective_amount, damage_type, critical_multiplier, action_id, resolving_intent_id
 	)
 	var no_additional_reductions: Array[int] = []
 	var damage_result: Dictionary = target.apply_damage_with_result(
@@ -114,8 +134,18 @@ static func apply(
 		"critical": bool(damage_result.get("was_critical", false)),
 		"health": target.health,
 		"shield": target.shield,
+		"action_id": action_id,
+		"damage_type": damage_type,
+		"public_intent": is_public_intent,
+		"source_actor_id": source_actor_id,
+		"final_damage": int(damage_result.get("final_damage", 0)),
 	})
 
+	if target.team == "player" and target.is_downed():
+		var downed_key: String = "member_downed:%s" % target_actor_id
+		if not bool(battle.ledger.collectible_flags.get(downed_key, false)):
+			battle.ledger.collectible_flags[downed_key] = true
+			battle._emit_event("member_downed", source_actor_id, target_actor_id, "action=%s" % action_id, {"action_id": action_id})
 	if target.is_defeated():
 		# Snapshot death-time statuses before generic defeat cleanup removes them.
 		DestLeeSkillEffectsScript.on_target_defeated(battle, target, source_actor_id, action_id)
@@ -131,7 +161,13 @@ static func apply(
 		for intent in battle.intents:
 			if intent.source_actor_id == target_actor_id and intent.intent_id != resolving_intent_id:
 				intent.cancel("source_defeated")
-		battle._emit_event("actor_defeated", target_actor_id, "", "enemy")
+		battle._emit_event("actor_defeated", target_actor_id, "", "enemy", {
+			"had_oathkeeper_mark": had_oathkeeper_mark,
+			"had_chain_mark": had_chain_mark,
+			"dot_remaining_damage": dot_remaining_damage,
+			"dot_source_actor_id": dot_source_actor_id,
+			"death_cell": target.cell,
+		})
 		if MushroomBossRuntimeScript.is_spore(target):
 			MushroomBossRuntimeScript.on_spore_defeated(battle, target)
 			TacticalPressureScript.on_enemy_defeated(battle, target)

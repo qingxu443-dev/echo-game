@@ -348,6 +348,28 @@ static func _run_daybreak_ends(battle,skill,aim:Vector2i)->bool:
 	battle._emit_event("skill_resolved",caster.actor_id,"","skill=dest_lee_daybreak_ends aim=%s rounds=4"%str(aim))
 	battle._check_battle_end()
 	return true
+## 记录本回合会自然结束的引燃，供藏品「余温瓶」在跳伤后读取剩余伤害。
+static func capture_natural_ignition_expiries(battle) -> Dictionary:
+	var expiries: Dictionary = {}
+	var statuses = battle.statuses
+	for actor_id in battle.actors:
+		var dot = statuses.get_status(String(actor_id), IGNITION)
+		if dot == null or int(dot.enemy_turns_remaining) != 1:
+			continue
+		var dot_source = battle.actors.get(dot.source_actor_id)
+		if dot_source == null:
+			continue
+		var dot_multiplier: float = TWO_DOT if dot.stacks >= 2 else ONE_DOT
+		var raw_tick: int = M.calculate_raw_damage(dot_source.combat_attack(), dot_multiplier)
+		var reduction_key: String = "black_sun_dot_reduction:%s" % str(actor_id)
+		var reduction: int = mini(raw_tick, int(battle.ledger.collectible_flags.get(reduction_key, 0)))
+		expiries[String(actor_id)] = {
+			"source_actor_id": dot.source_actor_id,
+			"remaining_damage": maxi(0, raw_tick - reduction),
+		}
+	return expiries
+
+
 static func tick_ignition(battle)->void:
 	var ids:Array[String]=[]
 	for id in battle.actors.keys():
@@ -364,6 +386,13 @@ static func tick_ignition(battle)->void:
 		if target==null or not target.is_alive() or status==null or status.enemy_turns_remaining==3:
 			continue
 		var mult=TWO_DOT if status.stacks>=2 else ONE_DOT
-		battle._apply_damage(id,M.calculate_raw_damage(lee.combat_attack(),mult),lee.actor_id,DOT_ACTION,"magical")
+		var raw_damage:int=M.calculate_raw_damage(lee.combat_attack(),mult)
+		var reduction_key:String="black_sun_dot_reduction:%s"%id
+		var reduction:int=mini(raw_damage,int(battle.ledger.collectible_flags.get(reduction_key,0)))
+		if reduction>0:
+			battle.ledger.collectible_flags[reduction_key]=int(battle.ledger.collectible_flags.get(reduction_key,0))-reduction
+		var final_damage:int=maxi(0,raw_damage-reduction)
+		if final_damage>0:
+			battle._apply_damage(id,final_damage,lee.actor_id,DOT_ACTION,"magical")
 		_try_ignition_recovery(battle,"dot")
 	end_batch(battle)

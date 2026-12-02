@@ -74,6 +74,7 @@ var turn_number: int = 0
 var battle_result: String = ""
 ## Encounter-wide scaling also applies to units summoned after initial setup.
 var enemy_stat_multiplier: float = 1.0
+var enemy_health_bonus_multiplier: float = 1.0
 var law_overrides: Dictionary = {}
 var attenuation_k: int = CombatMath.ATTENUATION_K
 ## Settlement tallies for the end-of-battle panel. Reset on every encounter.
@@ -441,7 +442,7 @@ func request_player_move(path: Array[Vector2i]) -> bool:
 		trigger_mushroom_rage(mover.actor_id, "move")
 	SkillExecutorScript.gain_active_energy(self, mover.actor_id)
 	CharacterSkillRuntimeScript.gain_intent_from_action(self, mover)
-	_emit_event("actor_moved", mover.actor_id, "", str(mover.cell))
+	_emit_event("actor_moved", mover.actor_id, "", str(mover.cell), {"steps": path.size()})
 	_check_battle_end()
 	return true
 
@@ -470,7 +471,12 @@ func request_oathkeeper_judgment_mark(target_actor_id: String) -> bool:
 ## Single entry point for the active character. Adding a character adds data and,
 ## only if it invents a new mechanic, one branch in CharacterSkillRuntime.
 func request_skill(skill_id: StringName, target_actor_id: String = "", target_cell: Vector2i = Vector2i(-1, -1)) -> bool:
-	return CharacterSkillRuntimeScript.request(self, skill_id, target_actor_id, target_cell)
+	if skill_id == &"col_final_moment":
+		return CollectibleBattleRuntimeScript.activate_final_moment(self)
+	var mirror_context: Dictionary = CollectibleBattleRuntimeScript.begin_mirror_tax(self, skill_id)
+	var succeeded: bool = CharacterSkillRuntimeScript.request(self, skill_id, target_actor_id, target_cell)
+	CollectibleBattleRuntimeScript.finish_mirror_tax(self, mirror_context, succeeded)
+	return succeeded
 
 
 ## §14 樱华蓄斩: break a telegraphed charged strike that the sheet marks as

@@ -190,6 +190,14 @@ func choose_event_option(view, event_id: StringName, index: int) -> void:
 	view.event_result = result
 	view.run.pending_event = {"place": String(view.event_place.id), "result": result}
 	view.run.event_log[String(event_id)] = {"option": index, "log": result.get("log", [])}
+	if (bool(result.get("false_star_reward", false)) or bool(result.get("unwritten_route_reward", false))) and not view.run.reward_choices.is_empty():
+		view.run.collectible_state["false_star_pending_place"] = String(view.event_place.id)
+		view.run.pending_event.clear()
+		view.event_open = false
+		view.event_result = {}
+		view.status_message = "；".join(result.get("log", []))
+		view._save()
+		return
 	if bool(result.get("reveal_hidden", false)) or view.run.pending_hidden_reveal:
 		view.run.pending_hidden_reveal = false
 		view._reveal_hidden_place()
@@ -216,14 +224,38 @@ func handle_reward_tap(view, point: Vector2) -> void:
 		if not view.reward_card_rect(index).has_point(point):
 			continue
 		var collectible_id: StringName = view.run.reward_choices[index]
+		if collectible_id == &"ashen_ticket_coins" or collectible_id == &"ashen_ticket_supplies":
+			if collectible_id == &"ashen_ticket_coins":
+				view.run.add_coins(50)
+				view.status_message = "灰烬车票：获得 50 花钿。下一场战斗敌人最大生命 +8%。"
+			else:
+				view.run.add_supplies(1)
+				view.status_message = "灰烬车票：获得 1 份补给。下一场战斗敌人最大生命 +8%。"
+			view.run.collectible_state["ashen_ticket_enemy_health_bonus"] = 0.08
+			view.run.collectible_state["ashen_ticket_enemy_health_bonus_region"] = String(view.run.region_id)
+			view.run.reward_choices.clear()
+			view._save()
+			return
 		if not view.run.grant_collectible(collectible_id):
 			view.status_message = "这件藏品已不再可领取。"
 			view.run.reward_choices.clear()
+			var stale_choice_place: String = str(view.run.collectible_state.get("false_star_pending_place", ""))
+			if not stale_choice_place.is_empty():
+				view.run.collectible_state.erase("false_star_pending_place")
+				view.run.complete_node(StringName(stale_choice_place))
 			view._save()
 			return
 		var effect_note: String = view.run.collectible_acquisition_note(collectible_id)
 		view.status_message = "获得藏品「%s」：%s" % [view.run.collectible_name(collectible_id), effect_note]
 		view.run.reward_choices.clear()
+		var false_star_place: String = str(view.run.collectible_state.get("false_star_pending_place", ""))
+		if not false_star_place.is_empty():
+			view.run.collectible_state.erase("false_star_pending_place")
+			view.run.complete_node(StringName(false_star_place))
+		if bool(view.run.collectible_state.get("ashen_ticket_offer_pending", false)):
+			view.run.collectible_state.erase("ashen_ticket_offer_pending")
+			view.run.reward_choices.assign([&"ashen_ticket_coins", &"ashen_ticket_supplies"])
+			view.status_message += " 灰烬车票：再选择 +50 花钿或 +1 补给。"
 		if view.run.pending_hidden_reveal:
 			view.run.pending_hidden_reveal = false
 			view._reveal_hidden_place()

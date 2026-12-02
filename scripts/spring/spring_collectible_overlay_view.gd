@@ -19,8 +19,22 @@ static func owned_ids(view) -> Array[String]:
 			ids.append(id)
 	return ids
 
+static func _visible_catalog_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for raw_id in CollectibleCatalogScript.all_ids():
+		var entry: Dictionary = CollectibleCatalogScript.COLLECTIBLES.get(raw_id, {})
+		if str(entry.get("pool", "any")) == "special":
+			continue
+		ids.append(raw_id)
+	return ids
+
+
+static func page_count() -> int:
+	return maxi(1, ceili(_visible_catalog_ids().size() / float(PAGE_SIZE)))
+
+
 static func visible_ids(view) -> Array[String]:
-	var ids := owned_ids(view)
+	var ids := _visible_catalog_ids()
 	view.collectible_page = clampi(view.collectible_page, 0, maxi(0, (ids.size() - 1) / PAGE_SIZE))
 	var start: int = view.collectible_page * PAGE_SIZE
 	return ids.slice(start, mini(start + PAGE_SIZE, ids.size()))
@@ -31,13 +45,24 @@ static func draw_reward_choices(view) -> void:
 	var panel := Rect2(180.0, 140.0, 920.0, 420.0)
 	view.draw_rect(panel, P.OVERLAY_BG, true)
 	view.draw_rect(panel, P.GOLD, false, 2.0)
-	view.draw_string(font, Vector2(216.0, 196.0), "战利品 · 三选一", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, P.GOLD_PALE)
-	view.draw_string(font, Vector2(216.0, 226.0), "击败首领后从中挑一件。被动藏品不重复，已拥有的不会出现。", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_MUTED)
+	var is_ashen_ticket: bool = view.run.reward_choices.has(&"ashen_ticket_coins") or view.run.reward_choices.has(&"ashen_ticket_supplies")
+	var is_hidden_choice: bool = view.run.collectible_state.has("false_star_pending_place")
+	var heading: String = "灰烬车票 · 二选一" if is_ashen_ticket else ("隐藏回响 · 三选一" if is_hidden_choice else "首领战利品 · 三选一")
+	var subheading: String = "选择 50 花钿或 1 份补给；本区域下一场战斗敌人生命 +8%。" if is_ashen_ticket else ("本次藏品奖励总量不变，只把随机奖励改为三选一。" if is_hidden_choice else "击败首领后从中挑一件。被动藏品不重复，已拥有的不会出现。")
+	view.draw_string(font, Vector2(216.0, 196.0), heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, P.GOLD_PALE)
+	view.draw_string(font, Vector2(216.0, 226.0), subheading, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_MUTED)
 	for index in range(view.run.reward_choices.size()):
 		var rect := reward_card_rect(index)
 		var collectible_id: StringName = view.run.reward_choices[index]
-		var rarity: String = CollectibleCatalogScript.rarity_of(collectible_id)
 		view.draw_rect(rect, P.PANEL, true)
+		if collectible_id == &"ashen_ticket_coins" or collectible_id == &"ashen_ticket_supplies":
+			view.draw_rect(rect, P.GOLD, false, 2.2)
+			var title: String = "50 花钿" if collectible_id == &"ashen_ticket_coins" else "1 份补给"
+			var desc: String = "立即获得 50 花钿；灰烬车票将强化本区域下一场战斗。" if collectible_id == &"ashen_ticket_coins" else "立即获得 1 份补给；灰烬车票将强化本区域下一场战斗。"
+			view.draw_string(font, rect.position + Vector2(18.0, 38.0), title, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36.0, 22, P.GOLD_LIGHT)
+			view.draw_multiline_string(font, rect.position + Vector2(18.0, 82.0), desc, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36.0, 14, 4, P.TEXT_BODY)
+			continue
+		var rarity: String = CollectibleCatalogScript.rarity_of(collectible_id)
 		# 稀有度以上给卡片描边：不用读字，扫一眼就知道哪张更值钱。
 		var border: Variant = RarityScript.border_of(rarity)
 		if border == null:
@@ -59,28 +84,27 @@ static func draw_collectibles(view) -> void:
 	view.draw_rect(view.COLLECTIBLE_PANEL, P.OVERLAY_BG, true)
 	view.draw_rect(view.COLLECTIBLE_PANEL, P.GOLD, false, 2.0)
 	var font := ThemeDB.fallback_font
-	view.draw_string(font, Vector2(336.0, 150.0), "藏品", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, P.GOLD_PALE)
-	view.draw_string(font, Vector2(336.0, 178.0), "被动藏品获得即生效；一次性道具在道具栏里。", HORIZONTAL_ALIGNMENT_LEFT, 590.0, 13, P.TEXT_MUTED)
+	view.draw_string(font, Vector2(336.0, 150.0), "藏品图鉴", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, P.GOLD_PALE)
+	view.draw_string(font, Vector2(336.0, 178.0), "收录未尽之春100件正式藏品；显示名称、效果、稀有度与图像位置。", HORIZONTAL_ALIGNMENT_LEFT, 590.0, 13, P.TEXT_MUTED)
 	view.draw_rect(view.COLLECTIBLES_CLOSE, P.BUTTON_BG, true)
 	view.draw_rect(view.COLLECTIBLES_CLOSE, P.BUTTON_BORDER, false, 1.2)
 	view.draw_string(font, view.COLLECTIBLES_CLOSE.position + Vector2(18.0, 23.0), "关闭", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.BUTTON_TEXT)
 	var row: int = 0
 	for item_id in visible_ids(view):
 		var id := StringName(item_id)
-		if not view.run.collectibles.has(id):
-			continue
+		var is_owned: bool = view.run.collectibles.has(id)
 		var y: float = 212.0 + float(row) * 46.0
 		var row_rarity: String = CollectibleCatalogScript.rarity_of(id)
 		ItemArtView.draw(view, item_id, Rect2(328, y - 10, 34, 34))
 		# 稀有度小圆点改贴在图标右上角，像装备界面的品质角标；名字右移让出图标位。
 		RarityScript.draw_dot(view, Vector2(357.0, y - 5.0), row_rarity)
-		view.draw_string(font, Vector2(372.0, y + 16.0), CollectibleCatalogScript.name_of(id), HORIZONTAL_ALIGNMENT_LEFT, 160.0, 15, P.TEXT_BODY)
+		view.draw_string(font, Vector2(372.0, y + 16.0), CollectibleCatalogScript.name_of(id), HORIZONTAL_ALIGNMENT_LEFT, 160.0, 15, P.TEXT_BODY if is_owned else P.TEXT_MUTED)
 		view.draw_string(font, Vector2(540.0, y + 16.0), CollectibleCatalogScript.desc_of(id), HORIZONTAL_ALIGNMENT_LEFT, 290.0, 12, P.TEXT_MUTED)
-		view.draw_string(font, Vector2(884.0, y + 14.0), "已生效", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.CYAN)
+		view.draw_string(font, Vector2(884.0, y + 14.0), "已拥有" if is_owned else "未发现", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.CYAN if is_owned else P.TEXT_DISABLED)
 		row += 1
 	if row == 0:
-		view.draw_string(font, Vector2(336.0, 250.0), "尚未获得藏品。", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, P.TEXT_MUTED)
-	var pages := maxi(1, ceili(owned_ids(view).size() / float(PAGE_SIZE)))
+		view.draw_string(font, Vector2(336.0, 250.0), "图鉴加载完成。", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, P.TEXT_MUTED)
+	var pages := page_count()
 	if pages > 1:
 		view.draw_string(font, Vector2(604, 596), "%d / %d" % [view.collectible_page + 1, pages], HORIZONTAL_ALIGNMENT_LEFT, 100, 12, P.TEXT_MUTED)
 		if view.collectible_page > 0: _draw_page_button(view, font, PREVIOUS_PAGE, "上一页")
@@ -97,7 +121,7 @@ static func handle_collectible_tap(view, point: Vector2) -> void:
 		view.collectible_open = false
 		return
 	# 翻页按钮画了就得点得动：以前只处理关闭，第 9 件之后的藏品永远翻不到。
-	var pages := maxi(1, ceili(owned_ids(view).size() / float(PAGE_SIZE)))
+	var pages := page_count()
 	if PREVIOUS_PAGE.has_point(point) and view.collectible_page > 0:
 		view.collectible_page -= 1
 	elif NEXT_PAGE.has_point(point) and view.collectible_page + 1 < pages:

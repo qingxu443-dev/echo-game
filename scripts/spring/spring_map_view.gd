@@ -377,10 +377,19 @@ func _try_move() -> void:
 		status_message = "这个节点现在到不了。"
 		return
 	var target: SpringPlace = run.map.node(selected_node)
+	var route_intel: Array[String] = []
+	var scout_info: String = CollectibleExplorationScript.scout_pin_info(run, target)
+	if not scout_info.is_empty(): route_intel.append(scout_info)
+	var grave_info: String = CollectibleExplorationScript.grave_compass_info(run, target)
+	if not grave_info.is_empty(): route_intel.append(grave_info)
 	if not run.enter_node(selected_node):
 		status_message = "无法前进。"
 		return
 	status_message = "抵达 %s · %s" % [run.title_of(target), run.progress_label()]
+	var unwritten_info: String = CollectibleExplorationScript.unwritten_route_info(run, target)
+	if not unwritten_info.is_empty(): route_intel.append(unwritten_info)
+	for intel_line in route_intel:
+		status_message += " · " + intel_line
 	var intel: String = CollectibleExplorationScript.reverse_compass_info(run, target)
 	if not intel.is_empty():
 		status_message += " · " + intel

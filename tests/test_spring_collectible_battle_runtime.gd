@@ -9,6 +9,10 @@ const ActorScript = preload("res://scripts/actors/battle_actor.gd")
 const SpringRunScript = preload("res://scripts/spring/spring_run.gd")
 const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
 const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
+const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
+const DestLeeSkillEffectsScript = preload("res://scripts/battle/dest_lee_skill_effects.gd")
+const IntentResolverScript = preload("res://scripts/battle/intent_resolver.gd")
+const SkillBarViewScript = preload("res://scripts/ui/skill_bar_view.gd")
 
 func _run() -> void:
 	_test_stopped_watch_grants_once_and_respects_temporary_cap()
@@ -22,6 +26,21 @@ func _run() -> void:
 	_test_rootbound_stone_reduction_expires_on_move_and_caps_per_turn()
 	_test_defensive_collectible_telegraphs_are_pure_and_match_resolution()
 	_test_blood_contract_grants_shield_and_nonlethal_depletion_cost()
+	_test_shared_pulse_shields_all_other_members_and_caps_per_battle()
+	_test_predator_line_requires_three_distinct_orthogonal_directions()
+	_test_chain_of_marks_transfers_twice_at_diminishing_strength()
+	_test_silent_judgment_cancels_empowered_intent_or_weakens_next_attack()
+	_test_warmth_flask_triggers_only_on_natural_dot_expiry()
+	_test_warmth_flask_is_emitted_by_natural_ignition_expiration()
+	_test_black_sun_fragment_transfers_and_subtracts_dot_damage()
+	_test_cinder_rebirth_converts_remaining_dot_on_death()
+	_test_outside_mirror_repeats_damage_to_another_enemy_or_grants_fallback_shield()
+	_test_gravity_well_pulls_one_adjacent_enemy_into_the_vacated_tile()
+	_test_final_moment_is_an_active_skill_with_deferred_cost_and_ap_penalty()
+	_test_echo_shell_copies_only_the_ultimate_taunt_to_another_ally()
+	_test_mirror_tax_reserves_coins_or_nonlethal_health_and_boosts_skill_effects()
+	_test_endless_equation_resolves_three_distinct_tags_once_per_battle()
+	_test_silent_judgment_falls_back_to_weakened_next_attack()
 
 
 func _new_battle(collectible_ids: Array[StringName]):
@@ -270,3 +289,484 @@ func _test_blood_contract_grants_shield_and_nonlethal_depletion_cost() -> void:
 	_check(fragile.health == 1 and not fragile.is_defeated(),
 		"blood contract's depletion cost cannot kill its holder")
 	low_health.queue_free()
+
+
+
+func _test_shared_pulse_shields_all_other_members_and_caps_per_battle() -> void:
+	var battle = _new_battle([&"col_shared_pulse"])
+	var caster = _add_player(battle, "caster", 1000)
+	caster.character_id = "sevrin"
+	var ally_a = _add_player(battle, "ally_a", 1000)
+	var ally_b = _add_player(battle, "ally_b", 1000)
+	battle._emit_event("skill_resolved", "caster", "caster", "skill=absolute_guard ap=2 energy=4 hits=1")
+	_check(caster.shield == 0, "shared pulse does not shield the ultimate caster")
+	_check(ally_a.shield == 120 and ally_b.shield == 120,
+		"shared pulse grants 120 shield to every other living party member")
+	battle._emit_event("skill_resolved", "caster", "caster", "skill=absolute_guard ap=2 energy=4 hits=1")
+	_check(ally_a.shield == 120 and ally_b.shield == 120,
+		"shared pulse triggers at most once per player turn")
+	battle.turn_number = 2
+	battle._emit_event("skill_resolved", "caster", "caster", "skill=absolute_guard ap=2 energy=4 hits=1")
+	battle.turn_number = 3
+	battle._emit_event("skill_resolved", "caster", "caster", "skill=absolute_guard ap=2 energy=4 hits=1")
+	battle.turn_number = 4
+	battle._emit_event("skill_resolved", "caster", "caster", "skill=absolute_guard ap=2 energy=4 hits=1")
+	_check(ally_a.shield == 300 and ally_b.shield == 300,
+		"shared pulse stops after three successful activations in one battle")
+	battle.queue_free()
+
+
+func _test_predator_line_requires_three_distinct_orthogonal_directions() -> void:
+	var battle = _new_battle([&"col_predator_line"])
+	var target = _add_enemy(battle, "line_target", 5000)
+	target.cell = Vector2i(3, 3)
+	var north = _add_player(battle, "north", 1000)
+	var east = _add_player(battle, "east", 1000)
+	var south = _add_player(battle, "south", 1000)
+	var repeat = _add_player(battle, "repeat", 1000)
+	north.cell = Vector2i(3, 2)
+	east.cell = Vector2i(4, 3)
+	south.cell = Vector2i(3, 4)
+	repeat.cell = Vector2i(3, 1)
+	battle._apply_damage(target.actor_id, 100, north.actor_id, "attack_north", "physical")
+	battle._apply_damage(target.actor_id, 100, repeat.actor_id, "attack_north_again", "physical")
+	_check(target.health == 4800, "repeated attacks from one direction do not complete predator line")
+	battle._apply_damage(target.actor_id, 100, east.actor_id, "attack_east", "physical")
+	_check(target.health == 4700, "two distinct directions do not trigger predator line early")
+	battle._apply_damage(target.actor_id, 100, south.actor_id, "attack_south", "physical")
+	_check(target.health == 4380, "the third distinct orthogonal direction adds exactly 220 true damage")
+	battle._apply_damage(target.actor_id, 100, south.actor_id, "attack_south_again", "physical")
+	_check(target.health == 4280, "predator line triggers only once per target per turn")
+	battle.queue_free()
+
+
+func _test_chain_of_marks_transfers_twice_at_diminishing_strength() -> void:
+	var battle = _new_battle([&"col_chain_of_marks"])
+	_add_player(battle, "hero", 1000)
+	var marked = _add_enemy(battle, "marked", 100)
+	var second = _add_enemy(battle, "second", 3000)
+	var third = _add_enemy(battle, "third", 2000)
+	battle.statuses.apply_status(&"oathkeeper_mark", "hero", marked.actor_id, 1, 1)
+	battle._apply_damage(marked.actor_id, 200, "hero", "finish_marked", "physical")
+	_check(is_equal_approx(float(battle.ledger.collectible_flags.get("collectible_vulnerability:%s" % second.actor_id, 0.0)), 0.18),
+		"the first marked enemy's defeat transfers an 18% one-hit mark to the healthiest remaining enemy")
+	battle._apply_damage(second.actor_id, 4000, "hero", "finish_second", "physical")
+	_check(second.is_defeated(), "the transferred 18% mark applies to the killing hit")
+	_check(is_equal_approx(float(battle.ledger.collectible_flags.get("collectible_vulnerability:%s" % third.actor_id, 0.0)), 0.10),
+		"the second marked defeat transfers a weaker 10% mark to the next healthiest enemy")
+	battle.queue_free()
+
+
+
+func _test_silent_judgment_cancels_empowered_intent_or_weakens_next_attack() -> void:
+	var cancelled = _new_battle([&"col_silent_judgment"])
+	var charged_enemy = _add_enemy(cancelled, "charged_enemy")
+	var charged = BattleIntentScript.new("charged_intent", charged_enemy.actor_id, "charged_strike",
+		BattleIntentScript.TargetMode.TILE_LOCKED, "", Vector2i.ZERO, [Vector2i.ZERO], 300, 1)
+	charged.interruptible = true
+	cancelled.intents.append(charged)
+	cancelled._emit_event("enemy_skill_interrupted", charged_enemy.actor_id, "", "action=charged_strike reason=control")
+	CollectibleBattleRuntimeScript.on_intents_planned(cancelled)
+	_check(charged.state == BattleIntentScript.IntentState.CANCELED,
+		"silent judgment cancels the interrupted elite's next interruptible empowered intent")
+	_check(not cancelled.ledger.collectible_flags.has("silent_judgment_pending:%s" % charged_enemy.actor_id),
+		"the pending judgment is consumed exactly once")
+	cancelled.queue_free()
+
+	var weakened = _new_battle([&"col_silent_judgment"])
+	var enemy = _add_enemy(weakened, "enemy")
+	var hero = _add_player(weakened, "hero", 1000)
+	var basic = BattleIntentScript.new("basic_intent", enemy.actor_id, "basic_melee",
+		BattleIntentScript.TargetMode.ACTOR_LOCKED, hero.actor_id, hero.cell, [], 100, 1)
+	weakened.intents.append(basic)
+	weakened._emit_event("enemy_skill_interrupted", enemy.actor_id, "", "action=charged_strike reason=control")
+	CollectibleBattleRuntimeScript.on_intents_planned(weakened)
+	weakened._apply_damage(hero.actor_id, 100, enemy.actor_id, "basic_melee", "physical")
+	_check(hero.health == 930, "when no empowered intent follows, silent judgment reduces the next attack by 30%")
+	_check(not weakened.ledger.collectible_flags.has("silent_judgment_weakened:%s" % enemy.actor_id),
+		"the fallback reduction is consumed by the enemy's next damaging action")
+	weakened.queue_free()
+
+
+
+func _test_warmth_flask_triggers_only_on_natural_dot_expiry() -> void:
+	var battle = _new_battle([&"col_warmth_flask"])
+	_add_player(battle, "dest_lee", 1000)
+	var target = _add_enemy(battle, "target", 1000)
+	battle._emit_event("status_expired", "dest_lee", target.actor_id, "status=dest_lee_ignition reason=natural", {
+		"status_id": "dest_lee_ignition", "reason": "natural", "remaining_damage": 400,
+	})
+	_check(target.health == 820, "warmth flask converts half the final remaining ignition tick into capped ember damage")
+	battle._emit_event("status_expired", "dest_lee", target.actor_id, "status=dest_lee_ignition reason=natural", {
+		"status_id": "dest_lee_ignition", "reason": "natural", "remaining_damage": 400,
+	})
+	_check(target.health == 820, "warmth flask triggers only once per battle")
+	battle.queue_free()
+
+	var cleansed = _new_battle([&"col_warmth_flask"])
+	_add_player(cleansed, "dest_lee", 1000)
+	var safe_target = _add_enemy(cleansed, "safe_target", 1000)
+	cleansed._emit_event("status_expired", "dest_lee", safe_target.actor_id, "status=dest_lee_ignition reason=cleansed", {
+		"status_id": "dest_lee_ignition", "reason": "cleansed", "remaining_damage": 400,
+	})
+	_check(safe_target.health == 1000, "warmth flask does not trigger on cleanse or non-natural removal")
+	cleansed.queue_free()
+
+
+func _test_black_sun_fragment_transfers_and_subtracts_dot_damage() -> void:
+	var battle = _new_battle([&"col_black_sun_fragment"])
+	var lee = _add_player(battle, "dest_lee", 1000)
+	lee.attack = 1000
+	var source = _add_enemy(battle, "ignited", 5000)
+	var first = _add_enemy(battle, "adjacent_a", 5000)
+	var second = _add_enemy(battle, "adjacent_b", 5000)
+	source.cell = Vector2i(3, 3)
+	first.cell = Vector2i(4, 3)
+	second.cell = Vector2i(3, 4)
+	battle.statuses.apply_status(&"dest_lee_ignition", lee.actor_id, source.actor_id, 1, 2)
+	var ignition = battle.statuses.get_status(source.actor_id, &"dest_lee_ignition")
+	ignition.enemy_turns_remaining = 2
+	battle.statuses.apply_status(&"stun", "hero", source.actor_id, 1, 1)
+	battle._emit_event("status_applied", "hero", source.actor_id, "status=stun")
+	var transferred: int = int(battle.ledger.collectible_flags.get("black_sun_dot_reduction:%s" % source.actor_id, 0))
+	_check(transferred == 175, "black sun transfers 35% of the two remaining ignition ticks, within per-target caps")
+	_check(first.health == 4880 and second.health == 4945,
+		"black sun distributes the transferred amount across at most two adjacent enemies")
+	DestLeeSkillEffectsScript.tick_ignition(battle)
+	_check(source.health == 5000 - (250 - transferred),
+		"the original ignition damage is reduced by exactly the amount transferred to neighbors")
+	_check(int(battle.ledger.collectible_flags.get("black_sun_dot_reduction:%s" % source.actor_id, 0)) == 0,
+		"the transferred-damage reduction is consumed by subsequent ignition ticks")
+	battle.queue_free()
+
+
+func _test_cinder_rebirth_converts_remaining_dot_on_death() -> void:
+	var battle = _new_battle([&"col_cinder_rebirth"])
+	var lee = _add_player(battle, "dest_lee", 1000)
+	lee.attack = 1000
+	_add_player(battle, "hero", 1000)
+	var dead = _add_enemy(battle, "dot_dead", 100)
+	var highest = _add_enemy(battle, "highest", 3000)
+	_add_enemy(battle, "middle", 2000)
+	battle.statuses.apply_status(&"dest_lee_ignition", lee.actor_id, dead.actor_id, 1, 2)
+	var ignition = battle.statuses.get_status(dead.actor_id, &"dest_lee_ignition")
+	ignition.enemy_turns_remaining = 2
+	battle._apply_damage(dead.actor_id, 200, "hero", "finish_dot_target", "physical")
+	_check(dead.is_defeated(), "the ignition carrier is defeated")
+	_check(highest.health == 2800,
+		"cinder rebirth converts 40% of remaining ignition damage into capped immediate damage on the healthiest enemy")
+	battle.queue_free()
+
+
+
+func _test_outside_mirror_repeats_damage_to_another_enemy_or_grants_fallback_shield() -> void:
+	var battle = _new_battle([&"col_outside_mirror"])
+	var hero = _add_player(battle, "hero", 1000)
+	var recorded_enemy = _add_enemy(battle, "recorded_enemy", 3000)
+	var secondary = _add_enemy(battle, "secondary", 3000)
+	battle.turn_number = 1
+	battle._emit_event("damage_applied", recorded_enemy.actor_id, hero.actor_id, "enemy public attack", {
+		"public_intent": true, "damage_type": "magical", "applied": 100, "sequence": 10,
+	})
+	_check(bool(battle.ledger.collectible_flags.get("outside_mirror_recorded", false)),
+		"outside mirror records the first enemy public damage intent")
+	battle.turn_number = 2
+	battle._apply_damage(recorded_enemy.actor_id, 400, hero.actor_id, "player_attack", "physical")
+	_check(recorded_enemy.health == 2600 and secondary.health == 2860,
+		"the next-turn hit mirrors 35% of its actual damage to another enemy using the recorded damage type")
+	_check(bool(battle.ledger.collectible_triggered.get("outside_mirror", false)),
+		"outside mirror can trigger only once per battle")
+	battle.queue_free()
+
+	var fallback = _new_battle([&"col_outside_mirror"])
+	var fallback_hero = _add_player(fallback, "hero", 1000)
+	var only_enemy = _add_enemy(fallback, "only_enemy", 3000)
+	fallback.turn_number = 1
+	fallback._emit_event("damage_applied", only_enemy.actor_id, fallback_hero.actor_id, "enemy public attack", {
+		"public_intent": true, "damage_type": "physical", "applied": 100, "sequence": 11,
+	})
+	fallback.turn_number = 2
+	fallback._apply_damage(only_enemy.actor_id, 200, fallback_hero.actor_id, "player_attack", "physical")
+	_check(only_enemy.health == 2800 and only_enemy.shield == 150,
+		"outside mirror grants 150 shield to the original target when no secondary enemy exists")
+	fallback.queue_free()
+
+
+
+func _test_gravity_well_pulls_one_adjacent_enemy_into_the_vacated_tile() -> void:
+	var battle = _new_battle([&"col_gravity_well"])
+	_add_player(battle, "hero", 1000)
+	var dead = _add_enemy(battle, "dead", 100)
+	var adjacent_a = _add_enemy(battle, "adjacent_a", 1000)
+	var adjacent_b = _add_enemy(battle, "adjacent_b", 1000)
+	dead.cell = Vector2i(3, 3)
+	adjacent_a.cell = Vector2i(3, 2)
+	adjacent_b.cell = Vector2i(4, 3)
+	battle._apply_damage(dead.actor_id, 200, "hero", "finish_enemy", "physical")
+	_check(dead.is_defeated(), "the first enemy is defeated")
+	_check(adjacent_a.cell == Vector2i(3, 3) and adjacent_b.cell == Vector2i(4, 3),
+		"gravity well pulls one adjacent enemy into the nearest newly empty tile without collisions")
+	_check(bool(battle.ledger.collectible_triggered.get("gravity_well", false)),
+		"gravity well spends its one battle trigger after a successful pull")
+	battle.queue_free()
+
+
+
+func _test_final_moment_is_an_active_skill_with_deferred_cost_and_ap_penalty() -> void:
+	var battle = _new_battle([&"col_final_moment"])
+	var hero = _add_player(battle, "hero", 1000)
+	var enemy = _add_enemy(battle, "enemy", 3000)
+	battle.active_character_id = hero.actor_id
+	battle.phase = ControllerScript.BattlePhase.PLAYER
+	battle.ap.maximum = 3
+	battle.ap.current = 2
+	var entries: Array = SkillBarViewScript.build_entries(battle)
+	var final_entry: Dictionary = {}
+	for entry in entries:
+		if str(entry.get("id", "")) == "col_final_moment":
+			final_entry = entry
+	_check(not final_entry.is_empty(), "final moment appears as an active button in the skill dock")
+	_check(SkillBarViewScript.is_affordable(battle, final_entry), "final moment is available before activation")
+	_check(battle.request_skill(&"col_final_moment"), "the active final moment command succeeds")
+	_check(battle.ap.current == 4, "final moment immediately grants up to two temporary AP")
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(battle, hero, enemy, "test_attack"), 1.25),
+		"final moment increases this turn's outgoing damage by 25%")
+	_check(not SkillBarViewScript.is_affordable(battle, final_entry), "final moment cannot be activated twice")
+	battle._emit_event("turn_ended", hero.actor_id, "", "turn=1", {"ap_remaining": 0})
+	_check(hero.health == 880, "final moment's end-turn cost removes 12% max health without killing")
+	_check(bool(battle.ledger.collectible_flags.get("final_moment_ap_penalty_pending", false)),
+		"final moment schedules its next-turn AP cap penalty")
+	battle.turn_number = 2
+	battle.ap.current = 5
+	battle._emit_event("player_turn_started", hero.actor_id, "", "turn=2")
+	_check(battle.ap.maximum == 2 and battle.ap.current == 4,
+		"the next player turn temporarily lowers the AP cap by one")
+	battle._emit_event("turn_ended", hero.actor_id, "", "turn=2", {"ap_remaining": 0})
+	_check(battle.ap.maximum == 3, "the AP cap returns to normal after the penalty turn")
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(battle, hero, enemy, "test_attack"), 1.0),
+		"the 25% damage boost expires at the end of the activation turn")
+	battle.queue_free()
+
+
+
+func _test_warmth_flask_is_emitted_by_natural_ignition_expiration() -> void:
+	var battle = _new_battle([&"col_warmth_flask"])
+	var lee = _add_player(battle, "dest_lee", 1000)
+	lee.attack = 1000
+	battle.active_character_id = lee.actor_id
+	var target = _add_enemy(battle, "target", 5000)
+	battle.statuses.apply_status(&"dest_lee_ignition", lee.actor_id, target.actor_id, 1, 2)
+	var ignition = battle.statuses.get_status(target.actor_id, &"dest_lee_ignition")
+	ignition.enemy_turns_remaining = 1
+	battle.turn_number = 1
+	battle.phase = ControllerScript.BattlePhase.ENEMY
+	IntentResolverScript.finish_phase(battle)
+	_check(target.health == 4625,
+		"natural final ignition tick deals 250 damage and warmth flask adds half of that tick as 125 ember damage")
+	_check(not battle.statuses.has_status(target.actor_id, &"dest_lee_ignition"),
+		"the ignition status is removed after its natural final tick")
+	_check(bool(battle.ledger.collectible_triggered.get("warmth_flask", false)),
+		"the natural expiry event consumes warmth flask's one-battle trigger")
+	battle.queue_free()
+
+
+
+func _test_echo_shell_copies_only_the_ultimate_taunt_to_another_ally() -> void:
+	var battle = _new_battle([&"col_echo_shell"])
+	var caster = _add_player(battle, "caster", 1000)
+	var ally = _add_player(battle, "ally", 1000)
+	var enemy = _add_enemy(battle, "enemy", 5000)
+	caster.cell = Vector2i(0, 0)
+	enemy.cell = Vector2i(6, 6)
+	caster.character_id = "sevrin"
+	caster.ultimate_energy_max = 4
+	caster.ultimate_energy = 4
+	battle.active_character_id = caster.actor_id
+	battle.phase = ControllerScript.BattlePhase.PLAYER
+	battle.ap.current = battle.ap.maximum
+	_check(battle.request_absolute_guard(), "the ultimate skill resolves successfully")
+	var caster_guard = battle.statuses.get_status(caster.actor_id, &"absolute_guard")
+	var ally_guard = battle.statuses.get_status(ally.actor_id, &"absolute_guard")
+	_check(caster_guard != null and caster_guard.enemy_turns_remaining == 2,
+		"the original ultimate keeps its full two-phase taunt")
+	_check(ally_guard != null and ally_guard.enemy_turns_remaining == 1,
+		"echo shell copies only the non-damage taunt at half duration to another ally")
+	_check(bool(battle.ledger.collectible_triggered.get("echo_shell", false)),
+		"echo shell triggers only once after a successful ultimate")
+	battle.queue_free()
+
+
+
+func _test_mirror_tax_reserves_coins_or_nonlethal_health_and_boosts_skill_effects() -> void:
+	var battle = _new_battle([&"col_mirror_tax"])
+	var hero = _add_player(battle, "hero", 1000)
+	var enemy = _add_enemy(battle, "enemy", 3000)
+	hero.health = 500
+	battle.active_character_id = hero.actor_id
+	battle.phase = ControllerScript.BattlePhase.PLAYER
+	battle.ledger.collectible_flags["mirror_tax_coins"] = 12
+	var context: Dictionary = CollectibleBattleRuntimeScript.begin_mirror_tax(battle, &"test_skill")
+	_check(bool(context.get("boosted", false)) and is_equal_approx(hero.skill_non_damage_multiplier, 1.25),
+		"mirror tax reserves 12 coins and raises non-damage output by 25% during the first skill")
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(battle, hero, enemy, "test_skill"), 1.15),
+		"mirror tax raises the reserved skill's damage by 15%")
+	hero.grant_shield(100)
+	var heal_result: Dictionary = HealingPipelineScript.apply(battle, hero.actor_id, 100, hero.actor_id, "test_skill")
+	_check(hero.shield == 125 and int(heal_result.get("healing", 0)) == 125,
+		"mirror tax scales shield and healing effects by 25%")
+	CollectibleBattleRuntimeScript.finish_mirror_tax(battle, context, true)
+	_check(is_equal_approx(hero.skill_non_damage_multiplier, 1.0),
+		"the non-damage multiplier is removed immediately after skill resolution")
+	battle._emit_event("turn_ended", hero.actor_id, "", "turn=1")
+	_check(int(battle.ledger.collectible_flags.get("mirror_tax_coins", -1)) == 0,
+		"reserved coins are deducted at turn end")
+	_check(not CollectibleBattleRuntimeScript.begin_mirror_tax(battle, &"second_skill").get("started", false),
+		"mirror tax only applies to the first successful skill in a turn")
+	battle.queue_free()
+
+	var health_cost = _new_battle([&"col_mirror_tax"])
+	var caster = _add_player(health_cost, "caster", 1000)
+	var target = _add_enemy(health_cost, "target", 3000)
+	caster.health = 1000
+	health_cost.active_character_id = caster.actor_id
+	health_cost.phase = ControllerScript.BattlePhase.PLAYER
+	health_cost.ledger.collectible_flags["mirror_tax_coins"] = 0
+	var health_context: Dictionary = CollectibleBattleRuntimeScript.begin_mirror_tax(health_cost, &"test_skill")
+	_check(bool(health_context.get("boosted", false)), "mirror tax falls back to a 60-health reservation when coins are insufficient")
+	CollectibleBattleRuntimeScript.finish_mirror_tax(health_cost, health_context, true)
+	health_cost._emit_event("turn_ended", caster.actor_id, "", "turn=1")
+	_check(caster.health == 940, "the reserved 60 health is paid at turn end without killing the caster")
+	health_cost.queue_free()
+
+	var unpaid = _new_battle([&"col_mirror_tax"])
+	var fragile = _add_player(unpaid, "fragile", 1000)
+	fragile.health = 60
+	unpaid.active_character_id = fragile.actor_id
+	unpaid.phase = ControllerScript.BattlePhase.PLAYER
+	unpaid.ledger.collectible_flags["mirror_tax_coins"] = 0
+	var unpaid_context: Dictionary = CollectibleBattleRuntimeScript.begin_mirror_tax(unpaid, &"test_skill")
+	_check(not bool(unpaid_context.get("boosted", false)), "if neither price can be paid, the skill receives no enhancement")
+	CollectibleBattleRuntimeScript.finish_mirror_tax(unpaid, unpaid_context, true)
+	unpaid._emit_event("turn_ended", fragile.actor_id, "", "turn=1")
+	_check(fragile.health == 60, "an unaffordable mirror tax does not charge health")
+	unpaid.queue_free()
+
+	var routed = _new_battle([&"col_mirror_tax"])
+	var routed_caster = _add_player(routed, "routed_caster", 1000)
+	var far_enemy = _add_enemy(routed, "far_enemy", 3000)
+	far_enemy.cell = Vector2i(6, 6)
+	routed_caster.character_id = "sevrin"
+	routed_caster.ultimate_energy_max = 4
+	routed_caster.ultimate_energy = 4
+	routed.active_character_id = routed_caster.actor_id
+	routed.phase = ControllerScript.BattlePhase.PLAYER
+	routed.ap.current = routed.ap.maximum
+	routed.ledger.collectible_flags["mirror_tax_coins"] = 12
+	_check(routed.request_skill(&"absolute_guard"), "the normal battle controller skill request still resolves with mirror tax owned")
+	_check(str(routed.ledger.collectible_flags.get("mirror_tax_pending_cost_type", "")) == "coins",
+		"the battle controller reserves the coin cost for a real skill")
+	routed._emit_event("turn_ended", routed_caster.actor_id, "", "turn=1")
+	_check(int(routed.ledger.collectible_flags.get("mirror_tax_coins", -1)) == 0,
+		"the controller-integrated reservation is paid at turn end")
+	routed.queue_free()
+
+
+
+func _test_endless_equation_resolves_three_distinct_tags_once_per_battle() -> void:
+	var battle = _new_battle([&"col_endless_equation"])
+	var hero = _add_player(battle, "hero", 1000)
+	var marked = _add_enemy(battle, "marked", 5000)
+	var other = _add_enemy(battle, "other", 5000)
+	battle.active_character_id = hero.actor_id
+	battle.ap.current = 0
+	battle.ledger.collectible_flags["mirror_tax_coins"] = 10
+	battle.statuses.apply_status(&"dest_lee_ignition", hero.actor_id, marked.actor_id, 1, 2)
+	battle.statuses.apply_status(&"stun", hero.actor_id, marked.actor_id, 1, 1)
+	battle.statuses.apply_status(&"poison", hero.actor_id, other.actor_id, 1, 1)
+	CollectibleBattleRuntimeScript._record_endless_equation_tag(battle, "exploration_fate")
+	CollectibleBattleRuntimeScript._record_endless_equation_tag(battle, "rhythm_scheduling")
+	_check(not bool(battle.ledger.collectible_triggered.get("endless_equation", false)),
+		"two different mechanism tags are not enough to resolve the equation")
+	CollectibleBattleRuntimeScript._record_endless_equation_tag(battle, "status_chain")
+	_check(bool(battle.ledger.collectible_triggered.get("endless_equation", false)),
+		"the third distinct tag resolves Endless Equation")
+	_check(int(battle.ledger.collectible_flags.get("mirror_tax_coins", 0)) == 70,
+		"exploration fate adds 60 coins to the battle wallet")
+	_check(battle.ap.current == 1, "rhythm scheduling grants one temporary AP")
+	_check(marked.health == 4780 and other.health == 5000,
+		"status chain deals 220 true damage to the enemy with the most negative statuses")
+	var tags_before: Array = battle.ledger.collectible_flags.get("endless_equation_tags", []).duplicate()
+	CollectibleBattleRuntimeScript._record_endless_equation_tag(battle, "team_synergy")
+	_check(tags_before.size() == 3 and battle.ledger.collectible_flags.get("endless_equation_tags", []).size() == 3,
+		"duplicate or later tags cannot retrigger the once-per-battle equation")
+	battle.queue_free()
+
+
+
+func _test_silent_judgment_falls_back_to_weakened_next_attack() -> void:
+	var battle = _new_battle([&"col_silent_judgment"])
+	var hero = _add_player(battle, "hero", 1000)
+	var enemy = _add_enemy(battle, "enemy", 1000)
+	battle._emit_event("enemy_skill_interrupted", enemy.actor_id, "", "action=charge reason=knockback")
+	_check(bool(battle.ledger.collectible_flags.get("silent_judgment_pending:enemy", false)),
+		"successful interrupt arms Silent Judgment for the next intent plan")
+	battle.intents.clear()
+	CollectibleBattleRuntimeScript.on_intents_planned(battle)
+	_check(bool(battle.ledger.collectible_flags.get("silent_judgment_weakened:enemy", false)),
+		"when no eligible empowered intent exists, Silent Judgment weakens the enemy's next attack")
+	var before: int = hero.health
+	var reduction: int = CollectibleBattleRuntimeScript.preview_incoming_flat_reduction(battle, hero, enemy, 300, "physical")
+	_check(reduction > 0, "the next attack receives a visible 30% damage reduction")
+	battle._apply_damage(hero.actor_id, 100, enemy.actor_id, "enemy_multi_hit", "physical", true, "intent_multi")
+	_check(bool(battle.ledger.collectible_flags.get("silent_judgment_weakened:enemy", false)),
+		"the weakened state remains active across hits in the same enemy action")
+	battle._apply_damage(hero.actor_id, 100, enemy.actor_id, "enemy_multi_hit", "physical", true, "intent_multi")
+	_check(hero.health > before - 200, "both hits in the weakened attack deal 30% less damage")
+	battle._emit_event("enemy_action_resolved", enemy.actor_id, hero.actor_id, "enemy_multi_hit")
+	_check(not bool(battle.ledger.collectible_flags.get("silent_judgment_weakened:enemy", false)),
+		"the fallback is consumed after the enemy action resolves")
+	battle.queue_free()
+
+
+
+func _test_shared_pulse_recognizes_each_playable_character_ultimate() -> void:
+	var cases: Array[Dictionary] = [
+		{"character": "sevrin", "skill": "absolute_guard"},
+		{"character": "sakura", "skill": "sakura_endless_fragrance"},
+		{"character": "dest_lee", "skill": "dest_lee_daybreak_ends"},
+	]
+	for item in cases:
+		var battle = _new_battle([&"col_shared_pulse"])
+		var caster = _add_player(battle, "caster", 1000)
+		caster.character_id = str(item["character"])
+		var ally = _add_player(battle, "ally", 1000)
+		battle._emit_event("skill_resolved", caster.actor_id, caster.actor_id, "skill=%s ap=2" % str(item["skill"]))
+		_check(ally.shield == 120, "%s ultimate activates shared pulse" % str(item["character"]))
+		battle.queue_free()
+
+
+func _test_echo_shell_copies_dest_lee_ultimate_ignition_to_one_other_enemy() -> void:
+	var battle = _new_battle([&"col_echo_shell"])
+	var lee = _add_player(battle, "lee", 1000)
+	lee.character_id = "dest_lee"
+	lee.ultimate_energy_max = 5
+	lee.ultimate_energy = 5
+	var first = _add_enemy(battle, "first", 5000)
+	var second = _add_enemy(battle, "second", 5000)
+	first.cell = Vector2i(2, 0)
+	second.cell = Vector2i(6, 6)
+	lee.cell = Vector2i(0, 0)
+	battle.active_character_id = lee.actor_id
+	battle.phase = ControllerScript.BattlePhase.PLAYER
+	battle.ap.current = battle.ap.maximum
+	_check(battle.request_skill(&"dest_lee_daybreak_ends", "", Vector2i(2, 0)),
+		"Dest Lee's ultimate resolves with Echo Shell owned")
+	var original = battle.statuses.get_status(first.actor_id, &"dest_lee_ignition")
+	var copied = battle.statuses.get_status(second.actor_id, &"dest_lee_ignition")
+	_check(original != null and original.enemy_turns_remaining == 2,
+		"the ultimate's original ignition keeps its normal duration")
+	_check(copied != null and copied.enemy_turns_remaining == 1,
+		"Echo Shell copies one ignition effect at half duration to another legal enemy")
+	_check(bool(battle.ledger.collectible_triggered.get("echo_shell", false)),
+		"the copied ultimate side effect consumes Echo Shell's once-per-battle trigger")
+	battle.queue_free()

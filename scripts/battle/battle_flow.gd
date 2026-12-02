@@ -19,6 +19,7 @@ const LootCatalogScript = preload("res://scripts/battle/loot_catalog.gd")
 const TacticalPressureScript = preload("res://scripts/battle/tactical_pressure.gd")
 const MushroomBossRuntimeScript = preload("res://scripts/battle/mushroom_boss_runtime.gd")
 const FragmentStoreScript = preload("res://scripts/fragments/fragment_store.gd")
+const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
 
 
 ## Validates the whole setup before touching live state: a rejected call must
@@ -188,6 +189,16 @@ static func start_encounter(
 			break
 	if not mushroom_boss_id.is_empty():
 		MushroomBossRuntimeScript.configure(battle, mushroom_boss_id)
+
+	var health_bonus_multiplier: float = maxf(1.0, battle.enemy_health_bonus_multiplier)
+	if health_bonus_multiplier > 1.0:
+		for actor_id in battle.actors:
+			var enemy = battle.actors[actor_id]
+			if enemy.team != "enemy" or not enemy.is_alive():
+				continue
+			enemy.max_health = maxi(1, roundi(float(enemy.max_health) * health_bonus_multiplier))
+			enemy.health = enemy.max_health
+		battle.ledger.collectible_flags["ashen_ticket_enemy_health_bonus_applied"] = health_bonus_multiplier - 1.0
 
 	if battle.single_active_party: PartyRotation.setup(battle, roster)
 
@@ -512,6 +523,7 @@ static func begin_player_turn(battle) -> void:
 				battle.active_character_id = String(actor_id)
 				break
 	battle.intents = IntentPlannerScript.plan(battle)
+	CollectibleBattleRuntimeScript.on_intents_planned(battle)
 	# Emitted after the handover above, so the id is the member who actually
 	# holds command for this turn - the view rebuilds the bar from this event.
 	battle._emit_event("player_turn_started", battle.active_character_id, "", "turn=%d" % battle.turn_number)

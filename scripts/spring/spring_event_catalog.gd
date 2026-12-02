@@ -3,6 +3,7 @@ extends RefCounted
 
 const MemoryThreadScript = preload("res://scripts/spring/spring_memory_thread.gd")
 const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
+const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 
 ## The ten 春之境 events (设计汇总 2026-11-26 §10.2) and their resolution.
 ##
@@ -153,9 +154,16 @@ static func resolve(run, event_id: StringName, index: int) -> Dictionary:
 	# Seeded so a replayed choice on the same run rolls the same way.
 	rng.seed = hash("%d|%s|%d" % [run.seed_value, String(event_id), index])
 
+	var current_place = run.node_here() if run != null else null
+	var unwritten_hidden_key: String = "unwritten_route_hidden_%s_layer_%d" % [String(run.region_id), current_place.layer] if current_place != null else ""
 	var ctx := {
 		"battle": &"",
 		"reveal_hidden": false,
+		"false_star_active": event_id == &"hidden_hoard" and run.has_collectible(&"col_false_star") and not bool(run.collectible_state.get("false_star_used", false)),
+		"unwritten_route_active": event_id == &"hidden_hoard" and run.has_collectible(&"col_unwritten_route") and not unwritten_hidden_key.is_empty() and not bool(run.collectible_state.get(unwritten_hidden_key, false)),
+		"unwritten_hidden_key": unwritten_hidden_key,
+		"false_star_reward": false,
+		"unwritten_route_reward": false,
 	}
 	var log: Array = []
 	for effect in option.get("effects", []):
@@ -175,6 +183,8 @@ static func resolve(run, event_id: StringName, index: int) -> Dictionary:
 	result["log"] = log
 	result["battle"] = ctx["battle"]
 	result["reveal_hidden"] = ctx["reveal_hidden"]
+	result["false_star_reward"] = bool(ctx.get("false_star_reward", false))
+	result["unwritten_route_reward"] = bool(ctx.get("unwritten_route_reward", false))
 	return result
 
 
@@ -264,14 +274,44 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 				var given: StringName = run.consume_collectible()
 				if given != &"":
 					log.append("交出藏品「%s」。" % run.collectible_name(given))
-			for _i in range(wanted):
-				var gained: StringName = run.grant_random_collectible(rng)
-				if gained != &"":
-					log.append("获得藏品「%s」：%s" % [run.collectible_name(gained), run.collectible_acquisition_note(gained)])
-				else:
-					var fallback_coins: int = 20
-					run.add_coins(fallback_coins)
-					log.append("藏品已收集齐全，换得 %d 花钿。" % fallback_coins)
+			var false_star_handled: bool = false
+			if (bool(ctx.get("false_star_active", false)) or bool(ctx.get("unwritten_route_active", false))) and wanted == 1 and not bool(effect.get("consume_one", false)):
+				var candidates: Array[StringName] = []
+				for raw_id in CollectibleCatalogScript.candidates_for("event"):
+					var candidate_id: StringName = StringName(raw_id)
+					if not run.has_collectible(candidate_id) and not CollectibleCatalogScript.is_consumable(candidate_id):
+						candidates.append(candidate_id)
+				var choices: Array[StringName] = []
+				while not candidates.is_empty() and choices.size() < 3:
+					var pick_index: int = rng.randi_range(0, candidates.size() - 1)
+					choices.append(candidates[pick_index])
+					candidates.remove_at(pick_index)
+				if choices.size() >= 2:
+					run.reward_choices.assign(choices)
+					if bool(ctx.get("false_star_active", false)):
+						run.collectible_state["false_star_used"] = true
+						ctx["false_star_active"] = false
+						ctx["false_star_reward"] = true
+					if bool(ctx.get("unwritten_route_active", false)):
+						run.collectible_state[str(ctx.get("unwritten_hidden_key", ""))] = true
+						ctx["unwritten_route_active"] = false
+						ctx["unwritten_route_reward"] = true
+					if run.has_collectible(&"col_endless_equation"):
+						var tags: Array = run.collectible_state.get("endless_equation_tags", [])
+						if not tags.has("exploration_fate"):
+							tags.append("exploration_fate")
+							run.collectible_state["endless_equation_tags"] = tags
+					log.append("隐藏回响展开三道选择：本次藏品奖励可从三件中选择一件，奖励总量不变。")
+					false_star_handled = true
+			if not false_star_handled:
+				for _i in range(wanted):
+					var gained: StringName = run.grant_random_collectible(rng)
+					if gained != &"":
+						log.append("获得藏品「%s」：%s" % [run.collectible_name(gained), run.collectible_acquisition_note(gained)])
+					else:
+						var fallback_coins: int = 20
+						run.add_coins(fallback_coins)
+						log.append("藏品已收集齐全，换得 %d 花钿。" % fallback_coins)
 		EFFECT_ITEM:
 			var wanted_item: String = str(effect.get("item_id", ""))
 			var gained_item: StringName = StringName(wanted_item) if not wanted_item.is_empty() else _random_item(rng)

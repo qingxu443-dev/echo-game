@@ -38,3 +38,49 @@ static func run_lead(view):
 	if party_ids.is_empty():
 		return view.controller.get_active_character()
 	return view.controller.actors.get(str(party_ids[0]))
+
+
+## 把这一仗的结果打包，然后按模式交回地图或交给结算界面（§16.1）。
+##
+## 血量逐成员记录，并且**同时记未缩放上限**：残片的 +5% 上限是一次性加成，
+## 只存缩放后的数字，下一场会再乘一遍，玩家每打一仗白涨一截血。
+static func return_to_map(view) -> void:
+	PartyLoadout.capture(view.controller)
+	var hero = view.controller.get_active_character()
+	var payload: Dictionary = BridgeScript.pending
+	var party_vitals: Dictionary = {}
+	for actor_id in view.controller.actors:
+		var actor = view.controller.actors[actor_id]
+		if actor.team == "player":
+			party_vitals[str(actor_id)] = {
+				"health": actor.health,
+				"max_health": actor.max_health,
+				"base_max_health": PartyLoadout.unscaled_max_health(actor),
+			}
+	var result := {
+		"result": view.controller.battle_result,
+		"kills": BridgeScript.kills_from(view.controller),
+		"kind": str(payload.get("kind", BridgeScript.KIND_BATTLE)),
+		"encounter": str(payload.get("encounter", "")),
+		"place": str(payload.get("place", "")),
+		"hero_health": hero.health if hero != null else 1,
+		"hero_max_health": hero.max_health if hero != null else 1,
+		"party_vitals": party_vitals,
+		"carry": BridgeScript.pack_carry(view.run_state),
+		# 没有这个键的是旧存档：-1 让结算端知道"这一场本来就没有钱包"，
+		# 不要把它当成 0 花钿去覆盖玩家身上的金币。
+		"mirror_tax_coins": int(view.controller.ledger.collectible_flags.get("mirror_tax_coins", payload.get("run_coins", -1))),
+		"ashen_ticket_enemy_health_bonus_applied": float(view.controller.ledger.collectible_flags.get("ashen_ticket_enemy_health_bonus_applied", payload.get("ashen_ticket_enemy_health_bonus", 0.0))),
+		"chests_saved": view.pending_rewards.size(),
+		"loot": view.pending_rewards.duplicate(true),
+		# Four settlement readers roll their rewards from this seed.
+		"seed": LootCatalog.current_seed(),
+	}
+	if view.spring_mode:
+		open(view, result)
+		return
+	BridgeScript.last_result = result
+	BridgeScript.clear_pending()
+	var error := SceneTravel.change(view.get_tree(), BridgeScript.MAP_SCENE_PATH)
+	if error != OK:
+		push_error("无法返回春之境。Error: %s" % error)

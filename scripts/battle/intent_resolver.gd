@@ -95,6 +95,8 @@ static func resolve_one_active(battle) -> bool:
 static func finish_phase(battle) -> void:
 	var statuses = battle.statuses
 	if battle.phase != battle.BattlePhase.FINISHED:
+		# 引燃的最后一跳在应用前先拍照，余温瓶需要它。
+		var natural_ignition_expiries: Dictionary = DestLeeSkillEffectsScript.capture_natural_ignition_expiries(battle)
 		DestLeeSkillEffectsScript.tick_ignition(battle)
 		battle._check_battle_end()
 		if battle.phase == battle.BattlePhase.FINISHED:
@@ -102,6 +104,19 @@ static func finish_phase(battle) -> void:
 		var timed_out: int = statuses.tick_enemy_phase()
 		if timed_out > 0:
 			battle._emit_event("statuses_expired", "", "", "reason=enemy_turns count=%d" % timed_out)
+		for target_id in natural_ignition_expiries:
+			var target = battle.actors.get(target_id)
+			if target == null or not target.is_alive() or statuses.has_status(target_id, &"dest_lee_ignition"):
+				continue
+			var expiry: Dictionary = natural_ignition_expiries[target_id]
+			battle._emit_event("status_expired", str(expiry.get("source_actor_id", "")), target_id,
+				"status=dest_lee_ignition reason=natural", {
+					"status_id": "dest_lee_ignition",
+					"reason": "natural",
+					"remaining_damage": int(expiry.get("remaining_damage", 0)),
+				})
+		if battle.phase == battle.BattlePhase.FINISHED:
+			return
 		var expired_statuses: int = statuses.expire_all_boundary(&"enemy_phase_end")
 		if expired_statuses > 0:
 			battle._emit_event("statuses_expired", "", "", "boundary=enemy_phase_end count=%d" % expired_statuses)

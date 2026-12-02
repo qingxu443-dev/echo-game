@@ -2,10 +2,20 @@ extends "res://tests/framework/test_case.gd"
 
 const CatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const RunScript = preload("res://scripts/spring/spring_run.gd")
+const EventCatalogScript = preload("res://scripts/spring/spring_event_catalog.gd")
+const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
+const ExplorationScript = preload("res://scripts/spring/spring_collectible_exploration.gd")
 const ItemArtViewScript = preload("res://scripts/ui/item_art_view.gd")
 const CollectibleExplorationScript = preload("res://scripts/spring/spring_collectible_exploration.gd")
 
 func _run() -> void:
+	_test_full_standard_catalog_is_100_and_all_new_entries_are_pool_eligible()
+	_test_debt_note_has_immediate_reward_and_capped_shop_surcharge()
+	_test_false_star_turns_hidden_hoard_into_a_three_item_choice()
+	_test_unwritten_route_modifies_hidden_and_boss_reward_choices_per_layer()
+	_test_ashen_ticket_offers_resources_and_consumes_next_battle_bonus()
+	_test_mirror_tax_coin_balance_returns_to_the_run_after_battle()
+	_test_exploration_collectibles_seed_endless_equation_tag()
 	_test_first_expansion_batch_is_registered()
 	_test_new_common_effects_use_supported_effect_kinds()
 	_test_pool_boundaries_remain_intact()
@@ -19,9 +29,77 @@ func _run() -> void:
 	_test_new_collectibles_have_icon_aliases()
 
 
+
+func _test_full_standard_catalog_is_100_and_all_new_entries_are_pool_eligible() -> void:
+	var standard_count := 0
+	for raw_id in CatalogScript.all_ids():
+		if raw_id in ["col_mushroom_rage", "col_mushroom_war_spirit"]:
+			continue
+		standard_count += 1
+	_check(standard_count == 100, "the standard Spring collectible set contains exactly 100 entries", str(standard_count))
+	var new_ids: Array[String] = [
+		"col_warmth_flask", "col_silent_spur", "col_hunters_lens", "col_broken_mask",
+		"col_last_petals", "col_scout_pin", "col_debt_note", "col_hungry_blade",
+		"col_empty_throne", "col_echo_shell", "col_grave_compass", "col_salt_of_mercy",
+		"col_copper_choir", "col_ashen_ticket", "col_false_star", "col_myriad_shard",
+		"col_skewed_astrolabe", "col_prisoner_chain", "col_disgraced_will", "col_mirror_tax",
+		"col_iron_weather", "col_red_thread_engine", "col_black_sun_fragment", "col_cinder_rebirth",
+		"col_burning_contract", "col_chain_of_marks", "col_opening_theatre", "col_predator_line",
+		"col_stillwater_formation", "col_shared_pulse", "col_fate_spindle", "col_borrowed_sun",
+		"col_gravity_well", "col_second_shadow", "col_outside_mirror", "col_scales_of_worlds",
+		"col_final_moment", "col_crown_of_zero", "col_unwritten_route", "col_clockwork_kingdom",
+		"col_black_spring", "col_silent_judgment", "col_endless_equation",
+	]
+	_check(new_ids.size() == 43, "the completion batch enumerates all 43 missing designs")
+	for raw_id in new_ids:
+		var id := StringName(raw_id)
+		_check(CatalogScript.has_collectible(id), "%s exists in the final catalogue" % raw_id)
+		_check(not CatalogScript.name_of(id).is_empty() and not CatalogScript.desc_of(id).is_empty(),
+			"%s has a visible name and complete effect description" % raw_id)
+		_check(CatalogScript.effect_of(id).get("kind", "") == "battle_rule",
+			"%s is registered as a runtime battle rule" % raw_id)
+		_check(ItemArtViewScript.ALIASES.has(raw_id), "%s has an image placeholder" % raw_id)
+	var normal := CatalogScript.candidates_for("normal")
+	var elite := CatalogScript.candidates_for("elite")
+	var boss := CatalogScript.candidates_for("boss")
+	var boss_epic := CatalogScript.candidates_for("boss_epic")
+	var legendary := CatalogScript.candidates_for("legendary")
+	_check(normal.size() == 30 and elite.size() == 65 and boss.size() == 90,
+		"all rarity bands are represented in their intended battle pools",
+		"normal=%d elite=%d boss=%d" % [normal.size(), elite.size(), boss.size()])
+	_check(boss_epic.size() == 25, "the boss epic draw excludes special mushroom collectibles")
+	_check(legendary.size() == 10, "the independent legendary draw contains all ten legendary collectibles")
+
+
+func _test_debt_note_has_immediate_reward_and_capped_shop_surcharge() -> void:
+	var run = RunScript.begin(73110)
+	_check(run != null, "debt note fixture can be created")
+	if run == null:
+		return
+	var before: int = run.coins
+	_check(run.grant_collectible(&"col_debt_note"), "debt note can be granted")
+	var note: String = run.collectible_acquisition_note(&"col_debt_note")
+	_check(run.coins == before + 150, "debt note grants 150 coins immediately")
+	_check(int(run.collectible_state.get("debt_note_remaining", 0)) == 180,
+		"debt note stores the 180-coin surcharge ceiling")
+	var shop = run.enter_shop()
+	_check(bool(run.collectible_state.get("debt_note_active_shop", false)),
+		"debt note marks the first of at most three shops")
+	if shop != null and not shop.stock.is_empty():
+		var entry: Dictionary = shop.stock[0]
+		var base: int = int(entry.get("price", 0))
+		_check(shop.price_for_entry(entry, run) >= base,
+			"debt note's actual price is never lower than the shelf price")
+		run.collectible_state["debt_note_remaining"] = 1
+		_check(shop.price_for_entry(entry, run) == base + 1,
+			"debt note clips the surcharge to the remaining budget")
+		run.leave_shop()
+		_check(shop.price_for_entry(entry, run) == base,
+			"leaving the shop restores the original displayed price")
+
 func _test_first_expansion_batch_is_registered() -> void:
 	var ids := CatalogScript.all_ids()
-	_check(ids.size() == 59, "the catalogue registers 46 base entries plus thirteen implemented collectibles", str(ids.size()))
+	_check(ids.size() == 102, "the catalogue contains 100 standard collectibles plus two mushroom-special collectibles (updated from the 59-item mainline baseline)", str(ids.size()))
 	var counts := {
 		CatalogScript.RARITY_COMMON: 0,
 		CatalogScript.RARITY_RARE: 0,
@@ -35,9 +113,9 @@ func _test_first_expansion_batch_is_registered() -> void:
 		if counts.has(rarity):
 			counts[rarity] += 1
 	_check(counts[CatalogScript.RARITY_COMMON] == 30, "common pool now has 30 entries", str(counts))
-	_check(counts[CatalogScript.RARITY_RARE] == 20, "rare pool contains the existing entries plus twelve registered additions", str(counts))
-	_check(counts[CatalogScript.RARITY_EPIC] == 8, "epic pool includes the implemented undying stoneheart", str(counts))
-	_check(counts[CatalogScript.RARITY_LEGENDARY] == 1, "legendary pool remains unchanged in this batch", str(counts))
+	_check(counts[CatalogScript.RARITY_RARE] == 35, "rare pool contains all 35 registered entries", str(counts))
+	_check(counts[CatalogScript.RARITY_EPIC] == 27, "epic pool includes 25 standard entries plus two mushroom-special entries", str(counts))
+	_check(counts[CatalogScript.RARITY_LEGENDARY] == 10, "all ten legendary entries are registered", str(counts))
 
 
 func _test_new_common_effects_use_supported_effect_kinds() -> void:
@@ -68,9 +146,9 @@ func _test_pool_boundaries_remain_intact() -> void:
 	var boss := CatalogScript.candidates_for("boss")
 	var legendary := CatalogScript.candidates_for("legendary")
 	_check(normal.size() == 30, "normal pool contains only the 30 common entries", str(normal.size()))
-	_check(elite.size() == 50, "elite pool contains common and rare entries only", str(elite.size()))
-	_check(boss.size() == 56, "boss pool contains common through epic entries", str(boss.size()))
-	_check(legendary.size() == 1 and legendary.has("col_eternal_spring"),
+	_check(elite.size() == 65, "elite pool contains common and rare entries only", str(elite.size()))
+	_check(boss.size() == 90, "boss pool contains common through epic entries", str(boss.size()))
+	_check(legendary.size() == 10 and legendary.has("col_eternal_spring") and legendary.has("col_endless_equation"),
 		"legendary remains an independent boss-only draw", str(legendary))
 	for id in normal:
 		_check(CatalogScript.rarity_of(StringName(id)) == CatalogScript.RARITY_COMMON, "%s is common" % id)
@@ -86,8 +164,8 @@ func _test_shop_and_event_pools_exclude_boss_gated_entries() -> void:
 	var elite := CatalogScript.candidates_for("elite")
 	var normal := CatalogScript.candidates_for("normal")
 	var boss := CatalogScript.candidates_for("boss")
-	_check(shop.size() == 54, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
-	_check(event.size() == 54, "event pool contains common, rare and non-boss epic entries", str(event.size()))
+	_check(shop.size() == 88, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
+	_check(event.size() == 88, "event pool contains common, rare and non-boss epic entries", str(event.size()))
 	for source_pool in [shop, event]:
 		_check(not source_pool.has("col_keeper_seal"), "boss-gated keeper seal cannot leak into ordinary pools")
 		_check(not source_pool.has("col_petalfall_crown"), "boss-gated petalfall crown cannot leak into ordinary pools")
@@ -316,3 +394,123 @@ func _test_reverse_compass_reveals_one_nonspoiler_fact_per_layer() -> void:
 					break
 			_check(collectible_name.is_empty() or not shop_info.contains(collectible_name),
 				"reverse compass does not reveal the specific collectible reward")
+
+
+
+func _test_false_star_turns_hidden_hoard_into_a_three_item_choice() -> void:
+	var run = RunScript.begin(73111)
+	_check(run.grant_collectible(&"col_false_star"), "false star can be granted")
+	var before_count: int = run.collectibles.size()
+	var result: Dictionary = EventCatalogScript.resolve(run, &"hidden_hoard", 0)
+	_check(bool(result.get("ok", false)), "hidden hoard option resolves with false star")
+	_check(bool(result.get("false_star_reward", false)), "false star announces a deferred choice reward")
+	_check(run.reward_choices.size() == 3, "false star offers three distinct collectible choices")
+	var unique: Dictionary = {}
+	for id in run.reward_choices:
+		unique[id] = true
+		_check(not run.has_collectible(id), "%s is not already owned when offered" % String(id))
+	_check(unique.size() == 3, "false star does not offer duplicate choices")
+	_check(bool(run.collectible_state.get("false_star_used", false)), "false star can only modify one hidden reward per run")
+	_check(run.collectibles.size() == before_count + 1,
+		"false star defers the ordinary collectible while leaving the event's separate stat collectible intact")
+
+
+
+func _test_unwritten_route_modifies_hidden_and_boss_reward_choices_per_layer() -> void:
+	var run = RunScript.begin(73112)
+	_check(run.grant_collectible(&"col_unwritten_route"), "unwritten route can be granted")
+	var hidden_places = run.map.places_of(SpringPlace.Kind.HIDDEN)
+	_check(not hidden_places.is_empty(), "generated Spring map contains a hidden node")
+	if hidden_places.is_empty():
+		return
+	run.current_node = hidden_places[0].id
+	var hidden_result: Dictionary = EventCatalogScript.resolve(run, &"hidden_hoard", 0)
+	_check(bool(hidden_result.get("unwritten_route_reward", false)),
+		"unwritten route activates the hidden-node reward choice")
+	_check(run.reward_choices.size() == 3,
+		"unwritten route offers three hidden reward candidates without increasing reward count")
+	var hidden_key: String = "unwritten_route_hidden_%s_layer_%d" % [String(run.region_id), hidden_places[0].layer]
+	_check(bool(run.collectible_state.get(hidden_key, false)), "the hidden reward trigger is saved per layer")
+
+	var boss_places = run.map.places_of(SpringPlace.Kind.BOSS)
+	_check(not boss_places.is_empty(), "generated Spring map contains a boss node")
+	if not boss_places.is_empty():
+		run.current_node = boss_places[0].id
+		var first_hand: Array[StringName] = BridgeScript.roll_boss_choices(run, 73112)
+		var second_hand: Array[StringName] = BridgeScript.roll_boss_choices(run, 73113)
+		_check(first_hand.size() == 2, "unwritten route removes one option from this layer's first boss reward")
+		_check(second_hand.size() == 3, "later boss reward rolls on the same layer return to the normal choice count")
+
+
+
+func _test_ashen_ticket_offers_resources_and_consumes_next_battle_bonus() -> void:
+	var run = RunScript.begin(73114)
+	_check(run.grant_collectible(&"col_ashen_ticket"), "ashen ticket can be granted")
+	var battle_places = run.map.places_of(SpringPlace.Kind.BATTLE)
+	_check(not battle_places.is_empty(), "generated Spring map contains a battle node")
+	if battle_places.is_empty():
+		return
+	var place = battle_places[0]
+	run.current_node = place.id
+	var result: Dictionary = BridgeScript.settle_result(run, {
+		"result": "victory",
+		"kind": BridgeScript.KIND_BATTLE,
+		"place": String(place.id),
+		"seed": 73114,
+		"kills": [],
+		"carry": {},
+		"party_vitals": {},
+		"hero_health": run.hero_health,
+		"hero_max_health": run.effective_max_health(),
+	})
+	_check(run.reward_choices.size() == 2 and run.reward_choices.has(&"ashen_ticket_coins") and run.reward_choices.has(&"ashen_ticket_supplies"),
+		"the first non-boss victory on a layer offers 50 coins or one supply")
+	run.collectible_state["ashen_ticket_enemy_health_bonus"] = 0.08
+	run.collectible_state["ashen_ticket_enemy_health_bonus_region"] = String(run.region_id)
+	_check(is_equal_approx(BridgeScript._pending_ashen_ticket_bonus(run), 0.08),
+		"the selected ticket bonus is attached to the next battle in the same region")
+	BridgeScript.settle_result(run, {
+		"result": "victory",
+		"kind": BridgeScript.KIND_BATTLE,
+		"place": String(place.id),
+		"seed": 73115,
+		"kills": [],
+		"carry": {},
+		"party_vitals": {},
+		"hero_health": run.hero_health,
+		"hero_max_health": run.effective_max_health(),
+		"ashen_ticket_enemy_health_bonus_applied": 0.08,
+	})
+	_check(not run.collectible_state.has("ashen_ticket_enemy_health_bonus"),
+		"the bonus is consumed after the next battle actually starts and settles")
+
+
+
+func _test_mirror_tax_coin_balance_returns_to_the_run_after_battle() -> void:
+	var run = RunScript.begin(73116)
+	run.coins = 30
+	BridgeScript.settle_result(run, {
+		"result": "defeat",
+		"kind": BridgeScript.KIND_BATTLE,
+		"place": "",
+		"carry": {},
+		"hero_health": run.hero_health,
+		"hero_max_health": run.effective_max_health(),
+		"mirror_tax_coins": 18,
+	})
+	_check(run.coins == 18, "mirror tax's battle-local coin wallet is written back to the expedition after settlement")
+
+
+
+func _test_exploration_collectibles_seed_endless_equation_tag() -> void:
+	var run = RunScript.begin(73117)
+	_check(run.grant_collectible(&"col_endless_equation"), "endless equation can be granted")
+	_check(run.grant_collectible(&"col_scout_pin"), "scout pin can be granted")
+	var elite_places = run.map.places_of(SpringPlace.Kind.ELITE)
+	_check(not elite_places.is_empty(), "generated Spring map contains an elite node")
+	if elite_places.is_empty():
+		return
+	var info: String = ExplorationScript.scout_pin_info(run, elite_places[0])
+	_check(not info.is_empty(), "scout pin reveals the elite roster")
+	var tags: Array = run.collectible_state.get("endless_equation_tags", [])
+	_check(tags.has("exploration_fate"), "an actual exploration effect records the exploration-fate mechanism tag")

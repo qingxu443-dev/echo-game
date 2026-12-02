@@ -3,6 +3,7 @@ extends Node2D
 ## Battle screen orchestrator.
 
 const ControllerScript = preload("res://scripts/battle/battle_controller.gd")
+const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
 const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 const LevelCatalogScript = preload("res://scripts/battle/level_catalog.gd")
 const Palette = preload("res://scripts/ui/theme_palette.gd")
@@ -115,7 +116,12 @@ func _begin_spring_fight() -> void:
 	controller.battle_finished.connect(_on_battle_finished)
 	var loot_seed: int = int(Time.get_unix_time_from_system()) & 0x7FFFFFFF
 	LootCatalogScript.seed_rng(loot_seed)
+	var ashen_bonus: float = float(payload.get("ashen_ticket_enemy_health_bonus", 0.0))
+	controller.enemy_health_bonus_multiplier = 1.0 + maxf(0.0, ashen_bonus)
 	_start_level(0)
+	controller.ledger.collectible_flags["mirror_tax_coins"] = int(payload.get("run_coins", 0))
+	controller.ledger.collectible_flags["endless_equation_tags"] = Array(payload.get("endless_equation_tags", [])).duplicate()
+	CollectibleBattleRuntimeScript.on_intents_planned(controller)
 	_restore_spring_party_vitals(payload)
 
 ## Hands the outcome back to the map scene. Called from the settlement button.
@@ -126,41 +132,7 @@ func _restore_spring_party_vitals(payload: Dictionary) -> void:
 	SpringBattleBridgeScript.restore_party_vitals(controller, payload)
 
 func _return_to_map() -> void:
-	PartyLoadout.capture(controller)
-	var hero = controller.get_active_character()
-	var payload: Dictionary = SpringBattleBridgeScript.pending
-	var party_vitals: Dictionary = {}
-	for actor_id in controller.actors:
-		var actor = controller.actors[actor_id]
-		if actor.team == "player":
-			party_vitals[str(actor_id)] = {
-				"health": actor.health,
-				"max_health": actor.max_health,
-				"base_max_health": PartyLoadout.unscaled_max_health(actor),
-			}
-	var result := {
-		"result": controller.battle_result,
-		"kills": SpringBattleBridgeScript.kills_from(controller),
-		"kind": str(payload.get("kind", SpringBattleBridgeScript.KIND_BATTLE)),
-		"encounter": str(payload.get("encounter", "")),
-		"place": str(payload.get("place", "")),
-		"hero_health": hero.health if hero != null else 1,
-		"hero_max_health": hero.max_health if hero != null else 1,
-		"party_vitals": party_vitals,
-		"carry": SpringBattleBridgeScript.pack_carry(run_state),
-		"chests_saved": pending_rewards.size(),
-		"loot": pending_rewards.duplicate(true),
-		# Four settlement readers roll their rewards from this seed.
-		"seed": LootCatalogScript.current_seed(),
-	}
-	if spring_mode:
-		_open_spring_settlement(result)
-		return
-	SpringBattleBridgeScript.last_result = result
-	SpringBattleBridgeScript.clear_pending()
-	var error := SceneTravel.change(get_tree(), SpringBattleBridgeScript.MAP_SCENE_PATH)
-	if error != OK:
-		push_error("无法返回春之境。Error: %s" % error)
+	SpringSettlementHandoffScript.return_to_map(self)
 
 func _open_spring_settlement(result: Dictionary) -> void:
 	SpringSettlementHandoffScript.open(self, result)

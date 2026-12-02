@@ -8,19 +8,31 @@ extends RefCounted
 ## All state lives in BattleLedger so suspended fights resume without replaying a proc.
 
 const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
+const CombatMathScript = preload("res://scripts/battle/combat_math.gd")
+const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 
 ## Pure preview of the flat reduction, shared with telegraph calculation.
 ## This function never mutates trigger budgets or actor state.
+
+const Shared = preload("res://scripts/battle/spring_collectible_runtime_shared.gd")
+const RulesDefense = preload("res://scripts/battle/spring_collectible_rules_defense.gd")
+const RulesAction = preload("res://scripts/battle/spring_collectible_rules_action.gd")
+const RulesAdvanced = preload("res://scripts/battle/spring_collectible_rules_advanced.gd")
+const RulesEndless = preload("res://scripts/battle/spring_collectible_rules_endless.gd")
+
+
 static func preview_incoming_flat_reduction(battle, target, attacker, raw_amount: int, damage_type: String, crit_multiplier: float = 1.0) -> int:
 	if target == null or target.team != "player" or raw_amount <= 0:
 		return 0
 	var no_additional_reductions: Array[int] = []
 	var preview: int = target.mitigated_damage(raw_amount, damage_type, 0, no_additional_reductions, crit_multiplier)
 	var reduction: int = 0
-	if owns(battle, &"col_cracked_porcelain") and not bool(battle.ledger.collectible_triggered.get("col_cracked_porcelain", false)):
+	if Shared.owns(battle, &"col_cracked_porcelain") and not bool(battle.ledger.collectible_triggered.get("col_cracked_porcelain", false)):
 		if preview >= ceili(float(target.max_health) * 0.20):
 			reduction += mini(300, roundi(float(preview) * 0.30))
-	if owns(battle, &"col_rootbound_stone") and attacker != null and attacker.team == "enemy":
+	if attacker != null and attacker.team == "enemy" and bool(battle.ledger.collectible_flags.get("silent_judgment_weakened:%s" % attacker.actor_id, false)):
+		reduction += roundi(float(preview) * 0.30)
+	if Shared.owns(battle, &"col_rootbound_stone") and attacker != null and attacker.team == "enemy":
 		var moved_key: String = "rootbound_moved_turn:%s" % target.actor_id
 		if int(battle.ledger.collectible_flags.get(moved_key, -1)) != battle.turn_number:
 			var reduced_by_actor: Dictionary = battle.ledger.collectible_flags.get("rootbound_reduced", {})
@@ -33,13 +45,30 @@ static func preview_incoming_flat_reduction(battle, target, attacker, raw_amount
 
 ## Commit the reductions selected by the pure preview. State is changed only
 ## when the actual hit resolves, never while the telegraph is being drawn.
-static func incoming_flat_reduction(battle, target, attacker, raw_amount: int, damage_type: String, crit_multiplier: float = 1.0) -> int:
+
+
+
+static func incoming_flat_reduction(battle, target, attacker, raw_amount: int, damage_type: String, crit_multiplier: float = 1.0, action_id: String = "", resolving_intent_id: String = "") -> int:
 	var reduction: int = preview_incoming_flat_reduction(battle, target, attacker, raw_amount, damage_type, crit_multiplier)
 	if reduction <= 0 or target == null:
 		return 0
 	var no_additional_reductions: Array[int] = []
 	var preview: int = target.mitigated_damage(raw_amount, damage_type, 0, no_additional_reductions, crit_multiplier)
-	if owns(battle, &"col_cracked_porcelain") and not bool(battle.ledger.collectible_triggered.get("col_cracked_porcelain", false)):
+	if attacker != null and attacker.team == "enemy":
+		var weakened_key: String = "silent_judgment_weakened:%s" % attacker.actor_id
+		var active_key: String = "silent_judgment_active_intent:%s" % attacker.actor_id
+		if bool(battle.ledger.collectible_flags.get(weakened_key, false)):
+			var token: String = resolving_intent_id if not resolving_intent_id.is_empty() else action_id
+			var active_token: String = str(battle.ledger.collectible_flags.get(active_key, ""))
+			if active_token.is_empty() or active_token == token:
+				if active_token.is_empty():
+					battle.ledger.collectible_flags[active_key] = token
+					battle._emit_event("collectible_effect_resolved", attacker.actor_id, target.actor_id,
+						"collectible=col_silent_judgment effect=weakened_attack amount=30")
+				if resolving_intent_id.is_empty():
+					battle.ledger.collectible_flags.erase(weakened_key)
+					battle.ledger.collectible_flags.erase(active_key)
+	if Shared.owns(battle, &"col_cracked_porcelain") and not bool(battle.ledger.collectible_triggered.get("col_cracked_porcelain", false)):
 		if preview >= ceili(float(target.max_health) * 0.20):
 			var porcelain_reduction: int = mini(300, roundi(float(preview) * 0.30))
 			if porcelain_reduction > 0:
@@ -48,7 +77,7 @@ static func incoming_flat_reduction(battle, target, attacker, raw_amount: int, d
 				battle._emit_event("collectible_effect_resolved", "", target.actor_id,
 					"collectible=col_cracked_porcelain effect=damage_reduction amount=%d" % porcelain_reduction,
 					{"amount": porcelain_reduction})
-	if owns(battle, &"col_rootbound_stone") and attacker != null and attacker.team == "enemy":
+	if Shared.owns(battle, &"col_rootbound_stone") and attacker != null and attacker.team == "enemy":
 		var moved_key: String = "rootbound_moved_turn:%s" % target.actor_id
 		if int(battle.ledger.collectible_flags.get(moved_key, -1)) != battle.turn_number:
 			var reduced_by_actor: Dictionary = battle.ledger.collectible_flags.get("rootbound_reduced", {})
@@ -64,8 +93,6 @@ static func incoming_flat_reduction(battle, target, attacker, raw_amount: int, d
 					{"amount": rootbound_reduction})
 	return reduction
 
-static func owns(battle, collectible_id: StringName) -> bool:
-	return battle.run_state != null and battle.run_state.collectible_ids.has(collectible_id)
 
 
 static func on_event(battle, event: Dictionary) -> void:
@@ -73,213 +100,174 @@ static func on_event(battle, event: Dictionary) -> void:
 		return
 	match str(event.get("type", "")):
 		"battle_started":
-			_apply_blood_contract_start(battle)
+			RulesDefense._apply_blood_contract_start(battle)
+			RulesAction._apply_borrowed_sun_start(battle)
+			RulesAction._apply_black_spring_start(battle)
 		"damage_applied":
-			_resolve_blood_contract_depletion(battle, event)
+			RulesAdvanced._track_outside_mirror(battle, event)
+			RulesDefense._resolve_blood_contract_depletion(battle, event)
+			RulesAction._apply_last_petals(battle, event)
+			RulesAction._apply_copper_choir(battle, event)
+			RulesAction._apply_red_thread_engine(battle, event)
+			RulesAction._apply_skewed_astrolabe_action(battle, event, "attack")
+			RulesAction._apply_clockwork_action(battle, event, "attack")
+			RulesAction._apply_prisoner_chain(battle, event)
+			RulesAction._track_scales_of_worlds(battle, event, "attack")
+			RulesAction._track_kill_source(battle, event)
+			RulesAdvanced._apply_predator_line(battle, event)
+		"status_applied":
+			RulesAction._apply_broken_mask(battle, event)
+			RulesAction._apply_myriad_shard(battle, event)
+			RulesAdvanced._apply_black_sun_fragment(battle, event)
+		"status_expired":
+			RulesAdvanced._apply_warmth_flask(battle, event)
+			RulesAction._track_scales_of_worlds(battle, event, "control")
+		"member_downed":
+			RulesAction._apply_downed_collectibles(battle, event)
 		"enemy_skill_interrupted":
-			_apply_stopped_watch(battle, event)
+			RulesDefense._apply_stopped_watch(battle, event)
+			RulesAction._apply_opening_theatre(battle, event)
+			RulesAdvanced._apply_silent_judgment(battle, event)
+		"enemy_action_resolved", "enemy_action_missed":
+			RulesAdvanced._clear_silent_judgment_action(battle, event)
 		"turn_ended":
-			_arm_pierced_coin(battle, event)
+			RulesDefense._arm_pierced_coin(battle, event)
+			RulesAdvanced._settle_mirror_tax(battle)
+			RulesAdvanced._expire_outside_mirror(battle, event)
+			RulesAdvanced._apply_final_moment_end_turn(battle)
+			RulesAdvanced._restore_final_moment_ap_cap(battle)
+			RulesEndless._expire_endless_equation_bonus(battle)
 		"player_turn_started":
-			_resolve_pierced_coin(battle)
+			RulesDefense._resolve_pierced_coin(battle)
+			RulesAdvanced._apply_final_moment_ap_penalty(battle)
+			RulesAction._apply_stillwater_formation(battle)
+			RulesAction._apply_iron_weather(battle)
+			RulesAction._resolve_borrowed_sun(battle)
+			battle.ledger.collectible_flags["clockwork_actions:%d" % battle.turn_number] = {}
 		"healing_applied":
-			_apply_shared_cup(battle, event)
-			_apply_undying_stoneheart(battle, event)
+			RulesDefense._apply_shared_cup(battle, event)
+			RulesDefense._apply_undying_stoneheart(battle, event)
+			RulesAction._apply_fate_spindle(battle, event)
+			RulesAction._track_scales_of_worlds(battle, event, "healing")
+			RulesAction._track_black_spring_healing(battle, event)
+		"oath_shield_applied":
+			RulesAction._track_scales_of_worlds(battle, event, "shield")
 		"battle_victory":
-			_apply_moon_bandage(battle)
+			RulesAdvanced._settle_mirror_tax(battle)
+			RulesAdvanced._apply_final_moment_end_turn(battle)
+			RulesDefense._apply_moon_bandage(battle)
+			RulesAction._apply_black_spring_cost(battle)
+			RulesAction._apply_disgraced_will_cost(battle)
+		"battle_defeat":
+			RulesAdvanced._settle_mirror_tax(battle)
+			RulesAdvanced._apply_final_moment_end_turn(battle)
 		"actor_moved":
 			var moved_actor = battle.actors.get(str(event.get("actor_id", "")))
 			if moved_actor != null and moved_actor.team == "player":
 				battle.ledger.collectible_flags["rootbound_moved_turn:%s" % moved_actor.actor_id] = battle.turn_number
+				battle.ledger.collectible_flags["moved_turn:%s" % moved_actor.actor_id] = battle.turn_number
+				if int(event.get("steps", 0)) >= 2 and Shared.owns(battle, &"col_silent_spur"):
+					battle.ledger.collectible_flags["silent_spur_ready:%s" % moved_actor.actor_id] = true
+				RulesAction._apply_skewed_astrolabe_action(battle, event, "move")
+				RulesAction._apply_clockwork_action(battle, event, "move")
+		"skill_resolved":
+			RulesAdvanced._apply_echo_shell(battle, event)
+			RulesAction._apply_skewed_astrolabe_action(battle, event, "skill")
+			RulesAction._apply_clockwork_action(battle, event, "skill")
+			RulesAction._apply_second_shadow(battle, event)
+			RulesAdvanced._apply_shared_pulse(battle, event)
+		"actor_defeated":
+			RulesAction._apply_hungry_blade_kill(battle, event)
+			RulesAdvanced._apply_chain_of_marks(battle, event)
+			RulesAdvanced._apply_cinder_rebirth(battle, event)
+			RulesAdvanced._apply_gravity_well(battle, event)
 
 
-static func _apply_stopped_watch(battle, event: Dictionary) -> void:
-	if not owns(battle, &"col_stopped_watch"):
-		return
-	var key := "col_stopped_watch"
-	if bool(battle.ledger.collectible_triggered.get(key, false)):
-		return
-	var limit: int = battle.ap.temporary_maximum()
-	if battle.ap.current >= limit:
-		return
-	battle.ap.current = mini(limit, battle.ap.current + 1)
-	battle.ledger.collectible_triggered[key] = true
-	battle._emit_event("collectible_effect_resolved", str(event.get("actor_id", "")), "",
-		"collectible=col_stopped_watch effect=temporary_ap amount=1", {"amount": 1})
+
+static func outgoing_damage_multiplier(battle, attacker, target, action_id: String) -> float:
+	if action_id.begins_with("collectible:"):
+		return 1.0
+	if attacker == null or target == null or attacker.team != "player" or target.team != "enemy":
+		return 1.0
+	var multiplier: float = 1.0
+	if Shared.owns(battle, &"col_final_moment") and int(battle.ledger.collectible_flags.get("final_moment_damage_turn", -1)) == battle.turn_number:
+		multiplier *= 1.25
+	if Shared.owns(battle, &"col_endless_equation") and int(battle.ledger.collectible_flags.get("endless_equation_damage_bonus_turn", -1)) == battle.turn_number:
+		multiplier *= 1.12
+	var mirror_skill: String = str(battle.ledger.collectible_flags.get("mirror_tax_active_skill_id", ""))
+	if Shared.owns(battle, &"col_mirror_tax") and bool(battle.ledger.collectible_flags.get("mirror_tax_boosted", false)) and not mirror_skill.is_empty() and (action_id == mirror_skill or action_id.contains(mirror_skill)):
+		multiplier *= 1.15
+	if Shared.owns(battle, &"col_hungry_blade"):
+		multiplier *= 1.12
+	if Shared.owns(battle, &"col_borrowed_sun") and battle.turn_number <= 2:
+		multiplier *= 1.20
+	if Shared.owns(battle, &"col_empty_throne"):
+		multiplier *= 1.0 + 0.12 * mini(2, int(battle.ledger.collectible_flags.get("empty_throne_stacks", 0)))
+	if Shared.owns(battle, &"col_disgraced_will") and int(battle.ledger.collectible_flags.get("disgraced_will_until", -1)) >= battle.turn_number:
+		multiplier *= 1.18
+	if Shared.owns(battle, &"col_crown_of_zero") and int(battle.ledger.collectible_flags.get("crown_zero_until", -1)) >= battle.turn_number:
+		multiplier *= 1.25
+	if Shared.owns(battle, &"col_iron_weather") and int(battle.ledger.collectible_flags.get("iron_weather_buff_turn", -1)) == battle.turn_number:
+		multiplier *= 1.10
+	var spur_key: String = "silent_spur_ready:%s" % attacker.actor_id
+	if Shared.owns(battle, &"col_silent_spur") and bool(battle.ledger.collectible_flags.get(spur_key, false)):
+		multiplier *= 1.12
+		battle.ledger.collectible_flags[spur_key] = false
+	var skewed_key: String = "skewed_astrolabe_ready:%s" % attacker.actor_id
+	if Shared.owns(battle, &"col_skewed_astrolabe") and bool(battle.ledger.collectible_flags.get(skewed_key, false)):
+		multiplier *= 1.20
+		battle.ledger.collectible_flags[skewed_key] = false
+	var vulnerable_key: String = "collectible_vulnerability:%s" % target.actor_id
+	var vulnerability: float = float(battle.ledger.collectible_flags.get(vulnerable_key, 0.0))
+	if vulnerability > 0.0:
+		multiplier *= 1.0 + vulnerability
+		battle.ledger.collectible_flags.erase(vulnerable_key)
+		battle.ledger.collectible_flags.erase("chain_marks_target:%s" % target.actor_id)
+	if Shared.owns(battle, &"col_hunters_lens") and target.skill_charge > 0:
+		var action_key: String = "%s:%s:%d" % [attacker.actor_id, action_id, battle.turn_number]
+		var actions: Dictionary = battle.ledger.collectible_flags.get("hunters_lens_actions", {})
+		if actions.has(action_key):
+			multiplier *= 1.12
+		elif int(battle.ledger.collectible_flags.get("hunters_lens_count:%d" % battle.turn_number, 0)) < 2:
+			actions[action_key] = true
+			battle.ledger.collectible_flags["hunters_lens_actions"] = actions
+			battle.ledger.collectible_flags["hunters_lens_count:%d" % battle.turn_number] = int(battle.ledger.collectible_flags.get("hunters_lens_count:%d" % battle.turn_number, 0)) + 1
+			multiplier *= 1.12
+	if Shared.owns(battle, &"col_burning_contract") and Shared._has_damage_over_time(battle, target.actor_id):
+		var cost_key: String = "burning_contract_turn:%d" % battle.turn_number
+		if int(battle.ledger.collectible_flags.get(cost_key, 0)) == 0:
+			var cost: int = maxi(1, roundi(float(attacker.max_health) * 0.04))
+			if attacker.health > cost:
+				attacker.health -= cost
+				battle.ledger.collectible_flags[cost_key] = 1
+				multiplier *= 1.30
+				battle._emit_event("collectible_effect_resolved", attacker.actor_id, attacker.actor_id,
+					"collectible=col_burning_contract effect=health_cost amount=%d" % cost, {"amount": cost})
+	return multiplier
 
 
-static func _arm_pierced_coin(battle, event: Dictionary) -> void:
-	if not owns(battle, &"col_pierced_coin"):
-		return
-	if bool(battle.ledger.collectible_triggered.get("col_pierced_coin", false)):
-		return
-	if int(event.get("ap_remaining", battle.ap.current)) != 0:
-		return
-	battle.ledger.collectible_triggered["col_pierced_coin"] = true
-	battle.ledger.collectible_flags["pierced_coin_pending"] = true
+
+## 兼容入口：实现分布在 shared 与 rules_*，外部仍通过本脚本调用。
+static func owns(battle, collectible_id: StringName) -> bool:
+	return Shared.owns(battle, collectible_id)
 
 
-static func _resolve_pierced_coin(battle) -> void:
-	if not owns(battle, &"col_pierced_coin"):
-		return
-	var limit: int = battle.ap.temporary_maximum()
-	if bool(battle.ledger.collectible_flags.get("pierced_coin_pending", false)):
-		battle.ledger.collectible_flags["pierced_coin_pending"] = false
-		if battle.ap.current < limit:
-			battle.ap.current = mini(limit, battle.ap.current + 1)
-			battle.ledger.collectible_flags["pierced_coin_penalty_pending"] = true
-			battle._emit_event("collectible_effect_resolved", battle.active_character_id, "",
-				"collectible=col_pierced_coin effect=temporary_ap amount=1", {"amount": 1})
-		return
-	if bool(battle.ledger.collectible_flags.get("pierced_coin_penalty_pending", false)):
-		battle.ledger.collectible_flags["pierced_coin_penalty_pending"] = false
-		battle.ap.current = maxi(0, battle.ap.current - 1)
-		battle._emit_event("collectible_effect_resolved", battle.active_character_id, "",
-			"collectible=col_pierced_coin effect=next_turn_ap_penalty amount=1", {"amount": -1})
+static func on_intents_planned(battle) -> void:
+	RulesAdvanced.on_intents_planned(battle)
 
 
-static func _apply_shared_cup(battle, event: Dictionary) -> void:
-	if not owns(battle, &"col_shared_cup"):
-		return
-	if int(battle.ledger.collectible_flags.get("shared_cup_turn", -1)) == battle.turn_number:
-		return
-	if int(battle.ledger.collectible_flags.get("shared_cup_processing_turn", -1)) == battle.turn_number:
-		return
-	var healed_actor_id := str(event.get("target_id", ""))
-	var healed_actor = battle.actors.get(healed_actor_id)
-	if healed_actor == null or healed_actor.team != "player":
-		return
-	var lowest_actor = null
-	var lowest_ratio: float = INF
-	for actor_id in battle.actors.keys():
-		var candidate = battle.actors[actor_id]
-		if str(actor_id) == healed_actor_id or candidate.team != "player" or candidate.health <= 0 or candidate.is_downed():
-			continue
-		var ratio := float(candidate.health) / maxf(1.0, float(candidate.max_health))
-		if ratio < lowest_ratio:
-			lowest_ratio = ratio
-			lowest_actor = candidate
-	if lowest_actor == null:
-		return
-	var heal_amount: int = mini(110, maxi(1, roundi(float(lowest_actor.max_health) * 0.05)))
-	battle.ledger.collectible_flags["shared_cup_processing_turn"] = battle.turn_number
-	var result: Dictionary = HealingPipelineScript.apply(
-		battle, lowest_actor.actor_id, heal_amount, "", "col_shared_cup", true
-	)
-	battle.ledger.collectible_flags.erase("shared_cup_processing_turn")
-	if not bool(result.get("healed", false)):
-		return
-	battle.ledger.collectible_flags["shared_cup_turn"] = battle.turn_number
-	battle._emit_event("collectible_effect_resolved", healed_actor_id, lowest_actor.actor_id,
-		"collectible=col_shared_cup effect=healing amount=%d" % int(result.get("healing", 0)),
-		{"amount": int(result.get("healing", 0))})
+static func activate_final_moment(battle) -> bool:
+	return RulesAdvanced.activate_final_moment(battle)
 
 
-static func _apply_undying_stoneheart(battle, event: Dictionary) -> void:
-	if not owns(battle, &"col_undying_stoneheart"):
-		return
-	if bool(battle.ledger.collectible_triggered.get("col_undying_stoneheart", false)):
-		return
-	var applied: int = int(event.get("applied", 0))
-	if applied <= 0:
-		return
-	var target = battle.actors.get(str(event.get("target_id", "")))
-	if target == null or target.is_defeated():
-		return
-	var overflowed: bool = int(event.get("scaled", applied)) > applied
-	var ratio: float = 0.60 if overflowed else 0.40
-	var shield_amount: int = mini(260, roundi(float(applied) * ratio))
-	if shield_amount <= 0:
-		return
-	var shield_before: int = target.shield
-	target.grant_shield(shield_before + shield_amount)
-	var granted: int = maxi(0, target.shield - shield_before)
-	battle.ledger.collectible_triggered["col_undying_stoneheart"] = true
-	battle._emit_event("collectible_effect_resolved", str(event.get("actor_id", "")), str(event.get("target_id", "")),
-		"collectible=col_undying_stoneheart effect=shield amount=%d" % granted, {"amount": granted})
+static func begin_mirror_tax(battle, skill_id: StringName) -> Dictionary:
+	return RulesAdvanced.begin_mirror_tax(battle, skill_id)
 
 
-static func _apply_moon_bandage(battle) -> void:
-	if not owns(battle, &"col_moon_bandage"):
-		return
-	if bool(battle.ledger.collectible_triggered.get("col_moon_bandage", false)):
-		return
-	var living_ids: Array[String] = []
-	for actor_id in battle.actors.keys():
-		var actor = battle.actors[actor_id]
-		if actor.team != "player":
-			continue
-		if actor.is_downed():
-			return
-		if actor.health > 0:
-			living_ids.append(str(actor_id))
-	if living_ids.is_empty():
-		return
-	battle.ledger.collectible_triggered["col_moon_bandage"] = true
-	var total_healing: int = 0
-	for actor_id in living_ids:
-		var actor = battle.actors[actor_id]
-		var heal_amount: int = mini(160, maxi(1, roundi(float(actor.max_health) * 0.08)))
-		var result: Dictionary = HealingPipelineScript.apply(
-			battle, actor_id, heal_amount, "", "col_moon_bandage", true
-		)
-		total_healing += int(result.get("healing", 0))
-	battle._emit_event("collectible_effect_resolved", "", "",
-		"collectible=col_moon_bandage effect=team_healing amount=%d" % total_healing,
-		{"amount": total_healing})
+static func finish_mirror_tax(battle, context: Dictionary, succeeded: bool) -> void:
+	RulesAdvanced.finish_mirror_tax(battle, context, succeeded)
 
 
-static func _apply_blood_contract_start(battle) -> void:
-	if not owns(battle, &"col_blood_contract"):
-		return
-	if bool(battle.ledger.collectible_triggered.get("blood_contract_started", false)):
-		return
-	var holder_id: String = battle.active_character_id
-	var holder = battle.actors.get(holder_id)
-	if holder == null or holder.team != "player" or not holder.is_alive():
-		holder = null
-		for actor_id in battle.actors:
-			var candidate = battle.actors[actor_id]
-			if candidate.team == "player" and candidate.is_alive():
-				holder = candidate
-				holder_id = str(actor_id)
-				break
-	if holder == null:
-		return
-	var before: int = holder.shield
-	holder.grant_shield(holder.shield + 280)
-	var granted: int = maxi(0, holder.shield - before)
-	if granted <= 0:
-		return
-	battle.ledger.collectible_triggered["blood_contract_started"] = true
-	battle.ledger.collectible_flags["blood_contract_holder"] = holder_id
-	battle._emit_event("collectible_effect_resolved", holder_id, holder_id,
-		"collectible=col_blood_contract effect=opening_shield amount=%d" % granted,
-		{"amount": granted})
-
-
-static func _resolve_blood_contract_depletion(battle, event: Dictionary) -> void:
-	if not owns(battle, &"col_blood_contract"):
-		return
-	if not bool(battle.ledger.collectible_triggered.get("blood_contract_started", false)):
-		return
-	if bool(battle.ledger.collectible_triggered.get("blood_contract_depleted", false)):
-		return
-	var holder_id: String = str(battle.ledger.collectible_flags.get("blood_contract_holder", ""))
-	if holder_id.is_empty() or str(event.get("target_id", "")) != holder_id:
-		return
-	var holder = battle.actors.get(holder_id)
-	if holder == null or holder.shield > 0 or int(event.get("absorbed", 0)) <= 0:
-		return
-	battle.ledger.collectible_triggered["blood_contract_depleted"] = true
-	var cost: int = mini(120, maxi(0, holder.health - 1))
-	if cost > 0:
-		var result: Dictionary = holder.apply_damage_with_result(cost, "true")
-		var applied: int = int(result.get("health_damage", 0))
-		battle.damage_taken += applied
-		battle._emit_event("collectible_effect_resolved", holder_id, holder_id,
-			"collectible=col_blood_contract effect=shield_depletion_cost amount=%d" % applied,
-			{"amount": applied, "damage_type": "true"})
-	else:
-		battle._emit_event("collectible_effect_resolved", holder_id, holder_id,
-			"collectible=col_blood_contract effect=shield_depletion_cost amount=0", {"amount": 0})
+## 无尽算式的标签记录住在 rules_endless，测试与旧调用点仍从这里进来。
+static func _record_endless_equation_tag(battle, tag: String) -> void:
+	RulesEndless._record_endless_equation_tag(battle, tag)

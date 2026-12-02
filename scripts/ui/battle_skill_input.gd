@@ -31,6 +31,11 @@ static func cast(view, skill: Dictionary, actor_id: String = "", cell: Vector2i 
 	var before: int = view.controller.ap.current
 	if view.controller.request_skill(StringName(str(skill["id"])), actor_id, cell):
 		view.selected_skill = -1
+		if str(skill.get("id", "")) == "col_final_moment":
+			var gained_ap: int = maxi(0, view.controller.ap.current - before)
+			view.status_message = "终末时刻已启动：本回合伤害提高 25%，获得 %d 点临时 AP；回合结束将结算生命与下回合 AP 代价。" % gained_ap
+			view.queue_redraw()
+			return
 		var cost: int = int(skill["cost"])
 		var returned: int = maxi(0, view.controller.ap.current - before + cost)
 		view.status_message = "「%s」已生效，消耗 %d AP%s；剩余 %d/%d AP。" % [

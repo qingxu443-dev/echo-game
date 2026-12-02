@@ -22,6 +22,9 @@ func _run() -> void:
 	_test_rootbound_stone_reduction_expires_on_move_and_caps_per_turn()
 	_test_defensive_collectible_telegraphs_are_pure_and_match_resolution()
 	_test_blood_contract_grants_shield_and_nonlethal_depletion_cost()
+	_test_shared_pulse_shields_all_other_members_and_caps_per_battle()
+	_test_predator_line_requires_three_distinct_orthogonal_directions()
+	_test_chain_of_marks_transfers_twice_at_diminishing_strength()
 
 
 func _new_battle(collectible_ids: Array[StringName]):
@@ -270,3 +273,69 @@ func _test_blood_contract_grants_shield_and_nonlethal_depletion_cost() -> void:
 	_check(fragile.health == 1 and not fragile.is_defeated(),
 		"blood contract's depletion cost cannot kill its holder")
 	low_health.queue_free()
+
+
+
+func _test_shared_pulse_shields_all_other_members_and_caps_per_battle() -> void:
+	var battle = _new_battle([&"col_shared_pulse"])
+	var caster = _add_player(battle, "caster", 1000)
+	var ally_a = _add_player(battle, "ally_a", 1000)
+	var ally_b = _add_player(battle, "ally_b", 1000)
+	battle._emit_event("skill_resolved", "caster", "caster", "skill=absolute_guard ap=2 energy=4 hits=1")
+	_check(caster.shield == 0, "shared pulse does not shield the ultimate caster")
+	_check(ally_a.shield == 120 and ally_b.shield == 120,
+		"shared pulse grants 120 shield to every other living party member")
+	battle._emit_event("skill_resolved", "caster", "caster", "skill=absolute_guard ap=2 energy=4 hits=1")
+	_check(ally_a.shield == 120 and ally_b.shield == 120,
+		"shared pulse triggers at most once per player turn")
+	battle.turn_number = 2
+	battle._emit_event("skill_resolved", "caster", "caster", "skill=absolute_guard ap=2 energy=4 hits=1")
+	battle.turn_number = 3
+	battle._emit_event("skill_resolved", "caster", "caster", "skill=absolute_guard ap=2 energy=4 hits=1")
+	battle.turn_number = 4
+	battle._emit_event("skill_resolved", "caster", "caster", "skill=absolute_guard ap=2 energy=4 hits=1")
+	_check(ally_a.shield == 360 and ally_b.shield == 360,
+		"shared pulse stops after three successful activations in one battle")
+	battle.queue_free()
+
+
+func _test_predator_line_requires_three_distinct_orthogonal_directions() -> void:
+	var battle = _new_battle([&"col_predator_line"])
+	var target = _add_enemy(battle, "line_target", 5000)
+	target.cell = Vector2i(3, 3)
+	var north = _add_player(battle, "north", 1000)
+	var east = _add_player(battle, "east", 1000)
+	var south = _add_player(battle, "south", 1000)
+	var repeat = _add_player(battle, "repeat", 1000)
+	north.cell = Vector2i(3, 2)
+	east.cell = Vector2i(4, 3)
+	south.cell = Vector2i(3, 4)
+	repeat.cell = Vector2i(3, 1)
+	battle._apply_damage(target.actor_id, 100, north.actor_id, "attack_north", "physical")
+	battle._apply_damage(target.actor_id, 100, repeat.actor_id, "attack_north_again", "physical")
+	_check(target.health == 4800, "repeated attacks from one direction do not complete predator line")
+	battle._apply_damage(target.actor_id, 100, east.actor_id, "attack_east", "physical")
+	_check(target.health == 4700, "two distinct directions do not trigger predator line early")
+	battle._apply_damage(target.actor_id, 100, south.actor_id, "attack_south", "physical")
+	_check(target.health == 4380, "the third distinct orthogonal direction adds exactly 220 true damage")
+	battle._apply_damage(target.actor_id, 100, south.actor_id, "attack_south_again", "physical")
+	_check(target.health == 4280, "predator line triggers only once per target per turn")
+	battle.queue_free()
+
+
+func _test_chain_of_marks_transfers_twice_at_diminishing_strength() -> void:
+	var battle = _new_battle([&"col_chain_of_marks"])
+	var marked = _add_enemy(battle, "marked", 100)
+	var second = _add_enemy(battle, "second", 3000)
+	var third = _add_enemy(battle, "third", 2000)
+	battle.statuses.apply_status(&"oathkeeper_mark", "hero", marked.actor_id, 1, 1)
+	battle._apply_damage(marked.actor_id, 200, "hero", "finish_marked", "physical")
+	_check(is_equal_approx(float(battle.ledger.collectible_flags.get("collectible_vulnerability:%s" % second.actor_id, 0.0)), 0.18),
+		"the first marked enemy's defeat transfers an 18% one-hit mark to the healthiest remaining enemy")
+	battle._apply_damage(second.actor_id, 100, "hero", "consume_chain_mark", "physical")
+	_check(second.health == 2882 and not battle.ledger.collectible_flags.has("chain_marks_target:%s" % second.actor_id),
+		"the transferred mark increases exactly one hit and is then consumed")
+	battle._apply_damage(second.actor_id, 5000, "hero", "finish_second", "physical")
+	_check(is_equal_approx(float(battle.ledger.collectible_flags.get("collectible_vulnerability:%s" % third.actor_id, 0.0)), 0.10),
+		"the second marked defeat transfers a weaker 10% mark to the next healthiest enemy")
+	battle.queue_free()

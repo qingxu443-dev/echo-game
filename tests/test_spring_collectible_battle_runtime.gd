@@ -38,6 +38,7 @@ func _run() -> void:
 	_test_gravity_well_pulls_one_adjacent_enemy_into_the_vacated_tile()
 	_test_final_moment_is_an_active_skill_with_deferred_cost_and_ap_penalty()
 	_test_echo_shell_copies_only_the_ultimate_taunt_to_another_ally()
+	_test_mirror_tax_reserves_coins_or_nonlethal_health_and_boosts_skill_effects()
 
 
 func _new_battle(collectible_ids: Array[StringName]):
@@ -589,3 +590,53 @@ func _test_echo_shell_copies_only_the_ultimate_taunt_to_another_ally() -> void:
 	_check(bool(battle.ledger.collectible_triggered.get("echo_shell", false)),
 		"echo shell triggers only once after a successful ultimate")
 	battle.queue_free()
+
+
+
+func _test_mirror_tax_reserves_coins_or_nonlethal_health_and_boosts_skill_effects() -> void:
+	var battle = _new_battle([&"col_mirror_tax"])
+	var hero = _add_player(battle, "hero", 1000)
+	var enemy = _add_enemy(battle, "enemy", 3000)
+	hero.health = 500
+	battle.ledger.collectible_flags["mirror_tax_coins"] = 12
+	var context: Dictionary = CollectibleBattleRuntimeScript.begin_mirror_tax(battle, &"test_skill")
+	_check(bool(context.get("boosted", false)) and is_equal_approx(hero.skill_non_damage_multiplier, 1.25),
+		"mirror tax reserves 12 coins and raises non-damage output by 25% during the first skill")
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(battle, hero, enemy, "test_skill"), 1.15),
+		"mirror tax raises the reserved skill's damage by 15%")
+	hero.grant_shield(100)
+	var heal_result: Dictionary = HealingPipelineScript.apply(battle, hero.actor_id, 100, hero.actor_id, "test_skill")
+	_check(hero.shield == 125 and int(heal_result.get("healing", 0)) == 125,
+		"mirror tax scales shield and healing effects by 25%")
+	CollectibleBattleRuntimeScript.finish_mirror_tax(battle, context, true)
+	_check(is_equal_approx(hero.skill_non_damage_multiplier, 1.0),
+		"the non-damage multiplier is removed immediately after skill resolution")
+	battle._emit_event("turn_ended", hero.actor_id, "", "turn=1")
+	_check(int(battle.ledger.collectible_flags.get("mirror_tax_coins", -1)) == 0,
+		"reserved coins are deducted at turn end")
+	_check(not CollectibleBattleRuntimeScript.begin_mirror_tax(battle, &"second_skill").get("started", false),
+		"mirror tax only applies to the first successful skill in a turn")
+	battle.queue_free()
+
+	var health_cost = _new_battle([&"col_mirror_tax"])
+	var caster = _add_player(health_cost, "caster", 1000)
+	var target = _add_enemy(health_cost, "target", 3000)
+	caster.health = 1000
+	health_cost.ledger.collectible_flags["mirror_tax_coins"] = 0
+	var health_context: Dictionary = CollectibleBattleRuntimeScript.begin_mirror_tax(health_cost, &"test_skill")
+	_check(bool(health_context.get("boosted", false)), "mirror tax falls back to a 60-health reservation when coins are insufficient")
+	CollectibleBattleRuntimeScript.finish_mirror_tax(health_cost, health_context, true)
+	health_cost._emit_event("turn_ended", caster.actor_id, "", "turn=1")
+	_check(caster.health == 940, "the reserved 60 health is paid at turn end without killing the caster")
+	health_cost.queue_free()
+
+	var unpaid = _new_battle([&"col_mirror_tax"])
+	var fragile = _add_player(unpaid, "fragile", 1000)
+	fragile.health = 60
+	unpaid.ledger.collectible_flags["mirror_tax_coins"] = 0
+	var unpaid_context: Dictionary = CollectibleBattleRuntimeScript.begin_mirror_tax(unpaid, &"test_skill")
+	_check(not bool(unpaid_context.get("boosted", false)), "if neither price can be paid, the skill receives no enhancement")
+	CollectibleBattleRuntimeScript.finish_mirror_tax(unpaid, unpaid_context, true)
+	unpaid._emit_event("turn_ended", fragile.actor_id, "", "turn=1")
+	_check(fragile.health == 60, "an unaffordable mirror tax does not charge health")
+	unpaid.queue_free()

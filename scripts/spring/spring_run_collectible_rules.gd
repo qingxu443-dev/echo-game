@@ -184,7 +184,13 @@ static func apply_effect(run, effect: Dictionary, fallback_message: String = "")
 			var rule_id: String = str(effect.get("rule", ""))
 			if not CollectibleCatalogScript.has_collectible(StringName("col_" + rule_id)):
 				return result
-			result["message"] = "战斗机制已装备，将在符合条件时触发。"
+			if rule_id == "debt_note":
+				run.add_coins(150)
+				run.collectible_state["debt_note_remaining"] = 180
+				run.collectible_state["debt_note_shops"] = 0
+				result["message"] = "立即获得 150 花钿；之后最多影响 3 家商店，累计额外支出上限 180 花钿。"
+			else:
+				result["message"] = "机制已装备，将在符合条件时触发。"
 		"reveal_hidden":
 			var has_reveal_target: bool = not String(run.hidden_node_id).is_empty() and not run.hidden_revealed and not run.pending_hidden_reveal
 			if has_reveal_target:

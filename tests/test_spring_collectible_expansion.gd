@@ -21,7 +21,7 @@ func _run() -> void:
 
 func _test_first_expansion_batch_is_registered() -> void:
 	var ids := CatalogScript.all_ids()
-	_check(ids.size() == 59, "the catalogue registers 44 entries plus thirteen implemented collectibles", str(ids.size()))
+	_check(ids.size() == 59, "the catalogue registers 46 base entries plus thirteen implemented collectibles", str(ids.size()))
 	var counts := {
 		CatalogScript.RARITY_COMMON: 0,
 		CatalogScript.RARITY_RARE: 0,

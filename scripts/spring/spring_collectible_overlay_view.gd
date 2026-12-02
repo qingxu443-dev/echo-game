@@ -37,8 +37,9 @@ static func draw_reward_choices(view) -> void:
 	view.draw_rect(panel, P.OVERLAY_BG, true)
 	view.draw_rect(panel, P.GOLD, false, 2.0)
 	var is_ashen_ticket: bool = view.run.reward_choices.has(&"ashen_ticket_coins") or view.run.reward_choices.has(&"ashen_ticket_supplies")
-	var heading: String = "灰烬车票 · 二选一" if is_ashen_ticket else "战利品 · 三选一"
-	var subheading: String = "选择 50 花钿或 1 份补给；本区域下一场战斗敌人生命 +8%。" if is_ashen_ticket else "击败首领后从中挑一件。被动藏品不重复，已拥有的不会出现。"
+	var is_hidden_choice: bool = view.run.collectible_state.has("false_star_pending_place")
+	var heading: String = "灰烬车票 · 二选一" if is_ashen_ticket else ("隐藏回响 · 三选一" if is_hidden_choice else "首领战利品 · 三选一")
+	var subheading: String = "选择 50 花钿或 1 份补给；本区域下一场战斗敌人生命 +8%。" if is_ashen_ticket else ("本次藏品奖励总量不变，只把随机奖励改为三选一。" if is_hidden_choice else "击败首领后从中挑一件。被动藏品不重复，已拥有的不会出现。")
 	view.draw_string(font, Vector2(216.0, 196.0), heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, P.GOLD_PALE)
 	view.draw_string(font, Vector2(216.0, 226.0), subheading, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_MUTED)
 	for index in range(view.run.reward_choices.size()):

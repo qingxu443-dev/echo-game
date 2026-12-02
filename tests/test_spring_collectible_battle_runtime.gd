@@ -640,3 +640,20 @@ func _test_mirror_tax_reserves_coins_or_nonlethal_health_and_boosts_skill_effect
 	unpaid._emit_event("turn_ended", fragile.actor_id, "", "turn=1")
 	_check(fragile.health == 60, "an unaffordable mirror tax does not charge health")
 	unpaid.queue_free()
+
+	var routed = _new_battle([&"col_mirror_tax"])
+	var routed_caster = _add_player(routed, "routed_caster", 1000)
+	_add_enemy(routed, "far_enemy", 3000).cell = Vector2i(6, 6)
+	routed_caster.ultimate_energy_max = 4
+	routed_caster.ultimate_energy = 4
+	routed.active_character_id = routed_caster.actor_id
+	routed.phase = ControllerScript.BattlePhase.PLAYER
+	routed.ap.current = routed.ap.maximum
+	routed.ledger.collectible_flags["mirror_tax_coins"] = 12
+	_check(routed.request_skill(&"absolute_guard"), "the normal battle controller skill request still resolves with mirror tax owned")
+	_check(str(routed.ledger.collectible_flags.get("mirror_tax_pending_cost_type", "")) == "coins",
+		"the battle controller reserves the coin cost for a real skill")
+	routed._emit_event("turn_ended", routed_caster.actor_id, "", "turn=1")
+	_check(int(routed.ledger.collectible_flags.get("mirror_tax_coins", -1)) == 0,
+		"the controller-integrated reservation is paid at turn end")
+	routed.queue_free()

@@ -1306,19 +1306,16 @@ static func _apply_echo_shell(battle, event: Dictionary) -> void:
 	var skill_id: String = _skill_id_from_detail(str(event.get("detail", "")))
 	var candidates: Array = []
 	var copied_status: StringName = &""
-	var target_team: String = ""
 	match skill_id:
 		"absolute_guard":
 			if not battle.statuses.has_status(caster_id, &"absolute_guard"):
 				return
 			copied_status = &"absolute_guard"
-			target_team = "player"
 			for ally in _team_actors(battle):
 				if ally.actor_id != caster_id and not battle.statuses.has_status(ally.actor_id, copied_status):
 					candidates.append(ally)
 		"dest_lee_daybreak_ends":
 			copied_status = &"dest_lee_ignition"
-			target_team = "enemy"
 			for actor_id in battle.actors:
 				var enemy = battle.actors[actor_id]
 				if enemy.team == "enemy" and enemy.is_alive() and not battle.statuses.has_status(enemy.actor_id, copied_status):

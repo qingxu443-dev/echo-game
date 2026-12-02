@@ -1356,6 +1356,8 @@ static func finish_mirror_tax(battle, context: Dictionary, succeeded: bool) -> v
 			flags.erase("mirror_tax_reservation_type")
 			flags.erase("mirror_tax_reservation_amount")
 			flags.erase("mirror_tax_reservation_actor")
+		if battle.phase == battle.BattlePhase.FINISHED:
+			_settle_mirror_tax(battle)
 	else:
 		flags.erase("mirror_tax_reservation_type")
 		flags.erase("mirror_tax_reservation_amount")

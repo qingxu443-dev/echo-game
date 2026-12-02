@@ -116,18 +116,12 @@ func _begin_spring_fight() -> void:
 	controller.battle_finished.connect(_on_battle_finished)
 	var loot_seed: int = int(Time.get_unix_time_from_system()) & 0x7FFFFFFF
 	LootCatalogScript.seed_rng(loot_seed)
+	var ashen_bonus: float = float(payload.get("ashen_ticket_enemy_health_bonus", 0.0))
+	controller.enemy_health_bonus_multiplier = 1.0 + maxf(0.0, ashen_bonus)
 	_start_level(0)
 	controller.ledger.collectible_flags["mirror_tax_coins"] = int(payload.get("run_coins", 0))
 	controller.ledger.collectible_flags["endless_equation_tags"] = Array(payload.get("endless_equation_tags", [])).duplicate()
 	CollectibleBattleRuntimeScript.on_intents_planned(controller)
-	var ashen_bonus: float = float(payload.get("ashen_ticket_enemy_health_bonus", 0.0))
-	if ashen_bonus > 0.0:
-		for actor_id in controller.actors:
-			var enemy = controller.actors[actor_id]
-			if enemy.team != "enemy" or not enemy.is_alive():
-				continue
-			enemy.max_health = maxi(1, roundi(float(enemy.max_health) * (1.0 + ashen_bonus)))
-			enemy.health = enemy.max_health
 	controller.ledger.collectible_flags["ashen_ticket_enemy_health_bonus_applied"] = ashen_bonus
 	_restore_spring_party_vitals(payload)
 

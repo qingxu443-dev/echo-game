@@ -95,7 +95,12 @@ static func draw_collectibles(view) -> void:
 		row += 1
 	if row == 0:
 		view.draw_string(font, Vector2(336.0, 250.0), "图鉴加载完成。", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, P.TEXT_MUTED)
-	var pages := maxi(1, ceili(visible_ids(view).size() / float(PAGE_SIZE)))
+	var total_ids: int = 0
+	for raw_id in CollectibleCatalogScript.all_ids():
+		var entry: Dictionary = CollectibleCatalogScript.COLLECTIBLES.get(raw_id, {})
+		if str(entry.get("pool", "any")) != "special":
+			total_ids += 1
+	var pages := maxi(1, ceili(total_ids / float(PAGE_SIZE)))
 	if pages > 1:
 		view.draw_string(font, Vector2(604, 596), "%d / %d" % [view.collectible_page + 1, pages], HORIZONTAL_ALIGNMENT_LEFT, 100, 12, P.TEXT_MUTED)
 		if view.collectible_page > 0: _draw_page_button(view, font, PREVIOUS_PAGE, "上一页")

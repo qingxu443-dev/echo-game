@@ -10,6 +10,8 @@ extends RefCounted
 const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
 const CombatMathScript = preload("res://scripts/battle/combat_math.gd")
 const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
+const CharacterCatalogScript = preload("res://scripts/battle/character_catalog.gd")
+const CharacterDefinitionScript = preload("res://scripts/battle/character_definition.gd")
 
 ## Pure preview of the flat reduction, shared with telegraph calculation.
 ## This function never mutates trigger budgets or actor state.
@@ -862,7 +864,7 @@ static func _has_damage_over_time(battle, actor_id: String) -> bool:
 static func _apply_shared_pulse(battle, event: Dictionary) -> void:
 	if not owns(battle, &"col_shared_pulse"):
 		return
-	if not str(event.get("detail", "")).contains("energy="):
+	if not _is_ultimate_skill(battle, event):
 		return
 	var caster_id: String = str(event.get("actor_id", ""))
 	var turn_key: String = "shared_pulse_turn:%d" % battle.turn_number
@@ -1298,25 +1300,40 @@ static func _restore_final_moment_ap_cap(battle) -> void:
 static func _apply_echo_shell(battle, event: Dictionary) -> void:
 	if not owns(battle, &"col_echo_shell") or bool(battle.ledger.collectible_triggered.get("echo_shell", false)):
 		return
-	if not str(event.get("detail", "")).contains("energy="):
+	if not _is_ultimate_skill(battle, event):
 		return
 	var caster_id: String = str(event.get("actor_id", ""))
-	if not battle.statuses.has_status(caster_id, &"absolute_guard"):
-		return
+	var skill_id: String = _skill_id_from_detail(str(event.get("detail", "")))
 	var candidates: Array = []
-	for ally in _team_actors(battle):
-		if ally.actor_id == caster_id or battle.statuses.has_status(ally.actor_id, &"absolute_guard"):
-			continue
-		candidates.append(ally)
+	var copied_status: StringName = &""
+	var target_team: String = ""
+	match skill_id:
+		"absolute_guard":
+			if not battle.statuses.has_status(caster_id, &"absolute_guard"):
+				return
+			copied_status = &"absolute_guard"
+			target_team = "player"
+			for ally in _team_actors(battle):
+				if ally.actor_id != caster_id and not battle.statuses.has_status(ally.actor_id, copied_status):
+					candidates.append(ally)
+		"dest_lee_daybreak_ends":
+			copied_status = &"dest_lee_ignition"
+			target_team = "enemy"
+			for actor_id in battle.actors:
+				var enemy = battle.actors[actor_id]
+				if enemy.team == "enemy" and enemy.is_alive() and not battle.statuses.has_status(enemy.actor_id, copied_status):
+					candidates.append(enemy)
+		_:
+			return
 	if candidates.is_empty():
 		return
 	candidates.sort_custom(func(a, b): return String(a.actor_id) < String(b.actor_id))
-	var index: int = posmod(hash("%s:%d:echo_shell" % [caster_id, battle.turn_number]), candidates.size())
+	var index: int = posmod(hash("%s:%d:%s:echo_shell" % [caster_id, battle.turn_number, String(skill_id)]), candidates.size())
 	var target = candidates[index]
 	var was_dispatching: bool = battle.collectible_dispatching
 	battle.collectible_dispatching = true
-	battle.statuses.apply_status(&"absolute_guard", caster_id, target.actor_id, 1, 1, -1, &"", &"replace")
-	var copied = battle.statuses.get_status(target.actor_id, &"absolute_guard")
+	battle.statuses.apply_status(copied_status, caster_id, target.actor_id, 1, 2, -1, &"", &"replace")
+	var copied = battle.statuses.get_status(target.actor_id, copied_status)
 	if copied != null:
 		copied.enemy_turns_remaining = 1
 	battle.collectible_dispatching = was_dispatching
@@ -1324,7 +1341,8 @@ static func _apply_echo_shell(battle, event: Dictionary) -> void:
 		return
 	battle.ledger.collectible_triggered["echo_shell"] = true
 	battle._emit_event("collectible_effect_resolved", caster_id, target.actor_id,
-		"collectible=col_echo_shell effect=copy_taunt duration=1", {"duration": 1})
+		"collectible=col_echo_shell effect=copy_%s strength=50 duration=1" % String(copied_status),
+		{"status_id": String(copied_status), "duration": 1, "strength": 0.5})
 
 
 
@@ -1534,3 +1552,22 @@ static func _clear_silent_judgment_action(battle, event: Dictionary) -> void:
 		return
 	battle.ledger.collectible_flags.erase("silent_judgment_weakened:%s" % enemy_id)
 	battle.ledger.collectible_flags.erase(active_key)
+
+
+
+static func _skill_id_from_detail(detail: String) -> StringName:
+	for part in detail.split(" "):
+		if str(part).begins_with("skill="):
+			return StringName(str(part).trim_prefix("skill="))
+	return &""
+
+
+static func _is_ultimate_skill(battle, event: Dictionary) -> bool:
+	var caster = battle.actors.get(str(event.get("actor_id", "")))
+	if caster == null or caster.team != "player":
+		return false
+	var sheet = CharacterCatalogScript.get_definition(String(caster.character_id))
+	if sheet == null:
+		return false
+	var ultimate_id: StringName = sheet.skill_id_for_slot(CharacterDefinitionScript.SLOT_ULTIMATE)
+	return ultimate_id != &"" and _skill_id_from_detail(str(event.get("detail", ""))) == ultimate_id

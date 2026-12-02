@@ -5,7 +5,6 @@ const RunScript = preload("res://scripts/spring/spring_run.gd")
 const EventCatalogScript = preload("res://scripts/spring/spring_event_catalog.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const ExplorationScript = preload("res://scripts/spring/spring_collectible_exploration.gd")
-const ItemArtViewScript = preload("res://scripts/ui/item_art_view.gd")
 const CollectibleExplorationScript = preload("res://scripts/spring/spring_collectible_exploration.gd")
 
 func _run() -> void:
@@ -26,7 +25,6 @@ func _run() -> void:
 	_test_route_ledger_pays_once_per_layer_and_survives_save()
 	_test_four_season_thread_heals_only_on_new_dew_kinds()
 	_test_reverse_compass_reveals_one_nonspoiler_fact_per_layer()
-	_test_new_collectibles_have_icon_aliases()
 
 
 
@@ -50,7 +48,7 @@ func _test_full_standard_catalog_is_100_and_all_new_entries_are_pool_eligible() 
 		"col_final_moment", "col_crown_of_zero", "col_unwritten_route", "col_clockwork_kingdom",
 		"col_black_spring", "col_silent_judgment", "col_endless_equation",
 	]
-	_check(new_ids.size() == 43, "the completion batch enumerates all 43 missing designs")
+	_check(new_ids.size() == 43, "the completion batch enumerates all 43 final-batch collectible definitions")
 	for raw_id in new_ids:
 		var id := StringName(raw_id)
 		_check(CatalogScript.has_collectible(id), "%s exists in the final catalogue" % raw_id)
@@ -58,7 +56,6 @@ func _test_full_standard_catalog_is_100_and_all_new_entries_are_pool_eligible() 
 			"%s has a visible name and complete effect description" % raw_id)
 		_check(CatalogScript.effect_of(id).get("kind", "") == "battle_rule",
 			"%s is registered as a runtime battle rule" % raw_id)
-		_check(ItemArtViewScript.ALIASES.has(raw_id), "%s has an image placeholder" % raw_id)
 	var normal := CatalogScript.candidates_for("normal")
 	var elite := CatalogScript.candidates_for("elite")
 	var boss := CatalogScript.candidates_for("boss")
@@ -308,11 +305,6 @@ func _test_route_ledger_pays_once_per_layer_and_survives_save() -> void:
 	if loaded != null:
 		var key: String = "route_ledger_%s_layer_%d" % [String(run.region_id), first_noncombat.layer]
 		_check(bool(loaded.collectible_state.get(key, false)), "completed layer reward remains recorded after loading")
-
-
-func _test_new_collectibles_have_icon_aliases() -> void:
-	for collectible_id in ["col_cracked_porcelain", "col_rootbound_stone", "col_key_of_forgetting", "col_route_ledger", "col_memory_lens", "col_four_season_thread", "col_blood_contract", "col_reverse_compass"]:
-		_check(ItemArtViewScript.ALIASES.has(collectible_id), "%s has a safe icon mapping" % collectible_id)
 
 
 func _test_four_season_thread_heals_only_on_new_dew_kinds() -> void:

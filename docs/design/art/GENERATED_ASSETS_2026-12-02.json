@@ -1,0 +1,1475 @@
+{
+  "date": "2026-12-02",
+  "scope": "81 dedicated Spring collectible icons and two consumable icons; later-region art deferred",
+  "tool": "built-in image_gen; one independent generation per asset, with targeted edits recorded per entry",
+  "preparation": "Godot Image via tools/prepare_generated_art.gd: trim transparent bounds, resize to fit 224px, center on a transparent 256x256 canvas; preserve alpha; do not repaint",
+  "same_item_aliases_retained": [
+    "supply_bundle",
+    "item_field_ration",
+    "item_medicinal_pouch",
+    "item_silk_bandage"
+  ],
+  "existing_vector_art_retained": [
+    "col_mushroom_rage",
+    "col_mushroom_war_spirit"
+  ],
+  "assets": [
+    {
+      "id": "item_spring_draught",
+      "name": "春水煎",
+      "subject": "a squat dark glazed earthenware herbal medicine flask, celadon shoulder, bamboo stopper, faded pink cord and small brass leaf",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory item icon, dedicated 春水煎 (spring herbal draught). Reference image 1 is style reference only: same restrained hand-painted semi-realistic worn material rendering, crisp readable isolated silhouette, subdued colors and soft upper-left lighting. Subject: a small squat dark glazed earthenware medicine flask, pale celadon shoulder, bamboo stopper tied with faded pink cord, small spring leaf decoration and a subtle amber liquid glint. Single centered object, fully visible, no ground, no background, generous transparent margins on all four sides, true transparent alpha. Object should occupy about 75-80% of a square canvas. No text, labels, numbers, frame, UI, watermark, floating particles or cast shadow outside the object. It must read clearly at 48px.",
+      "source": "assets/items/raw/item_spring_draught.png",
+      "runtime": "assets/items/item_spring_draught.png",
+      "source_sha256": "5abcf332ceeb15531977300d867b5c6345b8a675c27d64caf558151383c9556a",
+      "source_bytes": 1043769,
+      "runtime_sha256": "a5720dbdae35c714fdc2d9f0e6587c12eb2d5cfd89d340a6fc201c6783e30b7c",
+      "runtime_bytes": 44124,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "item_traveler_tea",
+      "name": "旅人茶",
+      "subject": "a small aged bronze travel kettle with curved handle and a tied muslin pouch of dried tea leaves, subtle warm amber highlights",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 旅人茶 (item_traveler_tea). Subject: a small aged bronze travel kettle with curved handle and a tied muslin pouch of dried tea leaves, subtle warm amber highlights. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/item_traveler_tea.png",
+      "runtime": "assets/items/item_traveler_tea.png",
+      "source_sha256": "1f4aeb6d4de7147c20ddeba39d63efcf68cfeb9d745aa44e5cd92b5db540b32f",
+      "source_bytes": 1371915,
+      "runtime_sha256": "af2380fa130b9b8b7ae1f6845b06cc821e3b7f57a17d837b5abd2621fb2c5d51",
+      "runtime_bytes": 56026,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_spring_coin_knot",
+      "name": "春绳钱结",
+      "subject": "three weathered brass coins with square holes tightly bound into an intricate faded rose cord knot",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 春绳钱结 (col_spring_coin_knot). Subject: three weathered brass coins with square holes tightly bound into an intricate faded rose cord knot. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_spring_coin_knot.png",
+      "runtime": "assets/items/col_spring_coin_knot.png",
+      "source_sha256": "eb2108db8a5b53904f31400a23e7cb1a22fec83acd29fe9f1707f0358c3a2fb8",
+      "source_bytes": 1158248,
+      "runtime_sha256": "81370ac77951e427889aeff5a67033ceced5d9c8fe3bb01df5ab837a11389453",
+      "runtime_bytes": 46784,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_wayfarer_map_scrap",
+      "name": "旅图碎角",
+      "subject": "a torn triangular corner of an aged parchment travel map with hand-drawn paths and a tiny brass corner fitting, no lettering",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 旅图碎角 (col_wayfarer_map_scrap). Subject: a torn triangular corner of an aged parchment travel map with hand-drawn paths and a tiny brass corner fitting, no lettering. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_wayfarer_map_scrap.png",
+      "runtime": "assets/items/col_wayfarer_map_scrap.png",
+      "source_sha256": "73f4c8496df3559e0dbc243be14a6638bad67fabbc1673766ca353af641a9650",
+      "source_bytes": 1069841,
+      "runtime_sha256": "d8b91a72a6d0a6066848d1c088590d6fda962c4926b48bd276e3600aa5ac59c1",
+      "runtime_bytes": 41176,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_dried_pear",
+      "name": "蜜渍梨干",
+      "subject": "three amber honey-preserved pear slices on a small folded brown waxed cloth, dried golden flesh",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 蜜渍梨干 (col_dried_pear). Subject: three amber honey-preserved pear slices on a small folded brown waxed cloth, dried golden flesh. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_dried_pear.png",
+      "runtime": "assets/items/col_dried_pear.png",
+      "source_sha256": "13587e29a7b689d09c6d503fb385a381cffd81bd361eb258da65c52d7c0c0bf4",
+      "source_bytes": 1363122,
+      "runtime_sha256": "c548066499753691efe5d174f379cb48eba4836ae9a639c3f524e3709fb3cffd",
+      "runtime_bytes": 53111,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_clean_water_skin",
+      "name": "清水皮囊",
+      "subject": "a weathered brown leather waterskin with wooden stopper, stitched seams and worn strap",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 清水皮囊 (col_clean_water_skin). Subject: a weathered brown leather waterskin with wooden stopper, stitched seams and worn strap. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_clean_water_skin.png",
+      "runtime": "assets/items/col_clean_water_skin.png",
+      "source_sha256": "3acb84be477226f688fc88405d19f173d5df1f1d0d63212df5ac744c6b659a3d",
+      "source_bytes": 1221946,
+      "runtime_sha256": "5c88baaa91c12396d1660a7fc011282537bbeb8db3f59313878b048865fa4f16",
+      "runtime_bytes": 53371,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_mossy_compass",
+      "name": "苔纹罗盘",
+      "subject": "an open tarnished bronze pocket compass with fine moss creeping around the rim, single clear red needle",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 苔纹罗盘 (col_mossy_compass). Subject: an open tarnished bronze pocket compass with fine moss creeping around the rim, single clear red needle. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_mossy_compass.png",
+      "runtime": "assets/items/col_mossy_compass.png",
+      "source_sha256": "bb377482f6200c1c8ebf48de715c7a5552832aa6146b5edf3638dfc478298d15",
+      "source_bytes": 1069549,
+      "runtime_sha256": "69014603dcf336868573bc418f9cc9ed3c3a7426d46aacf3bb7f31a2f86a66b3",
+      "runtime_bytes": 46922,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_warm_ash",
+      "name": "温炉余灰",
+      "subject": "a shallow cracked iron bowl of soft gray fireplace ash with a small dim amber ember at its center",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 温炉余灰 (col_warm_ash). Subject: a shallow cracked iron bowl of soft gray fireplace ash with a small dim amber ember at its center. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_warm_ash.png",
+      "runtime": "assets/items/col_warm_ash.png",
+      "source_sha256": "bfb051b908aa500ef68e7b87506e8a36dc3eb2ad031582e8630a43a05f841728",
+      "source_bytes": 928941,
+      "runtime_sha256": "29bdf88008df4daf81d08fc3a50c78c481c755daf55dd009454a09c39b7cc632",
+      "runtime_bytes": 36875,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_blunt_training_ring",
+      "name": "钝口练习环",
+      "subject": "a thick blunt iron practice weapon ring, worn silver edges and dark leather grip on one arc",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 钝口练习环 (col_blunt_training_ring). Subject: a thick blunt iron practice weapon ring, worn silver edges and dark leather grip on one arc. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_blunt_training_ring.png",
+      "runtime": "assets/items/col_blunt_training_ring.png",
+      "source_sha256": "d54bb521672d4aba773f226b609aee78b6a3e6d66da7ea81e306a3d711b3d850",
+      "source_bytes": 846004,
+      "runtime_sha256": "c384b4232b7e9f2d816a2b9d718482ec831877cdbe4e366c469200ce49a3128e",
+      "runtime_bytes": 37091,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_guard_thread",
+      "name": "守门红线",
+      "subject": "a tightly knotted loop of old crimson guardian thread tied around a simple iron gate-shaped charm",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 守门红线 (col_guard_thread). Subject: a tightly knotted loop of old crimson guardian thread tied around a simple iron gate-shaped charm. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_guard_thread.png",
+      "runtime": "assets/items/col_guard_thread.png",
+      "source_sha256": "bf9a5e7f71a7f858974024f6b2e9bd6f87f88100811f5926c5c403ab607dd270",
+      "source_bytes": 781896,
+      "runtime_sha256": "585ca2d1e2dbbd0ca0b866181b2cb69847ebef3dafe45428aed1bf62c2a0efcc",
+      "runtime_bytes": 37201,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_scorched_seed",
+      "name": "焦籽",
+      "subject": "one large charred seed split to reveal a tiny warm amber living core, rough burnt husk",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 焦籽 (col_scorched_seed). Subject: one large charred seed split to reveal a tiny warm amber living core, rough burnt husk. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_scorched_seed.png",
+      "runtime": "assets/items/col_scorched_seed.png",
+      "source_sha256": "89060bfa47ef94d9c567b2847d48afa7b70588617a8fd1509c7d0ea8dd96e67c",
+      "source_bytes": 1140702,
+      "runtime_sha256": "f17ad4fc78ed8799ba786022e3b36f2bdb2c6bc4c51362bf816814a557ab09eb",
+      "runtime_bytes": 46977,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_broken_arrowhead",
+      "name": "断箭镞",
+      "subject": "a chipped dark steel arrowhead with a broken wooden shaft and frayed binding",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 断箭镞 (col_broken_arrowhead). Subject: a chipped dark steel arrowhead with a broken wooden shaft and frayed binding. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_broken_arrowhead.png",
+      "runtime": "assets/items/col_broken_arrowhead.png",
+      "source_sha256": "1bdf37dd00dd4582c2b79f052a1075e8fcb8b47afb4fd9800578ddd90e1b4487",
+      "source_bytes": 703473,
+      "runtime_sha256": "f7772b0ad01e4341836a86ecb9f4179c7c82ec9c34e175d3115a8023c73657e1",
+      "runtime_bytes": 31579,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_silk_step",
+      "name": "软底布鞋",
+      "subject": "a pair of soft faded charcoal cloth shoes with stitched soles and light linen laces",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 软底布鞋 (col_silk_step). Subject: a pair of soft faded charcoal cloth shoes with stitched soles and light linen laces. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_silk_step.png",
+      "runtime": "assets/items/col_silk_step.png",
+      "source_sha256": "d9c4b3790d602851c69d6e3cd1ddc5d80c22034c80a62200bf13f27134631490",
+      "source_bytes": 1243903,
+      "runtime_sha256": "c01d8cf8304c10397c053ae064ebf2afe933419f087bb03336c2882ea132af27",
+      "runtime_bytes": 49852,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_stone_button",
+      "name": "青石纽扣",
+      "subject": "a single large blue-gray stone button with four sewing holes and a short pale thread",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 青石纽扣 (col_stone_button). Subject: a single large blue-gray stone button with four sewing holes and a short pale thread. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_stone_button.png",
+      "runtime": "assets/items/col_stone_button.png",
+      "source_sha256": "ff844cff89901cb1288624614d6666e149e77109a6d2555690297fca0ee073de",
+      "source_bytes": 1267150,
+      "runtime_sha256": "1fca33c3fde5922f71bebc37356b50c64a67af8029c057039af649c1c05cb8b4",
+      "runtime_bytes": 51597,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_petal_ink",
+      "name": "花瓣墨",
+      "subject": "a small black stone inkpot holding dark rose ink with two crushed pink petals at its lip",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 花瓣墨 (col_petal_ink). Subject: a small black stone inkpot holding dark rose ink with two crushed pink petals at its lip. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_petal_ink.png",
+      "runtime": "assets/items/col_petal_ink.png",
+      "source_sha256": "137d3e8ca4465c429c69756c04fb7a67b143cbd6b42fc241fe3396098e672f7a",
+      "source_bytes": 1051217,
+      "runtime_sha256": "4966f0906abb8a98551ce3d5324d93a854d71776e4eaae6c3f27503c3b141bac",
+      "runtime_bytes": 44047,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_cinder_glove",
+      "name": "灰烬手套",
+      "subject": "a single soot-stained dark leather glove with a worn copper knuckle plate and gray ash seams",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 灰烬手套 (col_cinder_glove). Subject: a single soot-stained dark leather glove with a worn copper knuckle plate and gray ash seams. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_cinder_glove.png",
+      "runtime": "assets/items/col_cinder_glove.png",
+      "source_sha256": "a85ac442cf8fa33a69fe5bb3b5a390cedcf336f6d9f586836984659f96587440",
+      "source_bytes": 946880,
+      "runtime_sha256": "c33e0829cf12c38cf56ddbce454916ba9bea4b700894e5b0a58debf25b746980",
+      "runtime_bytes": 39820,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_oath_scrap",
+      "name": "誓词残页",
+      "subject": "a torn piece of old parchment folded beneath a broken dark red wax seal, faint unlettered pen scratches",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 誓词残页 (col_oath_scrap). Subject: a torn piece of old parchment folded beneath a broken dark red wax seal, faint unlettered pen scratches. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_oath_scrap.png",
+      "runtime": "assets/items/col_oath_scrap.png",
+      "source_sha256": "3d296f46107e88ad2e099e7c90e0c5997d8055f04dedad69333eeee853ef8456",
+      "source_bytes": 1099515,
+      "runtime_sha256": "522543cb287a674ca62d384d969fe606507864a2b689bbfc0fe13f354b2e86a8",
+      "runtime_bytes": 42741,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_dull_bell",
+      "name": "哑铃铛",
+      "subject": "a small tarnished bronze bell with a blunt chipped rim and short faded red hanging cord",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 哑铃铛 (col_dull_bell). Subject: a small tarnished bronze bell with a blunt chipped rim and short faded red hanging cord. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_dull_bell.png",
+      "runtime": "assets/items/col_dull_bell.png",
+      "source_sha256": "f6c2556559ae1d646cbd671a396ba247f2e00dbe388f12d2a2da1982fa55adde",
+      "source_bytes": 824548,
+      "runtime_sha256": "6a3f061bd277f48847630a3db50fea7f1c7a8eee714faf0c26a70e118fac2330",
+      "runtime_bytes": 36666,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_medicinal_sachet",
+      "name": "药香小袋",
+      "subject": "a small tightly sewn olive linen herbal sachet with an old brass clasp and two dried herb tips",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 药香小袋 (col_medicinal_sachet). Subject: a small tightly sewn olive linen herbal sachet with an old brass clasp and two dried herb tips. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_medicinal_sachet.png",
+      "runtime": "assets/items/col_medicinal_sachet.png",
+      "source_sha256": "dadcc7eddeeb040851d2794d6a2a40d7667741e54d907cfcfcc4bd8fbf4ca70b",
+      "source_bytes": 1248931,
+      "runtime_sha256": "14d1b288f75446300241e199069d4a28f05fcdb5f5d28a817f1c2e7599c31dfd",
+      "runtime_bytes": 49736,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_rain_thread",
+      "name": "雨丝",
+      "subject": "a spool of pale blue rain-damp thread with tiny clear water beads and a worn wooden core",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 雨丝 (col_rain_thread). Subject: a spool of pale blue rain-damp thread with tiny clear water beads and a worn wooden core. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_rain_thread.png",
+      "runtime": "assets/items/col_rain_thread.png",
+      "source_sha256": "15199d8aacc1777cf26feda449c4399e4ede4254c5b1c39521b60488b1c74d31",
+      "source_bytes": 1001221,
+      "runtime_sha256": "2bd4904357facac312756371f7779f0292fbd7844f1be48ab42e786e111bc944",
+      "runtime_bytes": 42415,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_enemy_notebook",
+      "name": "敌情札记",
+      "subject": "a battered dark leather field notebook opened to small tactical sketches of silhouettes, no readable text",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 敌情札记 (col_enemy_notebook). Subject: a battered dark leather field notebook opened to small tactical sketches of silhouettes, no readable text. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_enemy_notebook.png",
+      "runtime": "assets/items/col_enemy_notebook.png",
+      "source_sha256": "2f6b949269da30cbc921917b582111b95c540c89ecf47d7155549cbfeb86944c",
+      "source_bytes": 1619696,
+      "runtime_sha256": "a20542f330b30d9e0087db40cf5d8efb40a5c89782511995d55727fb6702cbfb",
+      "runtime_bytes": 63879,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_bamboo_token",
+      "name": "竹节令",
+      "subject": "a short weathered green bamboo tally token tied with a single brown cord, simple carved geometric notch",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 竹节令 (col_bamboo_token). Subject: a short weathered green bamboo tally token tied with a single brown cord, simple carved geometric notch. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_bamboo_token.png",
+      "runtime": "assets/items/col_bamboo_token.png",
+      "source_sha256": "2d69a8dbd7d35d417f2f4fdfd7297d754bcf4828d24baaa6a3a3338538fda8bc",
+      "source_bytes": 712381,
+      "runtime_sha256": "34e3191106690e1a23223af1e1947d09422f3f55baa8f221f145b8e8c3d9370e",
+      "runtime_bytes": 29785,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_faded_ribbon",
+      "name": "褪色缎带",
+      "subject": "a loose curling faded pink silk ribbon with frayed silver-gray ends and a small knot",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 褪色缎带 (col_faded_ribbon). Subject: a loose curling faded pink silk ribbon with frayed silver-gray ends and a small knot. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_faded_ribbon.png",
+      "runtime": "assets/items/col_faded_ribbon.png",
+      "source_sha256": "1ed1a7688442ff6e8df6d8490adae7338fc30268a47b36d47e3e313e834cfe2b",
+      "source_bytes": 813638,
+      "runtime_sha256": "218a9260ce0096d1e1d9c29048cb23d3bee180bf1407c85a3e6763025a44ec0a",
+      "runtime_bytes": 36926,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_sakura_seed",
+      "name": "樱种",
+      "subject": "one polished deep brown cherry seed in a cracked pale shell with a tiny pink shoot",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 樱种 (col_sakura_seed). Subject: one polished deep brown cherry seed in a cracked pale shell with a tiny pink shoot. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_sakura_seed.png",
+      "runtime": "assets/items/col_sakura_seed.png",
+      "edits": [
+        {
+          "prompt": "Use case: precise-object-edit. Edit target: the provided game inventory image. Remove ALL fog, smoke, mist, cloudy gray/white background, halo, surrounding gradients, ground plane and external cast shadow. Keep only the cherry seed, cracked pale husk and pink sprout. Preserve the exact solid subject, its shape, painting style, materials, colors, lighting, orientation and relative proportions. Keep reflections and shading INSIDE the object. Every pixel outside the physical object must be completely transparent alpha, with clean close-cut subject edges and clear margins. No new objects, text, frame or atmosphere. This is an isolated inventory cutout, with no environment whatsoever.",
+          "tool": "built-in image_gen",
+          "transparent_background": true,
+          "reference_source_sha256": "e590eaabcc9330bc630ff1ef7f62b2951c2588f427a6755b568905decfa2a330"
+        },
+        {
+          "prompt": "Use case: background-extraction. Remove the background entirely from this uploaded image. Keep ONLY the cherry seed, the cracked shell and the pink sprout. Delete the large cloudy gray area behind and above them. Outside the hard physical silhouette must be empty transparent alpha, including all space above the shell. Preserve the illustrated foreground object exactly. Clean product cutout with ordinary one-pixel antialiasing at the edge only. No mist, no haze, no glow, no backdrop, no gray or white background pixels. Transparent background.",
+          "tool": "built-in image_gen",
+          "transparent_background": true,
+          "reference_source_sha256": "dd0240e0370ed3be604ee1581673769173da7db7952b25aae902bc9b420932cd"
+        }
+      ],
+      "source_sha256": "f978bc71ffa40abf74548abe39f8c542345820534506efaa0864b26e25fcbc43",
+      "source_bytes": 1017416,
+      "runtime_sha256": "d19c153d7071d5c59a1eaf017cebabf03f315def768a3b9e66a7eeb2da1cba43",
+      "runtime_bytes": 46874,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_black_salt",
+      "name": "黑盐",
+      "subject": "a small open black ceramic salt cup filled with angular dark charcoal salt crystals",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 黑盐 (col_black_salt). Subject: a small open black ceramic salt cup filled with angular dark charcoal salt crystals. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_black_salt.png",
+      "runtime": "assets/items/col_black_salt.png",
+      "source_sha256": "5e734c56d7f92918c7495736eec13a7ee329bc532a3cff5b5a37808f00b0f950",
+      "source_bytes": 871672,
+      "runtime_sha256": "3d5357ba0cf26f5b6e65c844a23034525826826b04c5223e16d4d418446e151e",
+      "runtime_bytes": 35397,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_guardian_chalk",
+      "name": "守阵粉笔",
+      "subject": "three short ivory chalk sticks bound with blue-gray string beside one simple chalk fragment",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 守阵粉笔 (col_guardian_chalk). Subject: three short ivory chalk sticks bound with blue-gray string beside one simple chalk fragment. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_guardian_chalk.png",
+      "runtime": "assets/items/col_guardian_chalk.png",
+      "source_sha256": "6bba9eea4c3004182a6c9e3616fce66d0077bd12fc8ca9d437aefcb8a5816ead",
+      "source_bytes": 902094,
+      "runtime_sha256": "8258ff61bc6952fcf6b8f2b60bf97eb515f41f8397c07d4c1e676892ccdc5314",
+      "runtime_bytes": 38199,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_empty_vial",
+      "name": "空花露瓶",
+      "subject": "a visibly empty clear glass vial with a tarnished silver collar and cork resting next to it",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 空花露瓶 (col_empty_vial). Subject: a visibly empty clear glass vial with a tarnished silver collar and cork resting next to it. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_empty_vial.png",
+      "runtime": "assets/items/col_empty_vial.png",
+      "source_sha256": "7cc4637695c3fcee9f9bfc92d0fbada56660f19ce1629cc5ccb6e11775941640",
+      "source_bytes": 1046623,
+      "runtime_sha256": "9e29a7d627f93f5845d15d56fc710f6a6e52534bc84bcc11c62f3b927666f85e",
+      "runtime_bytes": 42953,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_stopped_watch",
+      "name": "停摆的怀表",
+      "subject": "an open tarnished silver pocket watch with visibly broken hands and a short chain, no letters or numerals",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 停摆的怀表 (col_stopped_watch). Subject: an open tarnished silver pocket watch with visibly broken hands and a short chain, no letters or numerals. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_stopped_watch.png",
+      "runtime": "assets/items/col_stopped_watch.png",
+      "source_sha256": "9d14d29586b29912ad08e77f714d8186c2948ed9013be89c2864f57418a44cc4",
+      "source_bytes": 1312974,
+      "runtime_sha256": "893878b9a8bcce456b42707bf9b4ec64d16f08b0df8d0544b99084f4fd14311d",
+      "runtime_bytes": 55413,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_pierced_coin",
+      "name": "穿钉银币",
+      "subject": "one weathered brass coin pierced near its rim by a thin steel spike, no lettering",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 穿钉银币 (col_pierced_coin). Subject: one weathered brass coin pierced near its rim by a thin steel spike, no lettering. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_pierced_coin.png",
+      "runtime": "assets/items/col_pierced_coin.png",
+      "source_sha256": "2a025d3f7e4039928bf3c72bf9d31c850d8a95f69ed8d8f1e750e78a26ab4cde",
+      "source_bytes": 987071,
+      "runtime_sha256": "34181173c8e6e209747c5d3a1ca9769a8b97c02f5b4e2bf6919acceb6d7a5aad",
+      "runtime_bytes": 38353,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_shared_cup",
+      "name": "共饮杯",
+      "subject": "a broad worn pewter drinking cup with two opposing handles and a repaired seam",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 共饮杯 (col_shared_cup). Subject: a broad worn pewter drinking cup with two opposing handles and a repaired seam. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_shared_cup.png",
+      "runtime": "assets/items/col_shared_cup.png",
+      "source_sha256": "66f094048dbcad6ac979477d5bb9fcb7addddf5b40efb49d4f11020803470752",
+      "source_bytes": 1148109,
+      "runtime_sha256": "c737fd3c2be5f252e73c7d7891401c66ccfc6dd55b691b81a4cf08914e932818",
+      "runtime_bytes": 48260,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_moon_bandage",
+      "name": "月照绷带",
+      "subject": "a neatly rolled pale linen bandage with a small crescent-shaped silver clasp and loose end",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 月照绷带 (col_moon_bandage). Subject: a neatly rolled pale linen bandage with a small crescent-shaped silver clasp and loose end. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_moon_bandage.png",
+      "runtime": "assets/items/col_moon_bandage.png",
+      "source_sha256": "70296b47d04b90ae95cb0b6c1e7777a0e1aac8aa17e7caacce782e8508dd572f",
+      "source_bytes": 1158759,
+      "runtime_sha256": "68bb4dc2a2eae9fa91d43e47c1ee1f2f14145c5c92528f8602348003771382a7",
+      "runtime_bytes": 45476,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_undying_stoneheart",
+      "name": "不朽石心",
+      "subject": "a rough heavy dark stone heart with repaired golden fissures and a tiny dull red center",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 不朽石心 (col_undying_stoneheart). Subject: a rough heavy dark stone heart with repaired golden fissures and a tiny dull red center. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_undying_stoneheart.png",
+      "runtime": "assets/items/col_undying_stoneheart.png",
+      "source_sha256": "4fa659b23aea8b84a4b4b6539aa844728ce76cc3f71e31e47517c83f7ae6369e",
+      "source_bytes": 1248039,
+      "runtime_sha256": "bc097a84faed29e3c327e9c0dd2233d070d4dfcb7313da12969e7220d841e502",
+      "runtime_bytes": 54086,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_cracked_porcelain",
+      "name": "裂面的白瓷",
+      "subject": "a broken white porcelain teacup with blue-gray glaze details and visible golden repair seams",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 裂面的白瓷 (col_cracked_porcelain). Subject: a broken white porcelain teacup with blue-gray glaze details and visible golden repair seams. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_cracked_porcelain.png",
+      "runtime": "assets/items/col_cracked_porcelain.png",
+      "source_sha256": "b185c286e1e152f459a4617de83f87781ab42010f2ad6f892e42e8c7935aef23",
+      "source_bytes": 1087902,
+      "runtime_sha256": "d6245711a80331dd69f6488e6df66e72fcde622ecb634098b1a6aa2009f0d1f7",
+      "runtime_bytes": 44804,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_rootbound_stone",
+      "name": "盘根石",
+      "subject": "a palm-sized gray river stone held tightly by a cage of old brown roots",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 盘根石 (col_rootbound_stone). Subject: a palm-sized gray river stone held tightly by a cage of old brown roots. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_rootbound_stone.png",
+      "runtime": "assets/items/col_rootbound_stone.png",
+      "source_sha256": "ea489a00cca602dd292e003282429bf121c29b12225167db100c3c454eacec7b",
+      "source_bytes": 1165293,
+      "runtime_sha256": "1fa4cbdfe83682e4579195f9d5c8b00ab5e61b6ef73aeae38e0026f6e2d2b07c",
+      "runtime_bytes": 49672,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_key_of_forgetting",
+      "name": "遗忘之钥",
+      "subject": "an ancient long iron key with an almost erased ring-shaped head and pale worn teeth",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 遗忘之钥 (col_key_of_forgetting). Subject: an ancient long iron key with an almost erased ring-shaped head and pale worn teeth. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_key_of_forgetting.png",
+      "runtime": "assets/items/col_key_of_forgetting.png",
+      "source_sha256": "57b2fff78ad53c3d500d1f2311b990e4318e81299ea27c63a7addb3984f1f378",
+      "source_bytes": 426905,
+      "runtime_sha256": "83a2f916af7351d1152d32dfa9b7dcdf79ae411f8aeab0a289295757a5cf25bf",
+      "runtime_bytes": 20107,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_route_ledger",
+      "name": "路线账册",
+      "subject": "a thick travel ledger with dark leather cover, uneven paper tabs and a brass route clasp, no text",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 路线账册 (col_route_ledger). Subject: a thick travel ledger with dark leather cover, uneven paper tabs and a brass route clasp, no text. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_route_ledger.png",
+      "runtime": "assets/items/col_route_ledger.png",
+      "source_sha256": "affdb3b736c733124d71f466414d5aca7b55311b7cff449ece75e2c6e6a22299",
+      "source_bytes": 1728494,
+      "runtime_sha256": "6203ba6bc930c784210a94121bc556ffc911e2220e0e23ebe1e58ecc560945dd",
+      "runtime_bytes": 64467,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_memory_lens",
+      "name": "记忆透镜",
+      "subject": "a cloudy convex crystal lens in a worn brass holder with a faint reflected pale pink fragment",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 记忆透镜 (col_memory_lens). Subject: a cloudy convex crystal lens in a worn brass holder with a faint reflected pale pink fragment. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_memory_lens.png",
+      "runtime": "assets/items/col_memory_lens.png",
+      "source_sha256": "0299dba1967f6beeb7987f3efde2e9114cd428785ad9696319a672816aaf9a54",
+      "source_bytes": 1373292,
+      "runtime_sha256": "23f722f3ab1a6306604045a5029d426b1493ef06a98d7640ba97a80559e07a29",
+      "runtime_bytes": 51973,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_four_season_thread",
+      "name": "四时丝线",
+      "subject": "four loops of aged silk thread in restrained pink, amber, rust and icy blue tied into one orderly braid",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 四时丝线 (col_four_season_thread). Subject: four loops of aged silk thread in restrained pink, amber, rust and icy blue tied into one orderly braid. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_four_season_thread.png",
+      "runtime": "assets/items/col_four_season_thread.png",
+      "source_sha256": "891fe238c40d255af7f44cc9685aba5375bc09ed24277d804d28675a143a313d",
+      "source_bytes": 1132096,
+      "runtime_sha256": "6a21022ca1d38df3298e32116bff907251709f7670c6301f0dd222356bbf2db4",
+      "runtime_bytes": 46958,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_blood_contract",
+      "name": "血色契据",
+      "subject": "a folded aged parchment contract with a deep crimson wax seal and a dark red diagonal stain, no lettering",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 血色契据 (col_blood_contract). Subject: a folded aged parchment contract with a deep crimson wax seal and a dark red diagonal stain, no lettering. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_blood_contract.png",
+      "runtime": "assets/items/col_blood_contract.png",
+      "source_sha256": "2a791fef539dce5f92c1f9f1a32530b2275439402caf082664f7240cf7b0e000",
+      "source_bytes": 1583916,
+      "runtime_sha256": "1ad1ef9669c30e1ce315fbc898a5dbb8b17351204cdfc86319a530407e6f67b5",
+      "runtime_bytes": 59304,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_reverse_compass",
+      "name": "逆针罗盘",
+      "subject": "a blackened silver compass with a reversed double-ended needle and cracked circular glass, no text",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 逆针罗盘 (col_reverse_compass). Subject: a blackened silver compass with a reversed double-ended needle and cracked circular glass, no text. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_reverse_compass.png",
+      "runtime": "assets/items/col_reverse_compass.png",
+      "source_sha256": "29b4e315d83c48d69ece471f032fbd032b709a6d84d622f65d9b7aa247f4acde",
+      "source_bytes": 1260516,
+      "runtime_sha256": "f7a1a5b7eb63ca3ce77131e2aec98578a13a38ade25ad514c68479bbbb38d158",
+      "runtime_bytes": 52880,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_warmth_flask",
+      "name": "余温瓶",
+      "subject": "a tall slim insulated copper flask wrapped in worn russet leather with a dim amber seam",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 余温瓶 (col_warmth_flask). Subject: a tall slim insulated copper flask wrapped in worn russet leather with a dim amber seam. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_warmth_flask.png",
+      "runtime": "assets/items/col_warmth_flask.png",
+      "source_sha256": "c40385886041f9d253124ecd04116b76161261b39fa914b9f11d3fc6b4b1fda1",
+      "source_bytes": 848563,
+      "runtime_sha256": "6a9747a3c5586d7be92732139b97c8b9285725ea2fcf1ac7b3043592f3e38f5b",
+      "runtime_bytes": 34780,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_silent_spur",
+      "name": "无声马刺",
+      "subject": "one antique blackened steel riding spur with a small smooth wheel wrapped in gray cloth",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 无声马刺 (col_silent_spur). Subject: one antique blackened steel riding spur with a small smooth wheel wrapped in gray cloth. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_silent_spur.png",
+      "runtime": "assets/items/col_silent_spur.png",
+      "source_sha256": "c4a40bc9ecf555ca0253d53245e5e08e3b13514db0b8343c19a5c83a3d6a7abb",
+      "source_bytes": 820460,
+      "runtime_sha256": "39c988eacf8a4c2447ee0306c1ae95c889c3be4fd8da90b8da676899716b1221",
+      "runtime_bytes": 35146,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_hunters_lens",
+      "name": "猎手镜片",
+      "subject": "a heavy smoke-colored hunter monocle with a pointed brass rim and fine leather strap",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 猎手镜片 (col_hunters_lens). Subject: a heavy smoke-colored hunter monocle with a pointed brass rim and fine leather strap. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_hunters_lens.png",
+      "runtime": "assets/items/col_hunters_lens.png",
+      "source_sha256": "c678e3d3b2a69f0d92e4294b3ba46f57593156e0dcc364c4536e986a4846967c",
+      "source_bytes": 809255,
+      "runtime_sha256": "de1dfee756d395a001f74c635aa2b5a355ff5f7a6eaaec364fcf2e50cb665916",
+      "runtime_bytes": 37510,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_broken_mask",
+      "name": "裂面具",
+      "subject": "a cracked half of an ivory theatrical face mask with one dark eye opening and fractured edge",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 裂面具 (col_broken_mask). Subject: a cracked half of an ivory theatrical face mask with one dark eye opening and fractured edge. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_broken_mask.png",
+      "runtime": "assets/items/col_broken_mask.png",
+      "source_sha256": "99b12a50f9a268e0698d9ad4160a3cc4a88689a34af28cf0dbcc9ec35357a35a",
+      "source_bytes": 877372,
+      "runtime_sha256": "b9e9109763a214264dbeec53da279d6a54869f3db130c9a77a7414f9ddc48377",
+      "runtime_bytes": 36796,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_last_petals",
+      "name": "末瓣",
+      "subject": "three last pale pink cherry petals preserved within a small open silver locket",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 末瓣 (col_last_petals). Subject: three last pale pink cherry petals preserved within a small open silver locket. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_last_petals.png",
+      "runtime": "assets/items/col_last_petals.png",
+      "source_sha256": "5b7e9bcfae96bff17bce99b7c646523440ae7157ed4d66e2730dcca84cbc3586",
+      "source_bytes": 1314751,
+      "runtime_sha256": "3a8f5a1530370ffdbf7cefedb264f1ff4cb35f22ac75215fef7590ae19b7b97e",
+      "runtime_bytes": 55740,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_scout_pin",
+      "name": "斥候别针",
+      "subject": "an old bronze scout cloak pin shaped like a narrow arrow over a simple folded feather",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 斥候别针 (col_scout_pin). Subject: an old bronze scout cloak pin shaped like a narrow arrow over a simple folded feather. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_scout_pin.png",
+      "runtime": "assets/items/col_scout_pin.png",
+      "source_sha256": "f3cf2dae8748be1bbe9c641c083263042abbb8c403cb93e324e8fee9a196deaf",
+      "source_bytes": 748215,
+      "runtime_sha256": "9cb54040dad8ba18a12c7d9adec38ab7d099a7b2d7b40ad822f4097980509a49",
+      "runtime_bytes": 31146,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_debt_note",
+      "name": "无名债券",
+      "subject": "a rolled faded debt paper bound by a black ribbon and a small worn brass coin, no readable marks",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 无名债券 (col_debt_note). Subject: a rolled faded debt paper bound by a black ribbon and a small worn brass coin, no readable marks. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_debt_note.png",
+      "runtime": "assets/items/col_debt_note.png",
+      "source_sha256": "61274b4d0a97885571a7360585d5141e656cc59eadfd2e69ff0c1b56bd47ac3e",
+      "source_bytes": 1119303,
+      "runtime_sha256": "f4540732beff7e0c91b8060734de3f7d9bedb114fe94990ef73992327ddb1738",
+      "runtime_bytes": 44141,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_hungry_blade",
+      "name": "饥饿之刃",
+      "subject": "a short sinister chipped dagger with a toothed dark steel edge and muted red vein in the blade",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 饥饿之刃 (col_hungry_blade). Subject: a short sinister chipped dagger with a toothed dark steel edge and muted red vein in the blade. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_hungry_blade.png",
+      "runtime": "assets/items/col_hungry_blade.png",
+      "source_sha256": "164ae02ef19f3b0098af9cc44d063697a2f134b2eb7a373eb99d9a1ffa06a16d",
+      "source_bytes": 594267,
+      "runtime_sha256": "37a8212d47cf0d433c892788bd01cf363396f534976e6fdcdf859fe053144dcc",
+      "runtime_bytes": 27222,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_empty_throne",
+      "name": "空王座",
+      "subject": "a small heavy dark stone throne with an unmistakably empty seat, broken crown carved into its back",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 空王座 (col_empty_throne). Subject: a small heavy dark stone throne with an unmistakably empty seat, broken crown carved into its back. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_empty_throne.png",
+      "runtime": "assets/items/col_empty_throne.png",
+      "source_sha256": "f823d5b869ac940f0b74e09ad087fdfd5b22a880c264447a0bb7a853aba24d11",
+      "source_bytes": 1432590,
+      "runtime_sha256": "9b56f7316fca2151e8abe6a312e8d00e3ac8d0f7fae3a0e6e68d7549ced7e1e6",
+      "runtime_bytes": 54840,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_echo_shell",
+      "name": "回声空壳",
+      "subject": "a single weathered spiraling shell with pearly blue-gray inner chambers and a subtle amber resonance line",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 回声空壳 (col_echo_shell). Subject: a single weathered spiraling shell with pearly blue-gray inner chambers and a subtle amber resonance line. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_echo_shell.png",
+      "runtime": "assets/items/col_echo_shell.png",
+      "source_sha256": "2d5cb2e07ce68b74db3bb701bc492de68ff7a58f5f72e2f01175fd9643e1bf1c",
+      "source_bytes": 1048190,
+      "runtime_sha256": "f765c7f648d3b52805f67ea8ea35eb05fa41bd4eae9da41ef2a370ca5f063ab0",
+      "runtime_bytes": 44525,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_grave_compass",
+      "name": "墓园罗盘",
+      "subject": "an aged compass built into a small coffin-shaped blackened metal case, gray stone needle",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 墓园罗盘 (col_grave_compass). Subject: an aged compass built into a small coffin-shaped blackened metal case, gray stone needle. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_grave_compass.png",
+      "runtime": "assets/items/col_grave_compass.png",
+      "source_sha256": "0c15b42115fed2fcbf134657c69cd7e13ed3f3ee17f4c6b82b47c1f516d03b99",
+      "source_bytes": 1020507,
+      "runtime_sha256": "c6ac41132c1d866d298f3c26f5b792a6c4c117b5fcd145494d321d83657edb11",
+      "runtime_bytes": 41025,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_salt_of_mercy",
+      "name": "慈悲之盐",
+      "subject": "a shallow pale stone bowl with white salt crystals and one small silver tear-shaped charm",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 慈悲之盐 (col_salt_of_mercy). Subject: a shallow pale stone bowl with white salt crystals and one small silver tear-shaped charm. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_salt_of_mercy.png",
+      "runtime": "assets/items/col_salt_of_mercy.png",
+      "source_sha256": "513d850ecdfbfd6949df2400fe45997c602855529192d35e583568d21702493b",
+      "source_bytes": 893674,
+      "runtime_sha256": "279a0725620db065906d3f8826572310c61c4748928564d172016751284181b8",
+      "runtime_bytes": 37543,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_copper_choir",
+      "name": "铜合唱",
+      "subject": "three tiny differently sized copper bells joined by an old bronze arch, distinctive unified object",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 铜合唱 (col_copper_choir). Subject: three tiny differently sized copper bells joined by an old bronze arch, distinctive unified object. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_copper_choir.png",
+      "runtime": "assets/items/col_copper_choir.png",
+      "source_sha256": "97bbf55e716d3dea4dc878e57601b9e35801f6c199458a4333a670fe2f054f3e",
+      "source_bytes": 1062086,
+      "runtime_sha256": "7eef96caa5a8f5c3f4e0234fbdbb4d1dbbdc5fda2bdb252d798eb496585a37ee",
+      "runtime_bytes": 46493,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_ashen_ticket",
+      "name": "灰烬车票",
+      "subject": "a single scorched admission ticket with a clipped corner, black ash edges and faded geometric stamp, no letters",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 灰烬车票 (col_ashen_ticket). Subject: a single scorched admission ticket with a clipped corner, black ash edges and faded geometric stamp, no letters. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_ashen_ticket.png",
+      "runtime": "assets/items/col_ashen_ticket.png",
+      "source_sha256": "4f453461345e0f9395b5382112f09c00e3470dfeed1507533c19ae7215c3e65d",
+      "source_bytes": 1118770,
+      "runtime_sha256": "ec5add880b1ba9d5d31a2a1ec0287816270d98ceed626d585bf129e6014fee47",
+      "runtime_bytes": 41526,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_false_star",
+      "name": "伪星",
+      "subject": "a tarnished five-point metal star whose hollow center holds an obviously cracked smoky glass bead",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 伪星 (col_false_star). Subject: a tarnished five-point metal star whose hollow center holds an obviously cracked smoky glass bead. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_false_star.png",
+      "runtime": "assets/items/col_false_star.png",
+      "source_sha256": "f724fc41a312b94c01a96991efe5ed2294c83605c14a324f297ed084b4a6e6fd",
+      "source_bytes": 1019634,
+      "runtime_sha256": "99bf7864cb624b1b9578e0478c1f77dc4d7d0b4bfdad1fe9e66b79a992fc0fbc",
+      "runtime_bytes": 43669,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_myriad_shard",
+      "name": "万象裂晶",
+      "subject": "a cluster of irregular smoky crystal shards held together by a thin aged gold wire cage",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 万象裂晶 (col_myriad_shard). Subject: a cluster of irregular smoky crystal shards held together by a thin aged gold wire cage. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_myriad_shard.png",
+      "runtime": "assets/items/col_myriad_shard.png",
+      "edits": [
+        {
+          "prompt": "Use case: precise-object-edit. Edit target: the provided crystal inventory icon. Remove ALL smoke, fog, mist, gray vapor, surrounding glow and cloudy background pixels outside the solid crystals and gold wire. Keep the same crystal cluster, exact stone shapes, gold wire cage, painting style, texture, colors, lighting, orientation and proportions. The existing gray crystals themselves must remain; only the surrounding vapor is removed. Background must be completely transparent alpha with clean close-cut subject edges and generous clear margins. No shadow, environment, new objects, text, frame, gradients or atmospheric effects. This is a game inventory cutout: every pixel outside the solid subject must be transparent.",
+          "tool": "built-in image_gen",
+          "transparent_background": true,
+          "reference_source_sha256": "0028d884d339c4183177e0a1a739a48684e5782a0b47f5acc94afcc313f58bb2"
+        }
+      ],
+      "source_sha256": "e71ec46336a717430a0e32a86cdecf46a8f82281c9d902f72acd8e62b925554e",
+      "source_bytes": 993300,
+      "runtime_sha256": "a00ca09d5bcc1c506fe6dd83df43d678e7a44841ba7ef55610e96ba4e42956d0",
+      "runtime_bytes": 49550,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_skewed_astrolabe",
+      "name": "偏轨星盘",
+      "subject": "a small tilted bronze astrolabe with mismatched concentric rings and one visibly bent axis",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 偏轨星盘 (col_skewed_astrolabe). Subject: a small tilted bronze astrolabe with mismatched concentric rings and one visibly bent axis. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_skewed_astrolabe.png",
+      "runtime": "assets/items/col_skewed_astrolabe.png",
+      "source_sha256": "14f8e8848d965d7262da85e4bfca05822b6faf8df92e6c6c2d3cc57a7ac4defa",
+      "source_bytes": 1090956,
+      "runtime_sha256": "a5eeceb4730401a2f410c995e95fc47ecd7a83925f847a3f14d16ed3c3bdef59",
+      "runtime_bytes": 52972,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_prisoner_chain",
+      "name": "囚徒之链",
+      "subject": "a broken heavy black iron shackle joined to three thick chain links and an open lock",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 囚徒之链 (col_prisoner_chain). Subject: a broken heavy black iron shackle joined to three thick chain links and an open lock. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_prisoner_chain.png",
+      "runtime": "assets/items/col_prisoner_chain.png",
+      "source_sha256": "6a9af1f0f9e2c58ad0bf0f37e8a003e9ddd1e630d69fab4913483bf3b3c98fcd",
+      "source_bytes": 978856,
+      "runtime_sha256": "8ee5a52798fc95853633da7915a0adbbec5a41bd9f39d6bfce86d0bf4e56ef45",
+      "runtime_bytes": 44642,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_disgraced_will",
+      "name": "失冠者的遗嘱",
+      "subject": "a ragged ivory testament parchment with a broken silver seal and faded black mourning ribbon, no text",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 失冠者的遗嘱 (col_disgraced_will). Subject: a ragged ivory testament parchment with a broken silver seal and faded black mourning ribbon, no text. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_disgraced_will.png",
+      "runtime": "assets/items/col_disgraced_will.png",
+      "source_sha256": "b92cd54c27b20ceed3a5566552b1f0c6d7e035dd5c4e42ccf4fe796a88984e38",
+      "source_bytes": 1311356,
+      "runtime_sha256": "2901d774e6f87b91d4a7e714e6cd3e5cb914f19df0dd6a7065589ed4408963ee",
+      "runtime_bytes": 51236,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_mirror_tax",
+      "name": "镜面税",
+      "subject": "a tiny cracked hand mirror with an antique brass handle, one coin set within its broken silver surface",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 镜面税 (col_mirror_tax). Subject: a tiny cracked hand mirror with an antique brass handle, one coin set within its broken silver surface. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_mirror_tax.png",
+      "runtime": "assets/items/col_mirror_tax.png",
+      "source_sha256": "5ea8f69f5876ddaf2f0e4c7554c880b13d9dc6e72cee74064e87fcb794fe2df4",
+      "source_bytes": 853238,
+      "runtime_sha256": "286be3c96b97461f5e4204548916dfe358e436f4f50d85a6782c30054a318737",
+      "runtime_bytes": 36796,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_iron_weather",
+      "name": "铁雨仪",
+      "subject": "a miniature blackened iron weather vane shaped as a storm cloud over a narrow arrow",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 铁雨仪 (col_iron_weather). Subject: a miniature blackened iron weather vane shaped as a storm cloud over a narrow arrow. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_iron_weather.png",
+      "runtime": "assets/items/col_iron_weather.png",
+      "source_sha256": "a1d423f0dbc2ef153b617ce695b19605450b0eb71078848b71c1aa94be5523db",
+      "source_bytes": 793837,
+      "runtime_sha256": "cf6167612f721000047d5160dc50f6294be8ef3c8d6f4ba7f38a53f363f7b05c",
+      "runtime_bytes": 36680,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_red_thread_engine",
+      "name": "赤线引擎",
+      "subject": "a palm-sized ancient brass mechanical heart whose gears are threaded with taut crimson cord",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 赤线引擎 (col_red_thread_engine). Subject: a palm-sized ancient brass mechanical heart whose gears are threaded with taut crimson cord. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_red_thread_engine.png",
+      "runtime": "assets/items/col_red_thread_engine.png",
+      "source_sha256": "0ae99b57b607bc23aebbe48d1fe5985985a727afc1d826c84f93e96b171de34b",
+      "source_bytes": 1581274,
+      "runtime_sha256": "71ad0cfc0f42d5bb4d2e4cb26982f385e1f79d1375d2af5c80670b16623b205a",
+      "runtime_bytes": 69629,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_black_sun_fragment",
+      "name": "黑日残片",
+      "subject": "a jagged black obsidian sun-disc fragment edged with tarnished gold rays and a dim ember fissure",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 黑日残片 (col_black_sun_fragment). Subject: a jagged black obsidian sun-disc fragment edged with tarnished gold rays and a dim ember fissure. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_black_sun_fragment.png",
+      "runtime": "assets/items/col_black_sun_fragment.png",
+      "edits": [
+        {
+          "prompt": "Use case: precise-object-edit. Edit target: the provided game inventory image. Remove ALL surrounding fog, gray smoke, diffuse background, haze, ground plane, external shadow and halo. Keep only the solid obsidian sun fragment and its gold rim and rays, keeping the faint ember crack inside the stone. Preserve the exact object design, shapes, geometry, materials, colors, painting style, highlights, orientation and proportions. Keep shading INSIDE the object. Every pixel outside the physical object, including holes and gaps, must be completely transparent alpha. Clear margins on every side. No new objects, text, frame, particles or atmosphere. Isolated inventory cutout.",
+          "tool": "built-in image_gen",
+          "transparent_background": true,
+          "reference_source_sha256": "a2cb41696e18dae3d74560969ae3e3c6e4fc00ef2756165cc9fa78a23048a825"
+        }
+      ],
+      "source_sha256": "45cdcfd6730d26add21a55a60c475a39b9f2aaec6e4ca4153221f1e9c07e39ca",
+      "source_bytes": 839478,
+      "runtime_sha256": "1e96bd504ac2937f0435deb8628ae310c881480456d8b1547adf589572b3b1dc",
+      "runtime_bytes": 42315,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_cinder_rebirth",
+      "name": "灰烬重燃",
+      "subject": "a fragile charcoal nest holding one tiny fresh green shoot and a muted ember beneath",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 灰烬重燃 (col_cinder_rebirth). Subject: a fragile charcoal nest holding one tiny fresh green shoot and a muted ember beneath. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_cinder_rebirth.png",
+      "runtime": "assets/items/col_cinder_rebirth.png",
+      "source_sha256": "eddc4d9de9dc819d2183db8f0c31d9c180f528eff79f2282e1ae9f1c1a319984",
+      "source_bytes": 1110163,
+      "runtime_sha256": "b17854353d4235c28c0786983528a31f462e33f64cfb79acee6ddf78a18a91c3",
+      "runtime_bytes": 50171,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_burning_contract",
+      "name": "燃命契约",
+      "subject": "a sealed parchment contract with charred curling corners and a small contained amber ember, no readable text",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 燃命契约 (col_burning_contract). Subject: a sealed parchment contract with charred curling corners and a small contained amber ember, no readable text. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_burning_contract.png",
+      "runtime": "assets/items/col_burning_contract.png",
+      "source_sha256": "135a2a5ef104592f28ad7d80f8569f08a94db0fe882dde141e30a246131cbdff",
+      "source_bytes": 1228135,
+      "runtime_sha256": "fe7e7623d22d94a6fdefc6b60bd416b754f5fac8ec653cd375b6c8ac5333f2e3",
+      "runtime_bytes": 47995,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_chain_of_marks",
+      "name": "连环印",
+      "subject": "a linked iron chain bearing three worn brass marking tags with simple geometric incisions",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 连环印 (col_chain_of_marks). Subject: a linked iron chain bearing three worn brass marking tags with simple geometric incisions. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_chain_of_marks.png",
+      "runtime": "assets/items/col_chain_of_marks.png",
+      "edits": [
+        {
+          "prompt": "Use case: precise-object-edit. Edit target: the provided game inventory image. Remove ALL surrounding fog, gray smoke, diffuse background, haze, ground plane, external shadow and halo. Keep only the complete iron chain, its three brass tags and their metal connecting rings, including the clear holes between chain links. Preserve the exact object design, shapes, geometry, materials, colors, painting style, highlights, orientation and proportions. Keep shading INSIDE the object. Every pixel outside the physical object, including holes and gaps, must be completely transparent alpha. Clear margins on every side. No new objects, text, frame, particles or atmosphere. Isolated inventory cutout.",
+          "tool": "built-in image_gen",
+          "transparent_background": true,
+          "reference_source_sha256": "ba841c6921bde3e2887541d024b387e02685094792772622384894c42d156ef6"
+        }
+      ],
+      "source_sha256": "bb61e9151290a19599641ee59a9cc7b28e9d2a3e1ed6c45ed36a49521288d619",
+      "source_bytes": 1228795,
+      "runtime_sha256": "1a0f52e1091790ed0895d66a7cbe790d5b03a84d88b8cc67d9063e31d2a434a1",
+      "runtime_bytes": 58694,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_opening_theatre",
+      "name": "破绽剧场",
+      "subject": "a tiny antique proscenium arch with faded burgundy curtains drawn open around an empty dark stage",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 破绽剧场 (col_opening_theatre). Subject: a tiny antique proscenium arch with faded burgundy curtains drawn open around an empty dark stage. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_opening_theatre.png",
+      "runtime": "assets/items/col_opening_theatre.png",
+      "source_sha256": "b0633f6aaa67a99cbbab6056fd6e52e8e3950f667571fe8b7de268cd095a8ad6",
+      "source_bytes": 1612793,
+      "runtime_sha256": "bf5fa0789bcbd15f7de1a558a74db5633c741181a2ab99f3b0296f05f7fb9646",
+      "runtime_bytes": 62494,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_predator_line",
+      "name": "猎杀线",
+      "subject": "a coiled dark leather hunting cord fitted with three sharp curved silver barbs",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 猎杀线 (col_predator_line). Subject: a coiled dark leather hunting cord fitted with three sharp curved silver barbs. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_predator_line.png",
+      "runtime": "assets/items/col_predator_line.png",
+      "source_sha256": "28d1cb32f7d517747e0ad6f5e1f986f17d492766d0e428d41706c7274ebd3a4c",
+      "source_bytes": 873045,
+      "runtime_sha256": "83abdb16a272154101b2648451ae09ea07d5798a845255dd0b59129477f80742",
+      "runtime_bytes": 41463,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_stillwater_formation",
+      "name": "静水阵",
+      "subject": "a shallow dark stone basin with mirror-still blue-gray water encircled by four orderly flat pebbles",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 静水阵 (col_stillwater_formation). Subject: a shallow dark stone basin with mirror-still blue-gray water encircled by four orderly flat pebbles. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_stillwater_formation.png",
+      "runtime": "assets/items/col_stillwater_formation.png",
+      "edits": [
+        {
+          "prompt": "Use case: precise-object-edit. Edit target: the provided game inventory image. Remove ALL fog, smoke, mist, cloudy gray/white background, halo, surrounding gradients, ground plane and external cast shadow. Keep only the dark stone basin, still water inside it and four surrounding stones. Preserve the exact solid subject, its shape, painting style, materials, colors, lighting, orientation and relative proportions. Keep reflections and shading INSIDE the object. Every pixel outside the physical object must be completely transparent alpha, with clean close-cut subject edges and clear margins. No new objects, text, frame or atmosphere. This is an isolated inventory cutout, with no environment whatsoever.",
+          "tool": "built-in image_gen",
+          "transparent_background": true,
+          "reference_source_sha256": "a413c3823e0b46a316baf36736f251ff8850dd90ade6351e45d375cbf33d64de"
+        }
+      ],
+      "source_sha256": "b4df04e88ec722eb1bcc4da8eda06493f9c9127528cf76b1e0791aa4f27ef025",
+      "source_bytes": 719346,
+      "runtime_sha256": "c35362d4136b9c5612399eaf7c8485aae38b66714d3b6ef3e826e06c4abc8977",
+      "runtime_bytes": 30986,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_shared_pulse",
+      "name": "同脉",
+      "subject": "two small red agate hearts bound together by one silver wire loop and worn linen tie",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 同脉 (col_shared_pulse). Subject: two small red agate hearts bound together by one silver wire loop and worn linen tie. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_shared_pulse.png",
+      "runtime": "assets/items/col_shared_pulse.png",
+      "source_sha256": "65e1d76a0f3a6b8f2ad5382d04a82d43a97d52f3c99758274fbc586d3be19639",
+      "source_bytes": 828658,
+      "runtime_sha256": "d0097b76ee07b171e3a1c8b0b8592e5a37fad0fb07cf6418e26e831461dcd08f",
+      "runtime_bytes": 37844,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_fate_spindle",
+      "name": "命线纺锤",
+      "subject": "an antique dark wooden spindle wrapped in pale golden thread ending in a single red knot",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 命线纺锤 (col_fate_spindle). Subject: an antique dark wooden spindle wrapped in pale golden thread ending in a single red knot. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_fate_spindle.png",
+      "runtime": "assets/items/col_fate_spindle.png",
+      "source_sha256": "d99a3764b02303e4a0ba9f36969140699b4fe6e351541129560fddb0b3fef4ff",
+      "source_bytes": 620631,
+      "runtime_sha256": "56bf820c58abc0ccb3d6d9458a4601eeee67d89b4f829f28ccfeaa82985f9773",
+      "runtime_bytes": 28845,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_borrowed_sun",
+      "name": "借来的太阳",
+      "subject": "a small cracked golden lantern containing a restrained warm sun-shaped amber crystal",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 借来的太阳 (col_borrowed_sun). Subject: a small cracked golden lantern containing a restrained warm sun-shaped amber crystal. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_borrowed_sun.png",
+      "runtime": "assets/items/col_borrowed_sun.png",
+      "source_sha256": "63c3b18a36dcf6d45ad6bc3171e807384a26935157db649147a21bb0b9211335",
+      "source_bytes": 980723,
+      "runtime_sha256": "1d2adb9a759d53626fb9cdfe5d7cb1bdb5c56ec40ec753eb1fd30f58a424981c",
+      "runtime_bytes": 42506,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_gravity_well",
+      "name": "重力井核",
+      "subject": "a heavy black iron orb sunk into a twisted shallow brass cradle with small stones drawn toward its center",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 重力井核 (col_gravity_well). Subject: a heavy black iron orb sunk into a twisted shallow brass cradle with small stones drawn toward its center. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_gravity_well.png",
+      "runtime": "assets/items/col_gravity_well.png",
+      "source_sha256": "0595467f25fd44eb1ff501ed29d2d968e93a4d84e738baa604a9ca544b092eed",
+      "source_bytes": 963263,
+      "runtime_sha256": "2819edfe4e97295aadad20fe0acb103cc267030b3305af8fc74b56885afaf4d8",
+      "runtime_bytes": 40426,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_second_shadow",
+      "name": "第二道影子",
+      "subject": "a small upright dark figure-shaped obsidian charm with a second offset smoky gray metal silhouette",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 第二道影子 (col_second_shadow). Subject: a small upright dark figure-shaped obsidian charm with a second offset smoky gray metal silhouette. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_second_shadow.png",
+      "runtime": "assets/items/col_second_shadow.png",
+      "source_sha256": "16595b6a8119d26b63f835c0d58bc0d5fe93c53d5d87586d284107c86b524309",
+      "source_bytes": 798708,
+      "runtime_sha256": "6abfa667d7bf4338d867d4b56815607fd6a4fad499db346608c0a9e1effdf4d5",
+      "runtime_bytes": 35555,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_outside_mirror",
+      "name": "镜外之物",
+      "subject": "a circular antique silver hand mirror with its reflection represented by an impossible tilted dark doorway",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 镜外之物 (col_outside_mirror). Subject: a circular antique silver hand mirror with its reflection represented by an impossible tilted dark doorway. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_outside_mirror.png",
+      "runtime": "assets/items/col_outside_mirror.png",
+      "source_sha256": "3b7369bd54874308f88089edf92f25db6745c878715623d700629c6847cf3235",
+      "source_bytes": 838211,
+      "runtime_sha256": "7f3db01e9d51ac8f0df1f8319ed31ea3886fcdc8428853fd92d664ac7f5fe131",
+      "runtime_bytes": 36207,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_scales_of_worlds",
+      "name": "诸界刻度",
+      "subject": "a compact aged bronze balance scale holding a pale stone sphere on one pan and a black sphere on the other",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 诸界刻度 (col_scales_of_worlds). Subject: a compact aged bronze balance scale holding a pale stone sphere on one pan and a black sphere on the other. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_scales_of_worlds.png",
+      "runtime": "assets/items/col_scales_of_worlds.png",
+      "source_sha256": "a55605f43d2632832dd21150c3d945b24708743f9d62d99e68537e5ad4fb0cbe",
+      "source_bytes": 1195445,
+      "runtime_sha256": "c0320edfedd677aad7f412d29c9ee16cdc94834be21d8285f3c9c61962a4bd44",
+      "runtime_bytes": 57677,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_final_moment",
+      "name": "终末时刻",
+      "subject": "a tiny antique hourglass with a single remaining golden sand grain above and a dark stopped lower chamber",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 终末时刻 (col_final_moment). Subject: a tiny antique hourglass with a single remaining golden sand grain above and a dark stopped lower chamber. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_final_moment.png",
+      "runtime": "assets/items/col_final_moment.png",
+      "source_sha256": "3699773b33850b94c2baaaff2a7d21e00f2cbc0fb8e0dcc9179688808785cb02",
+      "source_bytes": 945676,
+      "runtime_sha256": "2d2b8ef5a5bcde8183e76843525a025ce357aa12c32d0843c45219310b48b45d",
+      "runtime_bytes": 41183,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_crown_of_zero",
+      "name": "零之冠",
+      "subject": "a hollow blackened silver crown with an empty circular center and inward-pointing broken spikes",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 零之冠 (col_crown_of_zero). Subject: a hollow blackened silver crown with an empty circular center and inward-pointing broken spikes. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_crown_of_zero.png",
+      "runtime": "assets/items/col_crown_of_zero.png",
+      "source_sha256": "5be4245b1dd94d98b81ea77c6e55d81d964c281869130cd432a33cfa540b2f99",
+      "source_bytes": 824014,
+      "runtime_sha256": "b170197a70608f6e894ff93a086f1677f30654ee027d25185592cb58e607caae",
+      "runtime_bytes": 48114,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_unwritten_route",
+      "name": "未书之路",
+      "subject": "an unfurled blank aged map scroll with only one winding golden trail and no written words",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 未书之路 (col_unwritten_route). Subject: an unfurled blank aged map scroll with only one winding golden trail and no written words. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_unwritten_route.png",
+      "runtime": "assets/items/col_unwritten_route.png",
+      "source_sha256": "c120bfbc5b4d2d194a5ec7a7f73f76fdfbdc0cd24b94cc159b06216fe55e5e76",
+      "source_bytes": 1590471,
+      "runtime_sha256": "62477d2e5ffefa20c2b484c83577094e3b33e2889d7ed87387a1fb24c84d34da",
+      "runtime_bytes": 59269,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_clockwork_kingdom",
+      "name": "齿轮王国",
+      "subject": "a palm-sized worn brass castle with exposed clockwork gears integrated into its towers",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 齿轮王国 (col_clockwork_kingdom). Subject: a palm-sized worn brass castle with exposed clockwork gears integrated into its towers. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_clockwork_kingdom.png",
+      "runtime": "assets/items/col_clockwork_kingdom.png",
+      "source_sha256": "8e7ec1ac52c8a2e9b631ba000837bb9699f9c61bca104cd06c29ad5f8fccd9de",
+      "source_bytes": 1267949,
+      "runtime_sha256": "6ffb81a633c5f58947d15a4ade51b14a065da4fb906a1d183cc2331343d0e7c6",
+      "runtime_bytes": 56067,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_black_spring",
+      "name": "黑泉",
+      "subject": "a dark glass vial holding black water with a single pale pink bud floating inside",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 黑泉 (col_black_spring). Subject: a dark glass vial holding black water with a single pale pink bud floating inside. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_black_spring.png",
+      "runtime": "assets/items/col_black_spring.png",
+      "source_sha256": "8f49ed9989b229c1772cd9162ee01a4bf725511a4dda7d654960175178b158f0",
+      "source_bytes": 898642,
+      "runtime_sha256": "9c48a1af29757aff9581218c71245ec3ecdb8816a1fe19b0d2a8e76fbf24ed9e",
+      "runtime_bytes": 38768,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_silent_judgment",
+      "name": "无声裁决",
+      "subject": "a small ancient dark iron execution balance with a closed eye relief and one heavy stone weight",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 无声裁决 (col_silent_judgment). Subject: a small ancient dark iron execution balance with a closed eye relief and one heavy stone weight. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_silent_judgment.png",
+      "runtime": "assets/items/col_silent_judgment.png",
+      "source_sha256": "7fe1e9129ed77c2b4a98e4bdcdb3c8216aed91ad7064b91099ae817f4a2ba50e",
+      "source_bytes": 1098355,
+      "runtime_sha256": "6abea1c3cdfcd2413bce01606924fac238545a9b4af0aefd32d1dbe631f34a83",
+      "runtime_bytes": 50955,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    },
+    {
+      "id": "col_endless_equation",
+      "name": "无尽方程",
+      "subject": "a weathered black stone tablet with interlocking continuous silver geometric loops, no words or numerals",
+      "prompt": "Use case: stylized-concept. Asset type: ECHO dark fantasy tactical roguelike inventory icon. Dedicated item: 无尽方程 (col_endless_equation). Subject: a weathered black stone tablet with interlocking continuous silver geometric loops, no words or numerals. Reference image is a style reference only: restrained hand-painted semi-realistic fantasy illustration, believable worn materials, crisp readable silhouette, subdued colors and soft upper-left lighting. Single centered subject, fully visible, no ground or environment, true transparent alpha with generous margins on all sides. Square composition; subject occupies about 75-80% of canvas, readable at 48px. No text, letters, numbers, frame, UI, watermark, loose particles, bloom haze or external drop shadow. Distinct silhouette matching the described object; do not copy the reference subject.",
+      "source": "assets/items/raw/col_endless_equation.png",
+      "runtime": "assets/items/col_endless_equation.png",
+      "source_sha256": "9e600496a3203bbd2054cd210fd97ef627169a9f4c839af9ceb9842515097658",
+      "source_bytes": 1393459,
+      "runtime_sha256": "6e9a64a6cefd7feebc6b5df22d6d67858b29bfce7d88aea73e611c99d8b5f90a",
+      "runtime_bytes": 55372,
+      "tool": "built-in image_gen",
+      "transparent_background": true,
+      "reference_images": [
+        "assets/items/col_petal_purse.png (style reference only)"
+      ]
+    }
+  ]
+}

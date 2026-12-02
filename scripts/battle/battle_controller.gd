@@ -74,6 +74,7 @@ var turn_number: int = 0
 var battle_result: String = ""
 ## Encounter-wide scaling also applies to units summoned after initial setup.
 var enemy_stat_multiplier: float = 1.0
+var enemy_health_bonus_multiplier: float = 1.0
 var law_overrides: Dictionary = {}
 var attenuation_k: int = CombatMath.ATTENUATION_K
 ## Settlement tallies for the end-of-battle panel. Reset on every encounter.

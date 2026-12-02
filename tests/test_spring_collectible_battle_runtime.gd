@@ -11,6 +11,7 @@ const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd"
 const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
 const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
 const DestLeeSkillEffectsScript = preload("res://scripts/battle/dest_lee_skill_effects.gd")
+const IntentResolverScript = preload("res://scripts/battle/intent_resolver.gd")
 const SkillBarViewScript = preload("res://scripts/ui/skill_bar_view.gd")
 
 func _run() -> void:
@@ -30,6 +31,7 @@ func _run() -> void:
 	_test_chain_of_marks_transfers_twice_at_diminishing_strength()
 	_test_silent_judgment_cancels_empowered_intent_or_weakens_next_attack()
 	_test_warmth_flask_triggers_only_on_natural_dot_expiry()
+	_test_warmth_flask_is_emitted_by_natural_ignition_expiration()
 	_test_black_sun_fragment_transfers_and_subtracts_dot_damage()
 	_test_cinder_rebirth_converts_remaining_dot_on_death()
 	_test_outside_mirror_repeats_damage_to_another_enemy_or_grants_fallback_shield()
@@ -538,4 +540,26 @@ func _test_final_moment_is_an_active_skill_with_deferred_cost_and_ap_penalty() -
 	_check(battle.ap.maximum == 3, "the AP cap returns to normal after the penalty turn")
 	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(battle, hero, enemy, "test_attack"), 1.0),
 		"the 25% damage boost expires at the end of the activation turn")
+	battle.queue_free()
+
+
+
+func _test_warmth_flask_is_emitted_by_natural_ignition_expiration() -> void:
+	var battle = _new_battle([&"col_warmth_flask"])
+	var lee = _add_player(battle, "dest_lee", 1000)
+	lee.attack = 1000
+	battle.active_character_id = lee.actor_id
+	var target = _add_enemy(battle, "target", 5000)
+	battle.statuses.apply_status(&"dest_lee_ignition", lee.actor_id, target.actor_id, 1, 2)
+	var ignition = battle.statuses.get_status(target.actor_id, &"dest_lee_ignition")
+	ignition.enemy_turns_remaining = 1
+	battle.turn_number = 1
+	battle.phase = ControllerScript.BattlePhase.ENEMY
+	IntentResolverScript.finish_phase(battle)
+	_check(target.health == 4625,
+		"natural final ignition tick deals 250 damage and warmth flask adds half of that tick as 125 ember damage")
+	_check(not battle.statuses.has_status(target.actor_id, &"dest_lee_ignition"),
+		"the ignition status is removed after its natural final tick")
+	_check(bool(battle.ledger.collectible_triggered.get("warmth_flask", false)),
+		"the natural expiry event consumes warmth flask's one-battle trigger")
 	battle.queue_free()

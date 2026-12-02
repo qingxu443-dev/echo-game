@@ -36,8 +36,11 @@ static func draw_reward_choices(view) -> void:
 	var panel := Rect2(180.0, 140.0, 920.0, 420.0)
 	view.draw_rect(panel, P.OVERLAY_BG, true)
 	view.draw_rect(panel, P.GOLD, false, 2.0)
-	view.draw_string(font, Vector2(216.0, 196.0), "战利品 · 三选一", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, P.GOLD_PALE)
-	view.draw_string(font, Vector2(216.0, 226.0), "击败首领后从中挑一件。被动藏品不重复，已拥有的不会出现。", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_MUTED)
+	var is_ashen_ticket: bool = view.run.reward_choices.has(&"ashen_ticket_coins") or view.run.reward_choices.has(&"ashen_ticket_supplies")
+	var heading: String = "灰烬车票 · 二选一" if is_ashen_ticket else "战利品 · 三选一"
+	var subheading: String = "选择 50 花钿或 1 份补给；本区域下一场战斗敌人生命 +8%。" if is_ashen_ticket else "击败首领后从中挑一件。被动藏品不重复，已拥有的不会出现。"
+	view.draw_string(font, Vector2(216.0, 196.0), heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, P.GOLD_PALE)
+	view.draw_string(font, Vector2(216.0, 226.0), subheading, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_MUTED)
 	for index in range(view.run.reward_choices.size()):
 		var rect := reward_card_rect(index)
 		var collectible_id: StringName = view.run.reward_choices[index]

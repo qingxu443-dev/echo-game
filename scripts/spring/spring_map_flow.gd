@@ -227,6 +227,10 @@ func handle_reward_tap(view, point: Vector2) -> void:
 		if not view.run.grant_collectible(collectible_id):
 			view.status_message = "这件藏品已不再可领取。"
 			view.run.reward_choices.clear()
+			var stale_choice_place: String = str(view.run.collectible_state.get("false_star_pending_place", ""))
+			if not stale_choice_place.is_empty():
+				view.run.collectible_state.erase("false_star_pending_place")
+				view.run.complete_node(StringName(stale_choice_place))
 			view._save()
 			return
 		var effect_note: String = view.run.collectible_acquisition_note(collectible_id)

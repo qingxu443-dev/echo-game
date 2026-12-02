@@ -1529,5 +1529,8 @@ static func _clear_silent_judgment_action(battle, event: Dictionary) -> void:
 	var enemy_id: String = str(event.get("actor_id", ""))
 	if enemy_id.is_empty():
 		return
+	var active_key: String = "silent_judgment_active_intent:%s" % enemy_id
+	if not battle.ledger.collectible_flags.has(active_key):
+		return
 	battle.ledger.collectible_flags.erase("silent_judgment_weakened:%s" % enemy_id)
-	battle.ledger.collectible_flags.erase("silent_judgment_active_intent:%s" % enemy_id)
+	battle.ledger.collectible_flags.erase(active_key)

@@ -33,6 +33,7 @@ func _run() -> void:
 	_test_rest_service_heals_wounded_reserve()
 	_test_service_note_agrees_with_the_button()
 	_test_full_dew_is_refused_instead_of_charged()
+	_test_memory_lens_refunds_only_first_successful_collectible_purchase()
 
 
 func _fresh_run(seed_value: int = 21) -> SpringRun:
@@ -521,3 +522,49 @@ func _test_service_note_agrees_with_the_button() -> void:
 		"and the note says so")
 	_check(bool(healthy_shop.use_service(SpringShop.SERVICE_REST, healthy).get("ok", true)) == false,
 		"using it anyway is refused")
+
+
+func _test_memory_lens_refunds_only_first_successful_collectible_purchase() -> void:
+	var run := _fresh_run()
+	run.add_coins(5000)
+	_check(run.grant_collectible(&"col_memory_lens"), "memory lens can be granted")
+	run.collectible_acquisition_note(&"col_memory_lens")
+	_check(run.effective_page_cap() == SpringRun.PAGE_BASE_CAP + 1,
+		"memory lens increases the memory page cap by exactly one")
+
+	var shop := SpringShop.create(81231, 1.0, [], [], run)
+	var collectible_slot: int = -1
+	for index in range(shop.stock.size()):
+		if str(shop.stock[index].get("category", "")) == SpringShop.CATEGORY_COLLECTIBLE:
+			collectible_slot = index
+			break
+	_check(collectible_slot >= 0, "a collectible is stocked for the memory lens purchase test")
+	if collectible_slot < 0:
+		return
+	var price: int = int(shop.stock[collectible_slot].get("price", 0))
+	var coins_before: int = run.coins
+	var first := shop.buy(collectible_slot, run)
+	_check(bool(first.get("ok", false)), "first collectible purchase succeeds")
+	_check(run.coins == coins_before - price + 30, "memory lens refunds 30 coins after a successful collectible purchase")
+	_check(bool(run.collectible_state.get("memory_lens_purchase_refund_used", false)),
+		"memory lens records its one-time refund only after delivery succeeds")
+
+	var loaded = SpringRun.from_dict(run.to_dict())
+	_check(loaded != null, "memory lens refund state survives a save round trip")
+	if loaded == null:
+		return
+	var second_shop := SpringShop.create(81232, 1.0, [], [], loaded)
+	var second_slot: int = -1
+	for index in range(second_shop.stock.size()):
+		if str(second_shop.stock[index].get("category", "")) == SpringShop.CATEGORY_COLLECTIBLE:
+			second_slot = index
+			break
+	_check(second_slot >= 0, "a later shop stocks another collectible")
+	if second_slot < 0:
+		return
+	var second_price: int = int(second_shop.stock[second_slot].get("price", 0))
+	var second_before: int = loaded.coins
+	var second := second_shop.buy(second_slot, loaded)
+	_check(bool(second.get("ok", false)), "later collectible purchase succeeds")
+	_check(loaded.coins == second_before - second_price,
+		"memory lens cannot refund a second purchase, including after loading the run")

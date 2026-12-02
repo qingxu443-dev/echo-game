@@ -143,6 +143,7 @@ static func on_event(battle, event: Dictionary) -> void:
 			_apply_hungry_blade_kill(battle, event)
 			_apply_chain_of_marks(battle, event)
 			_apply_cinder_rebirth(battle, event)
+			_apply_gravity_well(battle, event)
 
 
 static func _apply_stopped_watch(battle, event: Dictionary) -> void:
@@ -1141,3 +1142,40 @@ static func _expire_outside_mirror(battle, event: Dictionary) -> void:
 	battle.ledger.collectible_flags.erase("outside_mirror_enemy_id")
 	battle.ledger.collectible_flags.erase("outside_mirror_damage_type")
 	battle.ledger.collectible_flags.erase("outside_mirror_expiry_turn")
+
+
+
+## A death opens one adjacent tile; pull the nearest adjacent enemy into it.
+static func _apply_gravity_well(battle, event: Dictionary) -> void:
+	if not owns(battle, &"col_gravity_well") or bool(battle.ledger.collectible_triggered.get("gravity_well", false)):
+		return
+	var dead_id: String = str(event.get("actor_id", ""))
+	var dead_actor = battle.actors.get(dead_id)
+	if dead_actor == null or dead_actor.team != "enemy":
+		return
+	var death_cell: Vector2i = event.get("death_cell", dead_actor.cell)
+	var occupied: Dictionary = battle.get_occupied_cells()
+	if occupied.has(death_cell) or battle.blocked_cells.has(death_cell):
+		return
+	var adjacent: Array = []
+	for actor_id in battle.actors:
+		var candidate = battle.actors[actor_id]
+		if candidate.team != "enemy" or not candidate.is_alive() or candidate.actor_id == dead_id:
+			continue
+		if candidate.footprint_size != Vector2i.ONE:
+			continue
+		if GridRulesScript.manhattan_distance(candidate.cell, death_cell) == 1:
+			adjacent.append(candidate)
+	if adjacent.is_empty():
+		return
+	adjacent.sort_custom(func(a, b): return String(a.actor_id) < String(b.actor_id))
+	var pulled = adjacent[0]
+	if not GridRulesScript.is_inside_bounds(death_cell, battle.grid_size):
+		return
+	if occupied.has(death_cell) or battle.blocked_cells.has(death_cell):
+		return
+	pulled.cell = death_cell
+	battle.ledger.collectible_triggered["gravity_well"] = true
+	battle._emit_event("actor_moved", pulled.actor_id, "", str(death_cell), {"steps": 1, "forced": true})
+	battle._emit_event("collectible_effect_resolved", dead_id, pulled.actor_id,
+		"collectible=col_gravity_well effect=pulled_one_cell", {"steps": 1})

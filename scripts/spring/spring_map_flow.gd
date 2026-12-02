@@ -252,6 +252,10 @@ func handle_reward_tap(view, point: Vector2) -> void:
 		if not false_star_place.is_empty():
 			view.run.collectible_state.erase("false_star_pending_place")
 			view.run.complete_node(StringName(false_star_place))
+		if bool(view.run.collectible_state.get("ashen_ticket_offer_pending", false)):
+			view.run.collectible_state.erase("ashen_ticket_offer_pending")
+			view.run.reward_choices.assign([&"ashen_ticket_coins", &"ashen_ticket_supplies"])
+			view.status_message += " 灰烬车票：再选择 +50 花钿或 +1 补给。"
 		if view.run.pending_hidden_reveal:
 			view.run.pending_hidden_reveal = false
 			view._reveal_hidden_place()

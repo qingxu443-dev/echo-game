@@ -123,6 +123,9 @@ static func prepare(run, encounter_id: StringName, place_id: StringName, kind: S
 			run.hero_health = clampi(roundi(float(run.hero_max_health) * health_ratio), 1, run.hero_max_health)
 	run.sync_lead_vitals()
 	suspended_map = run.to_dict()
+	var collectible_snapshot: Array[String] = []
+	for collectible_id in run.collectibles:
+		collectible_snapshot.append(String(collectible_id))
 	pending = {
 		"encounter": encounter_id,
 		"character_ids": run.party_character_ids.duplicate(),
@@ -137,6 +140,7 @@ static func prepare(run, encounter_id: StringName, place_id: StringName, kind: S
 		"hero_health": run.hero_health,
 		"hero_max_health": run.effective_max_health(),
 		"bonus_max_health": run.bonus_max_health,
+		"collectible_ids": collectible_snapshot,
 		"carry": run.battle_carry.duplicate(true),
 		# Relic bonuses are read here, not in the battle: the battle layer has no
 		# idea that relics exist.
@@ -171,6 +175,9 @@ static func apply_payload(run_state, payload: Dictionary) -> void:
 	run_state.mushroom_rage_enabled = bool(payload.get("mushroom_rage", false))
 	run_state.mushroom_war_spirit_enabled = bool(payload.get("mushroom_war_spirit", false))
 	run_state.mushroom_war_spirit_stacks = 0
+	run_state.collectible_ids.clear()
+	for collectible_id in payload.get("collectible_ids", []):
+		run_state.collectible_ids.append(StringName(str(collectible_id)))
 	run_state.hero_max_health = run_state.effective_max_health()
 	run_state.hero_health = clampi(int(payload.get("hero_health", run_state.hero_max_health)), 1, run_state.hero_max_health)
 

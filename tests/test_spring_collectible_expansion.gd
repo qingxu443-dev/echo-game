@@ -14,8 +14,8 @@ func _run() -> void:
 
 func _test_first_expansion_batch_is_registered() -> void:
 	var ids := CatalogScript.all_ids()
-	# main 上补给与蘑林批次又加了 2 件 special 史诗，本批 25 件叠在 21 件既有藏品之上。
-	_check(ids.size() == 46, "the first implementation batch registers 25 new entries on top of 21 existing ones", str(ids.size()))
+	# 21 件既有 + 25 件首批 + 5 件反应式；其中 main 的蘑林批次另含 2 件 special 史诗。
+	_check(ids.size() == 51, "the catalogue registers 46 entries plus five implemented reactive collectibles", str(ids.size()))
 	var counts := {
 		CatalogScript.RARITY_COMMON: 0,
 		CatalogScript.RARITY_RARE: 0,
@@ -29,8 +29,8 @@ func _test_first_expansion_batch_is_registered() -> void:
 		if counts.has(rarity):
 			counts[rarity] += 1
 	_check(counts[CatalogScript.RARITY_COMMON] == 30, "common pool now has 30 entries", str(counts))
-	_check(counts[CatalogScript.RARITY_RARE] == 8, "rare pool retains the existing seven plus the new rare", str(counts))
-	_check(counts[CatalogScript.RARITY_EPIC] == 7, "epic pool keeps the two mushroom specials on top of the original five", str(counts))
+	_check(counts[CatalogScript.RARITY_RARE] == 12, "rare pool contains the existing entries plus five registered additions", str(counts))
+	_check(counts[CatalogScript.RARITY_EPIC] == 8, "epic pool includes the two mushroom specials and the implemented undying stoneheart", str(counts))
 	_check(counts[CatalogScript.RARITY_LEGENDARY] == 1, "legendary pool remains unchanged in this batch", str(counts))
 
 
@@ -62,8 +62,8 @@ func _test_pool_boundaries_remain_intact() -> void:
 	var boss := CatalogScript.candidates_for("boss")
 	var legendary := CatalogScript.candidates_for("legendary")
 	_check(normal.size() == 30, "normal pool contains only the 30 common entries", str(normal.size()))
-	_check(elite.size() == 38, "elite pool contains common and rare entries only", str(elite.size()))
-	_check(boss.size() == 43, "boss pool contains common through epic entries", str(boss.size()))
+	_check(elite.size() == 42, "elite pool contains common and rare entries only", str(elite.size()))
+	_check(boss.size() == 48, "boss pool contains common through epic entries", str(boss.size()))
 	_check(legendary.size() == 1 and legendary.has("col_eternal_spring"),
 		"legendary remains an independent boss-only draw", str(legendary))
 	for id in normal:
@@ -77,14 +77,27 @@ func _test_pool_boundaries_remain_intact() -> void:
 func _test_shop_and_event_pools_exclude_boss_gated_entries() -> void:
 	var shop := CatalogScript.candidates_for("shop")
 	var event := CatalogScript.candidates_for("event")
-	_check(shop.size() == 41, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
-	_check(event.size() == 41, "event pool contains common, rare and non-boss epic entries", str(event.size()))
+	var elite := CatalogScript.candidates_for("elite")
+	var normal := CatalogScript.candidates_for("normal")
+	var boss := CatalogScript.candidates_for("boss")
+	_check(shop.size() == 46, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
+	_check(event.size() == 46, "event pool contains common, rare and non-boss epic entries", str(event.size()))
 	for source_pool in [shop, event]:
 		_check(not source_pool.has("col_keeper_seal"), "boss-gated keeper seal cannot leak into ordinary pools")
 		_check(not source_pool.has("col_petalfall_crown"), "boss-gated petalfall crown cannot leak into ordinary pools")
 		_check(not source_pool.has("col_eternal_spring"), "legendary remains outside ordinary pools")
 	_check(shop.has("col_empty_vial") and event.has("col_empty_vial"),
 		"the new rare collectible is eligible for shop and event acquisition")
+	_check(shop.has("col_stopped_watch") and event.has("col_stopped_watch") and elite.has("col_stopped_watch")
+		and shop.has("col_pierced_coin") and event.has("col_pierced_coin") and elite.has("col_pierced_coin")
+		and shop.has("col_shared_cup") and event.has("col_shared_cup") and elite.has("col_shared_cup")
+		and shop.has("col_moon_bandage") and event.has("col_moon_bandage") and elite.has("col_moon_bandage"),
+		"stopped watch enters shop, event and elite pools after runtime implementation")
+	_check(not normal.has("col_stopped_watch") and not normal.has("col_shared_cup"),
+		"rare battle collectibles never enter the normal common-only pool")
+	_check(shop.has("col_undying_stoneheart") and event.has("col_undying_stoneheart")
+		and boss.has("col_undying_stoneheart"),
+		"the implemented epic collectible enters ordinary and boss pools")
 
 
 
@@ -122,7 +135,7 @@ func _test_first_batch_numeric_effects_match_the_balance_spec() -> void:
 
 func _test_branch_metadata_and_rare_outlier() -> void:
 	_check(CatalogScript.rarity_of(&"col_empty_vial") == CatalogScript.RARITY_RARE,
-		"the empty vial is the one rare item in this first batch")
+		"the empty vial remains a registered rare collectible alongside the new battle-rule entries")
 	for id in [
 		"col_warm_ash", "col_blunt_training_ring", "col_guard_thread",
 		"col_scorched_seed", "col_broken_arrowhead", "col_silk_step",

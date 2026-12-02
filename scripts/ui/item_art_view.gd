@@ -16,7 +16,8 @@ const ALIASES := {
 	# 春水煎 / 旅人茶 还没有专属美术，先借同题材的图标；换图时只改这两行。
 	"item_spring_draught": "col_spring_vial",
 	"item_traveler_tea": "col_herb_bundle",
-	# The first Spring collectible expansion temporarily reuses normalized existing cutout art.
+	# The first Spring collectible expansion uses the closest existing, normalized
+	# cutout art until dedicated 256x256 illustrations are commissioned.
 	"col_spring_coin_knot": "col_petal_purse",
 	"col_wayfarer_map_scrap": "col_old_map",
 	"col_dried_pear": "col_herb_bundle",
@@ -42,6 +43,11 @@ const ALIASES := {
 	"col_black_salt": "col_spring_vial",
 	"col_guardian_chalk": "col_keeper_seal",
 	"col_empty_vial": "col_spring_vial",
+	"col_stopped_watch": "item_echo_hourglass",
+	"col_pierced_coin": "col_traveler_coin",
+	"col_shared_cup": "col_medicinal_pouch",
+	"col_moon_bandage": "col_silk_bandage",
+	"col_undying_stoneheart": "col_keeper_seal",
 }
 
 static func texture_for(item_id: String) -> Texture2D:

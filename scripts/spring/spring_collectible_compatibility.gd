@@ -9,7 +9,7 @@ extends RefCounted
 
 const SUPPORTED_EFFECT_KINDS := [
 	"coins", "supplies", "pages", "heal", "dew", "stat",
-	"max_health", "reveal_hidden", "mushroom_rage", "mushroom_war_spirit",
+	"max_health", "reveal_hidden", "battle_rule", "mushroom_rage", "mushroom_war_spirit",
 ]
 const REACTIVE_FIELDS := ["triggers", "emits", "reads", "writes"]
 const STACK_POLICIES := ["additive", "capped_additive", "bounded_additive", "boolean_or", "highest_only", "refresh_duration", "independent"]
@@ -76,6 +76,9 @@ static func contracts_from_catalog(catalog: Dictionary) -> Array[Dictionary]:
 			"stat":
 				resources = ["hero.stat.%s" % str(effect.get("stat", ""))]
 				policy = "additive"
+			"battle_rule":
+				resources = []
+				policy = "independent"
 			"reveal_hidden":
 				resources = ["map.pending_hidden_reveal"]
 				write_policies["map.pending_hidden_reveal"] = "boolean_or"
@@ -160,6 +163,8 @@ static func validate_catalog(catalog: Dictionary) -> Dictionary:
 				errors.append("%s: %s amount must be positive" % [collectible_id, kind])
 		if kind == "dew" and str(effect.get("dew_kind", "")).is_empty():
 			errors.append("%s: dew effect has no dew_kind" % collectible_id)
+		if kind == "battle_rule" and str(effect.get("rule", "")).is_empty():
+			errors.append("%s: battle_rule effect has no rule id" % collectible_id)
 		if effect.has("bonus_coins") and int(effect.get("bonus_coins", 0)) <= 0:
 			errors.append("%s: bonus_coins must be positive when declared" % collectible_id)
 		if effect.has("fallback_coins") and int(effect.get("fallback_coins", 0)) <= 0:

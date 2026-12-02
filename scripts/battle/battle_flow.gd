@@ -314,10 +314,11 @@ static func start_enemy_phase_stepped(battle) -> bool:
 	var expired_statuses: int = battle.statuses.expire_all_boundary(&"player_phase_end")
 	if expired_statuses > 0:
 		battle._emit_event("statuses_expired", "", "", "boundary=player_phase_end count=%d" % expired_statuses)
+	var ap_remaining: int = battle.ap.current
 	battle.ap.clear()
 	TacticalPressureScript.reset_turn_tolerance(battle)
 	battle.phase = battle.BattlePhase.ENEMY
-	battle._emit_event("turn_ended", battle.active_character_id, "", "turn=%d" % battle.turn_number)
+	battle._emit_event("turn_ended", battle.active_character_id, "", "turn=%d" % battle.turn_number, {"ap_remaining": ap_remaining})
 	return true
 
 
@@ -427,10 +428,11 @@ static func end_player_turn(battle) -> bool:
 	var expired_statuses: int = battle.statuses.expire_all_boundary(&"player_phase_end")
 	if expired_statuses > 0:
 		battle._emit_event("statuses_expired", "", "", "boundary=player_phase_end count=%d" % expired_statuses)
+	var ap_remaining: int = battle.ap.current
 	battle.ap.clear()
 	TacticalPressureScript.reset_turn_tolerance(battle)
 	battle.phase = battle.BattlePhase.ENEMY
-	battle._emit_event("turn_ended", battle.active_character_id, "", "turn=%d" % battle.turn_number)
+	battle._emit_event("turn_ended", battle.active_character_id, "", "turn=%d" % battle.turn_number, {"ap_remaining": ap_remaining})
 	IntentResolverScript.resolve_phase(battle)
 	return true
 

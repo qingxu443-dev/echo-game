@@ -204,6 +204,56 @@ const COLLECTIBLES := {
 		"name": "空花露瓶", "desc": "获得 1 滴秋露。", "rarity": RARITY_RARE,
 		"pool": "any", "type": "passive", "branch": "harmony", "effect": {"kind": "dew", "dew_kind": "autumn", "amount": 1},
 	},
+	"col_stopped_watch": {
+		"name": "停摆的怀表", "desc": "每场首次成功打断敌方公开意图时，若临时 AP 未达上限，获得 +1 临时 AP。",
+		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "tempo",
+		"effect": {"kind": "battle_rule", "rule": "stopped_watch"},
+		"interaction": {
+			"triggers": ["enemy_skill_interrupted"], "emits": ["collectible_effect_resolved"],
+			"writes": ["battle.ap.current"], "stack_policy": "bounded_additive", "phase": 30,
+			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false,
+		},
+	},
+	"col_pierced_coin": {
+		"name": "穿钉银币", "desc": "玩家回合开始前剩余 AP 恰为 0，下回合获得 +1 临时 AP；再下一回合 AP -1。每场 1 次。",
+		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "tempo",
+		"effect": {"kind": "battle_rule", "rule": "pierced_coin"},
+		"interaction": {
+			"triggers": ["turn_ended", "player_turn_started"], "emits": ["collectible_effect_resolved"],
+			"writes": ["battle.ap.current"], "stack_policy": "bounded_additive", "phase": 30,
+			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false,
+		},
+	},
+	"col_shared_cup": {
+		"name": "共饮杯", "desc": "队友获得有效治疗后，生命比例最低的另一名存活队友恢复最大生命 5%，单次上限 110；每回合 1 次。",
+		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "healing",
+		"effect": {"kind": "battle_rule", "rule": "shared_cup"},
+		"interaction": {
+			"triggers": ["healing_applied"], "emits": ["collectible_effect_resolved"],
+			"writes": ["battle.hp"], "stack_policy": "bounded_additive", "phase": 40,
+			"max_triggers": 1, "trigger_scope": "per_turn", "recursive": false,
+		},
+	},
+	"col_moon_bandage": {
+		"name": "月照绷带", "desc": "胜利结算时若无人倒地，每名存活队员恢复最大生命 8%，每人上限 160；有人倒地则全队不触发。",
+		"rarity": RARITY_RARE, "pool": "any", "type": "passive", "branch": "healing",
+		"effect": {"kind": "battle_rule", "rule": "moon_bandage"},
+		"interaction": {
+			"triggers": ["battle_victory"], "emits": ["collectible_effect_resolved"],
+			"writes": ["battle.hp"], "stack_policy": "bounded_additive", "phase": 50,
+			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false,
+		},
+	},
+	"col_undying_stoneheart": {
+		"name": "不朽石心", "desc": "每场首次有效治疗，将实际治疗量 40% 转为目标护盾；若该次治疗有溢出则比例改为 60%；护盾上限 260；每场 1 次。",
+		"rarity": RARITY_EPIC, "pool": "any", "type": "passive", "branch": "healing",
+		"effect": {"kind": "battle_rule", "rule": "undying_stoneheart"},
+		"interaction": {
+			"triggers": ["healing_applied"], "emits": ["collectible_effect_resolved"],
+			"writes": ["battle.shield"], "stack_policy": "capped_additive", "phase": 40,
+			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false,
+		},
+	},
 }
 
 static func all_ids() -> Array[String]:

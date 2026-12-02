@@ -395,15 +395,19 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 		_:
 			pass
 
-	# Ashen Ticket: one choice after the first non-boss victory on each layer.
-	if won and kind != KIND_BOSS and run.has_collectible(&"col_ashen_ticket"):
+	# Ashen Ticket: one choice after the first victory on each layer. If the
+	# boss already opened its own relic hand, queue the ticket choice behind it.
+	if won and run.has_collectible(&"col_ashen_ticket"):
 		var ticket_place = run.map.node(place_id) if run.map != null else null
 		if ticket_place != null:
 			var ticket_key: String = "ashen_ticket_%s_layer_%d" % [String(run.region_id), ticket_place.layer]
-			if not bool(run.collectible_state.get(ticket_key, false)) and run.reward_choices.is_empty():
+			if not bool(run.collectible_state.get(ticket_key, false)):
 				run.collectible_state[ticket_key] = true
-				run.reward_choices.assign([&"ashen_ticket_coins", &"ashen_ticket_supplies"])
-				outcome["reward_choices"] = run.reward_choices.duplicate()
+				if run.reward_choices.is_empty():
+					run.reward_choices.assign([&"ashen_ticket_coins", &"ashen_ticket_supplies"])
+					outcome["reward_choices"] = run.reward_choices.duplicate()
+				else:
+					run.collectible_state["ashen_ticket_offer_pending"] = true
 				outcome["message"] += " 灰烬车票：选择 +50 花钿，或 +1 补给；之后本区域下一场战斗敌人生命 +8%。"
 
 	# The mushroom secret is a bespoke victory reward, not part of the

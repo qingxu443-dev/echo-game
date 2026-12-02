@@ -19,6 +19,7 @@ const LootCatalogScript = preload("res://scripts/battle/loot_catalog.gd")
 const TacticalPressureScript = preload("res://scripts/battle/tactical_pressure.gd")
 const MushroomBossRuntimeScript = preload("res://scripts/battle/mushroom_boss_runtime.gd")
 const FragmentStoreScript = preload("res://scripts/fragments/fragment_store.gd")
+const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
 
 
 ## Validates the whole setup before touching live state: a rejected call must
@@ -512,6 +513,7 @@ static func begin_player_turn(battle) -> void:
 				battle.active_character_id = String(actor_id)
 				break
 	battle.intents = IntentPlannerScript.plan(battle)
+	CollectibleBattleRuntimeScript.on_intents_planned(battle)
 	# Emitted after the handover above, so the id is the member who actually
 	# holds command for this turn - the view rebuilds the bar from this event.
 	battle._emit_event("player_turn_started", battle.active_character_id, "", "turn=%d" % battle.turn_number)

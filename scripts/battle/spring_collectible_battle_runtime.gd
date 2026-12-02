@@ -9,6 +9,8 @@ extends RefCounted
 
 const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
 const DamagePipelineScript = preload("res://scripts/battle/damage_pipeline.gd")
+const CombatMathScript = preload("res://scripts/battle/combat_math.gd")
+const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 
 ## Pure preview of the flat reduction, shared with telegraph calculation.
 ## This function never mutates trigger budgets or actor state.
@@ -91,6 +93,9 @@ static func on_event(battle, event: Dictionary) -> void:
 		"status_applied":
 			_apply_broken_mask(battle, event)
 			_apply_myriad_shard(battle, event)
+			_apply_black_sun_fragment(battle, event)
+		"status_expired":
+			_apply_warmth_flask(battle, event)
 			_track_scales_of_worlds(battle, event, "control")
 		"member_downed":
 			_apply_downed_collectibles(battle, event)
@@ -135,6 +140,7 @@ static func on_event(battle, event: Dictionary) -> void:
 		"actor_defeated":
 			_apply_hungry_blade_kill(battle, event)
 			_apply_chain_of_marks(battle, event)
+			_apply_cinder_rebirth(battle, event)
 
 
 static func _apply_stopped_watch(battle, event: Dictionary) -> void:
@@ -332,6 +338,8 @@ static func _resolve_blood_contract_depletion(battle, event: Dictionary) -> void
 ## All reactive bonuses are calculated at the damage settlement boundary. They only
 ## read BattleLedger state and never alter the telegraph or action that produced it.
 static func outgoing_damage_multiplier(battle, attacker, target, action_id: String) -> float:
+	if action_id.begins_with("collectible:"):
+		return 1.0
 	if attacker == null or target == null or attacker.team != "player" or target.team != "enemy":
 		return 1.0
 	var multiplier: float = 1.0
@@ -939,3 +947,131 @@ static func _apply_silent_judgment(battle, event: Dictionary) -> void:
 		return
 	battle.ledger.collectible_triggered["silent_judgment"] = true
 	battle.ledger.collectible_flags["silent_judgment_pending:%s" % enemy_id] = true
+
+
+
+static func _collectible_damage(battle, target_id: String, amount: int, source_id: String, action_id: String, damage_type: String = "true") -> void:
+	if amount <= 0 or not battle.actors.has(target_id):
+		return
+	var was_dispatching: bool = battle.collectible_dispatching
+	battle.collectible_dispatching = true
+	DamagePipelineScript.apply(battle, target_id, amount, source_id, action_id, damage_type, false)
+	battle.collectible_dispatching = was_dispatching
+
+
+static func _status_id_from_detail(detail: String) -> String:
+	for part in detail.split(" "):
+		if str(part).begins_with("status="):
+			return str(part).trim_prefix("status=")
+	return ""
+
+
+static func _remaining_ignition_damage(battle, target, status, action_id: String = "") -> int:
+	if target == null or status == null:
+		return 0
+	var source = battle.actors.get(status.source_actor_id)
+	if source == null:
+		return 0
+	var ticks: int = mini(2, maxi(0, int(status.enemy_turns_remaining)))
+	if action_id == "dest_lee_ignition_dot":
+		ticks = maxi(0, ticks - 1)
+	var multiplier: float = 0.40 if status.stacks >= 2 else 0.25
+	var per_tick: int = CombatMathScript.calculate_raw_damage(source.combat_attack(), multiplier)
+	var remaining: int = per_tick * ticks
+	remaining -= int(battle.ledger.collectible_flags.get("black_sun_dot_reduction:%s" % target.actor_id, 0))
+	return maxi(0, remaining)
+
+
+static func _apply_warmth_flask(battle, event: Dictionary) -> void:
+	if not owns(battle, &"col_warmth_flask") or bool(battle.ledger.collectible_triggered.get("warmth_flask", false)):
+		return
+	if str(event.get("status_id", "")) != "dest_lee_ignition" or str(event.get("reason", "")) != "natural":
+		return
+	var target_id: String = str(event.get("target_id", ""))
+	var target = battle.actors.get(target_id)
+	if target == null or target.team != "enemy" or not target.is_alive():
+		return
+	var amount: int = mini(180, maxi(0, roundi(float(event.get("remaining_damage", 0)) * 0.50)))
+	if amount <= 0:
+		return
+	battle.ledger.collectible_triggered["warmth_flask"] = true
+	_collectible_damage(battle, target_id, amount, str(event.get("actor_id", "")), "collectible:warmth_flask")
+	battle._emit_event("collectible_effect_resolved", str(event.get("actor_id", "")), target_id,
+		"collectible=col_warmth_flask effect=ember_afterglow amount=%d" % amount, {"amount": amount})
+	battle._check_battle_end()
+
+
+static func _apply_black_sun_fragment(battle, event: Dictionary) -> void:
+	if not owns(battle, &"col_black_sun_fragment"):
+		return
+	var target = battle.actors.get(str(event.get("target_id", "")))
+	if target == null or target.team != "enemy" or not target.is_alive():
+		return
+	if _status_id_from_detail(str(event.get("detail", ""))) == "dest_lee_ignition":
+		return
+	var turn_key: String = "black_sun_turn:%d" % battle.turn_number
+	if bool(battle.ledger.collectible_flags.get(turn_key, false)):
+		return
+	var ignition = battle.statuses.get_status(target.actor_id, &"dest_lee_ignition")
+	var remaining: int = _remaining_ignition_damage(battle, target, ignition)
+	if remaining <= 0:
+		return
+	var transfer_budget: int = mini(240, roundi(float(remaining) * 0.35))
+	if transfer_budget <= 0:
+		return
+	var adjacent: Array = []
+	for actor_id in battle.actors:
+		var candidate = battle.actors[actor_id]
+		if candidate.team != "enemy" or not candidate.is_alive() or candidate.actor_id == target.actor_id:
+			continue
+		if GridRulesScript.manhattan_distance(candidate.cell, target.cell) == 1:
+			adjacent.append(candidate)
+	adjacent.sort_custom(func(a, b): return String(a.actor_id) < String(b.actor_id))
+	var transferred: int = 0
+	for index in range(mini(2, adjacent.size())):
+		var amount: int = mini(120, transfer_budget - transferred)
+		if amount <= 0:
+			break
+		var secondary = adjacent[index]
+		_collectible_damage(battle, secondary.actor_id, amount, ignition.source_actor_id,
+			"collectible:black_sun_fragment", "magical")
+		transferred += amount
+	if transferred <= 0:
+		return
+	battle.ledger.collectible_flags[turn_key] = true
+	var reduction_key: String = "black_sun_dot_reduction:%s" % target.actor_id
+	battle.ledger.collectible_flags[reduction_key] = int(battle.ledger.collectible_flags.get(reduction_key, 0)) + transferred
+	battle._emit_event("collectible_effect_resolved", ignition.source_actor_id, target.actor_id,
+		"collectible=col_black_sun_fragment effect=dot_transfer amount=%d" % transferred,
+		{"amount": transferred, "targets": mini(2, adjacent.size())})
+	battle._check_battle_end()
+
+
+static func _apply_cinder_rebirth(battle, event: Dictionary) -> void:
+	if not owns(battle, &"col_cinder_rebirth"):
+		return
+	var remaining: int = maxi(0, int(event.get("dot_remaining_damage", 0)))
+	if remaining <= 0:
+		return
+	var turn_key: String = "cinder_rebirth_turn:%d" % battle.turn_number
+	if bool(battle.ledger.collectible_flags.get(turn_key, false)):
+		return
+	var dead_id: String = str(event.get("actor_id", ""))
+	var candidates: Array = []
+	for actor_id in battle.actors:
+		var candidate = battle.actors[actor_id]
+		if candidate.team == "enemy" and candidate.is_alive() and candidate.actor_id != dead_id:
+			candidates.append(candidate)
+	if candidates.is_empty():
+		return
+	candidates.sort_custom(func(a, b): return a.health > b.health)
+	var target = candidates[0]
+	var amount: int = mini(240, roundi(float(remaining) * 0.40))
+	if amount <= 0:
+		return
+	battle.ledger.collectible_flags[turn_key] = true
+	_collectible_damage(battle, target.actor_id, amount, str(event.get("dot_source_actor_id", "")),
+		"collectible:cinder_rebirth")
+	battle._emit_event("collectible_effect_resolved", str(event.get("dot_source_actor_id", "")), target.actor_id,
+		"collectible=col_cinder_rebirth effect=death_ember amount=%d" % amount, {"amount": amount})
+	battle._check_battle_end()

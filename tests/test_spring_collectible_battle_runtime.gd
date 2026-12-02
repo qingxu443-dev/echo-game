@@ -716,8 +716,12 @@ func _test_silent_judgment_falls_back_to_weakened_next_attack() -> void:
 	var before: int = hero.health
 	var reduction: int = CollectibleBattleRuntimeScript.preview_incoming_flat_reduction(battle, hero, enemy, 300, "physical")
 	_check(reduction > 0, "the next attack receives a visible 30% damage reduction")
-	battle._apply_damage(hero.actor_id, 300, enemy.actor_id, "enemy_basic_attack", "physical")
+	battle._apply_damage(hero.actor_id, 100, enemy.actor_id, "enemy_multi_hit", "physical", true, "intent_multi")
+	_check(bool(battle.ledger.collectible_flags.get("silent_judgment_weakened:enemy", false)),
+		"the weakened state remains active across hits in the same enemy action")
+	battle._apply_damage(hero.actor_id, 100, enemy.actor_id, "enemy_multi_hit", "physical", true, "intent_multi")
+	_check(hero.health > before - 200, "both hits in the weakened attack deal 30% less damage")
+	battle._emit_event("enemy_action_resolved", enemy.actor_id, hero.actor_id, "enemy_multi_hit")
 	_check(not bool(battle.ledger.collectible_flags.get("silent_judgment_weakened:enemy", false)),
-		"the fallback is consumed by exactly one enemy attack")
-	_check(hero.health > before - 300, "the weakened attack deals less damage than its unmodified amount")
+		"the fallback is consumed after the enemy action resolves")
 	battle.queue_free()

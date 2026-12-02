@@ -131,6 +131,8 @@ static func finish_phase(battle) -> void:
 					"reason": "natural",
 					"remaining_damage": int(expiry.get("remaining_damage", 0)),
 				})
+		if battle.phase == battle.BattlePhase.FINISHED:
+			return
 		var expired_statuses: int = statuses.expire_all_boundary(&"enemy_phase_end")
 		if expired_statuses > 0:
 			battle._emit_event("statuses_expired", "", "", "boundary=enemy_phase_end count=%d" % expired_statuses)

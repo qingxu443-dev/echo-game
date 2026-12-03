@@ -109,7 +109,7 @@ static func tick_auto_march(view, run, delta: float) -> void:
 	if not run.enter_node(next):
 		return
 	CollectibleExplorationScript.commit_scout_pin(run, target)
-	CollectibleExplorationScript.commit_grave_compass(run, target)
+	CollectibleExplorationScript.commit_grave_compass(run, target, grave_info)
 	plan.advance()
 	view.route_preview_message = ""
 	view.status_message = "定轨前进 · %s" % run.title_of(run.node_here())

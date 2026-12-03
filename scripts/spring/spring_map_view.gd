@@ -259,63 +259,7 @@ func _node_label(place: SpringPlace) -> String:
 # --- input -------------------------------------------------------------------
 
 func _gui_input(event: InputEvent) -> void:
-	# Native touch is handled here instead of relying on Android's emulated
-	# mouse events. The collectible catalogue defers the tap until release so
-	# vertical swipes can scroll without accidentally activating a row.
-	if event is InputEventScreenTouch:
-		if event.pressed:
-			_touch_active = true
-			_touch_mouse_suppressed = true
-			_touch_start_position = event.position
-			# The hard-mode route planner currently consumes mouse events. Feed
-			# it the equivalent single touch press before normal map handling.
-			var touch_mouse := InputEventMouseButton.new()
-			touch_mouse.button_index = MOUSE_BUTTON_LEFT
-			touch_mouse.pressed = true
-			touch_mouse.position = event.position
-			if RouteOverlayScript.handle_gui_event(self, run, touch_mouse):
-				queue_redraw()
-				accept_event()
-				return
-			if not collectible_open:
-				_handle_pointer_press(event.position)
-		else:
-			if _touch_active and collectible_open:
-				var drag_y: float = event.position.y - _touch_start_position.y
-				if absf(drag_y) >= 44.0:
-					# Finger moving up advances to the next page; moving down returns.
-					_scroll_collectible_page(1 if drag_y < 0.0 else -1)
-				else:
-					_handle_pointer_press(event.position)
-			_touch_active = false
-			_touch_mouse_suppressed = false
-		accept_event()
-		return
-
-	if event is InputEventMouseButton and _touch_mouse_suppressed:
-		accept_event()
-		return
-	if RouteOverlayScript.handle_gui_event(self, run, event):
-		queue_redraw()
-		accept_event()
-		return
-	if not event is InputEventMouseButton:
-		return
-	var mouse := event as InputEventMouseButton
-	if not mouse.pressed or mouse.button_index != MOUSE_BUTTON_LEFT:
-		return
-	_handle_pointer_press(mouse.position)
-
-
-func _scroll_collectible_page(direction: int) -> void:
-	if not collectible_open or direction == 0:
-		return
-	var last_page: int = CollectibleOverlayViewScript.page_count() - 1
-	var next_page: int = clampi(collectible_page + signi(direction), 0, last_page)
-	if next_page == collectible_page:
-		return
-	collectible_page = next_page
-	queue_redraw()
+	TouchInputScript.handle_gui_input(self, event)
 
 
 func _handle_pointer_press(position: Vector2) -> void:

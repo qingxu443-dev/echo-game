@@ -392,7 +392,7 @@ func _try_move() -> void:
 		status_message = "无法前进。"
 		return
 	CollectibleExplorationScript.commit_scout_pin(run, target)
-	CollectibleExplorationScript.commit_grave_compass(run, target)
+	CollectibleExplorationScript.commit_grave_compass(run, target, grave_info)
 	route_preview_message = ""
 	status_message = "抵达 %s · %s" % [run.title_of(target), run.progress_label()]
 	var unwritten_info: String = CollectibleExplorationScript.unwritten_route_info(run, target)

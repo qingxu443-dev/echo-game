@@ -89,7 +89,7 @@ func _test_battle_rule_entries_declare_interaction_contracts() -> void:
 			"%s declares its state namespace" % raw_id)
 		_check(int(interaction.get("max_triggers", 0)) > 0,
 			"%s has a positive trigger limit" % raw_id)
-		_check(["per_battle", "per_layer", "per_turn", "per_run"].has(
+		_check(["per_action", "per_turn", "per_battle", "per_layer", "per_run"].has(
 			str(interaction.get("trigger_scope", ""))),
 			"%s uses a supported trigger scope" % raw_id,
 			str(interaction.get("trigger_scope", "")))

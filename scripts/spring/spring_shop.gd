@@ -390,6 +390,7 @@ func buy(index: int, run) -> Dictionary:
 		"slot": int(entry.get("slot", index)),
 	}
 	purchases.append(record)
+	_commit_debt_note_surcharge(base_price, price, run)
 	if int(entry["remaining"]) <= 0 and not sold_out.has(str(entry["id"])):
 		sold_out.append(str(entry["id"]))
 	var collectible_refund_note: String = ""

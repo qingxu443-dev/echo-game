@@ -17,6 +17,7 @@ extends RefCounted
 ## matter who asks.
 
 const P = preload("res://scripts/ui/theme_palette.gd")
+const CollectibleExplorationScript = preload("res://scripts/spring/spring_collectible_exploration.gd")
 
 const UNDO_BTN := Rect2(600.0, 648.0, 150.0, 44.0)
 const LOCK_BTN := Rect2(762.0, 648.0, 190.0, 44.0)
@@ -102,10 +103,20 @@ static func tick_auto_march(view, run, delta: float) -> void:
 	var next: StringName = plan.next_waypoint()
 	if next == &"":
 		return
+	var target: SpringPlace = run.map.node(next)
+	var scout_info: String = CollectibleExplorationScript.scout_pin_preview(run, target)
+	var grave_info: String = CollectibleExplorationScript.grave_compass_preview(run, target)
 	if not run.enter_node(next):
 		return
+	CollectibleExplorationScript.commit_scout_pin(run, target)
+	CollectibleExplorationScript.commit_grave_compass(run, target)
 	plan.advance()
+	view.route_preview_message = ""
 	view.status_message = "定轨前进 · %s" % run.title_of(run.node_here())
+	if not scout_info.is_empty():
+		view.status_message += " · " + scout_info
+	if not grave_info.is_empty():
+		view.status_message += " · " + grave_info
 	view._save()
 	# Entering opens whatever the node holds (battle scene, event, shop, rest).
 	view._enter_here()

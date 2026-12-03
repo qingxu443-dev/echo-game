@@ -4,6 +4,8 @@ extends "res://tests/framework/test_case.gd"
 ## a sibling view's private helper. These pins keep the two properties that made
 ## the extraction worth doing: one instance per path, and misses are remembered.
 
+const CatalogueDrawFixture = preload("res://tests/fixtures/spring_collectible_draw_fixture.gd")
+
 const EXISTING_PORTRAIT: String = "res://assets/actors/portraits/marksman.png"
 const MISSING_TEXTURE: String = "res://assets/actors/portraits/__definitely_missing__.png"
 
@@ -14,6 +16,7 @@ func _run() -> void:
 	_test_clear_forgets_every_entry()
 	_test_png_and_vector_illustrations()
 	_test_catalogue_lookup_does_not_block_on_first_frame()
+	await _test_collectible_catalogue_executes_real_draw_path()
 
 
 func _test_catalogue_lookup_does_not_block_on_first_frame() -> void:
@@ -23,6 +26,24 @@ func _test_catalogue_lookup_does_not_block_on_first_frame() -> void:
 	_check(TextureCache.cached_path_count() == 0, "pending illustration is not stored as a completed cache entry")
 	TextureCache.clear()
 
+
+
+func _test_collectible_catalogue_executes_real_draw_path() -> void:
+	TextureCache.clear()
+	ItemArtView._known_ids.clear()
+	var fixture := CatalogueDrawFixture.new()
+	fixture.size = Vector2(1280.0, 720.0)
+	root.add_child(fixture)
+	fixture.queue_redraw()
+	await process_frame
+	await RenderingServer.frame_post_draw
+	_check(ItemArtView._known_ids.size() > 0, "opening the collectible catalogue reaches the real item-art draw path")
+	_check(TextureCache.cached_path_count() + TextureCache._threaded_requests.size() > 0,
+		"catalogue drawing starts illustration lookups without waiting for image decoding")
+	fixture.queue_free()
+	await process_frame
+	TextureCache.clear()
+	ItemArtView._known_ids.clear()
 
 func _test_repeated_lookups_share_one_instance() -> void:
 	TextureCache.clear()

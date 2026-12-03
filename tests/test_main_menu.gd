@@ -8,6 +8,7 @@ func _run() -> void:
 	_test_main_menu_navigation_and_layout()
 	_test_main_menu_native_touch_hit_testing()
 	await _test_collectible_catalog_swipe_navigation()
+	await _test_chapter_codex_touch_scrolling()
 	_test_failed_atelier_write_keeps_wallet()
 	await _test_lobby_scene_and_map_selector()
 	await _test_spring_entry_loads()
@@ -99,6 +100,33 @@ func _test_collectible_catalog_swipe_navigation() -> void:
 	map._gui_input(touch)
 	_check(map.collectible_page == 0, "swiping downward on the collectible catalogue returns one page")
 	map.queue_free()
+	await process_frame
+
+
+func _test_chapter_codex_touch_scrolling() -> void:
+	var packed: PackedScene = load(LobbyScript.SPRING_THEME_SCENE_PATH)
+	var theme = packed.instantiate()
+	root.add_child(theme)
+	await process_frame
+	theme.open_page(theme.PAGE_COLLECTIBLES)
+	_check(theme.filtered_collectibles().size() > theme.ROWS_VISIBLE,
+		"the chapter collectible codex has more entries than one visible screen")
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	touch.position = Vector2(500.0, 420.0)
+	theme._gui_input(touch)
+	touch.pressed = false
+	touch.position = Vector2(500.0, 300.0)
+	theme._gui_input(touch)
+	_check(theme.list_scroll > 0, "swiping upward scrolls the chapter collectible codex")
+	touch.pressed = true
+	touch.position = Vector2(500.0, 300.0)
+	theme._gui_input(touch)
+	touch.pressed = false
+	touch.position = Vector2(500.0, 420.0)
+	theme._gui_input(touch)
+	_check(theme.list_scroll == 0, "swiping downward returns the chapter collectible codex to the top")
+	theme.queue_free()
 	await process_frame
 
 

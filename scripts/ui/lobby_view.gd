@@ -50,6 +50,7 @@ var map_selector_open: bool = false
 var prep_open: bool = false
 var atelier_state: Dictionary = {}
 var prep_notice: String = ""
+var _touch_mouse_suppressed: bool = false
 var mouse_pos: Vector2 = Vector2.ZERO
 var selected_map_index: int = 0
 var hovered_map_index: int = -1
@@ -293,7 +294,19 @@ func _gui_input(event: InputEvent) -> void:
 			if not hover_expedition and not hover_prep and not hover_back:
 				hovered_hotspot = "map" if table_map_hotspot_rect().has_point(pos) else ("sevrin" if sevrin_hotspot_rect().has_point(pos) else ("gear" if gear_hotspot_rect().has_point(pos) else ""))
 			queue_redraw()
+	elif event is InputEventScreenTouch:
+		# The lobby is also custom-drawn; handle Android touch directly and
+		# suppress the paired emulated mouse press to avoid double activation.
+		if event.pressed:
+			_touch_mouse_suppressed = true
+			_handle_click(event.position)
+		else:
+			_touch_mouse_suppressed = false
+		accept_event()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		if _touch_mouse_suppressed:
+			accept_event()
+			return
 		_handle_click(event.position)
 		accept_event()
 

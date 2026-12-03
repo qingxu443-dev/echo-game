@@ -106,3 +106,4 @@ echo_skill_6={
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+rendering/textures/vram_compression/import_etc2_astc=true

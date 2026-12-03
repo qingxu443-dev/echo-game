@@ -36,7 +36,7 @@ func _test_collectible_catalogue_executes_real_draw_path() -> void:
 	root.add_child(fixture)
 	fixture.queue_redraw()
 	await process_frame
-	await RenderingServer.frame_post_draw
+	await process_frame
 	_check(ItemArtView._known_ids.size() > 0, "opening the collectible catalogue reaches the real item-art draw path")
 	_check(TextureCache.cached_path_count() + TextureCache._threaded_requests.size() > 0,
 		"catalogue drawing starts illustration lookups without waiting for image decoding")

@@ -18,6 +18,7 @@ func _run() -> void:
 	_test_mirror_tax_coin_balance_returns_to_the_run_after_battle()
 	_test_exploration_collectibles_seed_endless_equation_tag()
 	_test_scout_pin_reveals_all_three_intel_variants()
+	_test_grave_compass_previews_before_commit_and_charges_once()
 	_test_first_expansion_batch_is_registered()
 	_test_new_common_effects_use_supported_effect_kinds()
 	_test_pool_boundaries_remain_intact()
@@ -211,7 +212,10 @@ func _test_scout_pin_reveals_all_three_intel_variants() -> void:
 		# The information type is derived from the run seed and layer. Pin the
 		# fixture to each branch without changing the generated encounter itself.
 		run.seed_value = variant - place.layer
-		var info: String = ExplorationScript.scout_pin_info(run, place)
+		var info: String = ExplorationScript.scout_pin_preview(run, place)
+		var key: String = "scout_pin_%s_layer_%d" % [String(run.region_id), place.layer]
+		_check(not bool(run.collectible_state.get(key, false)),
+			"scout pin preview does not consume its per-layer trigger")
 		match variant:
 			0:
 				_check(info.contains("敌人数"), "scout pin can reveal the enemy count")
@@ -219,8 +223,44 @@ func _test_scout_pin_reveals_all_three_intel_variants() -> void:
 				_check(info.contains("敌方构成"), "scout pin can reveal named enemy composition")
 			2:
 				_check(info.contains("首个公开意图"), "scout pin previews the first real enemy intent")
-		_check(ExplorationScript.scout_pin_info(run, place).is_empty(),
+		ExplorationScript.commit_scout_pin(run, place)
+		_check(ExplorationScript.scout_pin_preview(run, place).is_empty(),
 			"scout pin reveals only one information item per layer")
+
+
+
+func _test_grave_compass_previews_before_commit_and_charges_once() -> void:
+	var run = RunScript.begin(73130)
+	_check(run != null, "grave compass fixture can be created")
+	if run == null:
+		return
+	_check(run.grant_collectible(&"col_grave_compass"), "grave compass can be granted")
+	var fork: SpringPlace = null
+	for candidate in run.map.all_nodes():
+		if run.map.next_of(candidate.id).size() >= 2:
+			fork = candidate
+			break
+	_check(fork != null, "grave compass fixture contains a branching route")
+	if fork == null:
+		return
+	run.current_node = fork.id
+	var choices: Array[StringName] = run.available_next()
+	var target: SpringPlace = run.map.node(choices[0])
+	var key: String = "grave_compass_%s_layer_%d" % [String(run.region_id), target.layer]
+	var preview: String = ExplorationScript.grave_compass_preview(run, target)
+	_check(preview.contains("墓园罗盘") and preview.contains("另一条可选路线"),
+		"grave compass reveals an alternative route category before travel")
+	_check(not bool(run.collectible_state.get(key, false)),
+		"grave compass preview does not consume the per-layer trigger")
+	_check(is_equal_approx(run.shop_price_multiplier, 1.0),
+		"grave compass preview does not apply the shop surcharge")
+	ExplorationScript.commit_grave_compass(run, target)
+	_check(bool(run.collectible_state.get(key, false)),
+		"confirmed grave compass route consumes the per-layer trigger")
+	_check(is_equal_approx(run.shop_price_multiplier, 1.1),
+		"confirmed route applies the next-shop surcharge when a later shop exists")
+	_check(ExplorationScript.grave_compass_preview(run, target).is_empty(),
+		"grave compass cannot trigger twice on the same layer")
 
 
 func _test_first_expansion_batch_is_registered() -> void:

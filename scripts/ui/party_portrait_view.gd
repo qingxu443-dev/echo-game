@@ -13,7 +13,6 @@ const CARD_HEIGHT: float = 66.0
 ## to a particular encounter scene. On shorter landscape viewports it moves up
 ## as one unit; on narrower viewports its cards share the available width.
 static func area_rect(viewport_size: Vector2 = Vector2(1280.0, 720.0), party_count: int = 3) -> Rect2:
-	var count: int = maxi(1, mini(party_count, 3))
 	var available_width: float = maxf(1.0, viewport_size.x - HORIZONTAL_MARGIN * 2.0)
 	var width: float = minf(AREA.size.x, available_width)
 	var preferred_y: float = P.PORTRAIT_CARD_RECT.position.y - CARD_HEIGHT - 10.0

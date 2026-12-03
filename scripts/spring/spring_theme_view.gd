@@ -23,7 +23,6 @@ const PAGE_STORY := "story"
 ## all have to agree on this or the list starts answering for rows it never drew.
 const ROWS_VISIBLE: int = 8
 
-
 var page: String = PAGE_HOME
 ## 筛选维度跟着稀有度走：遗物并入藏品之后，"藏品/遗物"这个切法已经没有意义
 ## （全部都是藏品），而稀有度是玩家真正会用来找东西的维度。
@@ -31,6 +30,8 @@ const FILTER_ALL: String = "全部"
 var collectible_filter: String = FILTER_ALL
 var enemy_filter: String = "普通"
 var selected_index: int = 0
+var _touch_mouse_suppressed: bool = false
+var _touch_start_position: Vector2 = Vector2.ZERO
 var list_scroll: int = 0
 var selected_mode: String = "normal"
 var confirm_open: bool = false
@@ -45,7 +46,6 @@ var petals: Array[Dictionary] = []
 var scene_change: Callable = Callable()
 var archive: Dictionary = {}
 
-
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_ALL
@@ -53,7 +53,6 @@ func _ready() -> void:
 	_init_petals()
 	refresh_expedition_state()
 	queue_redraw()
-
 
 func _init_petals() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -68,7 +67,6 @@ func _init_petals() -> void:
 			"radius": rng.randf_range(1.5, 3.4),
 		})
 
-
 func _process(delta: float) -> void:
 	elapsed += delta
 	for petal in petals:
@@ -78,10 +76,8 @@ func _process(delta: float) -> void:
 			petal.y = -8.0
 	queue_redraw()
 
-
 func _sx() -> float:
 	return maxf(1.0, size.x) / 1280.0
-
 
 func _sy() -> float:
 	return maxf(1.0, size.y) / 720.0
@@ -271,6 +267,23 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_touch_mouse_suppressed = true
+			_touch_start_position = event.position
+		else:
+			var drag_y: float = event.position.y - _touch_start_position.y
+			if page in [PAGE_COLLECTIBLES, PAGE_ENEMIES] and absf(drag_y) >= 32.0:
+				_scroll_list_by_touch(drag_y)
+			else:
+				_handle_click(event.position)
+			_touch_mouse_suppressed = false
+		accept_event()
+		return
+
+	if event is InputEventMouseButton and _touch_mouse_suppressed:
+		accept_event()
+		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP and page in [PAGE_COLLECTIBLES, PAGE_ENEMIES]:
 			list_scroll = maxi(0, list_scroll - 1)
@@ -286,6 +299,15 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		_handle_click(event.position)
 		accept_event()
+
+
+func _scroll_list_by_touch(drag_y: float) -> void:
+	var count: int = filtered_collectibles().size() if page == PAGE_COLLECTIBLES else filtered_enemies().size()
+	var max_scroll: int = maxi(0, count - ROWS_VISIBLE)
+	var rows: int = maxi(1, roundi(absf(drag_y) / 48.0))
+	var direction: int = 1 if drag_y < 0.0 else -1
+	list_scroll = clampi(list_scroll + direction * rows, 0, max_scroll)
+	queue_redraw()
 
 
 func _handle_click(point: Vector2) -> void:

@@ -17,6 +17,7 @@ const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const CollectibleOverlayViewScript = preload("res://scripts/spring/spring_collectible_overlay_view.gd")
 const EndingScript = preload("res://scripts/spring/spring_ending.gd")
 const RouteOverlayScript = preload("res://scripts/spring/spring_route_overlay.gd")
+const TouchInputScript = preload("res://scripts/spring/spring_map_touch_input.gd")
 const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const HudScript = preload("res://scripts/spring/spring_map_hud.gd")
 const CanvasScript = preload("res://scripts/spring/spring_map_canvas.gd")
@@ -63,6 +64,9 @@ var shop_sell_page: int = 0
 var shop_message: String = ""
 var collectible_open: bool = false
 var collectible_page: int = 0
+var _touch_active: bool = false
+var _touch_mouse_suppressed: bool = false
+var _touch_start_position: Vector2 = Vector2.ZERO
 ## 道具栏面板。和藏品分开：两者是两套规则（被动永久 vs 一次性带三件）。
 var items_open: bool = false
 ## The rest node is a choice (§1.3), so it needs a panel rather than resolving
@@ -256,16 +260,11 @@ func _node_label(place: SpringPlace) -> String:
 # --- input -------------------------------------------------------------------
 
 func _gui_input(event: InputEvent) -> void:
-	if RouteOverlayScript.handle_gui_event(self, run, event):
-		queue_redraw()
-		accept_event()
-		return
-	if not (event is InputEventMouseButton):
-		return
-	var mouse := event as InputEventMouseButton
-	if not mouse.pressed or mouse.button_index != MOUSE_BUTTON_LEFT:
-		return
-	var point := _to_view(mouse.position)
+	TouchInputScript.handle_gui_input(self, event)
+
+
+func _handle_pointer_press(position: Vector2) -> void:
+	var point := _to_view(position)
 	if run == null:
 		if RETURN_BTN.has_point(point):
 			SceneTravel.change(get_tree(), MENU_SCENE_PATH)

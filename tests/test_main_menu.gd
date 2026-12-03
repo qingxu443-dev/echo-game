@@ -6,6 +6,9 @@ const LobbyScript = preload("res://scripts/ui/lobby_view.gd")
 
 func _run() -> void:
 	_test_main_menu_navigation_and_layout()
+	_test_main_menu_native_touch_hit_testing()
+	await _test_collectible_catalog_swipe_navigation()
+	await _test_chapter_codex_touch_scrolling()
 	_test_failed_atelier_write_keeps_wallet()
 	await _test_lobby_scene_and_map_selector()
 	await _test_spring_entry_loads()
@@ -48,6 +51,85 @@ func _test_main_menu_navigation_and_layout() -> void:
 	menu.queue_free()
 
 
+func _test_main_menu_native_touch_hit_testing() -> void:
+	var menu := Control.new()
+	menu.set_script(MenuScript)
+	root.add_child(menu)
+	menu.size = Vector2(1280.0, 720.0)
+	menu.entries.clear()
+	menu.entries.append({"label": "A", "sub": "", "action": "noop"})
+	menu.entries.append({"label": "B", "sub": "", "action": "noop"})
+	menu.entries.append({"label": "C", "sub": "", "action": "noop"})
+	menu.hover_slide.resize(menu.entries.size())
+	menu.hover_slide.fill(0.0)
+	var target: Vector2 = menu._option_rect(1).get_center()
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	touch.position = target
+	menu._gui_input(touch)
+	_check(menu.selected_option == 1, "native screen touch selects the tapped title-menu entry")
+	_check(menu._touch_mouse_suppressed, "native touch suppresses the duplicate emulated mouse press")
+	touch.pressed = false
+	menu._gui_input(touch)
+	_check(not menu._touch_mouse_suppressed, "touch suppression clears after the finger lifts")
+	_check(bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch", false)), "project settings preserve touch emulation for native Control widgets")
+	menu.queue_free()
+
+
+func _test_collectible_catalog_swipe_navigation() -> void:
+	var packed: PackedScene = load(LobbyScript.SPRING_SCENE_PATH)
+	var map = packed.instantiate()
+	map.run = SpringRun.begin(17)
+	root.add_child(map)
+	await process_frame
+	map.collectible_open = true
+	map.collectible_page = 0
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	touch.position = Vector2(600.0, 360.0)
+	map._gui_input(touch)
+	touch.pressed = false
+	touch.position = Vector2(600.0, 250.0)
+	map._gui_input(touch)
+	_check(map.collectible_page == 1, "swiping upward on the collectible catalogue advances one page")
+	touch.pressed = true
+	touch.position = Vector2(600.0, 250.0)
+	map._gui_input(touch)
+	touch.pressed = false
+	touch.position = Vector2(600.0, 360.0)
+	map._gui_input(touch)
+	_check(map.collectible_page == 0, "swiping downward on the collectible catalogue returns one page")
+	map.queue_free()
+	await process_frame
+
+
+func _test_chapter_codex_touch_scrolling() -> void:
+	var packed: PackedScene = load(LobbyScript.SPRING_THEME_SCENE_PATH)
+	var theme = packed.instantiate()
+	root.add_child(theme)
+	await process_frame
+	theme.open_page(theme.PAGE_COLLECTIBLES)
+	_check(theme.filtered_collectibles().size() > theme.ROWS_VISIBLE,
+		"the chapter collectible codex has more entries than one visible screen")
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	touch.position = Vector2(500.0, 420.0)
+	theme._gui_input(touch)
+	touch.pressed = false
+	touch.position = Vector2(500.0, 300.0)
+	theme._gui_input(touch)
+	_check(theme.list_scroll > 0, "swiping upward scrolls the chapter collectible codex")
+	touch.pressed = true
+	touch.position = Vector2(500.0, 300.0)
+	theme._gui_input(touch)
+	touch.pressed = false
+	touch.position = Vector2(500.0, 420.0)
+	theme._gui_input(touch)
+	_check(theme.list_scroll == 0, "swiping downward returns the chapter collectible codex to the top")
+	theme.queue_free()
+	await process_frame
+
+
 func _test_lobby_scene_and_map_selector() -> void:
 	_check(ResourceLoader.exists(MenuScript.LOBBY_SCENE_PATH), "the lobby scene exists at the menu's path")
 	var packed = load(MenuScript.LOBBY_SCENE_PATH)
@@ -76,9 +158,17 @@ func _test_lobby_scene_and_map_selector() -> void:
 	_check(nav_layout_valid, "the four auxiliary lobby entries fit without overlap")
 	_check(nav.mail_unread_count >= 0 and nav.mail_pending_count >= 0, "the lobby keeps unread and pending-reward counts separate")
 
-	# Clicking the bottom-right button opens the map selector overlay.
-	lobby._handle_click(exp_btn.get_center())
-	_check(lobby.map_selector_open, "clicking the bottom-right button opens the map selector")
+	# A native Android touch opens the map selector once; its paired
+	# emulated mouse event must not activate the same control again.
+	var lobby_touch := InputEventScreenTouch.new()
+	lobby_touch.pressed = true
+	lobby_touch.position = exp_btn.get_center()
+	lobby._gui_input(lobby_touch)
+	_check(lobby.map_selector_open, "native touch opens the lobby map selector")
+	_check(lobby._touch_mouse_suppressed, "lobby suppresses duplicate emulated mouse input")
+	lobby_touch.pressed = false
+	lobby._gui_input(lobby_touch)
+	_check(not lobby._touch_mouse_suppressed, "lobby clears touch suppression after release")
 	_check(lobby.MAP_ENTRIES.size() == 3, "the selector lists Tutorial, 春之境, and an upcoming slot")
 
 	var card0: Rect2 = lobby.map_card_rect(0)

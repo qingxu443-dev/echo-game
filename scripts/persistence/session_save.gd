@@ -169,8 +169,8 @@ static func map_scene_for(run_image) -> String:
 	if not run_image is Dictionary:
 		return MAP_PATH
 	var region := StringName(str(run_image.get("region", "spring")))
-	var path := SpringRegionProgression.scene_path_for(region)
-	return path if not path.is_empty() and ResourceLoader.exists(path) else MAP_PATH
+	var scene_path := SpringRegionProgression.scene_path_for(region)
+	return scene_path if not scene_path.is_empty() and ResourceLoader.exists(scene_path) else MAP_PATH
 
 
 static func consume(scene: String) -> Dictionary:

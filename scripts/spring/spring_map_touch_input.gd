@@ -1,6 +1,6 @@
 extends RefCounted
 
-const RouteOverlayScript = preload("res://scripts/spring/spring_route_overlay_view.gd")
+const RouteOverlayScript = preload("res://scripts/spring/spring_route_overlay.gd")
 const CollectibleOverlayViewScript = preload("res://scripts/spring/spring_collectible_overlay_view.gd")
 
 

@@ -95,7 +95,7 @@ static func draw_collectibles(view) -> void:
 		var is_owned: bool = view.run.collectibles.has(id)
 		var y: float = 212.0 + float(row) * 46.0
 		var row_rarity: String = CollectibleCatalogScript.rarity_of(id)
-		ItemArtView.draw(view, item_id, Rect2(328, y - 10, 34, 34))
+		ItemArtView.draw_async(view, item_id, Rect2(328, y - 10, 34, 34))
 		# 稀有度小圆点改贴在图标右上角，像装备界面的品质角标；名字右移让出图标位。
 		RarityScript.draw_dot(view, Vector2(357.0, y - 5.0), row_rarity)
 		view.draw_string(font, Vector2(372.0, y + 16.0), CollectibleCatalogScript.name_of(id), HORIZONTAL_ALIGNMENT_LEFT, 160.0, 15, P.TEXT_BODY if is_owned else P.TEXT_MUTED)

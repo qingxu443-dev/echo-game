@@ -11,6 +11,7 @@ func _run() -> void:
 	_test_full_standard_catalog_is_100_and_all_new_entries_are_pool_eligible()
 	_test_debt_note_has_immediate_reward_and_capped_shop_surcharge()
 	_test_debt_note_consumes_surcharge_on_successful_purchases()
+	_test_debt_note_preserves_budget_on_failed_transactions()
 	_test_false_star_turns_hidden_hoard_into_a_three_item_choice()
 	_test_unwritten_route_modifies_hidden_and_boss_reward_choices_per_layer()
 	_test_ashen_ticket_offers_resources_and_consumes_next_battle_bonus()
@@ -105,8 +106,8 @@ func _test_debt_note_consumes_surcharge_on_successful_purchases() -> void:
 	_check(run.grant_collectible(&"col_debt_note"), "debt note is granted for purchase regression")
 	run.collectible_acquisition_note(&"col_debt_note")
 	var shop = run.enter_shop()
-	_check(shop != null and not shop.stock.is_empty(), "debt note purchase fixture has shop stock")
-	if shop == null or shop.stock.is_empty():
+	_check(shop != null and shop.stock.size() >= 3, "debt note purchase fixture has at least three shop entries")
+	if shop == null or shop.stock.size() < 3:
 		return
 	var first_entry: Dictionary = shop.stock[0]
 	var first_base: int = int(first_entry.get("price", 0))
@@ -135,6 +136,64 @@ func _test_debt_note_consumes_surcharge_on_successful_purchases() -> void:
 		_check(bool(third_purchase.get("ok", false)), "purchase succeeds when only one surcharge coin remains")
 		_check(int(run.collectible_state.get("debt_note_remaining", -1)) == 0,
 			"purchase consumes only the final one-coin surcharge")
+
+
+func _test_debt_note_preserves_budget_on_failed_transactions() -> void:
+	# Insufficient funds must not consume the run-wide surcharge allowance.
+	var poor_run = RunScript.begin(73119)
+	_check(poor_run != null, "debt note insufficient-funds fixture can be created")
+	if poor_run == null:
+		return
+	_check(poor_run.grant_collectible(&"col_debt_note"), "debt note can be granted for insufficient-funds test")
+	poor_run.collectible_acquisition_note(&"col_debt_note")
+	var poor_shop = poor_run.enter_shop()
+	_check(poor_shop != null and not poor_shop.stock.is_empty(), "insufficient-funds fixture has shop stock")
+	if poor_shop == null or poor_shop.stock.is_empty():
+		return
+	var poor_entry: Dictionary = poor_shop.stock[0]
+	poor_entry["price"] = 100
+	poor_shop.stock[0] = poor_entry
+	poor_run.coins = 0
+	var poor_remaining: int = int(poor_entry.get("remaining", 0))
+	var poor_purchase: Dictionary = poor_shop.buy(0, poor_run)
+	_check(not bool(poor_purchase.get("ok", false)), "purchase is rejected when the player cannot afford the surcharge")
+	_check(poor_run.coins == 0, "insufficient-funds purchase does not change the coin balance")
+	_check(int(poor_run.collectible_state.get("debt_note_remaining", -1)) == 180,
+		"insufficient-funds purchase does not consume debt note surcharge budget")
+	_check(int(poor_shop.stock[0].get("remaining", -1)) == poor_remaining,
+		"insufficient-funds purchase does not consume shop stock")
+
+	# A delivery failure after payment must roll the entire transaction back.
+	var failed_run = RunScript.begin(73120)
+	_check(failed_run != null, "debt note delivery-failure fixture can be created")
+	if failed_run == null:
+		return
+	failed_run.add_coins(1000)
+	_check(failed_run.grant_collectible(&"col_debt_note"), "debt note can be granted for delivery-failure test")
+	failed_run.collectible_acquisition_note(&"col_debt_note")
+	var failed_shop = failed_run.enter_shop()
+	_check(failed_shop != null and not failed_shop.stock.is_empty(), "delivery-failure fixture has shop stock")
+	if failed_shop == null or failed_shop.stock.is_empty():
+		return
+	failed_shop.stock[0] = {
+		"id": "col_nonexistent_test",
+		"category": "collectible",
+		"name": "测试用无效藏品",
+		"price": 100,
+		"remaining": 1,
+		"slot": 0,
+		"item": {},
+	}
+	var coins_before: int = failed_run.coins
+	var failed_purchase: Dictionary = failed_shop.buy(0, failed_run)
+	_check(not bool(failed_purchase.get("ok", false)), "invalid collectible delivery is rejected")
+	_check(failed_run.coins == coins_before, "failed delivery refunds the complete purchase price")
+	_check(int(failed_shop.stock[0].get("remaining", -1)) == 1,
+		"failed delivery restores the shop entry's remaining quantity")
+	_check(failed_shop.purchases.is_empty(), "failed delivery is not recorded as a completed purchase")
+	_check(int(failed_run.collectible_state.get("debt_note_remaining", -1)) == 180,
+		"failed delivery does not consume debt note surcharge budget")
+
 
 func _test_first_expansion_batch_is_registered() -> void:
 	var ids := CatalogScript.all_ids()

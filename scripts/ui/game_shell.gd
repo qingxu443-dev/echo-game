@@ -14,6 +14,7 @@ var stage: String = ""
 var phase_time: float = 0.0
 var destination: String = ""
 var _pause_rect := Rect2()
+var _performance: PlaytestPerformance
 
 
 func _ready() -> void:
@@ -41,6 +42,9 @@ func _ready() -> void:
 	transition.hide()
 	get_tree().scene_changed.connect(_scene_changed)
 	pause_button.hide()
+	if PlaytestLog.performance_enabled():
+		_performance = PlaytestPerformance.new()
+		_performance.begin(get_tree().root)
 
 
 func _is_gameplay() -> bool:
@@ -201,6 +205,11 @@ func reveal(title: String) -> void:
 
 
 func _scene_changed() -> void:
+	if _performance != null:
+		var scene := get_tree().current_scene
+		var level: EncounterDefinition = scene._current_level() if scene != null and scene.has_method("_current_level") else null
+		_performance.scene_changed(scene.scene_file_path if scene != null else "",
+			String(level.level_id) if level != null else "", Time.get_ticks_usec())
 	if stage == "waiting":
 		stage = "opening"
 		phase_time = 0.0
@@ -237,6 +246,9 @@ func _refresh_pause_button() -> void:
 
 
 func _process(delta: float) -> void:
+	if _performance != null and PlaytestLog.performance_enabled():
+		var focused := DisplayServer.get_name() == "headless" or get_tree().root.has_focus()
+		_performance.observe_frame(Time.get_ticks_usec(), focused and not get_tree().paused)
 	_refresh_pause_button()
 	if stage.is_empty(): return
 	phase_time += delta
@@ -244,7 +256,7 @@ func _process(delta: float) -> void:
 		transition.coverage = smoothstep(0.0, 1.0, minf(phase_time / 0.30, 1.0))
 		if phase_time >= 0.30:
 			stage = "waiting"
-			var error := get_tree().change_scene_to_file(destination)
+			var error := load_scene(destination)
 			if error != OK:
 				transition.title = "未能抵达目的地，请稍后重试。"
 				stage = "opening"
@@ -256,3 +268,15 @@ func _process(delta: float) -> void:
 			transition.hide()
 			get_tree().paused = false
 			_refresh_pause_button()
+
+
+func load_scene(path: String) -> Error:
+	if _performance != null:
+		_performance.start_load(path, Time.get_ticks_usec())
+	var error := get_tree().change_scene_to_file(path)
+	if error != OK and _performance != null: _performance.cancel_load()
+	return error
+
+
+func _exit_tree() -> void:
+	if _performance != null: _performance.finish()

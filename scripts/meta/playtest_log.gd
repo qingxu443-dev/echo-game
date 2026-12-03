@@ -13,6 +13,7 @@ const EVENT_FIELDS := ["sequence", "turn", "type", "actor_id", "target_id",
 	"action_id", "applied", "absorbed", "amount", "steps", "ap_remaining", "automatic"]
 
 static var _enabled := OS.get_cmdline_user_args().has("--echo-playtest")
+static var _measure_performance := OS.get_cmdline_user_args().has("--echo-performance")
 static var _file: FileAccess
 static var _unavailable := false
 static var _run_number := 0
@@ -23,6 +24,14 @@ static var _latest_battle := 0
 
 static func enabled() -> bool:
 	return _enabled
+
+
+static func performance_enabled() -> bool:
+	return _enabled and _measure_performance and not _unavailable
+
+
+static func performance_sample(kind: String, data: Dictionary) -> void:
+	if performance_enabled(): _write(kind, data)
 
 
 static func seed_for_new_run(default_seed: int) -> int:

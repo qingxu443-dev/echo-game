@@ -93,7 +93,7 @@ const ENTRIES := {
 		"pool": "any", "type": "passive", "branch": "advanced",
 		"effect": {"kind": "battle_rule", "rule": "grave_compass"},
 		"interaction": {"triggers": ["route_choice_committed"], "emits": ["collectible_effect_resolved"],
-			"writes": ["battle.collectible.grave_compass"], "stack_policy": "independent", "phase": 30,
+			"writes": ["run.collectible.grave_compass"], "stack_policy": "independent", "phase": 30,
 			"max_triggers": 1, "trigger_scope": "per_layer", "recursive": false},
 	},
 	"col_salt_of_mercy": {

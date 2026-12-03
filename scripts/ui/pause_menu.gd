@@ -11,6 +11,10 @@ var detail_text: Label
 var sound_settings: VBoxContainer
 var sound_note: Label
 var levels: Dictionary = {}
+var shortcut_settings: VBoxContainer
+var shortcut_note: Label
+var shortcut_buttons: Dictionary = {}
+var binding_action: String = ""
 var confirm_exit: bool = false
 
 
@@ -26,8 +30,9 @@ func _ready() -> void:
 	_add_button("exit", "退出", "RETURN TO TITLE", Rect2(646, 300, 226, 58))
 	_add_button("music", "音乐 · 开", "MUSIC", Rect2(408, 372, 226, 58))
 	_add_button("effects", "音效 · 开", "SOUND EFFECTS", Rect2(646, 372, 226, 58))
-	_add_button("sound_settings", "声音设置", "AUDIO SETTINGS", Rect2(408, 444, 226, 54))
-	_add_button("about", "关于", "ABOUT ECHO", Rect2(646, 444, 226, 54))
+	_add_button("sound_settings", "声音设置", "AUDIO", Rect2(408, 444, 148, 54))
+	_add_button("shortcuts", "快捷键", "SHORTCUTS", Rect2(566, 444, 148, 54))
+	_add_button("about", "关于", "ABOUT ECHO", Rect2(724, 444, 148, 54))
 	note = _label("Esc 继续  ·  方向键选择  ·  Enter 确认", Vector2(408, 532), Vector2(464, 56), 13, UiPalette.TEXT_DIM)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail = PanelContainer.new()
@@ -45,13 +50,14 @@ func _ready() -> void:
 	detail_text.custom_minimum_size = Vector2(480, 230)
 	box.add_child(detail_text)
 	_build_sound_settings(box)
+	_build_shortcuts(box)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 18)
 	box.add_child(row)
-	for id in ["back", "confirm", "sound_reset"]:
+	for id in ["back", "confirm", "sound_reset", "shortcut_reset"]:
 		var button := Button.new()
-		button.text = {"back": "返回", "confirm": "返回标题", "sound_reset": "恢复默认"}[id]
+		button.text = "返回" if id == "back" else "返回标题" if id == "confirm" else "恢复默认"
 		button.custom_minimum_size = Vector2(176, 44)
 		_skin(button)
 		button.pressed.connect(_detail_action.bind(id))
@@ -94,6 +100,52 @@ func _build_sound_settings(parent: VBoxContainer) -> void:
 
 func _request_volume(index: int, channel: String, level: OptionButton) -> void:
 	volume_requested.emit(channel, level.get_item_id(index))
+
+
+func _build_shortcuts(parent: VBoxContainer) -> void:
+	shortcut_settings = VBoxContainer.new()
+	shortcut_settings.custom_minimum_size = Vector2(480, 230)
+	parent.add_child(shortcut_settings)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 6)
+	shortcut_settings.add_child(grid)
+	for action in BattleShortcuts.LABELS:
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(144, 40)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_skin(button)
+		button.add_theme_font_size_override("font_size", 13)
+		button.pressed.connect(_listen_for_key.bind(action))
+		grid.add_child(button)
+		shortcut_buttons[action] = button
+	shortcut_note = Label.new()
+	shortcut_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	shortcut_settings.add_child(shortcut_note)
+	shortcut_settings.hide()
+
+
+func _listen_for_key(action: String) -> void:
+	binding_action = action
+	shortcut_note.text = "为「%s」按一个字母或数字键。Esc 取消。" % BattleShortcuts.LABELS[action]
+
+
+func show_shortcuts() -> void:
+	confirm_exit = false
+	_enable_main(false)
+	_show_detail("shortcuts")
+	buttons.confirm.hide()
+	refresh_shortcuts()
+	detail.show()
+	shortcut_buttons.echo_skill_1.grab_focus()
+
+
+func refresh_shortcuts(error: String = "") -> void:
+	binding_action = ""
+	for action in shortcut_buttons:
+		shortcut_buttons[action].text = "%s  [%s]" % [BattleShortcuts.LABELS[action], BattleShortcuts.label(action)]
+	shortcut_note.text = error if not error.is_empty() else "选择操作后按键。Esc 和 F1 保留给暂停、返回与引导。"
 
 
 func _style(fill: Color, border: Color, margin: int = 12) -> StyleBoxFlat:
@@ -144,6 +196,7 @@ func _label(text: String, pos: Vector2, bounds: Vector2, font_size: int, color: 
 func open(context: String, music_on: bool, effects_on: bool) -> void:
 	show()
 	detail.hide()
+	binding_action = ""
 	confirm_exit = false
 	_enable_main(true)
 	note.text = context + "\nEsc 继续  ·  方向键选择  ·  Enter 确认"
@@ -159,7 +212,7 @@ func refresh_audio(music_on: bool, effects_on: bool) -> void:
 func show_about() -> void:
 	confirm_exit = false
 	_enable_main(false)
-	_show_sound_controls(false)
+	_show_detail("text")
 	detail_text.text = "ECHO · 回声\n\n2.5D 回合制战术 Roguelite\n开发：ECHO 项目贡献者\n引擎：Godot 4.7.2 Standard\n音乐与音效：本项目原创合成音频\n\n有些声音，从未真正消失。"
 	buttons.confirm.hide()
 	detail.show()
@@ -169,7 +222,7 @@ func show_about() -> void:
 func ask_exit() -> void:
 	confirm_exit = true
 	_enable_main(false)
-	_show_sound_controls(false)
+	_show_detail("text")
 	detail_text.text = "返回标题界面？\n\n返回标题不会保存当前暂停位置。\n已有的自动存档与此前保存的旅程会保留。\n\n若希望从这里继续，请返回并选择「保存并退出」。"
 	buttons.confirm.show()
 	detail.show()
@@ -179,7 +232,7 @@ func ask_exit() -> void:
 func show_sound_settings(audio: GameAudio) -> void:
 	confirm_exit = false
 	_enable_main(false)
-	_show_sound_controls(true)
+	_show_detail("sound")
 	buttons.confirm.hide()
 	refresh_volume(audio)
 	detail.show()
@@ -197,15 +250,18 @@ func refresh_volume(audio: GameAudio, error: String = "") -> void:
 		sound_note.text = "%s已在暂停页关闭。" % "和".join(muted)
 
 
-func _show_sound_controls(show_controls: bool) -> void:
-	sound_settings.visible = show_controls
-	detail_text.visible = not show_controls
-	buttons.sound_reset.visible = show_controls
+func _show_detail(content: String) -> void:
+	sound_settings.visible = content == "sound"
+	shortcut_settings.visible = content == "shortcuts"
+	detail_text.visible = content == "text"
+	buttons.sound_reset.visible = sound_settings.visible
+	buttons.shortcut_reset.visible = shortcut_settings.visible
 
 
 func dismiss_detail() -> bool:
 	if not detail.visible: return false
 	detail.hide()
+	binding_action = ""
 	confirm_exit = false
 	_enable_main(true)
 	buttons.resume.grab_focus()
@@ -213,13 +269,13 @@ func dismiss_detail() -> bool:
 
 
 func _enable_main(enabled: bool) -> void:
-	for id in ["resume", "save_exit", "exit", "music", "effects", "sound_settings", "about"]:
+	for id in ["resume", "save_exit", "exit", "music", "effects", "sound_settings", "shortcuts", "about"]:
 		buttons[id].disabled = not enabled
 
 
 func _detail_action(id: String) -> void:
 	if id == "confirm" and confirm_exit: action_requested.emit("confirm_exit")
-	elif id == "sound_reset": action_requested.emit("sound_reset")
+	elif id in ["sound_reset", "shortcut_reset"]: action_requested.emit(id)
 	else: dismiss_detail()
 
 

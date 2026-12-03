@@ -230,7 +230,7 @@ static func _draw_sidebar(canvas: CanvasItem, font: Font, sz: Vector2, state: Di
 			canvas.draw_string(font, rb.position + Vector2(0.0, 16.5 * sy), "退还", HORIZONTAL_ALIGNMENT_CENTER, rb.size.x, roundi(11.0 * sy), Color("#ffd8d0") if rh else Color("#b6aba8"))
 
 	# Clean footer note / feedback toast
-	var foot := notice if not notice.is_empty() else "出征时自动装入背包 · 战斗中按 [B] 键使用"
+	var foot := notice if not notice.is_empty() else "出征时自动装入背包 · 战斗中按 [%s] 键使用" % BattleShortcuts.label("echo_inventory")
 	canvas.draw_string(font, Vector2(sb.position.x + 20.0 * sx, sb.end.y - 14.0 * sy), foot, HORIZONTAL_ALIGNMENT_LEFT, sb.size.x - 36.0 * sx, roundi(11.5 * sy), Color("#e8c882") if not notice.is_empty() else Color("#808592"))
 
 

@@ -37,7 +37,7 @@ static func effective_message(controller, level, status_message: String) -> Stri
 		if in_danger:
 			return "【引导 1/3】先锋正锁定你脚下红框蓄力！点击高亮绿色格子移动 1 格即可无伤闪避。"
 		if controller.damage_dealt <= 0:
-			return "【引导 2/3】漂亮！现在点击下方 [2] 裁决印记（或 [1] 誓刃），再点击先锋展开反击！"
+			return "【引导 2/3】漂亮！现在点击下方 [%s] 裁决印记（或 [%s] 誓刃），再点击先锋展开反击！" % [BattleShortcuts.label("echo_skill_2"), BattleShortcuts.label("echo_skill_1")]
 		return "【引导 3/3】点击右下角「结束回合」[空格]，观察敌方蓄力落空！"
 
 	if level.level_id == &"lesson_lane" and controller.turn_number == 1:

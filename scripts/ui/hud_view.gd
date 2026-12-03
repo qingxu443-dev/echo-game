@@ -90,8 +90,8 @@ static func _draw_turn_and_ap(canvas: CanvasItem, font: Font, controller) -> voi
 static func _draw_camera_controls(canvas: CanvasItem, font: Font, controller) -> void:
 	_draw_card(canvas, P.CAM_LEFT_BTN, P.PANEL, P.PANEL_BORDER)
 	_draw_card(canvas, P.CAM_RIGHT_BTN, P.PANEL, P.PANEL_BORDER)
-	canvas.draw_string(font, P.CAM_LEFT_BTN.position + Vector2(18.0, 21.0), "[Q] 逆时针视角", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_FAINT)
-	canvas.draw_string(font, P.CAM_RIGHT_BTN.position + Vector2(18.0, 21.0), "[E] 顺时针视角", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_FAINT)
+	canvas.draw_string(font, P.CAM_LEFT_BTN.position + Vector2(18.0, 21.0), "[%s] 逆时针视角" % BattleShortcuts.label("echo_rotate_left"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_FAINT)
+	canvas.draw_string(font, P.CAM_RIGHT_BTN.position + Vector2(18.0, 21.0), "[%s] 顺时针视角" % BattleShortcuts.label("echo_rotate_right"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_FAINT)
 	var law_text := EncounterLaws.summary(controller.law_overrides, controller.team_ap)
 	var label := "当前镜头：" + P.camera_label() if law_text.is_empty() else law_text
 	canvas.draw_string(font, Vector2(P.CAM_LEFT_BTN.position.x + 2.0, P.CAM_LEFT_BTN.end.y + 18.0), label, HORIZONTAL_ALIGNMENT_LEFT, P.TOP_LEFT_RECT.size.x - 4, 11, P.GOLD)
@@ -105,7 +105,7 @@ static func _draw_active_mods(canvas: CanvasItem, font: Font, controller) -> voi
 	var w_tag: String = "有武" if not controller.run_state.equipped_weapon.is_empty() else "无武"
 	var a_tag: String = "有甲" if not controller.run_state.equipped_armor.is_empty() else "无甲"
 	_draw_card(canvas, P.BAG_BTN, P.BUTTON_BG if bag_n > 0 else P.PANEL, P.GOLD_LIGHT if bag_n > 0 else P.PANEL_BORDER)
-	canvas.draw_string(font, P.BAG_BTN.position + Vector2(14.0, 22.0), "[B] 装备/背包 (%d) · %s/%s" % [bag_n, w_tag, a_tag], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.BUTTON_TEXT if bag_n > 0 else P.TEXT_FAINT)
+	canvas.draw_string(font, P.BAG_BTN.position + Vector2(14.0, 22.0), "[%s] 装备/背包 (%d) · %s/%s" % [BattleShortcuts.label("echo_inventory"), bag_n, w_tag, a_tag], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.BUTTON_TEXT if bag_n > 0 else P.TEXT_FAINT)
 
 	var names: Array[String] = controller.run_state.active_mod_names()
 	var war_spirit_active: bool = controller.run_state.mushroom_war_spirit_enabled

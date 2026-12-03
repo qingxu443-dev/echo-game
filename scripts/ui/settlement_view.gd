@@ -116,7 +116,7 @@ static func _draw_chest_settlement(canvas: CanvasItem, font: Font, controller, l
 		for i in range(kept_count):
 			_draw_loot_card(canvas, font, Rect2(start_x + float(i) * (card_w + gap), y, card_w, card_h), claimed_loot[i])
 
-	_button(canvas, font, CHEST_BAG_BTN, "装备 / 背包 [B]")
+	_button(canvas, font, CHEST_BAG_BTN, "装备 / 背包 [%s]" % BattleShortcuts.label("echo_inventory"))
 	_button(canvas, font, CHEST_NEXT_BTN, "进入下一关")
 
 

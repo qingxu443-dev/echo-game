@@ -139,7 +139,7 @@ static func draw(canvas: CanvasItem, controller, skill_bar: Array, selected_skil
 	var can_end: bool = controller.phase == controller.BattlePhase.PLAYER or (deploying and controller.all_deployed())
 	var end_color := P.BUTTON_BG if can_end else P.BUTTON_BG_DISABLED
 	var end_label := "确认部署" if deploying else "结束回合"
-	var end_hint := "[确认后开战]" if deploying else "[空格 / Enter]"
+	var end_hint := "[确认后开战]" if deploying else "[%s]" % BattleShortcuts.label("echo_end_turn")
 	canvas.draw_rect(P.END_TURN_RECT, end_color, true)
 	canvas.draw_rect(P.END_TURN_RECT, P.BUTTON_BORDER if can_end else P.PANEL_BORDER_DISABLED, false, 2.0)
 	canvas.draw_string(font, P.END_TURN_RECT.position + Vector2(46.0, 44.0), end_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, P.BUTTON_TEXT if can_end else P.TEXT_DISABLED)
@@ -163,11 +163,12 @@ static func _draw_skill(canvas: CanvasItem, font: Font, controller, skill_bar: A
 	canvas.draw_rect(rect, bg, true)
 	canvas.draw_rect(rect, border, false, 2.2 if is_selected else 1.2)
 
-	# Hotkey badge [1]..[4] at top-left
-	var key_rect := Rect2(rect.position + Vector2(8.0, 8.0), Vector2(20.0, 20.0))
-	canvas.draw_rect(key_rect, P.GOLD if is_selected else Color(0.11, 0.13, 0.16), true)
-	canvas.draw_rect(key_rect, border, false, 1.0)
-	canvas.draw_string(font, key_rect.position + Vector2(6.0, 15.0), str(index + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.TEXT_ON_DARK if is_selected else P.TEXT_MUTED)
+	var hotkey := BattleShortcuts.label("echo_skill_%d" % (index + 1))
+	if not hotkey.is_empty():
+		var key_rect := Rect2(rect.position + Vector2(8.0, 8.0), Vector2(20.0, 20.0))
+		canvas.draw_rect(key_rect, P.GOLD if is_selected else Color(0.11, 0.13, 0.16), true)
+		canvas.draw_rect(key_rect, border, false, 1.0)
+		canvas.draw_string(font, key_rect.position + Vector2(0.0, 15.0), hotkey, HORIZONTAL_ALIGNMENT_CENTER, key_rect.size.x, 12, P.TEXT_ON_DARK if is_selected else P.TEXT_MUTED)
 
 	# AP cost badge at top-right
 	var cost_label := "%d AP" % int(skill["cost"])

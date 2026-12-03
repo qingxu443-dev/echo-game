@@ -45,7 +45,8 @@ func _test_pause_freezes_enemy_and_all_buttons() -> void:
 	var before := JSON.stringify(SessionCodec.encode(BattleSession.capture(view)))
 	await create_timer(0.12, true).timeout
 	_check(before == JSON.stringify(SessionCodec.encode(BattleSession.capture(view))), "enemy resolution, AP, HP and animation timers remain frozen")
-	_check(shell.menu.buttons.size() == 8, "all six requested actions and confirmation controls exist")
+	_check(shell.menu.buttons.has_all(["resume", "save_exit", "exit", "music", "effects", "sound_settings", "about", "back", "confirm", "sound_reset"]),
+		"pause, audio and confirmation actions are available")
 	shell.menu.buttons.about.pressed.emit()
 	_check(shell.menu.detail.visible and paused, "About opens while gameplay stays paused")
 	_check(shell.menu.detail_text.text.contains("Godot") and shell.menu.detail_text.text.contains("ECHO"), "About contains actual project information")
@@ -265,14 +266,37 @@ func _test_transition_and_audio() -> void:
 	shell.menu.buttons.music.pressed.emit()
 	shell.menu.buttons.effects.pressed.emit()
 	_check(shell.audio.music_enabled and shell.audio.effects_enabled, "the actual menu buttons enable both audio channels")
+	shell.menu.buttons.sound_settings.pressed.emit()
+	_check(shell.menu.sound_settings.visible and shell.menu.buttons.sound_settings.disabled,
+		"the sound settings action opens the panel and disables the underlying buttons")
+	shell.menu.levels.music.item_selected.emit(2)
+	shell.menu.levels.effects.item_selected.emit(0)
+	_check(shell.audio.music_volume == 50 and shell.audio.effects_volume == 0 and shell.audio.effects_enabled,
+		"volume choices are independent of each other and of the mute switches")
+	_check(is_equal_approx(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")), -15.0 + linear_to_db(0.5)),
+		"music applies its selected gain to the actual bus")
+	_check(AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")), "zero volume mutes the effects bus")
+	var audio_path: String = shell.audio.settings_path
+	shell.audio.settings_path = "user://missing_pause_directory/audio.cfg"
+	shell.menu.levels.music.item_selected.emit(1)
+	_check(shell.audio.music_volume == 50 and shell.menu.levels.music.selected == 2 and not shell.menu.sound_note.text.is_empty(),
+		"a failed write restores the displayed choice and retains the active volume")
+	shell.audio.settings_path = audio_path
+	_check(shell.menu.dismiss_detail(), "the sound settings panel can be dismissed using the same pause route")
 	shell.menu.buttons.music.pressed.emit()
 	shell.menu.buttons.effects.pressed.emit()
 	var copy := GameAudio.new()
 	copy.settings_path = shell.audio.settings_path
 	root.add_child(copy)
 	_check(not copy.music_enabled and not copy.effects_enabled, "audio preferences survive a fresh audio service")
+	_check(copy.music_volume == 50 and copy.effects_volume == 0, "both volumes survive a fresh audio service")
 	_check(copy.music.stream != null and copy.cue_streams.size() == 4, "music and sound effects have real playable streams")
 	copy.queue_free()
+	shell.menu.buttons.sound_settings.pressed.emit()
+	shell.menu.buttons.sound_reset.pressed.emit()
+	_check(shell.audio.music_volume == 100 and shell.audio.effects_volume == 100 and shell.audio.music_enabled and shell.audio.effects_enabled,
+		"restore defaults resets both channel levels and mute toggles together")
+	shell.menu.dismiss_detail()
 	shell.audio.set_enabled("music", original_music)
 	shell.audio.set_enabled("effects", original_effects)
 	_check(shell.travel("res://missing_pause_scene.tscn", "missing") == ERR_FILE_NOT_FOUND, "missing destinations do not start a transition")

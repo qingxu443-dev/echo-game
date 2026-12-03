@@ -2,11 +2,15 @@ class_name PauseMenu
 extends Control
 
 signal action_requested(action: String)
+signal volume_requested(channel: String, volume: int)
 var buttons: Dictionary = {}
 var heading: Label
 var note: Label
 var detail: PanelContainer
 var detail_text: Label
+var sound_settings: VBoxContainer
+var sound_note: Label
+var levels: Dictionary = {}
 var confirm_exit: bool = false
 
 
@@ -22,7 +26,8 @@ func _ready() -> void:
 	_add_button("exit", "退出", "RETURN TO TITLE", Rect2(646, 300, 226, 58))
 	_add_button("music", "音乐 · 开", "MUSIC", Rect2(408, 372, 226, 58))
 	_add_button("effects", "音效 · 开", "SOUND EFFECTS", Rect2(646, 372, 226, 58))
-	_add_button("about", "关于", "ABOUT ECHO", Rect2(408, 444, 464, 54))
+	_add_button("sound_settings", "声音设置", "AUDIO SETTINGS", Rect2(408, 444, 226, 54))
+	_add_button("about", "关于", "ABOUT ECHO", Rect2(646, 444, 226, 54))
 	note = _label("Esc 继续  ·  方向键选择  ·  Enter 确认", Vector2(408, 532), Vector2(464, 56), 13, UiPalette.TEXT_DIM)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail = PanelContainer.new()
@@ -39,13 +44,14 @@ func _ready() -> void:
 	detail_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail_text.custom_minimum_size = Vector2(480, 230)
 	box.add_child(detail_text)
+	_build_sound_settings(box)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 18)
 	box.add_child(row)
-	for id in ["back", "confirm"]:
+	for id in ["back", "confirm", "sound_reset"]:
 		var button := Button.new()
-		button.text = "返回" if id == "back" else "返回标题"
+		button.text = {"back": "返回", "confirm": "返回标题", "sound_reset": "恢复默认"}[id]
 		button.custom_minimum_size = Vector2(176, 44)
 		_skin(button)
 		button.pressed.connect(_detail_action.bind(id))
@@ -53,6 +59,41 @@ func _ready() -> void:
 		buttons[id] = button
 	detail.hide()
 	hide()
+
+
+func _build_sound_settings(parent: VBoxContainer) -> void:
+	sound_settings = VBoxContainer.new()
+	sound_settings.custom_minimum_size = Vector2(480, 230)
+	sound_settings.add_theme_constant_override("separation", 14)
+	parent.add_child(sound_settings)
+	var title := Label.new()
+	title.text = "声音设置"
+	title.add_theme_font_size_override("font_size", 22)
+	sound_settings.add_child(title)
+	for channel in ["music", "effects"]:
+		var row := HBoxContainer.new()
+		sound_settings.add_child(row)
+		var label := Label.new()
+		label.text = "音乐音量" if channel == "music" else "音效音量"
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		var level := OptionButton.new()
+		level.custom_minimum_size = Vector2(142, 42)
+		level.tooltip_text = label.text
+		_skin(level)
+		for value in GameAudio.VOLUME_LEVELS:
+			level.add_item("%d%%" % value, value)
+		level.item_selected.connect(_request_volume.bind(channel, level))
+		row.add_child(level)
+		levels[channel] = level
+	sound_note = Label.new()
+	sound_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sound_settings.add_child(sound_note)
+	sound_settings.hide()
+
+
+func _request_volume(index: int, channel: String, level: OptionButton) -> void:
+	volume_requested.emit(channel, level.get_item_id(index))
 
 
 func _style(fill: Color, border: Color, margin: int = 12) -> StyleBoxFlat:
@@ -118,6 +159,7 @@ func refresh_audio(music_on: bool, effects_on: bool) -> void:
 func show_about() -> void:
 	confirm_exit = false
 	_enable_main(false)
+	_show_sound_controls(false)
 	detail_text.text = "ECHO · 回声\n\n2.5D 回合制战术 Roguelite\n开发：ECHO 项目贡献者\n引擎：Godot 4.7.2 Standard\n音乐与音效：本项目原创合成音频\n\n有些声音，从未真正消失。"
 	buttons.confirm.hide()
 	detail.show()
@@ -127,10 +169,38 @@ func show_about() -> void:
 func ask_exit() -> void:
 	confirm_exit = true
 	_enable_main(false)
+	_show_sound_controls(false)
 	detail_text.text = "返回标题界面？\n\n返回标题不会保存当前暂停位置。\n已有的自动存档与此前保存的旅程会保留。\n\n若希望从这里继续，请返回并选择「保存并退出」。"
 	buttons.confirm.show()
 	detail.show()
 	buttons.back.grab_focus()
+
+
+func show_sound_settings(audio: GameAudio) -> void:
+	confirm_exit = false
+	_enable_main(false)
+	_show_sound_controls(true)
+	buttons.confirm.hide()
+	refresh_volume(audio)
+	detail.show()
+	levels.music.grab_focus()
+
+
+func refresh_volume(audio: GameAudio, error: String = "") -> void:
+	levels.music.select(GameAudio.VOLUME_LEVELS.find(audio.music_volume))
+	levels.effects.select(GameAudio.VOLUME_LEVELS.find(audio.effects_volume))
+	var muted: PackedStringArray = []
+	if not audio.music_enabled: muted.append("音乐")
+	if not audio.effects_enabled: muted.append("音效")
+	sound_note.text = error
+	if error.is_empty() and not muted.is_empty():
+		sound_note.text = "%s已在暂停页关闭。" % "和".join(muted)
+
+
+func _show_sound_controls(show_controls: bool) -> void:
+	sound_settings.visible = show_controls
+	detail_text.visible = not show_controls
+	buttons.sound_reset.visible = show_controls
 
 
 func dismiss_detail() -> bool:
@@ -143,12 +213,13 @@ func dismiss_detail() -> bool:
 
 
 func _enable_main(enabled: bool) -> void:
-	for id in ["resume", "save_exit", "exit", "music", "effects", "about"]:
+	for id in ["resume", "save_exit", "exit", "music", "effects", "sound_settings", "about"]:
 		buttons[id].disabled = not enabled
 
 
 func _detail_action(id: String) -> void:
 	if id == "confirm" and confirm_exit: action_requested.emit("confirm_exit")
+	elif id == "sound_reset": action_requested.emit("sound_reset")
 	else: dismiss_detail()
 
 

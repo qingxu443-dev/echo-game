@@ -254,7 +254,7 @@ func _test_grave_compass_previews_before_commit_and_charges_once() -> void:
 		"grave compass preview does not consume the per-layer trigger")
 	_check(is_equal_approx(run.shop_price_multiplier, 1.0),
 		"grave compass preview does not apply the shop surcharge")
-	ExplorationScript.commit_grave_compass(run, target)
+	ExplorationScript.commit_grave_compass(run, target, preview)
 	_check(bool(run.collectible_state.get(key, false)),
 		"confirmed grave compass route consumes the per-layer trigger")
 	var has_later_shop: bool = false

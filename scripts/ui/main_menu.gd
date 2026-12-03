@@ -27,6 +27,7 @@ var hover_slide: Array[float] = [1.0, 0.0]
 var motes: Array[Dictionary] = []
 var entries: Array[Dictionary] = []
 var notice: String = ""
+var _touch_mouse_suppressed: bool = false
 
 
 func _ready() -> void:
@@ -173,6 +174,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	# Handle native Android touch directly. The matching emulated mouse press is
+	# ignored so one finger tap can never activate a menu entry twice.
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_touch_mouse_suppressed = true
+			_handle_option_at(event.position, true)
+		else:
+			_touch_mouse_suppressed = false
+		accept_event()
+		return
 	if event is InputEventMouseMotion:
 		for i in range(entries.size()):
 			if _option_rect(i).has_point(event.position) and selected_option != i:
@@ -180,13 +191,22 @@ func _gui_input(event: InputEvent) -> void:
 				queue_redraw()
 				break
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		for i in range(entries.size()):
-			if _option_rect(i).has_point(event.position):
-				selected_option = i
-				queue_redraw()
+		if _touch_mouse_suppressed:
+			accept_event()
+			return
+		_handle_option_at(event.position, true)
+
+
+func _handle_option_at(point: Vector2, activate: bool) -> bool:
+	for i in range(entries.size()):
+		if _option_rect(i).has_point(point):
+			selected_option = i
+			queue_redraw()
+			if activate:
 				_activate_selected()
-				accept_event()
-				return
+			accept_event()
+			return true
+	return false
 
 
 func _activate_selected() -> void:

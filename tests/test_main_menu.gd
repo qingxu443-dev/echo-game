@@ -56,11 +56,10 @@ func _test_main_menu_native_touch_hit_testing() -> void:
 	menu.set_script(MenuScript)
 	root.add_child(menu)
 	menu.size = Vector2(1280.0, 720.0)
-	menu.entries = [
-		{"label": "A", "sub": "", "action": "noop"},
-		{"label": "B", "sub": "", "action": "noop"},
-		{"label": "C", "sub": "", "action": "noop"},
-	]
+	menu.entries.clear()
+	menu.entries.append({"label": "A", "sub": "", "action": "noop"})
+	menu.entries.append({"label": "B", "sub": "", "action": "noop"})
+	menu.entries.append({"label": "C", "sub": "", "action": "noop"})
 	menu.hover_slide.resize(menu.entries.size())
 	menu.hover_slide.fill(0.0)
 	var target: Vector2 = menu._option_rect(1).get_center()

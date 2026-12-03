@@ -257,8 +257,14 @@ func _test_grave_compass_previews_before_commit_and_charges_once() -> void:
 	ExplorationScript.commit_grave_compass(run, target)
 	_check(bool(run.collectible_state.get(key, false)),
 		"confirmed grave compass route consumes the per-layer trigger")
-	_check(is_equal_approx(run.shop_price_multiplier, 1.1),
-		"confirmed route applies the next-shop surcharge when a later shop exists")
+	var has_later_shop: bool = false
+	for candidate in run.map.all_nodes():
+		if candidate.kind == SpringPlace.Kind.SHOP and candidate.layer > target.layer:
+			has_later_shop = true
+			break
+	var expected_multiplier: float = 1.1 if has_later_shop else 1.0
+	_check(is_equal_approx(run.shop_price_multiplier, expected_multiplier),
+		"confirmed route applies the next-shop surcharge only when a later shop exists")
 	_check(ExplorationScript.grave_compass_preview(run, target).is_empty(),
 		"grave compass cannot trigger twice on the same layer")
 

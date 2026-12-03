@@ -17,6 +17,7 @@ func _run() -> void:
 	_test_ashen_ticket_offers_resources_and_consumes_next_battle_bonus()
 	_test_mirror_tax_coin_balance_returns_to_the_run_after_battle()
 	_test_exploration_collectibles_seed_endless_equation_tag()
+	_test_scout_pin_reveals_all_three_intel_variants()
 	_test_first_expansion_batch_is_registered()
 	_test_new_common_effects_use_supported_effect_kinds()
 	_test_pool_boundaries_remain_intact()
@@ -193,6 +194,33 @@ func _test_debt_note_preserves_budget_on_failed_transactions() -> void:
 	_check(failed_shop.purchases.is_empty(), "failed delivery is not recorded as a completed purchase")
 	_check(int(failed_run.collectible_state.get("debt_note_remaining", -1)) == 180,
 		"failed delivery does not consume debt note surcharge budget")
+
+
+func _test_scout_pin_reveals_all_three_intel_variants() -> void:
+	for variant in range(3):
+		var run = RunScript.begin(73120 + variant)
+		_check(run != null, "scout pin variant fixture can be created")
+		if run == null:
+			continue
+		_check(run.grant_collectible(&"col_scout_pin"), "scout pin can be granted for variant %d" % variant)
+		var elite_places = run.map.places_of(SpringPlace.Kind.ELITE)
+		_check(not elite_places.is_empty(), "scout pin variant fixture has an elite node")
+		if elite_places.is_empty():
+			continue
+		var place: SpringPlace = elite_places[0]
+		# The information type is derived from the run seed and layer. Pin the
+		# fixture to each branch without changing the generated encounter itself.
+		run.seed_value = variant - place.layer
+		var info: String = ExplorationScript.scout_pin_info(run, place)
+		match variant:
+			0:
+				_check(info.contains("敌人数"), "scout pin can reveal the enemy count")
+			1:
+				_check(info.contains("敌方构成"), "scout pin can reveal named enemy composition")
+			2:
+				_check(info.contains("首个公开意图"), "scout pin previews the first real enemy intent")
+		_check(ExplorationScript.scout_pin_info(run, place).is_empty(),
+			"scout pin reveals only one information item per layer")
 
 
 func _test_first_expansion_batch_is_registered() -> void:

@@ -283,7 +283,8 @@ func _gui_input(event: InputEvent) -> void:
 			if _touch_active and collectible_open:
 				var drag_y: float = event.position.y - _touch_start_position.y
 				if absf(drag_y) >= 44.0:
-					_scroll_collectible_page(-1 if drag_y < 0.0 else 1)
+					# Finger moving up advances to the next page; moving down returns.
+					_scroll_collectible_page(1 if drag_y < 0.0 else -1)
 				else:
 					_handle_pointer_press(event.position)
 			_touch_active = false

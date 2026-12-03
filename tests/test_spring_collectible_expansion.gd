@@ -10,6 +10,7 @@ const CollectibleExplorationScript = preload("res://scripts/spring/spring_collec
 func _run() -> void:
 	_test_full_standard_catalog_is_100_and_all_new_entries_are_pool_eligible()
 	_test_debt_note_has_immediate_reward_and_capped_shop_surcharge()
+	_test_debt_note_consumes_surcharge_on_successful_purchases()
 	_test_false_star_turns_hidden_hoard_into_a_three_item_choice()
 	_test_unwritten_route_modifies_hidden_and_boss_reward_choices_per_layer()
 	_test_ashen_ticket_offers_resources_and_consumes_next_battle_bonus()
@@ -93,6 +94,47 @@ func _test_debt_note_has_immediate_reward_and_capped_shop_surcharge() -> void:
 		run.leave_shop()
 		_check(shop.price_for_entry(entry, run) == base,
 			"leaving the shop restores the original displayed price")
+
+
+func _test_debt_note_consumes_surcharge_on_successful_purchases() -> void:
+	var run = RunScript.begin(73118)
+	_check(run != null, "debt note purchase fixture can be created")
+	if run == null:
+		return
+	run.add_coins(5000)
+	_check(run.grant_collectible(&"col_debt_note"), "debt note is granted for purchase regression")
+	run.collectible_acquisition_note(&"col_debt_note")
+	var shop = run.enter_shop()
+	_check(shop != null and not shop.stock.is_empty(), "debt note purchase fixture has shop stock")
+	if shop == null or shop.stock.is_empty():
+		return
+	var first_entry: Dictionary = shop.stock[0]
+	var first_base: int = int(first_entry.get("price", 0))
+	var first_extra: int = mini(180, ceili(float(first_base) * 0.15))
+	var first_purchase: Dictionary = shop.buy(0, run)
+	_check(bool(first_purchase.get("ok", false)), "first purchase succeeds with debt note")
+	_check(int(run.collectible_state.get("debt_note_remaining", -1)) == 180 - first_extra,
+		"first successful purchase consumes exactly its surcharge")
+
+	if shop.stock.size() > 1:
+		var second_entry: Dictionary = shop.stock[1]
+		var second_base: int = int(second_entry.get("price", 0))
+		var remaining_before: int = int(run.collectible_state.get("debt_note_remaining", 0))
+		var second_extra: int = mini(remaining_before, ceili(float(second_base) * 0.15))
+		var second_purchase: Dictionary = shop.buy(1, run)
+		_check(bool(second_purchase.get("ok", false)), "second purchase succeeds with debt note")
+		_check(int(run.collectible_state.get("debt_note_remaining", -1)) == remaining_before - second_extra,
+			"second successful purchase consumes the remaining surcharge budget")
+
+	# A final purchase is clipped to the exact remaining budget, never overspending it.
+	if shop.stock.size() > 2:
+		run.collectible_state["debt_note_remaining"] = 1
+		var third_entry: Dictionary = shop.stock[2]
+		var third_base: int = int(third_entry.get("price", 0))
+		var third_purchase: Dictionary = shop.buy(2, run)
+		_check(bool(third_purchase.get("ok", false)), "purchase succeeds when only one surcharge coin remains")
+		_check(int(run.collectible_state.get("debt_note_remaining", -1)) == 0,
+			"purchase consumes only the final one-coin surcharge")
 
 func _test_first_expansion_batch_is_registered() -> void:
 	var ids := CatalogScript.all_ids()

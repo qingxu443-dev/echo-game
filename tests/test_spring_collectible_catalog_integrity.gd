@@ -1,0 +1,119 @@
+extends "res://tests/framework/test_case.gd"
+
+const CatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
+
+const EXPECTED_TOTAL := 102
+const EXPECTED_STANDARD := 100
+const EXPECTED_SPECIAL := 2
+const VALID_RARITIES := ["普通", "稀有", "史诗", "传说"]
+const VALID_POOLS := ["any", "boss", "special"]
+const VALID_TYPES := ["passive", "consumable"]
+
+
+func _run() -> void:
+	_test_catalog_counts_and_special_visibility()
+	_test_every_entry_has_complete_display_metadata()
+	_test_every_entry_has_a_well_formed_effect()
+	_test_battle_rule_entries_declare_interaction_contracts()
+	_test_pool_membership_is_consistent()
+
+
+func _test_catalog_counts_and_special_visibility() -> void:
+	var ids := CatalogScript.all_ids()
+	var special_count := 0
+	for raw_id in ids:
+		var entry: Dictionary = CatalogScript.COLLECTIBLES.get(raw_id, {})
+		if str(entry.get("pool", "any")) == "special":
+			special_count += 1
+	_check(ids.size() == EXPECTED_TOTAL,
+		"the merged catalogue contains 102 registered entries", str(ids.size()))
+	_check(special_count == EXPECTED_SPECIAL,
+		"exactly two mushroom entries are reserved for the special pool", str(special_count))
+	_check(ids.size() - special_count == EXPECTED_STANDARD,
+		"the standard catalogue exposes exactly 100 entries", str(ids.size() - special_count))
+	_check(CatalogScript.has_collectible(&"col_mushroom_rage")
+		and CatalogScript.has_collectible(&"col_mushroom_war_spirit"),
+		"both special mushroom collectibles remain registered")
+
+
+func _test_every_entry_has_complete_display_metadata() -> void:
+	for raw_id in CatalogScript.all_ids():
+		var entry: Dictionary = CatalogScript.COLLECTIBLES.get(raw_id, {})
+		_check(not str(entry.get("name", "")).strip_edges().is_empty(),
+			"%s has a non-empty player-facing name" % raw_id)
+		_check(not str(entry.get("desc", "")).strip_edges().is_empty(),
+			"%s has a non-empty player-facing description" % raw_id)
+		_check(VALID_RARITIES.has(str(entry.get("rarity", ""))),
+			"%s uses a supported rarity" % raw_id, str(entry.get("rarity", "")))
+		_check(VALID_POOLS.has(str(entry.get("pool", "any"))),
+			"%s uses a supported drop pool" % raw_id, str(entry.get("pool", "any")))
+		_check(VALID_TYPES.has(str(entry.get("type", "passive"))),
+			"%s uses a supported collectible type" % raw_id, str(entry.get("type", "passive")))
+
+
+func _test_every_entry_has_a_well_formed_effect() -> void:
+	for raw_id in CatalogScript.all_ids():
+		var entry: Dictionary = CatalogScript.COLLECTIBLES.get(raw_id, {})
+		var effect: Variant = entry.get("effect", {})
+		_check(effect is Dictionary and not str(effect.get("kind", "")).is_empty(),
+			"%s has a structured effect with a kind" % raw_id)
+		if not effect is Dictionary:
+			continue
+		if str(effect.get("kind", "")) == "stat":
+			_check(not str(effect.get("stat", "")).is_empty(),
+				"%s stat effects identify the affected stat" % raw_id)
+		if str(effect.get("kind", "")) == "battle_rule":
+			_check(not str(effect.get("rule", "")).is_empty(),
+				"%s battle-rule effects identify their runtime rule" % raw_id)
+
+
+func _test_battle_rule_entries_declare_interaction_contracts() -> void:
+	for raw_id in CatalogScript.all_ids():
+		var entry: Dictionary = CatalogScript.COLLECTIBLES.get(raw_id, {})
+		var effect: Dictionary = entry.get("effect", {})
+		if str(effect.get("kind", "")) != "battle_rule":
+			continue
+		var interaction: Variant = entry.get("interaction", {})
+		_check(interaction is Dictionary,
+			"%s declares an interaction contract" % raw_id)
+		if not interaction is Dictionary:
+			continue
+		_check(interaction.get("triggers", []) is Array
+			and not interaction.get("triggers", []).is_empty(),
+			"%s declares at least one trigger" % raw_id)
+		_check(interaction.get("emits", []) is Array
+			and not interaction.get("emits", []).is_empty(),
+			"%s declares its emitted event" % raw_id)
+		_check(interaction.get("writes", []) is Array
+			and not interaction.get("writes", []).is_empty(),
+			"%s declares its state namespace" % raw_id)
+		_check(int(interaction.get("max_triggers", 0)) > 0,
+			"%s has a positive trigger limit" % raw_id)
+		_check(["per_battle", "per_layer", "per_turn", "per_action", "per_target"].has(
+			str(interaction.get("trigger_scope", ""))),
+			"%s uses a supported trigger scope" % raw_id,
+			str(interaction.get("trigger_scope", "")))
+		_check(interaction.has("recursive"),
+			"%s explicitly declares recursion policy" % raw_id)
+
+
+func _test_pool_membership_is_consistent() -> void:
+	var normal := CatalogScript.candidates_for("normal")
+	var elite := CatalogScript.candidates_for("elite")
+	var boss_epic := CatalogScript.candidates_for("boss_epic")
+	var legendary := CatalogScript.candidates_for("legendary")
+	for raw_id in normal:
+		_check(CatalogScript.rarity_of(StringName(raw_id)) == CatalogScript.RARITY_COMMON,
+			"%s in normal pool is common" % raw_id)
+	for raw_id in elite:
+		_check(not [CatalogScript.RARITY_EPIC, CatalogScript.RARITY_LEGENDARY].has(
+			CatalogScript.rarity_of(StringName(raw_id))),
+			"%s in elite pool is below epic" % raw_id)
+	for raw_id in boss_epic:
+		_check(CatalogScript.rarity_of(StringName(raw_id)) == CatalogScript.RARITY_EPIC,
+			"%s in boss-epic pool is epic" % raw_id)
+	for raw_id in legendary:
+		_check(CatalogScript.rarity_of(StringName(raw_id)) == CatalogScript.RARITY_LEGENDARY,
+			"%s in legendary pool is legendary" % raw_id)
+	_check(not normal.has("col_mushroom_rage") and not normal.has("col_mushroom_war_spirit"),
+		"special mushroom collectibles never leak into ordinary drops")

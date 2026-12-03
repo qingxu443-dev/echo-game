@@ -35,11 +35,17 @@ jobs:
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
         with:
           accept-android-sdk-licenses: true
-          packages: |
-            platform-tools
-            build-tools;35.0.1
-            platforms;android-35
 
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "${SDKMANAGER}" ]; then
+            SDKMANAGER="$(find "${ANDROID_HOME}/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          fi
+          test -x "${SDKMANAGER}"
+          "${SDKMANAGER}" "platform-tools" "build-tools;35.0.1" "platforms;android-35"
       - name: Download Godot editor and Android export templates
         shell: bash
         run: |

@@ -182,7 +182,7 @@ static func commit_grave_compass(run, target: SpringPlace, confirmed_preview: St
 static func grave_compass_info(run, target: SpringPlace) -> String:
 	var info: String = grave_compass_preview(run, target)
 	if not info.is_empty():
-		commit_grave_compass(run, target)
+		commit_grave_compass(run, target, info)
 	return info
 
 

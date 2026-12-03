@@ -6,6 +6,7 @@ const LobbyScript = preload("res://scripts/ui/lobby_view.gd")
 
 func _run() -> void:
 	_test_main_menu_navigation_and_layout()
+	_test_main_menu_native_touch_hit_testing()
 	_test_failed_atelier_write_keeps_wallet()
 	await _test_lobby_scene_and_map_selector()
 	await _test_spring_entry_loads()
@@ -45,6 +46,31 @@ func _test_main_menu_navigation_and_layout() -> void:
 	menu.size = Vector2(1600.0, 900.0)
 	var wide_start: Rect2 = menu._option_rect(0)
 	_check(wide_start.size.x > start_rect.size.x, "option hit rect scales cleanly on wider viewports")
+	menu.queue_free()
+
+
+func _test_main_menu_native_touch_hit_testing() -> void:
+	var menu := Control.new()
+	menu.set_script(MenuScript)
+	root.add_child(menu)
+	menu.size = Vector2(1280.0, 720.0)
+	menu.entries = [
+		{"label": "A", "sub": "", "action": "noop"},
+		{"label": "B", "sub": "", "action": "noop"},
+		{"label": "C", "sub": "", "action": "noop"},
+	]
+	menu.hover_slide.resize(menu.entries.size())
+	menu.hover_slide.fill(0.0)
+	var target: Vector2 = menu._option_rect(1).get_center()
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	touch.position = target
+	menu._gui_input(touch)
+	_check(menu.selected_option == 1, "native screen touch selects the tapped title-menu entry")
+	_check(menu._touch_mouse_suppressed, "native touch suppresses the duplicate emulated mouse press")
+	touch.pressed = false
+	menu._gui_input(touch)
+	_check(not menu._touch_mouse_suppressed, "touch suppression clears after the finger lifts")
 	menu.queue_free()
 
 

@@ -61,6 +61,7 @@ var shop_tab: int = 0
 var shop_sell_page: int = 0
 var shop_message: String = ""
 var collectible_open: bool = false
+var collectible_page: int = 0
 ## 道具栏面板。和藏品分开：两者是两套规则（被动永久 vs 一次性带三件）。
 var items_open: bool = false
 ## The rest node is a choice (§1.3), so it needs a panel rather than resolving

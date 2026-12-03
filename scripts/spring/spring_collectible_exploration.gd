@@ -188,7 +188,7 @@ static func grave_compass_info(run, target: SpringPlace) -> String:
 
 static func _has_later_shop(run, layer: int) -> bool:
 	for candidate in run.map.all_nodes():
-		if candidate.kind == SpringPlace.Kind.SHOP and candidate.layer > layer:
+		if candidate.kind == SpringPlace.Kind.SHOP and candidate.layer >= layer:
 			return true
 	return false
 

@@ -23,7 +23,6 @@ const PAGE_STORY := "story"
 ## all have to agree on this or the list starts answering for rows it never drew.
 const ROWS_VISIBLE: int = 8
 
-
 var page: String = PAGE_HOME
 ## 筛选维度跟着稀有度走：遗物并入藏品之后，"藏品/遗物"这个切法已经没有意义
 ## （全部都是藏品），而稀有度是玩家真正会用来找东西的维度。
@@ -47,7 +46,6 @@ var petals: Array[Dictionary] = []
 var scene_change: Callable = Callable()
 var archive: Dictionary = {}
 
-
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_ALL
@@ -55,7 +53,6 @@ func _ready() -> void:
 	_init_petals()
 	refresh_expedition_state()
 	queue_redraw()
-
 
 func _init_petals() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -70,7 +67,6 @@ func _init_petals() -> void:
 			"radius": rng.randf_range(1.5, 3.4),
 		})
 
-
 func _process(delta: float) -> void:
 	elapsed += delta
 	for petal in petals:
@@ -80,10 +76,8 @@ func _process(delta: float) -> void:
 			petal.y = -8.0
 	queue_redraw()
 
-
 func _sx() -> float:
 	return maxf(1.0, size.x) / 1280.0
-
 
 func _sy() -> float:
 	return maxf(1.0, size.y) / 720.0

@@ -259,11 +259,6 @@ func _node_label(place: SpringPlace) -> String:
 # --- input -------------------------------------------------------------------
 
 func _gui_input(event: InputEvent) -> void:
-	if RouteOverlayScript.handle_gui_event(self, run, event):
-		queue_redraw()
-		accept_event()
-		return
-
 	# Native touch is handled here instead of relying on Android's emulated
 	# mouse events. The collectible catalogue defers the tap until release so
 	# vertical swipes can scroll without accidentally activating a row.
@@ -272,6 +267,16 @@ func _gui_input(event: InputEvent) -> void:
 			_touch_active = true
 			_touch_mouse_suppressed = true
 			_touch_start_position = event.position
+			# The hard-mode route planner currently consumes mouse events. Feed
+			# it the equivalent single touch press before normal map handling.
+			var touch_mouse := InputEventMouseButton.new()
+			touch_mouse.button_index = MOUSE_BUTTON_LEFT
+			touch_mouse.pressed = true
+			touch_mouse.position = event.position
+			if RouteOverlayScript.handle_gui_event(self, run, touch_mouse):
+				queue_redraw()
+				accept_event()
+				return
 			if not collectible_open:
 				_handle_pointer_press(event.position)
 		else:
@@ -286,12 +291,16 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 		return
 
+	if event is InputEventMouseButton and _touch_mouse_suppressed:
+		accept_event()
+		return
+	if RouteOverlayScript.handle_gui_event(self, run, event):
+		queue_redraw()
+		accept_event()
+		return
 	if not event is InputEventMouseButton:
 		return
 	var mouse := event as InputEventMouseButton
-	if _touch_mouse_suppressed:
-		accept_event()
-		return
 	if not mouse.pressed or mouse.button_index != MOUSE_BUTTON_LEFT:
 		return
 	_handle_pointer_press(mouse.position)

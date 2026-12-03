@@ -7,6 +7,7 @@ const LobbyScript = preload("res://scripts/ui/lobby_view.gd")
 func _run() -> void:
 	_test_main_menu_navigation_and_layout()
 	_test_main_menu_native_touch_hit_testing()
+	await _test_collectible_catalog_swipe_navigation()
 	_test_failed_atelier_write_keeps_wallet()
 	await _test_lobby_scene_and_map_selector()
 	await _test_spring_entry_loads()
@@ -72,6 +73,33 @@ func _test_main_menu_native_touch_hit_testing() -> void:
 	menu._gui_input(touch)
 	_check(not menu._touch_mouse_suppressed, "touch suppression clears after the finger lifts")
 	menu.queue_free()
+
+
+func _test_collectible_catalog_swipe_navigation() -> void:
+	var packed: PackedScene = load(LobbyScript.SPRING_SCENE_PATH)
+	var map = packed.instantiate()
+	map.run = SpringRun.begin(17)
+	root.add_child(map)
+	await process_frame
+	map.collectible_open = true
+	map.collectible_page = 0
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	touch.position = Vector2(600.0, 360.0)
+	map._gui_input(touch)
+	touch.pressed = false
+	touch.position = Vector2(600.0, 250.0)
+	map._gui_input(touch)
+	_check(map.collectible_page == 1, "swiping upward on the collectible catalogue advances one page")
+	touch.pressed = true
+	touch.position = Vector2(600.0, 250.0)
+	map._gui_input(touch)
+	touch.pressed = false
+	touch.position = Vector2(600.0, 360.0)
+	map._gui_input(touch)
+	_check(map.collectible_page == 0, "swiping downward on the collectible catalogue returns one page")
+	map.queue_free()
+	await process_frame
 
 
 func _test_lobby_scene_and_map_selector() -> void:

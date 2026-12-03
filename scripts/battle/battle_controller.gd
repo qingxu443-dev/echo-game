@@ -106,6 +106,7 @@ func _ready() -> void:
 func _on_ap_spent(amount: int) -> void:
 	if phase != BattlePhase.PLAYER or amount <= 0:
 		return
+	PlaytestLog.ap_spent(self, amount)
 	for actor_id in actors:
 		var unit = actors[actor_id]
 		if unit.team != "enemy" or not unit.is_alive() or unit.skill_charge_max <= 0:
@@ -574,6 +575,8 @@ func _emit_event(event_type: String, actor_id: String, target_id: String, detail
 	var should_dispatch_collectibles: bool = not collectible_dispatching
 	if should_dispatch_collectibles:
 		collectible_dispatching = true
+	if event_type == "collectible_effect_resolved": BattleContribution.observe_collectible(ledger, event)
+	PlaytestLog.battle_event(self, event)
 	battle_event.emit(event)
 	if should_dispatch_collectibles:
 		CollectibleBattleRuntimeScript.on_event(self, event)

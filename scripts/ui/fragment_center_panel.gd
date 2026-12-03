@@ -112,20 +112,7 @@ func _rebuild() -> void:
 	var recommendation_label := Label.new()
 	recommendation_label.name = "RecommendationLabel"
 	recommendation_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if recommendation.is_empty():
-		recommendation_label.text = "选择一个方向，系统只给出一套当前库存下的最佳可行配置；预览不会立即改变装备。"
-	else:
-		var names: Array[String] = []
-		for id in recommendation.get("instance_ids", []):
-			var recommended_module := store.module_by_id(str(id))
-			if not recommended_module.is_empty():
-				names.append("%s  %s" % [FragmentModuleBadgeScript.icon_text(recommended_module), FragmentCatalogScript.display_name(recommended_module)])
-		recommendation_label.text = "%s\n%s\n容量 %d / 12 · 槽位 %d / 6" % [
-			str(recommendation.get("message", "")),
-			"\n".join(names) if not names.is_empty() else "无需安装模块",
-			int(recommendation.get("capacity", 0)),
-			names.size(),
-		]
+	recommendation_label.text = _recommendation_text()
 	content.add_child(recommendation_label)
 	var apply_button := _button("确认应用推荐配置")
 	apply_button.name = "ApplyRecommendationButton"
@@ -285,20 +272,7 @@ func _update_recommendation_view() -> void:
 	var notice_label := find_child("FragmentNoticeLabel", true, false) as Label
 	if label == null or apply_button == null:
 		return
-	if recommendation.is_empty():
-		label.text = "选择一个方向，系统只给出一套当前库存下的最佳可行配置；预览不会立即改变装备。"
-	else:
-		var names: Array[String] = []
-		for id in recommendation.get("instance_ids", []):
-			var module := store.module_by_id(str(id))
-			if not module.is_empty():
-				names.append("%s  %s" % [FragmentModuleBadgeScript.icon_text(module), FragmentCatalogScript.display_name(module)])
-		label.text = "%s\n%s\n容量 %d / 12 · 槽位 %d / 6" % [
-			str(recommendation.get("message", "")),
-			"\n".join(names) if not names.is_empty() else "无需安装模块",
-			int(recommendation.get("capacity", 0)),
-			names.size(),
-		]
+	label.text = _recommendation_text()
 	apply_button.disabled = recommendation.is_empty() or not bool(recommendation.get("ok", false)) or bool(recommendation.get("already_optimal", false))
 	for direction in [
 		FragmentBuildAdvisorScript.DIRECTION_ATTACK,
@@ -311,6 +285,27 @@ func _update_recommendation_view() -> void:
 			direction_button.button_pressed = selected_direction == direction
 	if notice_label != null:
 		notice_label.text = notice
+
+
+func _recommendation_text() -> String:
+	if recommendation.is_empty():
+		return "选择构筑方向，预览推荐的残片配置。"
+	var lines: PackedStringArray = [str(recommendation.get("message", ""))]
+	var names: PackedStringArray = []
+	for id in recommendation.get("instance_ids", []):
+		var module := store.module_by_id(str(id))
+		if not module.is_empty(): names.append(FragmentCatalogScript.display_name(module))
+	if names.is_empty(): lines.append("无需安装模块")
+	else: lines.append_array(names)
+	lines.append("容量 %d / %d · 槽位 %d / %d" % [int(recommendation.get("capacity", 0)),
+		FragmentCatalogScript.CAPACITY_LIMIT, names.size(), FragmentCatalogScript.SLOT_COUNT])
+	var rows: Array = recommendation.get("stat_breakdown", [])
+	if not rows.is_empty(): lines.append("残片属性 · 当前 → 推荐（按推荐得分排序）")
+	for row in rows:
+		lines.append("%s  %s → %s" % [FragmentCatalogScript.stat_name(row.stat),
+			FragmentCatalogScript.format_bonus(row.stat, row.current),
+			FragmentCatalogScript.format_bonus(row.stat, row.recommended)])
+	return "\n".join(lines)
 
 
 func _apply_recommendation() -> void:

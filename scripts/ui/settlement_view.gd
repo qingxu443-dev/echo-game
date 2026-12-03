@@ -27,6 +27,7 @@ static func draw(canvas: CanvasItem, controller, level, has_next: bool, claimed_
 	var won: bool = controller.battle_result == "victory"
 
 	canvas.draw_rect(Rect2(Vector2.ZERO, P.VIEW_SIZE), P.OVERLAY_SCRIM, true)
+	BattleContributionView.draw(canvas, font, controller)
 
 	if won and has_next and not spring:
 		_draw_chest_settlement(canvas, font, controller, level, claimed_loot)

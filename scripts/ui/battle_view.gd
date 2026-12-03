@@ -57,6 +57,7 @@ var spring_mode: bool = false
 func _ready() -> void:
 	var suspended := SessionSave.consume("battle")
 	if not suspended.is_empty() and BattleSession.restore(self, suspended):
+		_record_playtest_battle(true)
 		SessionSave.clear()
 		return
 	var claim_requested := SpringBattleBridgeScript.consume_tutorial_loadout_request()
@@ -160,16 +161,26 @@ func _start_level(index: int) -> void:
 	# §11.1 applies to the spring run: its fights start with a deployment phase.
 	# The tutorial lessons keep the old direct start, because their opening beats
 	# teach a turn action ("move one tile") rather than a placement.
+	var previous_playtest_id: int = PlaytestLog.battle_id(controller)
+	PlaytestLog.attach_battle(controller, 0)
 	if not controller.start_encounter(level.player_cell, level.enemy_cells, level.obstacles, level.enemy_archetypes, level.character_ids, level.ally_cells, level.chest_items, level.ward_nodes, level.deploy_cells, spring_mode, level.enemy_stat_multiplier, level.anomaly_overrides):
+		PlaytestLog.attach_battle(controller, previous_playtest_id)
 		status_message = "关卡「%s」数据无效，未能开始。" % str(level.display_name_zh)
 		queue_redraw()
 		return
 	current_level = index
+	_record_playtest_battle(false)
 	status_message = level.tactical_hint_zh
 	skill_bar = SkillBarViewScript.build_entries(controller)
 	_reset_fx_for_encounter()
 	SceneTravel.reveal(self, str(level.display_name_zh))
 	queue_redraw()
+
+func _record_playtest_battle(restored: bool) -> void:
+	if not PlaytestLog.enabled(): return
+	var level := _current_level()
+	if level != null:
+		PlaytestLog.attach_battle(controller, PlaytestLog.begin_battle(String(level.level_id), spring_mode, restored, level.character_ids))
 
 func _reset_fx_for_encounter() -> void:
 	fx.reset_for_encounter(controller)
@@ -215,7 +226,7 @@ func _hero_name() -> String:
 	return BattleBannerText.hero_name(controller)
 
 func _effective_banner_message() -> String:
-	return BattleBannerText.effective_message(controller, _current_level(), status_message)
+	return JourneyGuide.battle_message(self)
 
 func _is_cell_in_active_telegraph(cell: Vector2i) -> bool:
 	# Delegate to the threat layer's predicate instead of re-listing the action
@@ -245,6 +256,10 @@ func _cell_center(cell: Vector2i) -> Vector2:
 
 func _input(event: InputEvent) -> void:
 	if SceneTravel.intercept(self, event): return
+	if JourneyGuide.toggle_from(event):
+		get_viewport().set_input_as_handled()
+		queue_redraw()
+		return
 	if SkillTouchInputScript.handle(self, event): return
 	if event is InputEventMouseMotion:
 		var motion := event as InputEventMouseMotion

@@ -1,5 +1,17 @@
 # 工具环境与复现
 
+## 新手引导和构筑回顾
+
+遗迹教学和春之境地图支持 F1 隐藏或重新显示当前引导。在春之境首回合有可用替补时提示主动轮换，完成真实换人后切换到下一步。残片中心的推荐会比较当前与推荐的残片属性，按所选方向的实际评分贡献排序。立即显示的战后界面列出队员生命伤害与主要藏品触发，暂停恢复会保留本场数据。
+
+## 本地试玩记录与固定种子
+
+使用 `Godot --path . -- --echo-playtest --echo-build=<提交或构建编号>` 启动后，试玩记录会写入 Godot 用户目录的 `playtests/`。不加 `--echo-playtest` 时默认关闭。每进程一个 JSONL 文件，数据留在本机。命令行可加 `--echo-seed=20261203`，它只影响由游戏正常流程发起的新探索。需要从空档开始比较时，请使用独立测试用户目录。
+
+`python tools/summarize_playtest.py <记录.jsonl> [其他记录.jsonl]` 输出 AP 支出、轮换、倒地、藏品触发、分层时间和资源变动。AP 是实际扣除总量，包含后来可能返还的支出。资源变动是相邻成功检查点之间的净差。时间以本进程观察段计，包含停留时间，暂停或重启恢复后按新观察段记录。种子以字符串保存以保留完整整数精度。
+
+导入资源后可执行 `Godot --headless --path . --script res://tools/inspect_run_seed.gd -- 20261203 spring` 检查节点、连线和内容分配。该工具不写游戏存档。相同地图与内容版本下可比较同一种子的地图，本工具不重放战斗或玩家动作。
+
 Windows 工程包使用 `python tools/fetch_windows_template.py` 获取经版本与 SHA-256 核对的官方 release 模板，再执行 `./tools/build_windows.ps1 -Godot <Godot-console.exe>`。构建器包含全量回归、导出、实际 PCK 内容与 exe 启动检查，生成附日志和校验值的 ZIP；完整复现与人工验收边界见 [WINDOWS_DELIVERY](../docs/delivery/WINDOWS_DELIVERY.md)。构建工具不依赖素材处理的第三方 Python 包。
 
 游戏运行不依赖 Python。Godot 使用仓库标注的 4.7.2 Standard，正式玩法参数来自 `data/*.tres` 与类型化技能目录；技能栏完整说明直接读取 SkillDefinition，短提示由射程、形状和段数生成，不再维护第二份招式数字表。修改自然语言说明仍须与所属目录字段一同审阅。

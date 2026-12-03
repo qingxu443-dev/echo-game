@@ -132,10 +132,12 @@ func _confirm_and_return() -> void:
 		queue_redraw()
 		return
 	var shards := int(outcome.get("atelier_shards", 0))
+	var already_settled: bool = run.settled_battle_ids.has(settlement_id)
 	if not StorageScript.settle(run, run_path, atelier_path, shards, settlement_id):
 		status_message = "战后奖励存档未完成。当前结算记录仍被保留，请重试。"
 		queue_redraw()
 		return
+	if not already_settled: PlaytestLog.settlement(run, shards)
 	var previous_record := run.pending_battle_settlement.duplicate(true)
 	run.pending_battle_settlement = {}
 	if not run.save_to_file(run_path):

@@ -43,7 +43,7 @@ func initialize(view) -> void:
 			if pending_run != null and not pending_run.pending_battle_settlement.is_empty():
 				view.run = pending_run
 			elif should_start_fresh_run(req_mode, pending_run):
-				view.start_new_run(int(Time.get_unix_time_from_system()) % 100000, req_mode == "hard")
+				view.start_new_run(PlaytestLog.seed_for_new_run(int(Time.get_unix_time_from_system()) % 100000), req_mode == "hard")
 			else:
 				view.run = pending_run
 		else:
@@ -56,7 +56,7 @@ func initialize(view) -> void:
 					view.status_message = "已恢复本局：%s。" % view.run.progress_label()
 			elif should_start_fresh_run(req_mode, null, BridgeScript.has_result()):
 				var refusal: String = SpringRun.last_load_error
-				view.start_new_run(int(Time.get_unix_time_from_system()) % 100000, false)
+				view.start_new_run(PlaytestLog.seed_for_new_run(int(Time.get_unix_time_from_system()) % 100000), false)
 				if not refusal.is_empty():
 					view.status_message = refusal + "本局已重新开始。"
 			else:
@@ -110,6 +110,7 @@ func start_new_run(view, seed_value: int, hard_mode: bool = false) -> void:
 	if view.run == null:
 		view.status_message = "无法读取或写入出征存档，原存档已保留。"
 		return
+	PlaytestLog.new_run(view.run)
 	view.selected_node = &""
 	if wanted_hard:
 		view.status_message = "【%s】先把整条路线点出来，锁定后自动行军。" % RouteOverlayScript.BADGE_TEXT
@@ -119,6 +120,7 @@ func start_new_run(view, seed_value: int, hard_mode: bool = false) -> void:
 
 func save(view) -> bool:
 	if view.run.save_to_file(view.save_path):
+		PlaytestLog.checkpoint(view.run, "map_saved")
 		return true
 	view.status_message = "%s存档写入失败。" % view.run.region_name()
 	return false

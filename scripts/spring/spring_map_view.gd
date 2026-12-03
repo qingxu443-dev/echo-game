@@ -75,6 +75,7 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
 	flow.initialize(self)
 	if run != null:
+		if run.pending_battle_settlement.is_empty(): PlaytestLog.checkpoint(run, "map_opened")
 		_init_petals()
 		queue_redraw()
 
@@ -543,6 +544,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	var key := event as InputEventKey
 	if not key.pressed or key.echo:
+		return
+	if JourneyGuide.toggle_from(key):
+		queue_redraw()
+		accept_event()
 		return
 	if key.is_action_pressed("echo_cancel"):
 		if event_open and not event_result.is_empty():

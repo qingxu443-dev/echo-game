@@ -43,7 +43,7 @@ static func effective_message(controller, level, status_message: String) -> Stri
 	if level.level_id == &"lesson_lane" and controller.turn_number == 1:
 		var in_danger: bool = BoardThreatViewScript.is_cell_in_danger(controller, hero.cell)
 		if in_danger:
-			return "【引导 1/2】神射手沿直线锁定了你！斜向移出蓝框，或贴近至 2 格内使其狙击哑火。"
+			return "【引导 1/2】神射手沿直线锁定了你！斜向移出红色攻击区，或贴近至 2 格内使其狙击哑火。"
 		return "【引导 2/2】已避开狙击锁格！趁机用技能反击，或点击「结束回合」推进。"
 
 	return status_message

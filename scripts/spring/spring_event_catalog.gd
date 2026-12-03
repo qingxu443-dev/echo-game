@@ -114,7 +114,10 @@ static func _option(event_id: StringName, index: int) -> Dictionary:
 ## player cannot pay for, because a greyed-out "pay 20 花钿" with 12 花钿 in hand
 ## reads as a bug rather than a rule.
 static func can_afford(run, event_id: StringName, index: int) -> bool:
-	var option: Dictionary = _option(event_id, index)
+	return _can_afford_option(run, _option(event_id, index))
+
+
+static func _can_afford_option(run, option: Dictionary) -> bool:
 	if option.is_empty():
 		return false
 	var requires: Dictionary = option.get("requires", {})
@@ -141,12 +144,17 @@ static func can_afford(run, event_id: StringName, index: int) -> bool:
 ## identity so the same event can sit in a fixed slot on one board and in the
 ## random slot on another.
 static func resolve(run, event_id: StringName, index: int) -> Dictionary:
+	return resolve_option(run, event_id, index, _option(event_id, index))
+
+
+## Resolve a verified option using the same resource and random-effect rules as
+## catalogued encounters. The draft workbench calls this on an in-memory run.
+static func resolve_option(run, event_id: StringName, index: int, option: Dictionary) -> Dictionary:
 	var result := {"ok": false, "log": [], "battle": &"", "reveal_hidden": false}
-	var option: Dictionary = _option(event_id, index)
 	if option.is_empty():
 		result["log"].append("这个选项不存在。")
 		return result
-	if not can_afford(run, event_id, index):
+	if not _can_afford_option(run, option):
 		result["log"].append("条件不足，无法选择。")
 		return result
 

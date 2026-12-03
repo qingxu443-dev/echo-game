@@ -121,6 +121,7 @@ func start_new_run(view, seed_value: int, hard_mode: bool = false) -> void:
 func save(view) -> bool:
 	if view.run.save_to_file(view.save_path):
 		PlaytestLog.checkpoint(view.run, "map_saved")
+		if view.save_path == SpringRun.SAVE_PATH and view.run.pending_battle_settlement.is_empty(): JourneyArchive.record(view.run)
 		return true
 	view.status_message = "%s存档写入失败。" % view.run.region_name()
 	return false
@@ -168,6 +169,7 @@ func apply_returned_battle(view) -> bool:
 		view.status_message = "战后结算存档未完成，请返回大厅后重试。"
 		view.run = null
 		return false
+	if view.save_path == SpringRun.SAVE_PATH: JourneyArchive.record(view.run, StringName(str(result.get("encounter", ""))))
 	if bool(transition.get("can_enter", false)):
 		RegionProgressionScript.set_pending_transition(view.run, transition)
 		# 用交接记录里那一站自己的场景路径，而不是调用方猜的。

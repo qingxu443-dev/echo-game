@@ -138,6 +138,7 @@ func _confirm_and_return() -> void:
 		queue_redraw()
 		return
 	if not already_settled: PlaytestLog.settlement(run, shards)
+	if run_path == SpringRun.SAVE_PATH: JourneyArchive.record(run, StringName(str(record.get("result", {}).get("encounter", ""))))
 	var previous_record := run.pending_battle_settlement.duplicate(true)
 	run.pending_battle_settlement = {}
 	if not run.save_to_file(run_path):

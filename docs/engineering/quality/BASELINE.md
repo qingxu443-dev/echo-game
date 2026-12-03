@@ -8,11 +8,11 @@
 
 | 项目 | 值 |
 |---|---|
-| 分支 | `feat/playtest-run-recording` |
+| 分支 | `feat/journey-discovery-archive` |
 
 | 引擎 | Godot 4.7.2 Standard |
 | 平台 | Windows 10/11 x86_64 |
-| 断言总数 | 10928 |
+| 断言总数 | 10943 |
 | 覆盖下限 | `tests/framework/baseline.json`（套件数 / 断言数） |
 
 | 失败数 | 0（本地全量；双端 CI 以实施 PR 为准） |
@@ -50,6 +50,7 @@
 | `test_hud_layout.gd` | 78 | 实际地图/暂停控件分区与缩放/首帧命中、鼠标/触摸消费、侧栏全目录容量/长预告/条件警戒边界与只读、自定义工具栏及暂停穿透保护 |
 | `test_hunter_summon.gd` | 47 | 通灵（含数据驱动框架） |
 | `test_intent_preview.gd` | 31 | 预告与结算同源：预告值 = 防御减免 + 护盾吸收后的实际掉血，法术与物理分流、降防只扣一次、预览不写状态、护盾/降防载荷不走 HP 伤害、按顺序耗盾和应用降防、致死后停止累计 |
+| `test_journey_archive.gd` | 14 | 永久发现、事件选择、两模式旅程记录、旧档兼容与重复结算 |
 | `test_knockback_contract.gd` | 58 | 两入口的墙/边界/单位/倒地/宝箱/结界/致死/意图/打断 |
 | `test_level_catalog.gd` | 34 | 关卡数据（3 关 2.5D 遗迹宝箱教学编排 + 固定奖励与撞墙教学位） |
 | `test_loot_catalog.gd` | 25 | 掉落名册（.tres 目录全部合法且 id 唯一）、字典契约、敌方偷取载荷、播种 RNG 可复现性 |
@@ -64,7 +65,7 @@
 | `test_persistence_followup.gd` | 59 | 旧邮箱编辑不丢凭证/不重复奖励、已读/归档/通知/删除失败保持内存与文件、实际终端失败提示、配置原子替换与失败清理、未知配置/区域保留 |
 | `test_playtest_recording.gd` | 11 | 实际场景的可选 JSONL、真实 AP 和移动事件、两进程对照与种子精度 |
 | `test_playtest_regressions.gd` | 133 | 实机缺陷：装备生命回收、不可续行误触、樱四技能 AP/空地落英、部署显示、预告叠加、紧凑标签/条件警戒去重、连续视角切换 |
-| `test_playthrough_state.gd` | 66 | 沙漏临时 AP 保存/恢复/清回合、地图效果到下场战斗、切换后当前角色装备和道具、旧战斗地图来源、结算重试/失败保留及倒地/读档边界 |
+| `test_playthrough_state.gd` | 67 | 沙漏临时 AP 保存/恢复/清回合、地图效果到下场战斗、切换后当前角色装备和道具、旧战斗地图来源、结算重试/失败保留及倒地/读档边界 |
 | `test_realm_content.gd` | 575 | 区域内容表与场景衔接 |
 | `test_save_transaction_validation.gd` | 150 | 双存档事务坏/缺失映像预检、两个旧档/日志保留、工坊类型/数值/已购 ID、正常地图阻断、合法旧版及幂等恢复 |
 | `test_session_validation.gd` | 83 | 暂停字段类型/数组/容器/ID、AP 边界、严格嵌套编码、地图 UI、动画、残片捕获值与原状态保护 |
@@ -100,7 +101,7 @@
 | `test_texture_cache.gd` | 14 | 共享纹理、PNG/SVG 读取与空资源缓存 |
 | `test_turn_bookkeeping.gd` | 44 | 回合账本（含遗物宝箱占格） |
 | `test_wrapped_text.gd` | 9 | 共享文字换行与宽度限制 |
-| **合计** | 10928 | 本次验证快照，后续以运行输出为准 |
+| **合计** | 10943 | 本次验证快照，后续以运行输出为准 |
 
 ## 持续集成
 

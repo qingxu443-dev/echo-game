@@ -13,7 +13,6 @@ const RarityScript = preload("res://scripts/spring/spring_rarity_style.gd")
 const EntriesScript = preload("res://scripts/spring/spring_theme_entries.gd")
 const EnemyCatalogScript = preload("res://scripts/battle/enemy_catalog.gd")
 const EnemySkillCatalogScript = preload("res://scripts/battle/enemy_skill_catalog.gd")
-const MemoryThreadScript = preload("res://scripts/spring/spring_memory_thread.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 
 const PAGE_HOME := "home"
@@ -44,6 +43,7 @@ var elapsed: float = 0.0
 var portrait: Texture2D
 var petals: Array[Dictionary] = []
 var scene_change: Callable = Callable()
+var archive: Dictionary = {}
 
 
 func _ready() -> void:
@@ -107,6 +107,7 @@ func modal_cancel_rect() -> Rect2: return _r(420, 438, 160, 48)
 
 
 func refresh_expedition_state() -> void:
+	archive = JourneyArchive.read()
 	active_run = false
 	active_run_hard = false
 	active_run_layer = -1
@@ -116,6 +117,8 @@ func refresh_expedition_state() -> void:
 			status_notice = "出征存档尚未恢复，请返回工坊检查后重试。"
 			return
 	var restored := SpringRun.load_from_file(SpringRun.SAVE_PATH)
+	if restored != null and restored.pending_battle_settlement.is_empty():
+		archive = JourneyArchive.project(restored, archive)
 	if restored != null and not restored.finished:
 		active_run = true
 		active_run_hard = restored.route_plan != null and restored.route_plan.hard_mode
@@ -395,7 +398,7 @@ func _draw_header(font: Font, sx: float, sy: float) -> void:
 	_draw_button(font, back_rect(), "← 返回" if page != PAGE_HOME else "← 工坊大厅", false, sx, sy, 12)
 	_draw_button(font, nav_collectibles_rect(), "藏品图鉴", page == PAGE_COLLECTIBLES, sx, sy, 13)
 	_draw_button(font, nav_enemies_rect(), "敌人图鉴", page == PAGE_ENEMIES, sx, sy, 13)
-	_draw_button(font, nav_story_rect(), "剧情回顾", page == PAGE_STORY, sx, sy, 13)
+	_draw_button(font, nav_story_rect(), "旅程档案", page == PAGE_STORY, sx, sy, 13)
 	_draw_text(font, "ECHO  /  SPRING CHAPTER", 780, 40, 11, Color("#c99ba5"), 440, HORIZONTAL_ALIGNMENT_RIGHT)
 	draw_line(Vector2(28 * sx, 82 * sy), Vector2(1250 * sx, 82 * sy), Color(0.87, 0.60, 0.65, 0.32), 1.0)
 
@@ -416,7 +419,7 @@ func _draw_home(font: Font, sx: float, sy: float) -> void:
 		draw_texture_rect(portrait, Rect2(pos, drawn), false)
 	_draw_feature_card(font, feature_collectibles_rect(), "藏品与道具", "按稀有度查看已收录的藏品与道具", "01", false, sx, sy)
 	_draw_feature_card(font, feature_enemies_rect(), "敌人图鉴", "认识春境中的普通敌人与首领", "02", false, sx, sy)
-	_draw_feature_card(font, feature_story_rect(), "剧情回顾", "重新拾起旅途中收集的记忆", "03", false, sx, sy)
+	_draw_feature_card(font, feature_story_rect(), "旅程档案", "重新拾起旅途中收集的记忆", "03", false, sx, sy)
 	var start_label := "继续当前旅程" if active_run else "开始旅行"
 	var start_sub := "困难·定轨  /  第 %d 层" % (active_run_layer + 1) if active_run and active_run_hard else (("普通探索  /  第 %d 层" % (active_run_layer + 1)) if active_run else "启程前确认探索方式")
 	_draw_feature_card(font, start_rect(), start_label, start_sub, "→", true, sx, sy)
@@ -451,6 +454,9 @@ func _draw_collectibles(font: Font, sx: float, sy: float) -> void:
 		var selected := index == selected_index
 		draw_rect(row, Color("#4a2735") if selected else Color("#2b202a"), true)
 		draw_rect(row, Color("#d59aa6", 0.9) if selected else Color("#6b4b58", 0.45), false, 1.0)
+		if not (archive.get("items", {}) as Dictionary).has(str(entry.id)):
+			_draw_text(font, "◇ 未发现", row.position.x / sx + 42, row.position.y / sy + 25, 13, Color("#a995a0"), 200)
+			continue
 		var row_rarity: String = str(entry.rarity)
 		ItemArtView.draw(self, str(entry.id), Rect2(row.position + Vector2(6 * sx, 6 * sy), Vector2(26 * sx, 26 * sy)))
 		# 稀有度小圆点贴在图标右上角，名字右移让出图标位；每件藏品都有档位，色点恒有。
@@ -461,12 +467,16 @@ func _draw_collectibles(font: Font, sx: float, sy: float) -> void:
 	if selected_entry.is_empty():
 		_draw_text(font, "当前分类暂无条目。", 550, 230, 16, Color("#cbb9bf"), 500)
 	else:
+		var discovery: Dictionary = archive.get("items", {}).get(str(selected_entry.id), {})
+		if discovery.is_empty():
+			_draw_text(font, "探索中获得该物品后显示详情。", 554, 238, 14, Color("#a995a0"), 600)
+			return
 		ItemArtView.draw(self, str(selected_entry.id), _r(1094, 208, 96, 96))
 		_draw_text(font, str(selected_entry.name), 552, 206, 25, Color("#fff0e7"), 500)
 		var detail_rarity: String = str(selected_entry.rarity)
 		var detail_color: Color = RarityScript.color_of(detail_rarity) if RarityScript.is_known(detail_rarity) else Color("#d8a0ab")
 		_draw_text(font, str(selected_entry.kind) + "  ·  " + detail_rarity, 554, 236, 12, detail_color, 500)
-		_draw_text(font, "档案编号  " + str(selected_entry.id), 554, 278, 11, Color("#a995a0"), 500)
+		_draw_text(font, JourneyArchive.source_label(discovery), 554, 278, 11, Color("#a995a0"), 500)
 		_draw_text(font, "效果说明", 554, 326, 12, Color("#e4b8bf"), 620)
 		_draw_text(font, str(selected_entry.desc), 554, 356, 16, Color("#f0dfe1"), 620)
 		_draw_text(font, "获取途径", 554, 412, 12, Color("#e4b8bf"), 620)
@@ -493,6 +503,9 @@ func _draw_enemies(font: Font, sx: float, sy: float) -> void:
 		var selected := index == selected_index
 		draw_rect(row, Color("#4a2735") if selected else Color("#2b202a"), true)
 		draw_rect(row, Color("#d59aa6") if selected else Color("#6b4b58", 0.45), false, 1.0)
+		if not (archive.get("enemies", {}) as Dictionary).has(str(entry.id)):
+			_draw_text(font, "◇ 未发现", row.position.x / sx + 44, row.position.y / sy + 25, 13, Color("#a995a0"), 200)
+			continue
 		var icon := TextureCache.get_illustration("res://assets/actors/portraits/%s" % definition.archetype_id)
 		if icon != null: draw_texture_rect(icon, Rect2(row.position + Vector2(8 * sx, 6 * sy), Vector2(26 * sx, 26 * sy)), false)
 		_draw_text(font, definition.display_name_zh, row.position.x / sx + 44, row.position.y / sy + 25, 13, Color("#fff0e7"), 218)
@@ -501,11 +514,15 @@ func _draw_enemies(font: Font, sx: float, sy: float) -> void:
 		_draw_text(font, "当前分类暂无敌人。", 550, 230, 16, Color("#cbb9bf"), 500)
 	else:
 		var entry := _selected_enemy()
+		var discovery: Dictionary = archive.get("enemies", {}).get(str(entry.id), {})
+		if discovery.is_empty():
+			_draw_text(font, "结算对应遭遇后显示敌人详情。", 554, 238, 14, Color("#a995a0"), 600)
+			return
 		var definition: EnemyDefinition = entry.definition
 		var icon := TextureCache.get_illustration("res://assets/actors/portraits/%s" % definition.archetype_id)
 		if icon != null: draw_texture_rect(icon, _r(1094, 208, 96, 96), false)
 		_draw_text(font, definition.display_name_zh, 552, 204, 25, Color("#fff0e7"), 500)
-		_draw_text(font, str(entry.group) + "  ·  " + str(definition.archetype_id), 554, 232, 11, Color("#d8a0ab"), 500)
+		_draw_text(font, JourneyArchive.source_label(discovery), 554, 232, 11, Color("#d8a0ab"), 500)
 		_draw_text(font, "生命  %d      攻击  %d      物理防御  %d      魔法抗性  %d" % [definition.health, definition.attack, definition.defense, definition.magic_resistance], 554, 276, 13, Color("#f0dfe1"), 520)
 		_draw_text(font, "行动与招式", 554, 326, 12, Color("#e4b8bf"), 620)
 		var actions: Array[String] = []
@@ -524,24 +541,8 @@ func _draw_enemies(font: Font, sx: float, sy: float) -> void:
 	_draw_text(font, "%d 名敌人  ·  鼠标滚轮或方向键浏览" % entries.size(), 66, 604, 10, Color("#a995a0"), 400)
 
 
-func _draw_story(font: Font, sx: float, sy: float) -> void:
-	_draw_text(font, "MEMORY THREAD", 58, 124, 11, Color("#c58e9b"), 500)
-	_draw_text(font, "剧情回顾", 58, 160, 28, Color("#fff0e7"), 500)
-	_draw_panel(_r(54, 188, 1170, 390), Color("#211923"), Color("#875a68"))
-	_draw_text(font, "未尽之春 · 归乡记忆线", 88, 236, 22, Color("#fff0e7"), 700)
-	_draw_text(font, "樱沿着旧花径寻找散落的记忆。旅人、神龛与一封未寄出的信，留下了彼此呼应的片段。", 90, 278, 14, Color("#d4c0c6"), 1050)
-	var run := SpringRun.load_from_file(SpringRun.SAVE_PATH)
-	var log: Dictionary = run.event_log if run != null else {}
-	var fragments := MemoryThreadScript.collected(log)
-	_draw_text(font, "本次旅程已拾起的记忆  %d / 3" % fragments.size(), 90, 344, 14, Color("#e4b8bf"), 800)
-	for i in range(3):
-		var y := 390.0 + float(i) * 48.0
-		var labels := ["旅人遗失的方向", "无人供奉的神龛", "未曾寄出的信"]
-		var event_ids := ["lost_traveler", "unworshipped_shrine", "unsent_letter"]
-		var record: Dictionary = log.get(event_ids[i], {})
-		var found := not record.is_empty() and int(record.get("option", -1)) == 0
-		_draw_text(font, ("✓  " if found else "◇  ") + labels[i], 100, y, 14, Color("#f0dfe1") if found else Color("#a995a0"), 400)
-	_draw_text(font, MemoryThreadScript.reflection_for(log) if not fragments.is_empty() else "尚未拾起记忆片段。开始旅行后，部分事件选择会留下可回顾的记忆。", 90, 544, 12, Color("#d8aab2"), 1050)
+func _draw_story(font: Font, _sx_value: float, _sy_value: float) -> void:
+	SpringJourneyArchiveView.draw(self, font, archive)
 
 
 func _draw_confirm(font: Font, sx: float, sy: float) -> void:

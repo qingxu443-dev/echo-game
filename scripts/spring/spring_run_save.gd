@@ -22,6 +22,7 @@ static func image(run: SpringRun) -> Dictionary:
 	return {
 		"version": SpringRun.SAVE_VERSION,
 		"seed": run.seed_value,
+		"journey_id": run.journey_id,
 		# 区域随局走：夏之境接进来时不必再复制一份 SpringRun 或另写一个存档结构。
 		"region": String(run.region_id),
 		"map": {
@@ -111,6 +112,7 @@ static func restore(data: Dictionary) -> SpringRun:
 
 	var run := SpringRun.new()
 	run.seed_value = int(data.get("seed", 0))
+	run.journey_id = data.get("journey_id", "")
 	var saved_region := StringName(str(data.get("region", String(SpringRun.DEFAULT_REGION))))
 	run.region_id = saved_region if SpringRegionProgression.has_region(saved_region) else SpringRun.DEFAULT_REGION
 	run._build_map()

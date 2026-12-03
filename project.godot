@@ -27,11 +27,13 @@ window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/handheld/orientation=0
 
-[input]
+[input_devices]
 
 # Keep native Control widgets compatible with Android touch while custom-drawn
 # screens also handle InputEventScreenTouch directly.
-input_devices/pointing/emulate_mouse_from_touch=true
+pointing/emulate_mouse_from_touch=true
+
+[input]
 
 echo_cancel={
 "deadzone": 0.5,

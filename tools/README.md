@@ -20,7 +20,7 @@ python -m venv .godot/sprite-venv
 .godot/sprite-venv/Scripts/python.exe tools/process_sprites.py --input .godot/my-raw --output .godot/my-processed
 ```
 
-`generate_pause_audio.py` 使用 Python 标准库生成现有音效，不需要额外第三方包。检查、构建工具的日志和生成物放入 `.godot` 或 `build`，不混入源码提交。
+`generate_pause_audio.py` 使用 Python 标准库生成现有音效，不需要额外第三方包。角色拟声语音与声线谱工具见 [tools/bibo_voice/README.md](bibo_voice/README.md)（AI 协作者速查见 [tools/bibo_voice/SKILL.md](bibo_voice/SKILL.md)；纯标准库，CLI 100% 开放声线管理、声线谱规划、单句/批量出音、倍速与切片导出，另附浏览器声线谱工坊，运行 `python tools/bibo_voice/cli.py verify` 自检）。检查、构建工具的日志和生成物放入 `.godot` 或 `build`，不混入源码提交。
 
 Godot 在 Windows 上生成的 `.import` 元数据同样使用 LF，仓库以 `.gitattributes` 显式固定，避免新检出在导入后因 CRLF/LF 转换产生假脏文件。该规则只统一行尾，不改导入参数或素材内容。
 

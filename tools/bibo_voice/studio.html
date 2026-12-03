@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ECHO 声线谱工坊 · Bibo Voice Studio</title>
+<style>
+  :root {
+    --bg: #f3eee3;
+    --bg-dot: rgba(42, 38, 56, 0.055);
+    --surface: #fffdf8;
+    --surface-soft: #f8f3e8;
+    --ink: #272336;
+    --ink-soft: #5c566e;
+    --muted: #8c869c;
+    --border: rgba(39, 35, 54, 0.16);
+    --border-strong: #272336;
+    --accent: #f07fa7;
+    --accent-soft: rgba(240, 127, 167, 0.16);
+    --accent-glow: rgba(240, 127, 167, 0.36);
+    --shadow-pop: 0 18px 40px rgba(39, 35, 54, 0.16), 0 4px 12px rgba(39, 35, 54, 0.08);
+    --shadow-card: 0 8px 24px rgba(39, 35, 54, 0.06);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    width: 100%;
+    overflow-x: hidden;
+  }
+  body {
+    font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(620px 320px at 10% 0%, var(--accent-soft), transparent 70%),
+      radial-gradient(520px 300px at 92% 100%, rgba(126, 178, 152, 0.14), transparent 70%),
+      radial-gradient(var(--bg-dot) 1.2px, transparent 1.2px);
+    background-size: auto, auto, 22px 22px;
+    min-height: 100vh;
+    padding-top: 64px;
+  }
+
+  /* Fixed Top Menu Bar */
+  .menubar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 58px;
+    z-index: 40;
+    background: rgba(255, 253, 248, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 2px solid var(--border-strong);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    gap: 12px;
+  }
+  .menu-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .brand-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 900;
+    font-size: 15.5px;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+  .brand-dot {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    background: var(--accent);
+    border: 2px solid var(--border-strong);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 900;
+    transition: background .2s ease;
+  }
+  .menu-divider { width: 1.5px; height: 22px; background: var(--border); }
+  .menu-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .menu-btn {
+    border: 1.5px solid transparent;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 7px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: background .12s ease, border-color .12s ease;
+  }
+  .menu-btn:hover { background: var(--surface-soft); border-color: var(--border); }
+  .menu-btn.open { background: var(--accent-soft); border-color: var(--border-strong); }
+  .menu-btn .dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--accent); border: 1.5px solid var(--border-strong);
+  }
+  .menu-right { display: flex; align-items: center; gap: 8px; }
+  .menu-cta {
+    border: 2px solid var(--border-strong);
+    background: var(--accent);
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 900;
+    padding: 6px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 2px 0 var(--border-strong);
+    white-space: nowrap;
+  }
+  .menu-cta:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--border-strong); }
+
+  /* Floating Dropdown Popovers & Right Mixer Drawer */
+  .backdrop {
+    position: fixed;
+    inset: 58px 0 0 0;
+    background: rgba(39, 35, 54, 0.16);
+    z-index: 45;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .16s ease;
+  }
+  .backdrop.show { opacity: 1; pointer-events: auto; }
+
+  .popover {
+    position: fixed;
+    top: 66px;
+    z-index: 50;
+    background: var(--surface);
+    border: 2px solid var(--border-strong);
+    border-radius: 18px;
+    box-shadow: var(--shadow-pop);
+    padding: 16px;
+    width: min(420px, calc(100vw - 24px));
+    max-height: calc(100vh - 84px);
+    overflow-y: auto;
+    display: none;
+  }
+  .popover.open { display: block; }
+  .popover-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .popover-head h3 { margin: 0; font-size: 14.5px; font-weight: 900; }
+
+  .drawer {
+    position: fixed;
+    top: 66px;
+    right: 14px;
+    bottom: 14px;
+    width: min(360px, calc(100vw - 28px));
+    z-index: 50;
+    background: var(--surface);
+    border: 2px solid var(--border-strong);
+    border-radius: 20px;
+    box-shadow: var(--shadow-pop);
+    padding: 18px;
+    overflow-y: auto;
+    transform: translateX(calc(100% + 28px));
+    transition: transform .2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .drawer.open { transform: translateX(0); }
+
+  /* Main Single-Column Full-Width Stage */
+  .stage-wrap {
+    max-width: 1180px;
+    width: 100%;
+    margin: 14px auto 34px;
+    padding: 0 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .panel {
+    width: 100%;
+    min-width: 0;
+    background: var(--surface);
+    border: 2px solid var(--border-strong);
+    border-radius: 20px;
+    box-shadow: var(--shadow-card);
+    padding: 18px 20px;
+  }
+
+  /* Composer */
+  .composer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .label-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 900;
+  }
+  .pill-badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    border: 1px solid rgba(39, 35, 54, 0.14);
+    color: var(--ink);
+  }
+
+  .segmented {
+    display: inline-flex;
+    align-items: center;
+    background: var(--surface-soft);
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+    flex-wrap: wrap;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background .12s ease, color .12s ease;
+  }
+  .seg-btn:hover { color: var(--ink); }
+  .seg-btn.active {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 1px 4px var(--accent-glow);
+  }
+
+  .composer-body { display: flex; gap: 12px; align-items: stretch; }
+  @media (max-width: 640px) { .composer-body { flex-direction: column; } }
+  textarea#textInput {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 74px;
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 15.5px;
+    line-height: 1.55;
+    resize: vertical;
+    background: #fff;
+    color: var(--ink);
+    font-family: inherit;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  textarea#textInput:focus {
+    outline: none;
+    border-color: var(--border-strong);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+  .transport { display: flex; flex-direction: column; gap: 8px; width: 132px; flex-shrink: 0; }
+  @media (max-width: 640px) { .transport { width: 100%; flex-direction: row; } }
+  .btn-play {
+    flex: 1;
+    border: 2px solid var(--border-strong);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 14px;
+    padding: 10px 16px;
+    font-size: 16px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 0 var(--border-strong);
+    font-family: inherit;
+    transition: transform .08s ease, box-shadow .08s ease, filter .12s ease;
+  }
+  .btn-play:hover { filter: brightness(1.04); }
+  .btn-play:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--border-strong); }
+  .btn-play.is-playing { background: #272336; }
+
+  .btn-ghost {
+    border: 1.5px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: background .12s ease, border-color .12s ease;
+  }
+  .btn-ghost:hover { background: #efe8d8; border-color: var(--border-strong); }
+
+  .composer-footer {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .speed-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .muted-label { font-size: 12px; font-weight: 800; color: var(--muted); }
+  .speed-slider { width: 112px; accent-color: var(--accent); cursor: pointer; }
+  .speed-readout {
+    font-size: 12.5px; font-weight: 900; font-variant-numeric: tabular-nums;
+    min-width: 46px; text-align: center; padding: 4px 8px;
+    border-radius: 8px; background: var(--surface-soft); border: 1.5px solid var(--border);
+  }
+  .shortcut-note { font-size: 12px; color: var(--muted); }
+  .shortcut-note kbd {
+    font-family: Consolas, monospace;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 1px 5px;
+    font-size: 11px;
+    color: var(--ink);
+  }
+
+  /* 2D Pitch & Time Staff */
+  .staff-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .staff-head-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .toggle-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-soft);
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color .12s ease, background .12s ease;
+  }
+  .toggle-pill:hover { border-color: var(--border-strong); }
+  .toggle-pill input { display: none; }
+  .toggle-track {
+    width: 30px;
+    height: 17px;
+    border-radius: 999px;
+    background: #cfc8ba;
+    border: 1.5px solid var(--border-strong);
+    position: relative;
+    transition: background .15s ease;
+  }
+  .toggle-track::after {
+    content: "";
+    position: absolute;
+    top: 1px;
+    left: 1px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    border: 1.5px solid var(--border-strong);
+    transition: transform .15s ease;
+  }
+  .toggle-pill input:checked + .toggle-track { background: var(--accent); }
+  .toggle-pill input:checked + .toggle-track::after { transform: translateX(13px); }
+  .staff-stage {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    border: 2px solid var(--border-strong);
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(250,245,234,0.92) 100%);
+    overflow: hidden;
+  }
+  .staff-scroll {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 8px 4px;
+    user-select: none;
+    scrollbar-width: thin;
+  }
+  svg#staffSvg { display: block; height: 262px; }
+  .orb-group { cursor: grab; }
+  .orb-group:active { cursor: grabbing; }
+  .orb-circle {
+    stroke: var(--border-strong);
+    stroke-width: 2.6;
+    transition: filter .1s ease, transform .08s ease;
+  }
+  .orb-group:hover .orb-circle { filter: drop-shadow(0 4px 8px var(--accent-glow)); }
+  .orb-group.selected .orb-circle { stroke-width: 3.4; filter: drop-shadow(0 0 10px var(--accent-glow)); }
+  .orb-group.playing .orb-circle {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(1.24);
+    filter: drop-shadow(0 0 12px var(--accent-glow));
+  }
+  .orb-char {
+    font-size: 16.5px; font-weight: 900; fill: var(--ink);
+    text-anchor: middle; dominant-baseline: central; pointer-events: none;
+  }
+  .orb-meta {
+    font-size: 10px; font-weight: 700; fill: var(--ink-soft);
+    text-anchor: middle; pointer-events: none;
+  }
+  .pause-mark { font-size: 16px; font-weight: 700; fill: var(--muted); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .rest-mark { font-size: 14px; font-weight: 900; fill: var(--muted); text-anchor: middle; dominant-baseline: central; pointer-events: none; opacity: 0.7; }
+  .pitch-ruler-label { font-size: 10px; font-weight: 700; fill: var(--muted); pointer-events: none; }
+  .time-ruler-label { font-size: 10px; font-weight: 700; fill: var(--muted); text-anchor: middle; pointer-events: none; }
+
+  .drag-tooltip {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 11px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .12s ease;
+    z-index: 4;
+  }
+  .drag-tooltip.show { opacity: 1; }
+
+  .wave-wrap {
+    margin-top: 10px;
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-soft);
+    padding: 5px 10px;
+  }
+  canvas#waveCanvas { width: 100%; height: 50px; display: block; }
+
+  .token-drawer {
+    margin-top: 10px;
+    padding: 11px 14px;
+    border-radius: 13px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-soft);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    font-size: 12.5px;
+  }
+  .token-drawer.active {
+    border-color: var(--border-strong);
+    background: linear-gradient(90deg, var(--accent-soft), var(--surface-soft) 55%);
+  }
+  .token-drawer label { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+  .token-drawer select {
+    border: 1.5px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    background: #fff;
+    color: var(--ink);
+    font-family: inherit;
+  }
+
+  /* Menu List Items */
+  .voice-list { display: grid; gap: 8px; }
+  .voice-item {
+    display: flex; align-items: center; gap: 11px;
+    padding: 10px 12px; background: var(--surface-soft);
+    border: 1.5px solid var(--border); border-radius: 12px;
+    cursor: pointer; text-align: left; width: 100%; font-family: inherit; color: var(--ink);
+    transition: border-color .12s ease, background .12s ease;
+  }
+  .voice-item:hover { border-color: var(--border-strong); background: #fff; }
+  .voice-item.active {
+    border-color: var(--border-strong);
+    background: linear-gradient(120deg, #fffdf8, var(--accent-soft));
+    box-shadow: 0 2px 0 var(--border-strong);
+  }
+  .voice-dot {
+    width: 32px; height: 32px; border-radius: 10px;
+    border: 2px solid var(--border-strong);
+    display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 14px; flex-shrink: 0;
+  }
+  .voice-name { font-size: 13.5px; font-weight: 800; }
+  .voice-tag { font-size: 11.5px; color: var(--ink-soft); margin-top: 2px; }
+
+  .sample-item {
+    display: grid; gap: 3px; padding: 10px 12px;
+    background: var(--surface-soft); border: 1.5px solid var(--border);
+    border-radius: 12px; cursor: pointer; text-align: left; width: 100%; font-family: inherit; color: var(--ink);
+  }
+  .sample-item:hover { border-color: var(--border-strong); background: #fff; }
+  .sample-item strong { font-size: 13px; }
+  .sample-item span { font-size: 12px; color: var(--ink-soft); }
+
+  /* Knobs in Drawer */
+  .knobs { display: grid; gap: 13px; }
+  .knob { display: grid; gap: 5px; }
+  .knob-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; font-weight: 800; }
+  .knob-val {
+    font-variant-numeric: tabular-nums; font-size: 11.5px; color: var(--ink-soft);
+    background: var(--surface-soft); padding: 1px 7px; border-radius: 6px; border: 1px solid var(--border);
+  }
+  .knob input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; margin: 0; }
+  .knob-ends { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); }
+
+  details.adv-box { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); }
+  details.adv-box summary { font-size: 12.5px; font-weight: 800; color: var(--ink-soft); cursor: pointer; margin-bottom: 10px; }
+
+  .save-card { margin-top: 14px; padding-top: 14px; border-top: 1.5px dashed var(--border); display: grid; gap: 8px; }
+  .save-card h4 { margin: 0; font-size: 13px; font-weight: 800; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  input[type="text"] {
+    width: 100%; border: 1.5px solid var(--border); border-radius: 9px;
+    padding: 7px 9px; font-size: 12.5px; background: #fff; color: var(--ink); font-family: inherit;
+  }
+  input[type="text"]:focus { outline: none; border-color: var(--border-strong); }
+  .swatch-row { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-soft); font-weight: 700; }
+  .swatch { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border-strong); cursor: pointer; }
+  .swatch.active { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--border-strong); }
+
+  .export-stack { display: grid; gap: 9px; }
+  .cli-code {
+    background: #232033; color: #fff6e5; border-radius: 10px; padding: 10px 12px;
+    font-family: Consolas, "JetBrains Mono", monospace; font-size: 11.5px;
+    line-height: 1.55; white-space: pre-wrap; word-break: break-all;
+  }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 16px);
+    background: var(--ink); color: #fffdf8; padding: 9px 16px; border-radius: 999px;
+    font-size: 13px; font-weight: 700; box-shadow: 0 10px 24px rgba(39, 35, 54, 0.28);
+    opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease; z-index: 99;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+
+<nav class="menubar">
+  <div class="menu-left">
+    <div class="brand-chip">
+      <div class="brand-dot" id="brandDot">声</div>
+      <span>ECHO 声线谱工坊</span>
+    </div>
+    <div class="menu-divider"></div>
+    <div class="menu-nav">
+      <button class="menu-btn" id="btnMenuVoices" data-menu="voices">
+        <span class="dot"></span>
+        <span id="currentVoiceLabel">回声向导</span>
+        <span style="opacity:0.55;">▾</span>
+      </button>
+      <button class="menu-btn" id="btnMenuSamples" data-menu="samples">教学例句 <span style="opacity:0.55;">▾</span></button>
+      <button class="menu-btn" id="btnMenuMixer" data-menu="mixer">调音台 <span style="opacity:0.55;">▾</span></button>
+      <button class="menu-btn" id="btnMenuExport" data-menu="export">导出 / AI <span style="opacity:0.55;">▾</span></button>
+    </div>
+  </div>
+  <div class="menu-right">
+    <button class="menu-cta" id="quickDlWavBtn">⬇ 导出 WAV</button>
+  </div>
+</nav>
+
+<div class="backdrop" id="backdrop"></div>
+
+<div class="popover" id="popVoices" style="left:20px;">
+  <div class="popover-head">
+    <h3>切换角色声线</h3>
+    <button class="btn-ghost" data-close style="padding:3px 9px;font-size:12px;">✕</button>
+  </div>
+  <div class="voice-list" id="voiceList"></div>
+</div>
+
+<div class="popover" id="popSamples" style="left:160px;">
+  <div class="popover-head">
+    <h3>一键填入教学 / 节奏例句</h3>
+    <button class="btn-ghost" data-close style="padding:3px 9px;font-size:12px;">✕</button>
+  </div>
+  <div class="voice-list" id="sampleList"></div>
+</div>
+
+<div class="popover" id="popExport" style="right:20px;">
+  <div class="popover-head">
+    <h3>导出素材 &amp; AI 协作命令</h3>
+    <button class="btn-ghost" data-close style="padding:3px 9px;font-size:12px;">✕</button>
+  </div>
+  <div class="export-stack">
+    <button class="btn-ghost" id="dlWavBtn" style="width:100%;padding:10px;">⬇ 下载 44.1kHz WAV 音频</button>
+    <button class="btn-ghost" id="dlScoreBtn" style="width:100%;padding:10px;">⬇ 下载声线谱时间轴 JSON</button>
+    <button class="btn-ghost" id="copyCliBtn" style="width:100%;padding:10px;">📋 复制等效 CLI 命令（供其他 AI 复现）</button>
+    <div class="muted-label" style="margin-top:4px;">CLI 预览</div>
+    <div class="cli-code" id="cliPreview"></div>
+  </div>
+</div>
+
+<aside class="drawer" id="drawerMixer">
+  <div class="popover-head">
+    <h3>声线调音台</h3>
+    <div style="display:flex;gap:6px;">
+      <button class="btn-ghost" id="resetKnobsBtn" style="padding:4px 9px;font-size:11.5px;">↺ 恢复预设</button>
+      <button class="btn-ghost" data-close style="padding:4px 9px;font-size:12px;">✕</button>
+    </div>
+  </div>
+  <div class="knobs" id="primaryKnobs"></div>
+  <details class="adv-box">
+    <summary>进阶节奏与响度参数</summary>
+    <div class="knobs" id="advancedKnobs"></div>
+  </details>
+  <div class="save-card">
+    <h4>保存到 voices.json（供全队与 AI 复用）</h4>
+    <div class="field-row">
+      <input id="saveVoiceId" type="text" placeholder="英文 ID 如 tutor_cat" />
+      <input id="saveVoiceName" type="text" placeholder="角色显示名" />
+    </div>
+    <input id="saveVoiceTag" type="text" placeholder="一句话特点" />
+    <div class="swatch-row">
+      <span>主题色</span>
+      <div id="swatchBox" style="display:flex;gap:6px;"></div>
+    </div>
+    <button class="btn-ghost" id="saveVoiceBtn" style="width:100%;padding:9px;">💾 写入 voices.json</button>
+  </div>
+</aside>
+
+<main class="stage-wrap">
+  <section class="panel">
+    <div class="composer-header">
+      <div class="label-row">
+        <span>台词演奏台</span>
+        <span class="pill-badge" id="metaBadge">就绪</span>
+      </div>
+      <div class="segmented" id="moodSeg"></div>
+    </div>
+
+    <div class="composer-body">
+      <textarea id="textInput" placeholder="输入台词：用 - 空一格时间（如 我--是---大-肥鱼），？尾音上扬，！升高，……压低下滑">先锋正锁定你脚下红框蓄力！点击高亮绿色格子--移动一格即可无伤闪避。</textarea>
+      <div class="transport">
+        <button class="btn-play" id="playBtn">▶ 说！</button>
+        <button class="btn-ghost" id="resetOverridesBtn">↺ 重置拖拽</button>
+      </div>
+    </div>
+
+    <div class="composer-footer">
+      <div class="speed-bar">
+        <span class="muted-label">倍速</span>
+        <div class="segmented" id="speedSeg">
+          <button class="seg-btn" data-speed="0.75">0.75x</button>
+          <button class="seg-btn active" data-speed="1">1.0x</button>
+          <button class="seg-btn" data-speed="1.25">1.25x</button>
+          <button class="seg-btn" data-speed="1.5">1.5x</button>
+          <button class="seg-btn" data-speed="2">2.0x</button>
+        </div>
+        <input id="speedRange" class="speed-slider" type="range" min="0.5" max="2.2" step="0.05" value="1" />
+        <span id="speedValue" class="speed-readout">1.00x</span>
+      </div>
+      <span class="shortcut-note"><kbd>-</kbd> 空1格时间 · 按住 <kbd>Shift</kbd> 无极微调 · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 试听</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="staff-head">
+      <div class="label-row">
+        <span>声线谱（时间轴 × 音高）</span>
+        <span class="pill-badge" id="staffBadge">回声向导</span>
+      </div>
+      <div class="staff-head-right">
+        <span class="muted-label">圆球可上下调音高、左右拖时间位置 · 双击重置</span>
+        <label class="toggle-pill" title="关闭后，拖动圆球或调参不会自动打断播放，调完再点「说！」统一试听">
+          <input type="checkbox" id="autoPlayToggle" checked />
+          <span class="toggle-track"></span>
+          <span>拖动自动播</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="staff-stage">
+      <div class="drag-tooltip" id="dragTooltip">A5 · 0.20s</div>
+      <div class="staff-scroll" id="staffScroll">
+        <svg id="staffSvg"></svg>
+      </div>
+    </div>
+
+    <div class="wave-wrap">
+      <canvas id="waveCanvas" width="1100" height="50"></canvas>
+    </div>
+
+    <div class="token-drawer" id="tokenDrawer">
+      <span style="color:var(--ink-soft);">点击谱面上任意一颗汉字圆球，可微调它的口型（v0~v4）、发声时刻、尾音滑音与时长。</span>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Exact mirror of tools/bibo_voice/synth.py (PolyBLEP saw + dual SVF bandpass, inspired by hakihakii/bibibobo MIT)
+const SAMPLE_RATE = 44100;
+const TAU = Math.PI * 2;
+const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
+const SWATCHES = ["#F07FA7", "#6B86C4", "#D4845A", "#6BAE8C", "#A47ED4", "#E5A54B"];
+const PAD_LEFT = 64;
+const CELL_PX = 56;
+const SVG_H = 262;
+
+const SAMPLES = [
+  { title: "教学 1 · 闪避蓄力（带 - 停顿）", voice: "guide", mood: "encourage", text: "先锋正锁定你脚下红框蓄力！点击高亮绿色格子--移动一格即可无伤闪避。" },
+  { title: "教学 2 · 技能反击", voice: "guide", mood: "happy", text: "漂亮！现在点击下方裁决印记，再点击先锋展开反击！" },
+  { title: "教学 3 · 结束回合", voice: "guide", mood: "neutral", text: "点击右下角结束回合--观察敌方蓄力落空！" },
+  { title: "节拍测试 · 用 - 打节奏", voice: "guide", mood: "encourage", text: "1---11--- -- 11 11--- 1----1---1 1 1" },
+  { title: "朗诵节奏 · 顿挫停顿", voice: "sevrin", mood: "neutral", text: "准备--好了吗？现在---出发！" },
+  { title: "樱 · 三连语气对比", voice: "sakura", mood: "neutral", text: "准备好了吗？试着走一步看看吧！真的没关系吗……" },
+  { title: "戴斯特·李 · 简短提示", voice: "dest_lee", mood: "neutral", text: "别发呆，先看敌人预告再出手！" },
+];
+
+function renderScoreToFloat32(score) {
+  const totalS = Math.max(0.15, (score.total_ms || 200) / 1000);
+  const out = new Float32Array(Math.ceil(totalS * SAMPLE_RATE));
+  const v = score.voice;
+  const vowels = score.vowels || [
+    { f1: 800, f2: 1200 }, { f1: 400, f2: 2200 }, { f1: 350, f2: 800 },
+    { f1: 600, f2: 1700 }, { f1: 300, f2: 2600 },
+  ];
+  const formant = Number(v.formant ?? 1.15);
+  const chirp = Number(v.chirp ?? 0);
+  const gain = Number(v.gain ?? 0.16);
+  const invQ1 = 1 / Math.max(0.5, Number(v.q1 ?? 4.0));
+  const invQ2 = 1 / Math.max(0.5, Number(v.q2 ?? 5.0));
+  const vibDepth = Number(v.vibrato_depth ?? 0.012);
+  const vibOmega = TAU * Number(v.vibrato_hz ?? 6.0);
+  const drive = Math.max(0.5, Number(v.drive ?? 2.4));
+  const invSr = 1 / SAMPLE_RATE;
+
+  for (const tok of score.tokens || []) {
+    if (tok.kind !== "syllable") continue;
+    const vw = vowels[(tok.vowel || 0) % vowels.length];
+    const start = Math.floor((tok.start_ms / 1000) * SAMPLE_RATE);
+    const dur = Math.max(0.03, tok.duration_ms / 1000);
+    const n = Math.floor(dur * SAMPLE_RATE);
+    const invDur = 1 / dur;
+    const f1c = 2 * Math.sin((Math.PI * Math.min(vw.f1 * formant, SAMPLE_RATE / 6)) * invSr);
+    const f2c = 2 * Math.sin((Math.PI * Math.min(vw.f2 * formant, SAMPLE_RATE / 6)) * invSr);
+    const midi = Number(tok.midi);
+    const glide = Number(tok.glide || 0);
+
+    let ph = 0, lp1 = 0, bp1 = 0, lp2 = 0, bp2 = 0;
+    for (let i = 0; i < n && start + i < out.length; i++) {
+      const x = i * invSr;
+      const pitch = mtof(midi + glide * (x * invDur) + chirp * Math.exp(-x * 30)) * (1 + vibDepth * Math.sin(vibOmega * x));
+      const dt = pitch * invSr;
+      ph += dt;
+      if (ph >= 1) ph -= 1;
+      let s = 2 * ph - 1;
+      if (ph < dt) { const u = ph / dt; s -= u + u - u * u - 1; }
+      else if (ph > 1 - dt) { const u = (ph - 1) / dt; s -= u * u + u + u + 1; }
+
+      const hp1 = s - lp1 - bp1 * invQ1;
+      bp1 += f1c * hp1; lp1 += f1c * bp1;
+      const hp2 = s - lp2 - bp2 * invQ2;
+      bp2 += f2c * hp2; lp2 += f2c * bp2;
+
+      const env = Math.min(1, x * 200) * Math.min(1, Math.max(0, (dur - x) * 40));
+      out[start + i] += (bp1 + 0.7 * bp2) * env * gain;
+    }
+  }
+  for (let i = 0; i < out.length; i++) out[i] = Math.tanh(out[i] * drive);
+  return out;
+}
+
+function samplesToWav(samples, sampleRate = SAMPLE_RATE) {
+  const buf = new ArrayBuffer(44 + samples.length * 2);
+  const d = new DataView(buf);
+  const str = (o, s) => [...s].forEach((c, i) => d.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF"); d.setUint32(4, 36 + samples.length * 2, true); str(8, "WAVEfmt ");
+  d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+  d.setUint32(24, sampleRate, true); d.setUint32(28, sampleRate * 2, true);
+  d.setUint16(32, 2, true); d.setUint16(34, 16, true);
+  str(36, "data"); d.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) {
+    d.setInt16(44 + i * 2, Math.round(Math.max(-1, Math.min(1, samples[i])) * 32767), true);
+  }
+  return new Uint8Array(buf);
+}
+
+const PRIMARY_KNOBS = [
+  { key: "midi_shift", label: "音高移调", unit: "半音", lo: "低沉", hi: "高昂", min: -12, max: 12, step: 0.5, fallback: 0 },
+  { key: "formant", label: "口型亮度", unit: "x", lo: "醇厚", hi: "软萌清亮", min: 0.7, max: 1.55, step: 0.02, fallback: 1.15 },
+  { key: "chirp", label: "字头滑音 chirp", unit: "半音", lo: "平稳", hi: "Q弹哔啵", min: 0.0, max: 3.5, step: 0.1, fallback: 1.0 },
+  { key: "fall", label: "句尾落音 fall", unit: "半音", lo: "下沉收尾", hi: "上扬活泼", min: -5.0, max: 3.0, step: 0.2, fallback: -0.8 },
+];
+
+const ADVANCED_KNOBS = [
+  { key: "step", label: "基础字距 step", unit: "s", lo: "紧凑", hi: "舒缓", min: 0.08, max: 0.24, step: 0.005, fallback: 0.135 },
+  { key: "max_dur", label: "单字时长上限", unit: "s", lo: "干脆", hi: "饱满", min: 0.07, max: 0.26, step: 0.005, fallback: 0.14 },
+  { key: "gap", label: "句间停顿 gap", unit: "s", lo: "连贯", hi: "换气长", min: 0.08, max: 0.45, step: 0.02, fallback: 0.22 },
+  { key: "drive", label: "软限幅饱满度", unit: "x", lo: "轻柔", hi: "扎实", min: 1.2, max: 3.6, step: 0.1, fallback: 2.4 },
+];
+
+const state = {
+  catalog: null,
+  voiceId: "guide",
+  moodId: "encourage",
+  speed: 1.0,
+  autoPlayOnDrag: true,
+  voiceOverrides: {},
+  tokenOverrides: {},
+  score: null,
+  samples: null,
+  selectedIndex: null,
+  openMenu: null,
+  audioCtx: null,
+  activeSrc: null,
+  playStartCtxTime: 0,
+  rafId: null,
+  toastTimer: null,
+  tokenLayout: [],
+  stepMs: 135,
+  svgWidth: 720,
+};
+
+const $ = (id) => document.getElementById(id);
+
+function currentVoice() {
+  return Object.assign({}, state.catalog.voices[state.voiceId], state.voiceOverrides);
+}
+
+function hexToRgba(hex, alpha) {
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || "#f07fa7");
+  if (!m) return `rgba(240,127,167,${alpha})`;
+  return `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${alpha})`;
+}
+
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function closeMenus() {
+  state.openMenu = null;
+  $("backdrop").classList.remove("show");
+  ["popVoices", "popSamples", "popExport", "drawerMixer"].forEach((id) => $(id).classList.remove("open"));
+  document.querySelectorAll(".menu-btn").forEach((b) => b.classList.remove("open"));
+}
+
+function toggleMenu(name) {
+  if (state.openMenu === name) { closeMenus(); return; }
+  closeMenus();
+  state.openMenu = name;
+  if (name !== "mixer") $("backdrop").classList.add("show");
+  const map = { voices: "popVoices", samples: "popSamples", export: "popExport", mixer: "drawerMixer" };
+  const btnMap = { voices: "btnMenuVoices", samples: "btnMenuSamples", export: "btnMenuExport", mixer: "btnMenuMixer" };
+  if (map[name]) $(map[name]).classList.add("open");
+  if (btnMap[name]) $(btnMap[name]).classList.add("open");
+}
+
+function applyAccentColor() {
+  const v = currentVoice();
+  const c = v.accent_color || "#F07FA7";
+  document.documentElement.style.setProperty("--accent", c);
+  document.documentElement.style.setProperty("--accent-soft", hexToRgba(c, 0.16));
+  document.documentElement.style.setProperty("--accent-glow", hexToRgba(c, 0.36));
+  $("brandDot").textContent = (v.name || "声").slice(0, 1);
+  $("currentVoiceLabel").textContent = v.name || state.voiceId;
+  renderSwatches();
+}
+
+function renderVoiceList() {
+  const list = $("voiceList");
+  list.innerHTML = "";
+  for (const [id, v] of Object.entries(state.catalog.voices)) {
+    const item = document.createElement("button");
+    item.className = "voice-item" + (id === state.voiceId ? " active" : "");
+    const c = v.accent_color || "#F07FA7";
+    item.innerHTML = `
+      <div class="voice-dot" style="background:${c};">${(v.name || id).slice(0, 1)}</div>
+      <div>
+        <div class="voice-name">${v.name}</div>
+        <div class="voice-tag">${v.tag || id}</div>
+      </div>
+    `;
+    item.onclick = () => {
+      state.voiceId = id;
+      state.voiceOverrides = {};
+      state.tokenOverrides = {};
+      state.selectedIndex = null;
+      syncControlsFromVoice();
+      renderVoiceList();
+      closeMenus();
+      refreshScore(true);
+    };
+    list.appendChild(item);
+  }
+}
+
+function renderSampleList() {
+  const list = $("sampleList");
+  list.innerHTML = "";
+  for (const s of SAMPLES) {
+    const btn = document.createElement("button");
+    btn.className = "sample-item";
+    btn.innerHTML = `<strong>${s.title}</strong><span>${s.text}</span>`;
+    btn.onclick = () => {
+      if (state.catalog.voices[s.voice]) {
+        state.voiceId = s.voice;
+        state.voiceOverrides = {};
+      }
+      if (state.catalog.moods[s.mood]) state.moodId = s.mood;
+      $("textInput").value = s.text;
+      state.tokenOverrides = {};
+      state.selectedIndex = null;
+      syncControlsFromVoice();
+      renderVoiceList();
+      renderMoodSeg();
+      closeMenus();
+      refreshScore(true);
+    };
+    list.appendChild(btn);
+  }
+}
+
+function renderMoodSeg() {
+  const box = $("moodSeg");
+  box.innerHTML = "";
+  for (const [id, m] of Object.entries(state.catalog.moods)) {
+    const b = document.createElement("button");
+    b.className = "seg-btn" + (id === state.moodId ? " active" : "");
+    b.textContent = m.label;
+    b.onclick = () => {
+      state.moodId = id;
+      renderMoodSeg();
+      refreshScore(true);
+    };
+    box.appendChild(b);
+  }
+}
+
+function renderSwatches() {
+  const box = $("swatchBox");
+  const cur = (currentVoice().accent_color || "#F07FA7").toUpperCase();
+  box.innerHTML = "";
+  for (const hex of SWATCHES) {
+    const d = document.createElement("div");
+    d.className = "swatch" + (hex.toUpperCase() === cur ? " active" : "");
+    d.style.background = hex;
+    d.onclick = () => {
+      state.voiceOverrides.accent_color = hex;
+      applyAccentColor();
+      drawStaff();
+      drawWaveform(-1);
+    };
+    box.appendChild(d);
+  }
+}
+
+function formatKnobVal(def, val) {
+  const num = val.toFixed(def.step < 0.01 ? 3 : def.step < 1 ? 2 : 0);
+  return `${num} ${def.unit}`;
+}
+
+function buildKnobGroup(defs, containerId) {
+  const box = $(containerId);
+  box.innerHTML = "";
+  for (const def of defs) {
+    const row = document.createElement("div");
+    row.className = "knob";
+    row.innerHTML = `
+      <div class="knob-top">
+        <span>${def.label}</span>
+        <span class="knob-val" id="val_${def.key}"></span>
+      </div>
+      <input id="sl_${def.key}" type="range" min="${def.min}" max="${def.max}" step="${def.step}" />
+      <div class="knob-ends"><span>${def.lo}</span><span>${def.hi}</span></div>
+    `;
+    box.appendChild(row);
+    const inp = $("sl_" + def.key);
+    inp.oninput = () => {
+      const val = Number(inp.value);
+      state.voiceOverrides[def.key] = val;
+      $("val_" + def.key).textContent = formatKnobVal(def, val);
+      refreshScore(false);
+    };
+    inp.onchange = () => refreshScore(state.autoPlayOnDrag);
+  }
+}
+
+function syncControlsFromVoice() {
+  const v = currentVoice();
+  applyAccentColor();
+  for (const def of [...PRIMARY_KNOBS, ...ADVANCED_KNOBS]) {
+    const val = v[def.key] !== undefined ? Number(v[def.key]) : def.fallback;
+    const el = $("sl_" + def.key);
+    const valEl = $("val_" + def.key);
+    if (el && valEl) {
+      el.value = val;
+      valEl.textContent = formatKnobVal(def, val);
+    }
+  }
+  $("saveVoiceId").value = state.voiceId;
+  $("saveVoiceName").value = v.name || "";
+  $("saveVoiceTag").value = v.tag || "";
+}
+
+function midiRange() {
+  const syls = (state.score?.tokens || []).filter((t) => t.kind === "syllable");
+  if (!syls.length) return [60, 86];
+  const mids = syls.map((t) => t.midi);
+  const lo = Math.min(...mids) - 4;
+  const hi = Math.max(...mids) + 4;
+  return [Math.min(lo, hi - 14), Math.max(hi, lo + 14)];
+}
+
+function midiToY(midi, lo, hi) {
+  const norm = Math.max(0, Math.min(1, (midi - lo) / Math.max(1, hi - lo)));
+  return 212 - norm * 148;
+}
+
+function yToMidi(y, lo, hi) {
+  const norm = Math.max(0, Math.min(1, (212 - y) / 148));
+  return Math.round((lo + norm * (hi - lo)) * 2) / 2;
+}
+
+function msToX(ms, stepMs) {
+  return PAD_LEFT + (Math.max(0, ms) / Math.max(20, stepMs)) * CELL_PX;
+}
+
+function xToMs(x, stepMs) {
+  return Math.max(0, ((x - PAD_LEFT) / CELL_PX) * Math.max(20, stepMs));
+}
+
+function midiName(m) {
+  const names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  const r = Math.round(m);
+  return names[((r % 12) + 12) % 12] + (Math.floor(r / 12) - 1);
+}
+
+function smoothPath(points) {
+  if (points.length < 2) return "";
+  let d = `M ${points[0][0]} ${points[0][1]}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const [x0, y0] = points[i];
+    const [x1, y1] = points[i + 1];
+    const mx = (x0 + x1) / 2;
+    d += ` C ${mx} ${y0}, ${mx} ${y1}, ${x1} ${y1}`;
+  }
+  return d;
+}
+
+function drawWaveform(progress = -1) {
+  const canvas = $("waveCanvas");
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = "rgba(39,35,54,0.1)";
+  ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+
+  const samples = state.samples;
+  if (!samples || !samples.length) return;
+  const color = currentVoice().accent_color || "#F07FA7";
+  const barW = 3, gap = 2;
+  const count = Math.floor(w / (barW + gap));
+  const step = Math.max(1, Math.floor(samples.length / count));
+
+  for (let i = 0; i < count; i++) {
+    let peak = 0;
+    const base = i * step;
+    for (let j = 0; j < step && base + j < samples.length; j += 6) {
+      const a = Math.abs(samples[base + j]);
+      if (a > peak) peak = a;
+    }
+    const x = i * (barW + gap);
+    const barH = Math.max(3, peak * (h - 8));
+    const ratio = i / count;
+    ctx.fillStyle = (progress >= 0 && ratio <= progress) ? "#272336" : color;
+    ctx.globalAlpha = (progress >= 0 && ratio <= progress) ? 0.92 : 0.75;
+    ctx.beginPath();
+    ctx.roundRect(x, (h - barH) / 2, barW, barH, 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawStaff() {
+  const svg = $("staffSvg");
+  const score = state.score;
+  if (!score) return;
+  const v = currentVoice();
+  const stepMs = Number(score.step_ms || 135);
+  state.stepMs = stepMs;
+  const moodLabel = state.catalog.moods[state.moodId]?.label || state.moodId;
+  $("staffBadge").textContent = `${v.name} · ${moodLabel} · ${state.speed.toFixed(2)}x`;
+  $("metaBadge").textContent = `${score.syllable_count} 声 · ${(score.total_ms / 1000).toFixed(2)} 秒`;
+
+  const tokens = score.tokens || [];
+  const [lo, hi] = midiRange();
+  const maxMs = Math.max(score.total_ms || 400, ...tokens.map((t) => (t.start_ms || 0) + (t.duration_ms || 0) + stepMs * 2));
+  const containerW = Math.max(680, $("staffScroll").clientWidth - 10);
+  const width = Math.max(containerW, Math.ceil(msToX(maxMs, stepMs) + 70));
+  state.svgWidth = width;
+  svg.setAttribute("width", width);
+  svg.setAttribute("viewBox", `0 0 ${width} ${SVG_H}`);
+  svg.innerHTML = "";
+
+  const ns = "http://www.w3.org/2000/svg";
+  const add = (tag, attrs, parent = svg) => {
+    const el = document.createElementNS(ns, tag);
+    for (const [k, val] of Object.entries(attrs)) el.setAttribute(k, val);
+    parent.appendChild(el);
+    return el;
+  };
+
+  // Vertical beat grid lines (1 cell = 1 step = 1 '-' rest)
+  const totalCells = Math.ceil((width - PAD_LEFT) / CELL_PX);
+  for (let c = 0; c <= totalCells; c++) {
+    const x = PAD_LEFT + c * CELL_PX;
+    const major = c % 4 === 0;
+    add("line", {
+      x1: x, y1: 28, x2: x, y2: 234,
+      stroke: major ? "rgba(39,35,54,0.14)" : "rgba(39,35,54,0.055)",
+      "stroke-width": major ? 1.2 : 1,
+      "stroke-dasharray": major ? "none" : "3 4",
+    });
+    if (major) {
+      const sec = (c * stepMs) / 1000;
+      const lbl = add("text", { x, y: 18, class: "time-ruler-label" });
+      lbl.textContent = `${sec.toFixed(1)}s`;
+    }
+  }
+
+  // Horizontal pitch guide lines + pitch ruler labels
+  for (let k = 0; k < 5; k++) {
+    const y = 64 + k * 37;
+    const refMidi = hi - (k / 4) * (hi - lo);
+    add("line", {
+      x1: 44, y1: y, x2: width - 16, y2: y,
+      stroke: k === 2 ? "rgba(39,35,54,0.22)" : "rgba(39,35,54,0.1)",
+      "stroke-width": k === 2 ? 1.5 : 1.1,
+      "stroke-dasharray": k === 2 ? "6 4" : "4 5",
+    });
+    const lbl = add("text", { x: 10, y: y + 3, class: "pitch-ruler-label" });
+    lbl.textContent = midiName(refMidi);
+  }
+
+  // Playhead line
+  add("line", {
+    id: "playheadLine",
+    x1: -20, y1: 26, x2: -20, y2: 238,
+    stroke: v.accent_color || "#F07FA7",
+    "stroke-width": 2.6,
+    "stroke-opacity": 0,
+    "stroke-linecap": "round",
+  });
+
+  // Sort syllables by real time for contour curve
+  const syls = tokens.filter((t) => t.kind === "syllable").slice().sort((a, b) => a.start_ms - b.start_ms);
+  const pts = syls.map((tok) => [msToX(tok.start_ms, stepMs), midiToY(tok.midi, lo, hi)]);
+  if (pts.length > 1) {
+    add("path", {
+      d: smoothPath(pts),
+      fill: "none",
+      stroke: v.accent_color || "#F07FA7",
+      "stroke-width": 3,
+      "stroke-opacity": 0.36,
+      "stroke-linecap": "round",
+    });
+  }
+
+  // Draw rests and punctuation marks on real time positions
+  for (const tok of tokens) {
+    if (tok.kind === "rest") {
+      const rx = msToX(tok.start_ms, stepMs);
+      const t = add("text", { x: rx, y: 138, class: "rest-mark" });
+      t.textContent = "—";
+    } else if (tok.kind === "pause") {
+      const px = msToX(tok.start_ms, stepMs);
+      const t = add("text", { x: px, y: 138, class: "pause-mark" });
+      t.textContent = tok.char;
+    }
+  }
+
+  // Draw draggable syllable orbs
+  state.tokenLayout = [];
+  for (const tok of syls) {
+    const x = msToX(tok.start_ms, stepMs);
+    const y = midiToY(tok.midi, lo, hi);
+    state.tokenLayout.push({ index: tok.index, x, start_ms: tok.start_ms, end_ms: tok.start_ms + tok.duration_ms });
+
+    const g = add("g", {
+      class: "orb-group" + (state.selectedIndex === tok.index ? " selected" : ""),
+      "data-idx": tok.index,
+      transform: `translate(${x}, ${y})`,
+    });
+    const isCustom = Boolean(state.tokenOverrides[String(tok.index)]);
+    add("circle", {
+      cx: 0, cy: 0, r: 21,
+      fill: isCustom ? "#ffe0ee" : (v.accent_color || "#F07FA7"),
+      "fill-opacity": isCustom ? 1 : 0.92,
+      class: "orb-circle",
+    }, g);
+    add("ellipse", {
+      cx: -5, cy: -8, rx: 7, ry: 3.2,
+      fill: "#ffffff", "fill-opacity": 0.35, "pointer-events": "none",
+    }, g);
+    if (isCustom) {
+      add("circle", {
+        cx: 15, cy: -15, r: 4.5,
+        fill: "#272336", stroke: "#fff", "stroke-width": 1.5, "pointer-events": "none",
+      }, g);
+    }
+    const ch = add("text", { x: 0, y: 0.5, class: "orb-char" }, g);
+    ch.textContent = tok.char.length > 2 ? tok.char.slice(0, 2) : tok.char;
+    const meta = add("text", { x: 0, y: 31, class: "orb-meta" }, g);
+    meta.textContent = `${midiName(tok.midi)} · v${tok.vowel}`;
+
+    g.addEventListener("pointerdown", (ev) => startDrag(ev, tok, lo, hi, stepMs));
+    g.addEventListener("dblclick", () => {
+      delete state.tokenOverrides[String(tok.index)];
+      toast(`已重置「${tok.char}」音高与位置`);
+      refreshScore(state.autoPlayOnDrag);
+    });
+  }
+
+  renderTokenDrawer();
+  updateCliPreview();
+}
+
+function startDrag(ev, tok, lo, hi, stepMs) {
+  ev.preventDefault();
+  state.selectedIndex = tok.index;
+  const svg = $("staffSvg");
+  const tip = $("dragTooltip");
+  const startClientX = ev.clientX;
+  const startClientY = ev.clientY;
+  let moved = false;
+
+  const onMove = (e) => {
+    if (!moved && Math.hypot(e.clientX - startClientX, e.clientY - startClientY) < 3) return;
+    moved = true;
+    const rect = svg.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * state.svgWidth;
+    const y = ((e.clientY - rect.top) / rect.height) * SVG_H;
+
+    const newMidi = yToMidi(y, lo, hi);
+    let newMs = xToMs(x, stepMs);
+    if (!e.shiftKey) {
+      const snap = stepMs * 0.25;
+      newMs = Math.round(newMs / snap) * snap;
+    }
+    newMs = Math.round(Math.max(0, newMs) * 10) / 10;
+
+    const key = String(tok.index);
+    state.tokenOverrides[key] = Object.assign({}, state.tokenOverrides[key], { midi: newMidi, start_ms: newMs });
+
+    const g = svg.querySelector(`g[data-idx="${tok.index}"]`);
+    if (g) {
+      g.setAttribute("transform", `translate(${msToX(newMs, stepMs)}, ${midiToY(newMidi, lo, hi)})`);
+      const meta = g.querySelector(".orb-meta");
+      if (meta) meta.textContent = `${midiName(newMidi)} · v${tok.vowel}`;
+    }
+    tip.textContent = `「${tok.char}」 ${midiName(newMidi)} · t=${(newMs / 1000).toFixed(2)}s`;
+    tip.classList.add("show");
+  };
+  const onUp = () => {
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    tip.classList.remove("show");
+    refreshScore(moved && state.autoPlayOnDrag);
+  };
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", onUp);
+}
+
+function renderTokenDrawer() {
+  const box = $("tokenDrawer");
+  if (state.selectedIndex === null || !state.score) {
+    box.className = "token-drawer";
+    box.innerHTML = `<span style="color:var(--ink-soft);">点击谱面上任意一颗汉字圆球，可微调它的口型（v0~v4）、发声时刻、尾音滑音与时长。</span>`;
+    return;
+  }
+  const tok = state.score.tokens.find((t) => t.kind === "syllable" && t.index === state.selectedIndex);
+  if (!tok) return;
+  const key = String(tok.index);
+  const ov = state.tokenOverrides[key] || {};
+  box.className = "token-drawer active";
+  box.innerHTML = `
+    <span class="pill-badge" style="background:var(--ink);color:#fff;">选中「${tok.char}」#${tok.index}</span>
+    <label>时刻
+      <input id="tokStart" type="number" min="0" max="20000" step="10" value="${Math.round(tok.start_ms)}" style="width:74px;border:1.5px solid var(--border-strong);border-radius:8px;padding:4px 6px;font-size:12.5px;font-weight:700;" />
+      <span class="muted-label">ms</span>
+    </label>
+    <label>口型
+      <select id="tokVowel">
+        ${state.catalog.vowels.map((v) => `<option value="${v.id}" ${tok.vowel===v.id?"selected":""}>v${v.id} ${v.label}</option>`).join("")}
+      </select>
+    </label>
+    <label>尾音滑音
+      <input id="tokGlide" type="range" min="-8" max="8" step="0.5" value="${tok.glide}" style="width:86px;accent-color:var(--accent);" />
+      <span class="knob-val">${tok.glide}</span>
+    </label>
+    <label>时长
+      <input id="tokDur" type="range" min="0.06" max="0.45" step="0.01" value="${(tok.duration_ms / 1000).toFixed(2)}" style="width:86px;accent-color:var(--accent);" />
+      <span class="knob-val">${(tok.duration_ms / 1000).toFixed(2)}s</span>
+    </label>
+    <button class="btn-ghost" id="tokResetOne" style="padding:4px 9px;font-size:12px;">↺ 重置此字</button>
+  `;
+  $("tokStart").onchange = (e) => {
+    state.tokenOverrides[key] = Object.assign({}, ov, { start_ms: Math.max(0, Number(e.target.value)) });
+    refreshScore(state.autoPlayOnDrag);
+  };
+  $("tokVowel").onchange = (e) => {
+    state.tokenOverrides[key] = Object.assign({}, ov, { vowel: Number(e.target.value) });
+    refreshScore(state.autoPlayOnDrag);
+  };
+  $("tokGlide").onchange = (e) => {
+    state.tokenOverrides[key] = Object.assign({}, ov, { glide: Number(e.target.value) });
+    refreshScore(state.autoPlayOnDrag);
+  };
+  $("tokDur").onchange = (e) => {
+    state.tokenOverrides[key] = Object.assign({}, ov, { dur: Number(e.target.value) });
+    refreshScore(state.autoPlayOnDrag);
+  };
+  $("tokResetOne").onclick = () => {
+    delete state.tokenOverrides[key];
+    refreshScore(state.autoPlayOnDrag);
+  };
+}
+
+function updateCliPreview() {
+  const text = $("textInput").value.replace(/"/g, '\\"');
+  const parts = [
+    `python tools/bibo_voice/cli.py speak`,
+    `--voice ${state.voiceId}`,
+    `--mood ${state.moodId}`,
+    `--text "${text}"`,
+    `--out .godot/bibo_out.wav`,
+  ];
+  if (Math.abs(state.speed - 1.0) > 0.001) parts.push(`--speed ${state.speed.toFixed(2)}`);
+  const mapFlags = {
+    midi_shift: "--midi-shift", formant: "--formant", step: "--step",
+    chirp: "--chirp", fall: "--fall", max_dur: "--max-dur", gap: "--gap", drive: "--drive",
+  };
+  for (const [k, flag] of Object.entries(mapFlags)) {
+    if (state.voiceOverrides[k] !== undefined) parts.push(`${flag} ${state.voiceOverrides[k]}`);
+  }
+  if (Object.keys(state.tokenOverrides).length > 0) {
+    parts.push(`--overrides '${JSON.stringify(state.tokenOverrides)}'`);
+  }
+  $("cliPreview").textContent = parts.join(" ");
+}
+
+function stopPlayback() {
+  if (state.activeSrc) {
+    try { state.activeSrc.stop(); } catch (_) {}
+    state.activeSrc = null;
+  }
+  cancelAnimationFrame(state.rafId);
+  $("playBtn").textContent = "▶ 说！";
+  $("playBtn").classList.remove("is-playing");
+  const svg = $("staffSvg");
+  svg.querySelectorAll("g.orb-group").forEach((g) => g.classList.remove("playing"));
+  const ph = $("playheadLine");
+  if (ph) ph.setAttribute("stroke-opacity", "0");
+  drawWaveform(-1);
+}
+
+function playNow() {
+  if (!state.score) return;
+  if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (state.audioCtx.state === "suspended") state.audioCtx.resume();
+  stopPlayback();
+
+  state.samples = renderScoreToFloat32(state.score);
+  const buf = state.audioCtx.createBuffer(1, state.samples.length, SAMPLE_RATE);
+  buf.copyToChannel(state.samples, 0);
+  const src = state.audioCtx.createBufferSource();
+  src.buffer = buf;
+  src.connect(state.audioCtx.destination);
+  state.activeSrc = src;
+  state.playStartCtxTime = state.audioCtx.currentTime;
+  const durationSec = state.samples.length / SAMPLE_RATE;
+  src.start();
+  $("playBtn").textContent = "■ 停止";
+  $("playBtn").classList.add("is-playing");
+
+  const svg = $("staffSvg");
+  const scrollEl = $("staffScroll");
+  const tick = () => {
+    const elapsed = state.audioCtx.currentTime - state.playStartCtxTime;
+    const ms = elapsed * 1000;
+    svg.querySelectorAll("g.orb-group").forEach((g) => g.classList.remove("playing"));
+    if (elapsed <= durationSec && state.activeSrc === src) {
+      drawWaveform(elapsed / durationSec);
+      const ph = $("playheadLine");
+      const phX = msToX(ms, state.stepMs);
+      if (ph) {
+        ph.setAttribute("x1", phX);
+        ph.setAttribute("x2", phX);
+        ph.setAttribute("stroke-opacity", "0.65");
+      }
+      for (const item of state.tokenLayout) {
+        if (ms >= item.start_ms && ms <= item.end_ms + 30) {
+          const g = svg.querySelector(`g[data-idx="${item.index}"]`);
+          if (g) g.classList.add("playing");
+        }
+      }
+      if (phX > scrollEl.scrollLeft + scrollEl.clientWidth - 90 || phX < scrollEl.scrollLeft + 40) {
+        scrollEl.scrollTo({ left: Math.max(0, phX - scrollEl.clientWidth * 0.35), behavior: "auto" });
+      }
+      state.rafId = requestAnimationFrame(tick);
+    } else {
+      stopPlayback();
+    }
+  };
+  state.rafId = requestAnimationFrame(tick);
+}
+
+async function refreshScore(autoPlay = false) {
+  const res = await fetch("/api/score", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      text: $("textInput").value,
+      voice_id: state.voiceId,
+      mood_id: state.moodId,
+      speed: state.speed,
+      voice_overrides: state.voiceOverrides,
+      token_overrides: state.tokenOverrides,
+    }),
+  });
+  const data = await res.json();
+  if (data.error) { toast("错误：" + data.error); return; }
+  state.score = data.score;
+  state.samples = renderScoreToFloat32(state.score);
+  drawStaff();
+  drawWaveform(-1);
+  if (autoPlay) playNow();
+}
+
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function downloadWav() {
+  if (!state.score) return;
+  const wav = samplesToWav(renderScoreToFloat32(state.score), SAMPLE_RATE);
+  triggerDownload(new Blob([wav], { type: "audio/wav" }), `${state.voiceId}_${state.moodId}_${state.speed.toFixed(2)}x.wav`);
+  toast("已导出 44.1kHz WAV 音频");
+}
+
+function syncSpeedUi() {
+  $("speedRange").value = state.speed;
+  $("speedValue").textContent = `${state.speed.toFixed(2)}x`;
+  $("speedSeg").querySelectorAll(".seg-btn").forEach((btn) => {
+    btn.classList.toggle("active", Math.abs(Number(btn.dataset.speed) - state.speed) < 0.01);
+  });
+}
+
+async function init() {
+  const res = await fetch("/api/catalog");
+  state.catalog = await res.json();
+  buildKnobGroup(PRIMARY_KNOBS, "primaryKnobs");
+  buildKnobGroup(ADVANCED_KNOBS, "advancedKnobs");
+  renderVoiceList();
+  renderSampleList();
+  renderMoodSeg();
+  syncControlsFromVoice();
+  syncSpeedUi();
+  await refreshScore(false);
+
+  document.querySelectorAll(".menu-btn[data-menu]").forEach((btn) => {
+    btn.onclick = () => toggleMenu(btn.dataset.menu);
+  });
+  $("backdrop").onclick = closeMenus;
+  document.querySelectorAll("[data-close]").forEach((btn) => { btn.onclick = closeMenus; });
+
+  $("playBtn").onclick = () => { if (state.activeSrc) stopPlayback(); else playNow(); };
+  $("textInput").oninput = () => {
+    state.tokenOverrides = {};
+    state.selectedIndex = null;
+    refreshScore(false);
+  };
+  window.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      playNow();
+    } else if (e.key === "Escape") {
+      if (state.openMenu) closeMenus();
+      else if (state.selectedIndex !== null) { state.selectedIndex = null; drawStaff(); }
+    }
+  });
+  window.addEventListener("resize", () => { if (state.score) drawStaff(); });
+
+  $("resetOverridesBtn").onclick = () => {
+    state.tokenOverrides = {};
+    state.selectedIndex = null;
+    toast("已重置全部单字拖拽");
+    refreshScore(true);
+  };
+  $("resetKnobsBtn").onclick = () => {
+    state.voiceOverrides = {};
+    syncControlsFromVoice();
+    toast("已恢复当前声线默认参数");
+    refreshScore(true);
+  };
+
+  $("speedSeg").querySelectorAll(".seg-btn").forEach((btn) => {
+    btn.onclick = () => {
+      state.speed = Number(btn.dataset.speed);
+      syncSpeedUi();
+      refreshScore(true);
+    };
+  });
+  $("speedRange").oninput = (e) => {
+    state.speed = Number(e.target.value);
+    syncSpeedUi();
+    refreshScore(false);
+  };
+  const savedAutoPlay = localStorage.getItem("echo_bibo_auto_play");
+  if (savedAutoPlay !== null) state.autoPlayOnDrag = savedAutoPlay === "1";
+  $("autoPlayToggle").checked = state.autoPlayOnDrag;
+  $("autoPlayToggle").onchange = (e) => {
+    state.autoPlayOnDrag = Boolean(e.target.checked);
+    localStorage.setItem("echo_bibo_auto_play", state.autoPlayOnDrag ? "1" : "0");
+    toast(state.autoPlayOnDrag ? "已开启：拖动松手自动试听" : "已关闭：可连续拖动后再点「说！」");
+  };
+
+  $("speedRange").onchange = () => refreshScore(state.autoPlayOnDrag);
+
+  $("quickDlWavBtn").onclick = downloadWav;
+  $("dlWavBtn").onclick = () => { downloadWav(); closeMenus(); };
+  $("dlScoreBtn").onclick = () => {
+    if (!state.score) return;
+    triggerDownload(new Blob([JSON.stringify(state.score, null, 2)], { type: "application/json" }), `${state.voiceId}_${state.moodId}.score.json`);
+    toast("已导出声线谱 JSON");
+    closeMenus();
+  };
+  $("copyCliBtn").onclick = async () => {
+    await navigator.clipboard.writeText($("cliPreview").textContent);
+    toast("已复制等效 CLI 命令，可直接交给其他 AI 复现");
+    closeMenus();
+  };
+  $("saveVoiceBtn").onclick = async () => {
+    const id = $("saveVoiceId").value.trim();
+    const profile = Object.assign({}, currentVoice(), {
+      name: $("saveVoiceName").value.trim() || id,
+      tag: $("saveVoiceTag").value.trim(),
+    });
+    const res = await fetch("/api/save-voice", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ voice_id: id, profile }),
+    });
+    const data = await res.json();
+    if (data.error) { toast("保存失败：" + data.error); return; }
+    state.catalog = data.catalog;
+    state.voiceId = id;
+    state.voiceOverrides = {};
+    syncControlsFromVoice();
+    renderVoiceList();
+    toast(`已保存声线「${id}」到 voices.json`);
+    await refreshScore(true);
+  };
+}
+
+init();
+</script>
+</body>
+</html>

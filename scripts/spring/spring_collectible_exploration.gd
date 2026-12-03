@@ -160,10 +160,17 @@ static func grave_compass_preview(run, target: SpringPlace) -> String:
 
 ## Commit only after enter_node succeeds. SpringRun consumes the multiplier
 ## at the next shop, so this surcharge cannot leak into later shops.
-static func commit_grave_compass(run, target: SpringPlace) -> void:
-	if grave_compass_preview(run, target).is_empty():
+static func commit_grave_compass(run, target: SpringPlace, confirmed_preview: String = "") -> void:
+	## Preview is captured before enter_node(). After a successful move,
+	## available_next() points at the following layer, so preview cannot be
+	## re-evaluated against the already-entered target.
+	if confirmed_preview.is_empty() or run == null or target == null:
+		return
+	if not run.has_collectible(&"col_grave_compass"):
 		return
 	var key: String = "grave_compass_%s_layer_%d" % [String(run.region_id), target.layer]
+	if bool(run.collectible_state.get(key, false)):
+		return
 	run.collectible_state[key] = true
 	if _has_later_shop(run, target.layer):
 		run.shop_price_multiplier *= 1.10

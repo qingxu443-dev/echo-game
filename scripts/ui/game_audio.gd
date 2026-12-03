@@ -2,8 +2,13 @@ class_name GameAudio
 extends Node
 
 const CUES := {"ui": "confirm", "pause": "chime", "move": "step", "hit": "impact"}
+const DEFAULT_MUSIC_DB := -15.0
+const DEFAULT_EFFECTS_DB := -9.0
+const VOLUME_LEVELS := [0, 25, 50, 75, 100]
 var music_enabled: bool = true
 var effects_enabled: bool = true
+var music_volume: int = 100
+var effects_volume: int = 100
 var settings_path: String = ""
 var music: AudioStreamPlayer
 var voices: Array[AudioStreamPlayer] = []
@@ -20,12 +25,12 @@ func _ready() -> void:
 		if AudioServer.get_bus_index(bus) == -1:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), -15.0)
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("SFX"), -9.0)
 	var config := ConfigFile.new()
 	if config.load(settings_path) == OK:
 		music_enabled = bool(config.get_value("audio", "music", true))
 		effects_enabled = bool(config.get_value("audio", "effects", true))
+		music_volume = _load_volume(config, "music")
+		effects_volume = _load_volume(config, "effects")
 	_apply()
 	music = AudioStreamPlayer.new()
 	music.bus = "Music"
@@ -46,22 +51,52 @@ func _ready() -> void:
 
 
 func _apply() -> void:
-	AudioServer.set_bus_mute(AudioServer.get_bus_index("Music"), not music_enabled)
-	AudioServer.set_bus_mute(AudioServer.get_bus_index("SFX"), not effects_enabled)
+	_apply_channel("Music", DEFAULT_MUSIC_DB, music_enabled, music_volume)
+	_apply_channel("SFX", DEFAULT_EFFECTS_DB, effects_enabled, effects_volume)
+
+
+func _apply_channel(bus: String, base_db: float, enabled: bool, volume: int) -> void:
+	var index := AudioServer.get_bus_index(bus)
+	AudioServer.set_bus_volume_db(index, base_db + linear_to_db(maxi(1, volume) / 100.0))
+	AudioServer.set_bus_mute(index, not enabled or volume == 0)
+
+
+func _load_volume(config: ConfigFile, channel: String) -> int:
+	var value: Variant = config.get_value("audio", channel + "_volume", 100)
+	return value if value is int and VOLUME_LEVELS.has(value) else 100
 
 
 func set_enabled(channel: String, enabled: bool) -> bool:
 	if channel not in ["music", "effects"]: return false
+	return _save_settings(enabled if channel == "music" else music_enabled,
+		enabled if channel == "effects" else effects_enabled, music_volume, effects_volume)
+
+
+func set_volume(channel: String, value: int) -> bool:
+	if channel not in ["music", "effects"] or not VOLUME_LEVELS.has(value): return false
+	return _save_settings(music_enabled, effects_enabled,
+		value if channel == "music" else music_volume, value if channel == "effects" else effects_volume)
+
+
+func reset_settings() -> bool:
+	return _save_settings(true, true, 100, 100)
+
+
+func _save_settings(music_on: bool, effects_on: bool, music_level: int, effects_level: int) -> bool:
 	var config := ConfigFile.new()
 	if FileAccess.file_exists(settings_path):
 		if config.load(settings_path) != OK: return false
 		for field in ["music", "effects"]:
 			if not config.get_value("audio", field, true) is bool: return false
-	config.set_value("audio", "music", enabled if channel == "music" else music_enabled)
-	config.set_value("audio", "effects", enabled if channel == "effects" else effects_enabled)
+	config.set_value("audio", "music", music_on)
+	config.set_value("audio", "effects", effects_on)
+	config.set_value("audio", "music_volume", music_level)
+	config.set_value("audio", "effects_volume", effects_level)
 	if not SaveFile.write_config(settings_path, config): return false
-	if channel == "music": music_enabled = enabled
-	else: effects_enabled = enabled
+	music_enabled = music_on
+	effects_enabled = effects_on
+	music_volume = music_level
+	effects_volume = effects_level
 	_apply()
 	return true
 

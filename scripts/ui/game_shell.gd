@@ -35,6 +35,7 @@ func _ready() -> void:
 	menu._skin(pause_button)
 	get_viewport().size_changed.connect(_refresh_pause_button)
 	menu.action_requested.connect(_on_action)
+	menu.volume_requested.connect(_on_volume_requested)
 	transition = TransitionScript.new()
 	add_child(transition)
 	transition.hide()
@@ -130,6 +131,11 @@ func _on_action(action: String) -> void:
 	match action:
 		"resume": resume()
 		"about": menu.show_about()
+		"sound_settings": menu.show_sound_settings(audio)
+		"sound_reset":
+			var saved := audio.reset_settings()
+			menu.refresh_audio(audio.music_enabled, audio.effects_enabled)
+			menu.refresh_volume(audio, "" if saved else "声音设置保存失败，原设置已保留。")
 		"exit": menu.ask_exit()
 		"confirm_exit": _return_to_title()
 		"save_exit":
@@ -140,6 +146,11 @@ func _on_action(action: String) -> void:
 			if not audio.set_enabled(action, enabled): menu.note.text = "声音设置保存失败，原设置已保留。"
 			menu.refresh_audio(audio.music_enabled, audio.effects_enabled)
 			audio.play_cue("ui")
+
+
+func _on_volume_requested(channel: String, volume: int) -> void:
+	var saved := audio.set_volume(channel, volume)
+	menu.refresh_volume(audio, "" if saved else "声音设置保存失败，原设置已保留。")
 
 
 func _return_to_title() -> void:

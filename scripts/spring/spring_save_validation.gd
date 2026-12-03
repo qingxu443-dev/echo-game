@@ -19,6 +19,9 @@ static func invalid_field(data: Dictionary) -> String:
 	for key in ["collectibles", "reward_choices", "party_character_ids", "settled_battle_ids"]:
 		if not _list_of(data.get(key, []), TYPE_STRING):
 			return key
+	var journey_id: Variant = data.get("journey_id", "")
+	if not journey_id is String or (not journey_id.is_empty() and (journey_id.length() != 32 or not journey_id.is_valid_hex_number(false))):
+		return "journey_id"
 	# 区域 id 必须是已知区域。缺省当成春之境，这样 v8 及更早的档不用迁移。
 	var region: Variant = data.get("region", String(SpringRun.DEFAULT_REGION))
 	if not _is_text(region) or not SpringRegionProgression.has_region(StringName(region)):

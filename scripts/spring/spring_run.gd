@@ -65,7 +65,7 @@ var hero_base_magic_resistance: int = HERO_BASE_MAGIC_RESISTANCE
 
 ## §5.1: 补给 is shared by the whole party, not carried per character.
 var seed_value: int = 0
-
+var journey_id: String = ""
 ## Which realm this expedition belongs to. Defaults to 春之境 so every existing
 ## save keeps loading; 夏之境 sets it at `begin()` and the map screen, the
 ## settlement screen and the ending copy read the name from it instead of

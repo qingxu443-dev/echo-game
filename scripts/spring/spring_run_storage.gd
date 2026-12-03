@@ -9,7 +9,9 @@ static func start(p_seed: int, hard_mode: bool, path: String, atelier_path: Stri
 		var existing := SpringRun.load_from_file(path)
 		if existing == null or not existing.pending_battle_settlement.is_empty():
 			return null
+		if path == SpringRun.SAVE_PATH: JourneyArchive.record(existing)
 	var fresh := SpringRun.begin(p_seed, hard_mode)
+	fresh.journey_id = Crypto.new().generate_random_bytes(16).hex_encode()
 	if atelier_path == AtelierStash.SAVE_PATH and DisplayServer.get_name() == "headless":
 		return fresh if fresh.save_to_file(path) else null
 	var stash := AtelierStash.read_state(atelier_path)

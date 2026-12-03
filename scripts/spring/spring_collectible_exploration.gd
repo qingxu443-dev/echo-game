@@ -5,6 +5,10 @@ const EncounterCatalogScript = preload("res://scripts/spring/spring_encounter_ca
 const EventCatalogScript = preload("res://scripts/spring/spring_event_catalog.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const SpringShopScript = preload("res://scripts/spring/spring_shop.gd")
+const EnemyCatalogScript = preload("res://scripts/battle/enemy_catalog.gd")
+const EnemySkillCatalogScript = preload("res://scripts/battle/enemy_skill_catalog.gd")
+const BattleControllerScript = preload("res://scripts/battle/battle_controller.gd")
+const APBudgetScript = preload("res://scripts/battle/ap_budget.gd")
 
 
 ## One non-spoiler information item on the first newly entered node of each
@@ -41,8 +45,10 @@ static func reverse_compass_info(run, place: SpringPlace) -> String:
 	_record_endless_equation_exploration_tag(run)
 	return "逆针罗盘：" + info
 
-## Before entering an elite node, the pin reveals one coarse fact only. The
-## per-layer key is persisted in SpringRun.collectible_state.
+## Before entering an elite node, reveal exactly one deterministic piece of
+## reconnaissance per layer. The seed chooses between count, composition and the
+## first real public intent; the intent preview uses the same encounter builder
+## and planner as the battle, without advancing or mutating the expedition.
 static func scout_pin_info(run, place: SpringPlace) -> String:
 	if run == null or place == null or place.kind != SpringPlace.Kind.ELITE or not run.has_collectible(&"col_scout_pin"):
 		return ""
@@ -52,9 +58,66 @@ static func scout_pin_info(run, place: SpringPlace) -> String:
 	var roster: Array[String] = EncounterCatalogScript.roster_of(place.payload)
 	if roster.is_empty():
 		return ""
+	var variant: int = posmod(int(run.seed_value) + place.layer, 3)
+	var info: String = ""
+	match variant:
+		0:
+			info = "敌人数 %d" % roster.size()
+		1:
+			info = _scout_pin_composition(roster)
+		2:
+			info = _scout_pin_first_intent(place)
+	if info.is_empty():
+		info = "敌人数 %d" % roster.size()
 	run.collectible_state[key] = true
 	_record_endless_equation_exploration_tag(run)
-	return "斥候别针：敌人数 %d" % roster.size()
+	return "斥候别针：" + info
+
+
+static func _scout_pin_composition(roster: Array[String]) -> String:
+	var order: Array[String] = []
+	var counts: Dictionary = {}
+	for archetype in roster:
+		var definition = EnemyCatalogScript.get_definition(archetype)
+		var label: String = definition.display_name_zh if definition != null else archetype
+		if not counts.has(label):
+			order.append(label)
+		counts[label] = int(counts.get(label, 0)) + 1
+	var parts: Array[String] = []
+	for label in order:
+		parts.append("%s×%d" % [label, int(counts[label])])
+	return "敌方构成：" + "、".join(parts)
+
+
+static func _scout_pin_first_intent(place: SpringPlace) -> String:
+	var encounter = EncounterCatalogScript.build(place.payload)
+	if encounter == null:
+		return ""
+	var battle = BattleControllerScript.new()
+	battle.ap = APBudgetScript.new(battle.team_ap)
+	var started: bool = battle.start_encounter(
+		encounter.player_cell,
+		encounter.enemy_cells,
+		encounter.obstacles,
+		encounter.enemy_archetypes,
+		encounter.character_ids,
+		encounter.ally_cells,
+		encounter.chest_items,
+		encounter.ward_nodes,
+		encounter.deploy_cells,
+		false,
+		encounter.enemy_stat_multiplier,
+		encounter.anomaly_overrides
+	)
+	var info: String = ""
+	if started and not battle.intents.is_empty():
+		var intent = battle.intents[0]
+		var enemy = battle.actors.get(intent.source_actor_id)
+		var skill = EnemySkillCatalogScript.get_skill(StringName(intent.action_id))
+		if enemy != null and skill != null:
+			info = "首个公开意图：%s准备使用「%s」" % [enemy.display_name_zh, skill.label_zh]
+	battle.free()
+	return info
 
 
 ## On the first boss-route commitment each layer, reveal one adjacent branch's

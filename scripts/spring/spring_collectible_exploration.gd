@@ -131,6 +131,16 @@ static func _scout_pin_first_intent(place: SpringPlace) -> String:
 	return info
 
 
+## Combine the read-only collectible hints shown while choosing a map route.
+static func route_preview_for(run, target: SpringPlace) -> String:
+	var lines: Array[String] = []
+	var scout: String = scout_pin_preview(run, target)
+	var grave: String = grave_compass_preview(run, target)
+	if not scout.is_empty(): lines.append(scout)
+	if not grave.is_empty(): lines.append(grave)
+	return " · ".join(lines)
+
+
 ## Read-only route preview. The selected node must be one of at least two
 ## currently reachable choices; the compass reveals one unselected alternative.
 static func grave_compass_preview(run, target: SpringPlace) -> String:

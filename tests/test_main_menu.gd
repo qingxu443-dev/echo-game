@@ -73,6 +73,7 @@ func _test_main_menu_native_touch_hit_testing() -> void:
 	touch.pressed = false
 	menu._gui_input(touch)
 	_check(not menu._touch_mouse_suppressed, "touch suppression clears after the finger lifts")
+	_check(bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch", false)), "project settings preserve touch emulation for native Control widgets")
 	menu.queue_free()
 
 

@@ -13,6 +13,7 @@ const CatalogScript = preload("res://scripts/spring/spring_event_catalog.gd")
 const SpringItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const EncounterCatalogScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
+const DraftValidation = preload("res://tools/draft_event_validation.gd")
 
 
 func _run() -> void:
@@ -35,6 +36,21 @@ func _run() -> void:
 	_test_the_hoard_fallback_speaks_of_collectibles()
 	_test_false_star_turns_one_hidden_hoard_collectible_into_three_choices()
 	_test_seasonal_event_tables_are_sound()
+	_test_event_draft_uses_live_resolution()
+
+
+func _test_event_draft_uses_live_resolution() -> void:
+	var id := &"stranded_caravan"
+	var draft: Dictionary = JSON.parse_string(JSON.stringify(CatalogScript.get_event(id)))
+	_check(DraftValidation.describe_error(draft).is_empty(), "a JSON round trip yields a valid caravan draft")
+	var official_run := _fresh_run()
+	var draft_run := _fresh_run()
+	var expected := CatalogScript.resolve(official_run, id, 2)
+	var result := CatalogScript.resolve_option(draft_run, id, 2, draft.options[2])
+	_check(result == expected and draft_run.coins == official_run.coins and draft_run.supplies == official_run.supplies,
+		"a draft with the same ID, seed, and option uses the real resource and risk rules")
+	draft.options[2].effects[0] = {"kind": CatalogScript.EFFECT_BATTLE, "encounter": "not_a_real_encounter"}
+	_check(DraftValidation.describe_error(draft).contains("options[2].effects[0]"), "an unknown encounter reports the offending effect")
 
 
 func _fresh_run(seed_value: int = 7) -> SpringRun:

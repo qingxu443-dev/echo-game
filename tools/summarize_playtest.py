@@ -3,9 +3,21 @@
 import argparse
 from collections import Counter, defaultdict
 import json
+import math
 from pathlib import Path
 import statistics
 import sys
+
+
+def performance_summary(values):
+    if not values:
+        return {}
+    ordered = sorted(values)
+    return {
+        "samples": len(ordered), "median_ms": statistics.median(ordered) / 1000,
+        "p95_ms": ordered[math.ceil(len(ordered) * 0.95) - 1] / 1000,
+        "max_ms": ordered[-1] / 1000,
+    }
 
 
 def summarize(path):
@@ -17,6 +29,10 @@ def summarize(path):
     economy = defaultdict(Counter)
     knockouts = Counter()
     triggers = Counter()
+    device = {}
+    frame_times = defaultdict(list)
+    scene_load_times = defaultdict(list)
+    memory = defaultdict(list)
     for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         try:
             row = json.loads(line)
@@ -25,6 +41,16 @@ def summarize(path):
             kind = row["kind"]
             if kind == "session":
                 builds = {key: row[key] for key in ("build", "graph_version", "content_version")}
+            elif kind == "performance_setup":
+                device = {key: value for key, value in row.items() if key not in ("schema", "kind", "ms", "run")}
+            elif kind in ("frame_batch", "scene_load"):
+                key = row["scene"] + (":" + row["encounter"] if row["encounter"] else "")
+                if kind == "frame_batch":
+                    frame_times[key].extend(row["frame_us"])
+                    if row["engine_static_bytes"] > 0:
+                        memory[key].append(row["engine_static_bytes"])
+                else:
+                    scene_load_times[key].append(row["elapsed_us"])
             elif kind == "checkpoint":
                 run = row["run"]
                 previous = last_checkpoint.get(run)
@@ -70,7 +96,7 @@ def summarize(path):
                     battle["duration_ms"] = row["ms"] - battle["opened_ms"]
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError(f"{path}:{line_number}: {exc}") from exc
-    return {
+    report = {
         "file": path.name, "version": builds, "battles": list(battles.values()),
         "runs": list(last_checkpoint.values()), "knockouts": knockouts,
         "collectible_triggers": triggers, "observed_resource_changes": economy,
@@ -79,6 +105,17 @@ def summarize(path):
             for key, values in elapsed_by_layer.items()
         },
     }
+    if device:
+        report["performance"] = {
+            "device": device, "duration_ms": row["ms"],
+            "frame_time": {key: performance_summary(values) for key, values in frame_times.items()},
+            "scene_load": {key: performance_summary(values) for key, values in scene_load_times.items()},
+            "engine_static_memory_bytes": {
+                key: {"start": values[0], "end": values[-1], "sampled_peak": max(values)}
+                for key, values in memory.items()
+            },
+        }
+    return report
 
 
 def main():

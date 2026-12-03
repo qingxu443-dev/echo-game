@@ -29,6 +29,13 @@ func _run() -> void:
 		"each line independently parses under the versioned schema")
 	var types: Array = events.map(func(row): return row.get("kind"))
 	_check(types.count("checkpoint") == 2, "duplicate checkpoint is skipped and changed balance is captured")
+	_check(types.has("performance_setup"), "explicit performance opt-in records the device setup")
+	_check(events.any(func(row): return row.kind == "frame_batch" and row.scene == "fixture" and row.frame_us == [20000.0, 30000.0]),
+		"frame samples exclude unfocused time and flush a short final batch")
+	_check(events.any(func(row): return row.kind == "scene_load" and row.scene == "fixture" and int(row.elapsed_us) == 5000),
+		"load time uses scene request to scene-ready markers")
+	_check(events.any(func(row): return row.kind == "scene_load" and row.scene == "res://scenes/menu/main_menu.tscn" and int(row.elapsed_us) > 0),
+		"the real scene travel path records a completed load")
 	_check(types.has("battle_opened"), "the regular battle scene records its encounter")
 	_check(events.any(func(row): return row.kind == "ap_spent" and int(row.amount) == 1),
 		"actual AP spend is captured through the battle controller")
@@ -46,6 +53,7 @@ func _recording_names() -> PackedStringArray:
 func _invoke_fixture(record: bool) -> Dictionary:
 	var output: Array = []
 	var args := ["--headless", "--path", ".", "--script", get_script().resource_path, "--", "--recording-fixture"]
+	args.append("--echo-performance")
 	if record: args.append("--echo-playtest")
 	var code := OS.execute(OS.get_executable_path(), args, output, true)
 	var state := ""
@@ -55,6 +63,16 @@ func _invoke_fixture(record: bool) -> Dictionary:
 
 
 func _run_fixture() -> void:
+	if PlaytestLog.performance_enabled():
+		var recorder := PlaytestPerformance.new()
+		recorder.start_load("fixture", 0)
+		recorder.scene_changed("fixture", "", 5000)
+		recorder.observe_frame(10000, true)
+		recorder.observe_frame(30000, true)
+		recorder.observe_frame(100000, false)
+		recorder.observe_frame(300000, true)
+		recorder.observe_frame(330000, true)
+		recorder.finish()
 	var run := SpringRun.begin(9223372036854775807)
 	PlaytestLog.new_run(run)
 	PlaytestLog.checkpoint(run, "duplicate")
@@ -76,3 +94,6 @@ func _run_fixture() -> void:
 		"nodes": run.map.node_count(), "edges": run.map.edge_count(),
 	}))
 	view.free()
+	var loaded := SceneTravel.change(self, "res://scenes/menu/main_menu.tscn") == OK
+	_check(loaded, "fixture can load the title through the normal scene travel path")
+	if loaded: await scene_changed

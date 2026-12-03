@@ -8,11 +8,11 @@
 
 | 项目 | 值 |
 |---|---|
-| 分支 | `feat/audio-volume-preferences` |
+| 分支 | `feat/playtest-performance` |
 
 | 引擎 | Godot 4.7.2 Standard |
 | 平台 | Windows 10/11 x86_64 |
-| 断言总数 | 10954 |
+| 断言总数 | 10958 |
 | 覆盖下限 | `tests/framework/baseline.json`（套件数 / 断言数） |
 
 | 失败数 | 0（本地全量；双端 CI 以实施 PR 为准） |
@@ -63,7 +63,7 @@
 | `test_pause_session.gd` | 104 | 暂停、继续、战斗/地图快照往返、援军倍率存读档及旧档/非法字段边界 |
 | `test_persistence_contracts.gd` | 48 | 编队查重/目录与写前保留、暂停错误诊断、全部模块尺寸/主词条 JSON、元数据及容量拒绝、邮件事务镜像/路径/凭证预检、真实部分写入/旧内存重试与奖励幂等 |
 | `test_persistence_followup.gd` | 59 | 旧邮箱编辑不丢凭证/不重复奖励、已读/归档/通知/删除失败保持内存与文件、实际终端失败提示、配置原子替换与失败清理、未知配置/区域保留 |
-| `test_playtest_recording.gd` | 11 | 实际场景的可选 JSONL、真实 AP 和移动事件、两进程对照与种子精度 |
+| `test_playtest_recording.gd` | 15 | 实际场景的可选 JSONL、真实 AP 和移动事件、两进程对照与种子精度 |
 | `test_playtest_regressions.gd` | 133 | 实机缺陷：装备生命回收、不可续行误触、樱四技能 AP/空地落英、部署显示、预告叠加、紧凑标签/条件警戒去重、连续视角切换 |
 | `test_playthrough_state.gd` | 67 | 沙漏临时 AP 保存/恢复/清回合、地图效果到下场战斗、切换后当前角色装备和道具、旧战斗地图来源、结算重试/失败保留及倒地/读档边界 |
 | `test_realm_content.gd` | 575 | 区域内容表与场景衔接 |
@@ -101,7 +101,7 @@
 | `test_texture_cache.gd` | 14 | 共享纹理、PNG/SVG 读取与空资源缓存 |
 | `test_turn_bookkeeping.gd` | 44 | 回合账本（含遗物宝箱占格） |
 | `test_wrapped_text.gd` | 9 | 共享文字换行与宽度限制 |
-| **合计** | 10954 | 本次验证快照，后续以运行输出为准 |
+| **合计** | 10958 | 本次验证快照，后续以运行输出为准 |
 
 ## 持续集成
 

@@ -13,6 +13,15 @@ func _run() -> void:
 	_test_missing_texture_is_cached_as_null()
 	_test_clear_forgets_every_entry()
 	_test_png_and_vector_illustrations()
+	_test_catalogue_lookup_does_not_block_on_first_frame()
+
+
+func _test_catalogue_lookup_does_not_block_on_first_frame() -> void:
+	TextureCache.clear()
+	var first_frame: Texture2D = TextureCache.get_illustration_async("res://assets/actors/portraits/marksman")
+	_check(first_frame == null, "first catalogue lookup schedules background loading instead of synchronously decoding")
+	_check(TextureCache.cached_path_count() == 0, "pending illustration is not stored as a completed cache entry")
+	TextureCache.clear()
 
 
 func _test_repeated_lookups_share_one_instance() -> void:

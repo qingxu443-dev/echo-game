@@ -85,7 +85,7 @@ static func draw_collectibles(view) -> void:
 	view.draw_rect(view.COLLECTIBLE_PANEL, P.GOLD, false, 2.0)
 	var font := ThemeDB.fallback_font
 	view.draw_string(font, Vector2(336.0, 150.0), "藏品图鉴", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, P.GOLD_PALE)
-	view.draw_string(font, Vector2(336.0, 178.0), "收录未尽之春100件正式藏品；显示名称、效果、稀有度与图像位置。", HORIZONTAL_ALIGNMENT_LEFT, 590.0, 13, P.TEXT_MUTED)
+	view.draw_string(font, Vector2(336.0, 178.0), "收录未尽之春100件正式藏品；显示名称、效果、稀有度与图像位置。上下滑动翻页。", HORIZONTAL_ALIGNMENT_LEFT, 590.0, 13, P.TEXT_MUTED)
 	view.draw_rect(view.COLLECTIBLES_CLOSE, P.BUTTON_BG, true)
 	view.draw_rect(view.COLLECTIBLES_CLOSE, P.BUTTON_BORDER, false, 1.2)
 	view.draw_string(font, view.COLLECTIBLES_CLOSE.position + Vector2(18.0, 23.0), "关闭", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.BUTTON_TEXT)

@@ -45,11 +45,9 @@ static func reverse_compass_info(run, place: SpringPlace) -> String:
 	_record_endless_equation_exploration_tag(run)
 	return "逆针罗盘：" + info
 
-## Before entering an elite node, reveal exactly one deterministic piece of
-## reconnaissance per layer. The seed chooses between count, composition and the
-## first real public intent; the intent preview uses the same encounter builder
-## and planner as the battle, without advancing or mutating the expedition.
-static func scout_pin_info(run, place: SpringPlace) -> String:
+## Preview is read-only. The map commits this information only after the
+## player confirms the route and the node transition succeeds.
+static func scout_pin_preview(run, place: SpringPlace) -> String:
 	if run == null or place == null or place.kind != SpringPlace.Kind.ELITE or not run.has_collectible(&"col_scout_pin"):
 		return ""
 	var key: String = "scout_pin_%s_layer_%d" % [String(run.region_id), place.layer]
@@ -69,10 +67,23 @@ static func scout_pin_info(run, place: SpringPlace) -> String:
 			info = _scout_pin_first_intent(place)
 	if info.is_empty():
 		info = "敌人数 %d" % roster.size()
-	run.collectible_state[key] = true
-	_record_endless_equation_exploration_tag(run)
 	return "斥候别针：" + info
 
+
+static func commit_scout_pin(run, place: SpringPlace) -> void:
+	if scout_pin_preview(run, place).is_empty():
+		return
+	var key: String = "scout_pin_%s_layer_%d" % [String(run.region_id), place.layer]
+	run.collectible_state[key] = true
+	_record_endless_equation_exploration_tag(run)
+
+
+## Compatibility helper for callers that intentionally preview and consume at once.
+static func scout_pin_info(run, place: SpringPlace) -> String:
+	var info: String = scout_pin_preview(run, place)
+	if not info.is_empty():
+		commit_scout_pin(run, place)
+	return info
 
 static func _scout_pin_composition(roster: Array[String]) -> String:
 	var order: Array[String] = []
@@ -120,43 +131,71 @@ static func _scout_pin_first_intent(place: SpringPlace) -> String:
 	return info
 
 
-## On the first boss-route commitment each layer, reveal one adjacent branch's
-## category without naming its reward, and price the next shop at +10%.
-static func grave_compass_info(run, target: SpringPlace) -> String:
-	if run == null or target == null or target.kind != SpringPlace.Kind.BOSS or not run.has_collectible(&"col_grave_compass"):
+## Read-only route preview. The selected node must be one of at least two
+## currently reachable choices; the compass reveals one unselected alternative.
+static func grave_compass_preview(run, target: SpringPlace) -> String:
+	if run == null or target == null or not run.has_collectible(&"col_grave_compass"):
 		return ""
 	var key: String = "grave_compass_%s_layer_%d" % [String(run.region_id), target.layer]
 	if bool(run.collectible_state.get(key, false)):
 		return ""
-	run.collectible_state[key] = true
-	_record_endless_equation_exploration_tag(run)
-	var has_later_shop: bool = false
-	for candidate in run.map.all_nodes():
-		if candidate.kind == SpringPlace.Kind.SHOP and candidate.layer > target.layer:
-			has_later_shop = true
-			break
-	if has_later_shop:
-		run.shop_price_multiplier *= 1.10
-		run.shop_price_notes.append("墓园罗盘：首领路线情报的代价，下一家商店价格 +10%。")
-	for raw_id in run.available_next():
+	var choices: Array[StringName] = run.available_next()
+	if choices.size() < 2 or not choices.has(target.id):
+		return ""
+	var alternatives: Array[SpringPlace] = []
+	for raw_id in choices:
 		if StringName(raw_id) == target.id:
 			continue
-		var adjacent: SpringPlace = run.map.node(StringName(raw_id))
-		if adjacent != null:
-			var category: String = "未知"
-			match adjacent.kind:
-				SpringPlace.Kind.BATTLE: category = "普通战斗"
-				SpringPlace.Kind.ELITE: category = "精英战斗"
-				SpringPlace.Kind.EVENT: category = "事件"
-				SpringPlace.Kind.SHOP: category = "商店"
-				SpringPlace.Kind.REST: category = "休整"
-				SpringPlace.Kind.HIDDEN: category = "隐藏地点"
-				SpringPlace.Kind.BOSS: category = "首领"
-			return "墓园罗盘：相邻路线类别「%s」" % category
-	return "墓园罗盘：已记录相邻路线。" if not has_later_shop else "墓园罗盘：已记录相邻路线；下一家商店价格 +10%。"
+		var candidate: SpringPlace = run.map.node(StringName(raw_id))
+		if candidate != null:
+			alternatives.append(candidate)
+	alternatives.sort_custom(func(a, b): return String(a.id) < String(b.id))
+	if alternatives.is_empty():
+		return ""
+	var category: String = _route_category(alternatives[0])
+	var has_later_shop: bool = _has_later_shop(run, target.layer)
+	var suffix: String = "；确认后本层下一家商店价格 +10%" if has_later_shop else "；后续没有商店，不追加价格代价"
+	return "墓园罗盘：另一条可选路线为「%s」%s" % [category, suffix]
 
 
+## Commit only after enter_node succeeds. SpringRun consumes the multiplier
+## at the next shop, so this surcharge cannot leak into later shops.
+static func commit_grave_compass(run, target: SpringPlace) -> void:
+	if grave_compass_preview(run, target).is_empty():
+		return
+	var key: String = "grave_compass_%s_layer_%d" % [String(run.region_id), target.layer]
+	run.collectible_state[key] = true
+	if _has_later_shop(run, target.layer):
+		run.shop_price_multiplier *= 1.10
+		run.shop_price_notes.append("墓园罗盘：路线情报的代价，下一家商店价格 +10%。")
+	_record_endless_equation_exploration_tag(run)
 
+
+## Compatibility helper for callers that intentionally preview and consume at once.
+static func grave_compass_info(run, target: SpringPlace) -> String:
+	var info: String = grave_compass_preview(run, target)
+	if not info.is_empty():
+		commit_grave_compass(run, target)
+	return info
+
+
+static func _has_later_shop(run, layer: int) -> bool:
+	for candidate in run.map.all_nodes():
+		if candidate.kind == SpringPlace.Kind.SHOP and candidate.layer > layer:
+			return true
+	return false
+
+
+static func _route_category(place: SpringPlace) -> String:
+	match place.kind:
+		SpringPlace.Kind.BATTLE: return "普通战斗"
+		SpringPlace.Kind.ELITE: return "精英战斗"
+		SpringPlace.Kind.EVENT: return "事件"
+		SpringPlace.Kind.SHOP: return "商店"
+		SpringPlace.Kind.REST: return "休整"
+		SpringPlace.Kind.HIDDEN: return "隐藏地点"
+		SpringPlace.Kind.BOSS: return "首领"
+	return "未知"
 
 ## After the first route commitment on each layer, reveal two categories on the
 ## next reachable layer. This is information only: it never changes graph edges

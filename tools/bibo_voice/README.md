@@ -3,7 +3,7 @@
 `tools/bibo_voice/` 是《Echo》仓库内的独立角色拟声语音工具：
 - **零外部依赖**：纯 Python 3 标准库，免安装，跨平台（Windows / macOS / Linux），位于 `tools/`（`.gdignore`）不介入游戏运行时。
 - **Web 与 CLI 100% 能力对等**：人类协作者可用 `studio.py` 浏览器工坊试听并**上下左右二维拖拽**圆球调音高与时间位置；**任何 AI Agent 无需打开界面，通过 `cli.py` 即可调用全部功能**（查声线、增删改声线、规划声线谱、单字音高与时间微调、`-` 时间休止格、倍速、单句/批量出音、导出短切片包、确定性自检）。
-- **声学原理与致谢**：DSP 链路（PolyBLEP 锯齿波 + 双 SVF 带通滤波器 + 字哈希选音高口型 + 标点语气规则 + `tanh` 软限幅）参考并适配自 [hakihakii/bibibobo](https://github.com/hakihakii/bibibobo)（MIT License）。固定输出 **44.1 kHz / 16-bit PCM / Mono WAV**，字节级确定性可复现。
+- **声学原理与致谢**：DSP 链路（PolyBLEP 锯齿波 + 双 SVF 带通滤波器 + 字哈希选音高口型 + 标点语气规则 + `tanh` 软限幅）参考并适配自 [hakihakii/bibibobo](https://github.com/hakihakii/bibibobo)（MIT License）。固定输出 **44.1 kHz / 16-bit PCM / Mono WAV**，字节级确定性可复现。上游 MIT 许可全文与版权声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ---
 

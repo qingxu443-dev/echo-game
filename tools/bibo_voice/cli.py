@@ -421,7 +421,29 @@ def _inspect_wav(path: Path) -> tuple[int, float, int]:
     return len(samples), rms, peak
 
 
-def _cmd_verify(_args: argparse.Namespace) -> int:
+def _cmd_verify(args: argparse.Namespace) -> int:
+    # `verify` 全靠 assert 做断言，而 `python -O` 会把 assert 整体去掉：那样"自检"
+    # 会静默全绿、等于什么都没查。宁可直接拒绝运行。
+    if not __debug__:
+        print("bibo_voice verify: 依赖 assert 做断言，请不要用 python -O 运行。", file=sys.stderr)
+        return 2
+    if getattr(args, "json", False):
+        # 机器读模式：阶段输出（含子命令自身的 JSON 与人话）全部走 stderr，
+        # stdout 只留一个最终对象，`json.loads(stdout)` 才是合法的。
+        real_stdout = sys.stdout
+        sys.stdout = sys.stderr
+        try:
+            result = _verify_body()
+        finally:
+            sys.stdout = real_stdout
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result.get("ok") else 1
+    result = _verify_body()
+    print(result["summary"])
+    return 0 if result.get("ok") else 1
+
+
+def _verify_body() -> dict:
     catalog = load_voice_catalog()
     sample_text = "准备好了？准备好了！准备好了……"
     with tempfile.TemporaryDirectory(prefix="bibo_voice_verify_") as tmp:
@@ -512,8 +534,15 @@ def _cmd_verify(_args: argparse.Namespace) -> int:
                 _inspect_wav(batch_dir / item["wav"])
                 checked += 1
 
-    print(f"bibo_voice verify: ok ({checked} wav checks + '-' rest + 2D start_ms + voice CRUD passed)")
-    return 0
+    summary = f"bibo_voice verify: ok ({checked} wav checks + '-' rest + 2D start_ms + voice CRUD passed)"
+    print(summary)
+    return {
+        "ok": True,
+        "command": "verify",
+        "wav_checks": checked,
+        "checks": ["byte-deterministic wav", "'-' rest cells", "2D start_ms", "voice CRUD"],
+        "summary": summary,
+    }
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -531,6 +560,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_show = sub.add_parser("show-voice", help="Print the full JSON parameters of one voice profile.")
     p_show.add_argument("--voice", required=True, help="Voice profile id.")
     p_show.add_argument("--catalog", default=None, help="Optional custom voices.json path.")
+    p_show.add_argument("--json", action="store_true", help="Accepted for CLI parity; this command always prints JSON.")
     p_show.set_defaults(func=_cmd_show_voice)
 
     p_save = sub.add_parser("save-voice", help="Create or update a reusable character voice in voices.json.")
@@ -599,6 +629,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_bank.set_defaults(func=_cmd_export_bank)
 
     p_verify = sub.add_parser("verify", help="Run full deterministic synthesis, '-' rest, 2D timing & CRUD self-tests.")
+    p_verify.add_argument("--json", action="store_true", help="Emit a single JSON report on stdout; progress goes to stderr.")
     p_verify.set_defaults(func=_cmd_verify)
 
     return parser

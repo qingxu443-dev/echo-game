@@ -47,6 +47,7 @@ var flow: SpringMapFlow = SpringMapFlow.new()
 var run: SpringRun
 var selected_node: StringName = &""
 var status_message: String = ""
+var route_preview_message: String = ""
 var confirm_end: bool = false
 var elapsed: float = 0.0
 var petals: Array[Dictionary] = []
@@ -61,6 +62,7 @@ var shop_tab: int = 0
 var shop_sell_page: int = 0
 var shop_message: String = ""
 var collectible_open: bool = false
+var collectible_page: int = 0
 ## 道具栏面板。和藏品分开：两者是两套规则（被动永久 vs 一次性带三件）。
 var items_open: bool = false
 ## The rest node is a choice (§1.3), so it needs a panel rather than resolving
@@ -360,12 +362,15 @@ func _gui_input(event: InputEvent) -> void:
 	if node != null:
 		selected_node = node.id
 		if node.id == run.current_node:
+			route_preview_message = ""
 			status_message = "%s · %s" % [run.title_of(node), run.progress_label()]
 			if _can_interact_here():
 				_enter_here()
 		elif run.can_enter(node.id):
 			status_message = "选中 %s · 前往后进入第 %d 层" % [run.title_of(node), node.layer + 1]
+			route_preview_message = CollectibleExplorationScript.route_preview_for(run, node)
 		else:
+			route_preview_message = ""
 			status_message = "%s · 这一层还没走到。" % run.title_of(node)
 	queue_redraw()
 	accept_event()
@@ -379,13 +384,16 @@ func _try_move() -> void:
 		return
 	var target: SpringPlace = run.map.node(selected_node)
 	var route_intel: Array[String] = []
-	var scout_info: String = CollectibleExplorationScript.scout_pin_info(run, target)
+	var scout_info: String = CollectibleExplorationScript.scout_pin_preview(run, target)
+	var grave_info: String = CollectibleExplorationScript.grave_compass_preview(run, target)
 	if not scout_info.is_empty(): route_intel.append(scout_info)
-	var grave_info: String = CollectibleExplorationScript.grave_compass_info(run, target)
 	if not grave_info.is_empty(): route_intel.append(grave_info)
 	if not run.enter_node(selected_node):
 		status_message = "无法前进。"
 		return
+	CollectibleExplorationScript.commit_scout_pin(run, target)
+	CollectibleExplorationScript.commit_grave_compass(run, target, grave_info)
+	route_preview_message = ""
 	status_message = "抵达 %s · %s" % [run.title_of(target), run.progress_label()]
 	var unwritten_info: String = CollectibleExplorationScript.unwritten_route_info(run, target)
 	if not unwritten_info.is_empty(): route_intel.append(unwritten_info)

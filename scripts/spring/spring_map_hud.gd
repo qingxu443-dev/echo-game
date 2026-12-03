@@ -51,9 +51,12 @@ static func draw_bottom_bar(view) -> void:
 	view.draw_line(Vector2(0.0, view.BOTTOM_BAR_Y), Vector2(view.VIEW.x, view.BOTTOM_BAR_Y), P.GOLD * Color(1, 1, 1, 0.35), 1.0)
 	view.draw_string(font, Vector2(36.0, 664.0), "当前位置  %s" % view._node_label(run.node_here()), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_BODY)
 	view.draw_string(font, Vector2(36.0, 690.0), view.status_message, HORIZONTAL_ALIGNMENT_LEFT, 510.0, 12, P.TEXT_MUTED)
-	var guide := JourneyGuide.map_message(run, view.selected_node)
-	if not guide.is_empty():
-		view.draw_string(font, Vector2(36.0, 711.0), guide, HORIZONTAL_ALIGNMENT_LEFT, 510.0, 12, P.TEXT_BODY)
+	if not view.route_preview_message.is_empty():
+		view.draw_string(font, Vector2(36.0, 711.0), view.route_preview_message, HORIZONTAL_ALIGNMENT_LEFT, 850.0, 12, P.GOLD_PALE)
+	else:
+		var guide := JourneyGuide.map_message(run, view.selected_node)
+		if not guide.is_empty():
+			view.draw_string(font, Vector2(36.0, 711.0), guide, HORIZONTAL_ALIGNMENT_LEFT, 510.0, 12, P.TEXT_BODY)
 	if RouteOverlayScript.draw_bottom_controls(view, run):
 		return
 	if not run.finished:

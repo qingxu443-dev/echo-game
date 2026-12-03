@@ -5,6 +5,10 @@ const EncounterCatalogScript = preload("res://scripts/spring/spring_encounter_ca
 const EventCatalogScript = preload("res://scripts/spring/spring_event_catalog.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const SpringShopScript = preload("res://scripts/spring/spring_shop.gd")
+const EnemyCatalogScript = preload("res://scripts/battle/enemy_catalog.gd")
+const EnemySkillCatalogScript = preload("res://scripts/battle/enemy_skill_catalog.gd")
+const BattleControllerScript = preload("res://scripts/battle/battle_controller.gd")
+const APBudgetScript = preload("res://scripts/battle/ap_budget.gd")
 
 
 ## One non-spoiler information item on the first newly entered node of each
@@ -41,9 +45,9 @@ static func reverse_compass_info(run, place: SpringPlace) -> String:
 	_record_endless_equation_exploration_tag(run)
 	return "逆针罗盘：" + info
 
-## Before entering an elite node, the pin reveals one coarse fact only. The
-## per-layer key is persisted in SpringRun.collectible_state.
-static func scout_pin_info(run, place: SpringPlace) -> String:
+## Preview is read-only. The map commits this information only after the
+## player confirms the route and the node transition succeeds.
+static func scout_pin_preview(run, place: SpringPlace) -> String:
 	if run == null or place == null or place.kind != SpringPlace.Kind.ELITE or not run.has_collectible(&"col_scout_pin"):
 		return ""
 	var key: String = "scout_pin_%s_layer_%d" % [String(run.region_id), place.layer]
@@ -52,48 +56,163 @@ static func scout_pin_info(run, place: SpringPlace) -> String:
 	var roster: Array[String] = EncounterCatalogScript.roster_of(place.payload)
 	if roster.is_empty():
 		return ""
+	var variant: int = posmod(int(run.seed_value) + place.layer, 3)
+	var info: String = ""
+	match variant:
+		0:
+			info = "敌人数 %d" % roster.size()
+		1:
+			info = _scout_pin_composition(roster)
+		2:
+			info = _scout_pin_first_intent(place)
+	if info.is_empty():
+		info = "敌人数 %d" % roster.size()
+	return "斥候别针：" + info
+
+
+static func commit_scout_pin(run, place: SpringPlace) -> void:
+	if scout_pin_preview(run, place).is_empty():
+		return
+	var key: String = "scout_pin_%s_layer_%d" % [String(run.region_id), place.layer]
 	run.collectible_state[key] = true
 	_record_endless_equation_exploration_tag(run)
-	return "斥候别针：敌人数 %d" % roster.size()
 
 
-## On the first boss-route commitment each layer, reveal one adjacent branch's
-## category without naming its reward, and price the next shop at +10%.
-static func grave_compass_info(run, target: SpringPlace) -> String:
-	if run == null or target == null or target.kind != SpringPlace.Kind.BOSS or not run.has_collectible(&"col_grave_compass"):
+## Compatibility helper for callers that intentionally preview and consume at once.
+static func scout_pin_info(run, place: SpringPlace) -> String:
+	var info: String = scout_pin_preview(run, place)
+	if not info.is_empty():
+		commit_scout_pin(run, place)
+	return info
+
+static func _scout_pin_composition(roster: Array[String]) -> String:
+	var order: Array[String] = []
+	var counts: Dictionary = {}
+	for archetype in roster:
+		var definition = EnemyCatalogScript.get_definition(archetype)
+		var label: String = definition.display_name_zh if definition != null else archetype
+		if not counts.has(label):
+			order.append(label)
+		counts[label] = int(counts.get(label, 0)) + 1
+	var parts: Array[String] = []
+	for label in order:
+		parts.append("%s×%d" % [label, int(counts[label])])
+	return "敌方构成：" + "、".join(parts)
+
+
+static func _scout_pin_first_intent(place: SpringPlace) -> String:
+	var encounter = EncounterCatalogScript.build(place.payload)
+	if encounter == null:
+		return ""
+	var battle = BattleControllerScript.new()
+	battle.ap = APBudgetScript.new(battle.team_ap)
+	var started: bool = battle.start_encounter(
+		encounter.player_cell,
+		encounter.enemy_cells,
+		encounter.obstacles,
+		encounter.enemy_archetypes,
+		encounter.character_ids,
+		encounter.ally_cells,
+		encounter.chest_items,
+		encounter.ward_nodes,
+		encounter.deploy_cells,
+		false,
+		encounter.enemy_stat_multiplier,
+		encounter.anomaly_overrides
+	)
+	var info: String = ""
+	if started and not battle.intents.is_empty():
+		var intent = battle.intents[0]
+		var enemy = battle.actors.get(intent.source_actor_id)
+		var skill = EnemySkillCatalogScript.get_skill(StringName(intent.action_id))
+		if enemy != null and skill != null:
+			info = "首个公开意图：%s准备使用「%s」" % [enemy.display_name_zh, skill.label_zh]
+	battle.free()
+	return info
+
+
+## Combine the read-only collectible hints shown while choosing a map route.
+static func route_preview_for(run, target: SpringPlace) -> String:
+	var lines: Array[String] = []
+	var scout: String = scout_pin_preview(run, target)
+	var grave: String = grave_compass_preview(run, target)
+	if not scout.is_empty(): lines.append(scout)
+	if not grave.is_empty(): lines.append(grave)
+	return " · ".join(lines)
+
+
+## Read-only route preview. The selected node must be one of at least two
+## currently reachable choices; the compass reveals one unselected alternative.
+static func grave_compass_preview(run, target: SpringPlace) -> String:
+	if run == null or target == null or not run.has_collectible(&"col_grave_compass"):
 		return ""
 	var key: String = "grave_compass_%s_layer_%d" % [String(run.region_id), target.layer]
 	if bool(run.collectible_state.get(key, false)):
 		return ""
-	run.collectible_state[key] = true
-	_record_endless_equation_exploration_tag(run)
-	var has_later_shop: bool = false
-	for candidate in run.map.all_nodes():
-		if candidate.kind == SpringPlace.Kind.SHOP and candidate.layer > target.layer:
-			has_later_shop = true
-			break
-	if has_later_shop:
-		run.shop_price_multiplier *= 1.10
-		run.shop_price_notes.append("墓园罗盘：首领路线情报的代价，下一家商店价格 +10%。")
-	for raw_id in run.available_next():
+	var choices: Array[StringName] = run.available_next()
+	if choices.size() < 2 or not choices.has(target.id):
+		return ""
+	var alternatives: Array[SpringPlace] = []
+	for raw_id in choices:
 		if StringName(raw_id) == target.id:
 			continue
-		var adjacent: SpringPlace = run.map.node(StringName(raw_id))
-		if adjacent != null:
-			var category: String = "未知"
-			match adjacent.kind:
-				SpringPlace.Kind.BATTLE: category = "普通战斗"
-				SpringPlace.Kind.ELITE: category = "精英战斗"
-				SpringPlace.Kind.EVENT: category = "事件"
-				SpringPlace.Kind.SHOP: category = "商店"
-				SpringPlace.Kind.REST: category = "休整"
-				SpringPlace.Kind.HIDDEN: category = "隐藏地点"
-				SpringPlace.Kind.BOSS: category = "首领"
-			return "墓园罗盘：相邻路线类别「%s」" % category
-	return "墓园罗盘：已记录相邻路线。" if not has_later_shop else "墓园罗盘：已记录相邻路线；下一家商店价格 +10%。"
+		var candidate: SpringPlace = run.map.node(StringName(raw_id))
+		if candidate != null:
+			alternatives.append(candidate)
+	alternatives.sort_custom(func(a, b): return String(a.id) < String(b.id))
+	if alternatives.is_empty():
+		return ""
+	var category: String = _route_category(alternatives[0])
+	var has_later_shop: bool = _has_later_shop(run, target.layer)
+	var suffix: String = "；确认后本层下一家商店价格 +10%" if has_later_shop else "；后续没有商店，不追加价格代价"
+	return "墓园罗盘：另一条可选路线为「%s」%s" % [category, suffix]
 
 
+## Commit only after enter_node succeeds. SpringRun consumes the multiplier
+## at the next shop, so this surcharge cannot leak into later shops.
+static func commit_grave_compass(run, target: SpringPlace, confirmed_preview: String = "") -> void:
+	## Preview is captured before enter_node(). After a successful move,
+	## available_next() points at the following layer, so preview cannot be
+	## re-evaluated against the already-entered target.
+	if confirmed_preview.is_empty() or run == null or target == null:
+		return
+	if not run.has_collectible(&"col_grave_compass"):
+		return
+	var key: String = "grave_compass_%s_layer_%d" % [String(run.region_id), target.layer]
+	if bool(run.collectible_state.get(key, false)):
+		return
+	run.collectible_state[key] = true
+	if _has_later_shop(run, target.layer):
+		run.shop_price_multiplier *= 1.10
+		run.shop_price_notes.append("墓园罗盘：路线情报的代价，下一家商店价格 +10%。")
+	_record_endless_equation_exploration_tag(run)
 
+
+## Compatibility helper for callers that intentionally preview and consume at once.
+static func grave_compass_info(run, target: SpringPlace) -> String:
+	var info: String = grave_compass_preview(run, target)
+	if not info.is_empty():
+		commit_grave_compass(run, target, info)
+	return info
+
+
+static func _has_later_shop(run, layer: int) -> bool:
+	for candidate in run.map.all_nodes():
+		if candidate.kind == SpringPlace.Kind.SHOP and candidate.layer >= layer:
+			return true
+	return false
+
+
+static func _route_category(place: SpringPlace) -> String:
+	match place.kind:
+		SpringPlace.Kind.BATTLE: return "普通战斗"
+		SpringPlace.Kind.ELITE: return "精英战斗"
+		SpringPlace.Kind.EVENT: return "事件"
+		SpringPlace.Kind.SHOP: return "商店"
+		SpringPlace.Kind.REST: return "休整"
+		SpringPlace.Kind.HIDDEN: return "隐藏地点"
+		SpringPlace.Kind.BOSS: return "首领"
+	return "未知"
 
 ## After the first route commitment on each layer, reveal two categories on the
 ## next reachable layer. This is information only: it never changes graph edges

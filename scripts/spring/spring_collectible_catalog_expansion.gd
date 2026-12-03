@@ -89,11 +89,11 @@ const ENTRIES := {
 			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false},
 	},
 	"col_grave_compass": {
-		"name": "墓园罗盘", "desc": "进入首领路线前显示 1 个相邻可选节点的奖励类别；本层下一家商店价格 +10%；每层 1 次；无商店时不追加其他惩罚。", "rarity": RARITY_RARE,
+		"name": "墓园罗盘", "desc": "在分岔路线中，确认前显示 1 个未选相邻节点的类别；确认后本层下一家商店价格 +10%；每层 1 次；无后续商店不追加代价。", "rarity": RARITY_RARE,
 		"pool": "any", "type": "passive", "branch": "advanced",
 		"effect": {"kind": "battle_rule", "rule": "grave_compass"},
-		"interaction": {"triggers": ["boss_route_entered"], "emits": ["collectible_effect_resolved"],
-			"writes": ["battle.collectible.grave_compass"], "stack_policy": "independent", "phase": 30,
+		"interaction": {"triggers": ["route_choice_committed"], "emits": ["collectible_effect_resolved"],
+			"writes": ["run.collectible.grave_compass"], "stack_policy": "independent", "phase": 30,
 			"max_triggers": 1, "trigger_scope": "per_layer", "recursive": false},
 	},
 	"col_salt_of_mercy": {

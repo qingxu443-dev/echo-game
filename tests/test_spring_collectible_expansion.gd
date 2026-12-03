@@ -259,7 +259,7 @@ func _test_grave_compass_previews_before_commit_and_charges_once() -> void:
 		"confirmed grave compass route consumes the per-layer trigger")
 	var has_later_shop: bool = false
 	for candidate in run.map.all_nodes():
-		if candidate.kind == SpringPlace.Kind.SHOP and candidate.layer > target.layer:
+		if candidate.kind == SpringPlace.Kind.SHOP and candidate.layer >= target.layer:
 			has_later_shop = true
 			break
 	var expected_multiplier: float = 1.1 if has_later_shop else 1.0

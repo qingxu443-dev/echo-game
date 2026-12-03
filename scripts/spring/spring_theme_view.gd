@@ -31,6 +31,8 @@ const FILTER_ALL: String = "全部"
 var collectible_filter: String = FILTER_ALL
 var enemy_filter: String = "普通"
 var selected_index: int = 0
+var _touch_mouse_suppressed: bool = false
+var _touch_start_position: Vector2 = Vector2.ZERO
 var list_scroll: int = 0
 var selected_mode: String = "normal"
 var confirm_open: bool = false
@@ -271,6 +273,23 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_touch_mouse_suppressed = true
+			_touch_start_position = event.position
+		else:
+			var drag_y: float = event.position.y - _touch_start_position.y
+			if page in [PAGE_COLLECTIBLES, PAGE_ENEMIES] and absf(drag_y) >= 32.0:
+				_scroll_list_by_touch(drag_y)
+			else:
+				_handle_click(event.position)
+			_touch_mouse_suppressed = false
+		accept_event()
+		return
+
+	if event is InputEventMouseButton and _touch_mouse_suppressed:
+		accept_event()
+		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP and page in [PAGE_COLLECTIBLES, PAGE_ENEMIES]:
 			list_scroll = maxi(0, list_scroll - 1)
@@ -286,6 +305,15 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		_handle_click(event.position)
 		accept_event()
+
+
+func _scroll_list_by_touch(drag_y: float) -> void:
+	var count: int = filtered_collectibles().size() if page == PAGE_COLLECTIBLES else filtered_enemies().size()
+	var max_scroll: int = maxi(0, count - ROWS_VISIBLE)
+	var rows: int = maxi(1, roundi(absf(drag_y) / 48.0))
+	var direction: int = 1 if drag_y < 0.0 else -1
+	list_scroll = clampi(list_scroll + direction * rows, 0, max_scroll)
+	queue_redraw()
 
 
 func _handle_click(point: Vector2) -> void:

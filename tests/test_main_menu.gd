@@ -130,9 +130,17 @@ func _test_lobby_scene_and_map_selector() -> void:
 	_check(nav_layout_valid, "the four auxiliary lobby entries fit without overlap")
 	_check(nav.mail_unread_count >= 0 and nav.mail_pending_count >= 0, "the lobby keeps unread and pending-reward counts separate")
 
-	# Clicking the bottom-right button opens the map selector overlay.
-	lobby._handle_click(exp_btn.get_center())
-	_check(lobby.map_selector_open, "clicking the bottom-right button opens the map selector")
+	# A native Android touch opens the map selector once; its paired
+	# emulated mouse event must not activate the same control again.
+	var lobby_touch := InputEventScreenTouch.new()
+	lobby_touch.pressed = true
+	lobby_touch.position = exp_btn.get_center()
+	lobby._gui_input(lobby_touch)
+	_check(lobby.map_selector_open, "native touch opens the lobby map selector")
+	_check(lobby._touch_mouse_suppressed, "lobby suppresses duplicate emulated mouse input")
+	lobby_touch.pressed = false
+	lobby._gui_input(lobby_touch)
+	_check(not lobby._touch_mouse_suppressed, "lobby clears touch suppression after release")
 	_check(lobby.MAP_ENTRIES.size() == 3, "the selector lists Tutorial, 春之境, and an upcoming slot")
 
 	var card0: Rect2 = lobby.map_card_rect(0)

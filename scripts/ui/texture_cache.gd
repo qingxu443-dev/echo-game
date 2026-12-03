@@ -27,27 +27,29 @@ static func get_illustration_async(path_stem: String) -> Texture2D:
 			if cached != null:
 				return cached
 			continue
-		if not _threaded_requests.has(path):
-			if ResourceLoader.exists(path, "Texture2D"):
-				var err := ResourceLoader.load_threaded_request(path, "Texture2D", true)
-				if err == OK:
-					_threaded_requests[path] = true
-			else:
+		if _threaded_requests.has(path):
+			var status := ResourceLoader.load_threaded_get_status(path)
+			if status == ResourceLoader.THREAD_LOAD_LOADED:
+				var resource := ResourceLoader.load_threaded_get(path)
+				var texture: Texture2D = resource as Texture2D
+				_cache[path] = texture
+				_threaded_requests.erase(path)
+				if texture != null:
+					return texture
+				continue
+			if status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 				_cache[path] = null
-			continue
-		var status := ResourceLoader.load_threaded_get_status(path)
-		if status == ResourceLoader.THREAD_LOAD_LOADED:
-			var resource := ResourceLoader.load_threaded_get(path)
-			var texture: Texture2D = resource as Texture2D
-			_cache[path] = texture
-			_threaded_requests.erase(path)
-			if texture != null:
-				return texture
-		elif status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-			_cache[path] = null
-			_threaded_requests.erase(path)
+				_threaded_requests.erase(path)
+				continue
+			# Do not start the SVG fallback while the preferred PNG is still loading.
+			return null
+		if ResourceLoader.exists(path, "Texture2D"):
+			var err := ResourceLoader.load_threaded_request(path, "Texture2D", true)
+			if err == OK:
+				_threaded_requests[path] = true
+				return null
+		_cache[path] = null
 	return null
-
 
 ## Returns the texture for `path`, or null when it cannot be loaded. Repeated calls
 ## with the same path always hand back the same instance.

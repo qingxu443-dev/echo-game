@@ -48,6 +48,10 @@ var dest_lee_ignition_active_heal_count: int = 0
 ## Per-encounter collectible trigger budgets and deferred turn effects.
 var collectible_triggered: Dictionary = {}
 var collectible_flags: Dictionary = {}
+var party_damage_dealt: Dictionary = {}
+var party_damage_taken: Dictionary = {}
+var collectible_contributions: Dictionary = {}
+var manual_switch_used := false
 
 
 ## 每场遭遇开始时清空全部账本。旧版分散在 BattleFlow.start_encounter 的
@@ -77,6 +81,10 @@ func reset_for_encounter() -> void:
 	dest_lee_ignition_active_heal_count = 0
 	collectible_triggered.clear()
 	collectible_flags.clear()
+	party_damage_dealt.clear()
+	party_damage_taken.clear()
+	collectible_contributions.clear()
+	manual_switch_used = false
 
 
 ## 反击去重现在按 intent_id 在意图解析阶段完成；保留空回合钩子以兼容 BattleFlow。
@@ -103,4 +111,8 @@ func snapshot() -> Dictionary:
 		"pressure_refund_count": pressure_refund_count,
 		"collectible_triggered": collectible_triggered.duplicate(true),
 		"collectible_flags": collectible_flags.duplicate(true),
+		"party_damage_dealt": party_damage_dealt.duplicate(),
+		"party_damage_taken": party_damage_taken.duplicate(),
+		"collectible_contributions": collectible_contributions.duplicate(),
+		"manual_switch_used": manual_switch_used,
 	}

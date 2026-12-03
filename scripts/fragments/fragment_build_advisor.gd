@@ -129,10 +129,28 @@ static func recommend(store: FragmentStore, character_id: String, direction: Str
 		"direction": direction,
 		"instance_ids": selected,
 		"score": float(best.score),
+		"stat_breakdown": _stat_breakdown(store, character_id, selected, weights),
 		"capacity": _capacity_for(store, selected),
 		"already_optimal": unchanged,
 		"message": "当前配置已经是最优搭配。" if unchanged else "已生成当前库存下的最佳可行搭配。",
 	}
+
+
+static func _stat_breakdown(store: FragmentStore, character_id: String, ids: Array[String], weights: Dictionary) -> Array[Dictionary]:
+	var totals := {}
+	for id in ids:
+		var attrs: Dictionary = store.module_by_id(id).get("attributes", {})
+		for stat in attrs:
+			totals[stat] = float(totals.get(stat, 0.0)) + float(attrs[stat])
+	var rows: Array[Dictionary] = []
+	for stat in FragmentCatalog.STAT_KEYS:
+		var recommended := float(totals.get(stat, 0.0))
+		var current := store.total_bonus(character_id, stat)
+		if recommended > 0.0 or current > 0.0:
+			rows.append({"stat": stat, "recommended": recommended, "current": current,
+				"weighted_score": recommended * float(weights.get(stat, 0.0))})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.weighted_score) > float(b.weighted_score))
+	return rows
 
 
 static func _capacity_for(store: FragmentStore, ids: Array[String]) -> int:

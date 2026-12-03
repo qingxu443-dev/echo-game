@@ -8,11 +8,11 @@
 
 | 项目 | 值 |
 |---|---|
-| 分支 | `art/spring-dedicated-icons-20261202`（基于 main `6923826`） |
+| 分支 | `feat/playtest-run-recording` |
 
 | 引擎 | Godot 4.7.2 Standard |
 | 平台 | Windows 10/11 x86_64 |
-| 断言总数 | 10909 |
+| 断言总数 | 10928 |
 | 覆盖下限 | `tests/framework/baseline.json`（套件数 / 断言数） |
 
 | 失败数 | 0（本地全量；双端 CI 以实施 PR 为准） |
@@ -45,7 +45,7 @@
 | `test_encounter_laws.gd` | 62 | 关卡覆写白名单、K/AP、预告与实扣、资源隔离/重开/援军、独立样板与严格类型 JSON 暂停恢复 |
 | `test_enemy_catalog.gd` | 120 | 敌人数据目录（M1，三职业新数值与充能/普攻/走位动作清单） |
 | `test_enemy_skill_catalog.gd` | 41 | 敌人技能数据表自检：每份档案的 action 都已注册、16 条 spec 合法、倍率与射程与重构前常量逐项相等、地格参数、专属技执行表与数据表对齐 |
-| `test_fragment_system.gd` | 104 | 残片生成/容量/唯一实例/构筑推荐、战斗暴击/治疗属性、换装比例保留和 JSON 恢复后换装、残片中心入口 |
+| `test_fragment_system.gd` | 106 | 残片生成/容量/唯一实例/构筑推荐、战斗暴击/治疗属性、换装比例保留和 JSON 恢复后换装、残片中心入口 |
 | `test_fragment_vitality_flow.gd` | 36 | 真实结算/地图 JSON/再次进战、已知基础元数据迁移、模块装卸、地图治疗与加上限及退场保护 |
 | `test_hud_layout.gd` | 78 | 实际地图/暂停控件分区与缩放/首帧命中、鼠标/触摸消费、侧栏全目录容量/长预告/条件警戒边界与只读、自定义工具栏及暂停穿透保护 |
 | `test_hunter_summon.gd` | 47 | 通灵（含数据驱动框架） |
@@ -58,12 +58,13 @@
 | `test_oathkeeper_v2_actor.gd` | 19 | 护盾（30% 上限）与能量 |
 | `test_oathkeeper_v2_controller.gd` | 134 | 瑟弗林重做技能控制器（誓约、易伤印记、650 基础护盾、4 能量绝对裁决 AoE 击退） |
 | `test_oathkeeper_v2_skill_catalog.gd` | 14 | 瑟弗林技能目录（单人重做版 4 技能） |
-| `test_party_rotation.gd` | 113 | 唯一上场者、1 AP 头像/Tab 请求、敌人锁定接续、独立战斗状态/装备、死亡顺位/同击不连杀、全灭、阶段治疗/重开、真实场景暂停和跨战斗/旧档迁移 |
+| `test_party_rotation.gd` | 120 | 唯一上场者、1 AP 头像/Tab 请求、敌人锁定接续、独立战斗状态/装备、死亡顺位/同击不连杀、全灭、阶段治疗/重开、真实场景暂停和跨战斗/旧档迁移 |
 | `test_pause_session.gd` | 96 | 暂停、继续、战斗/地图快照往返、援军倍率存读档及旧档/非法字段边界 |
 | `test_persistence_contracts.gd` | 48 | 编队查重/目录与写前保留、暂停错误诊断、全部模块尺寸/主词条 JSON、元数据及容量拒绝、邮件事务镜像/路径/凭证预检、真实部分写入/旧内存重试与奖励幂等 |
 | `test_persistence_followup.gd` | 59 | 旧邮箱编辑不丢凭证/不重复奖励、已读/归档/通知/删除失败保持内存与文件、实际终端失败提示、配置原子替换与失败清理、未知配置/区域保留 |
+| `test_playtest_recording.gd` | 11 | 实际场景的可选 JSONL、真实 AP 和移动事件、两进程对照与种子精度 |
 | `test_playtest_regressions.gd` | 133 | 实机缺陷：装备生命回收、不可续行误触、樱四技能 AP/空地落英、部署显示、预告叠加、紧凑标签/条件警戒去重、连续视角切换 |
-| `test_playthrough_state.gd` | 67 | 沙漏临时 AP 保存/恢复/清回合、地图效果到下场战斗、切换后当前角色装备和道具、旧战斗地图来源、结算重试/失败保留及倒地/读档边界 |
+| `test_playthrough_state.gd` | 66 | 沙漏临时 AP 保存/恢复/清回合、地图效果到下场战斗、切换后当前角色装备和道具、旧战斗地图来源、结算重试/失败保留及倒地/读档边界 |
 | `test_realm_content.gd` | 575 | 区域内容表与场景衔接 |
 | `test_save_transaction_validation.gd` | 150 | 双存档事务坏/缺失映像预检、两个旧档/日志保留、工坊类型/数值/已购 ID、正常地图阻断、合法旧版及幂等恢复 |
 | `test_session_validation.gd` | 83 | 暂停字段类型/数组/容器/ID、AP 边界、严格嵌套编码、地图 UI、动画、残片捕获值与原状态保护 |
@@ -99,7 +100,7 @@
 | `test_texture_cache.gd` | 14 | 共享纹理、PNG/SVG 读取与空资源缓存 |
 | `test_turn_bookkeeping.gd` | 44 | 回合账本（含遗物宝箱占格） |
 | `test_wrapped_text.gd` | 9 | 共享文字换行与宽度限制 |
-| **合计** | 10909 | 本次修复验证快照，后续以运行输出为准 |
+| **合计** | 10928 | 本次验证快照，后续以运行输出为准 |
 
 ## 持续集成
 

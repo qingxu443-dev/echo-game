@@ -188,15 +188,32 @@ func _scene(run: SpringRun):
 
 func _test_portraits_and_checkpoint() -> void:
 	var view = _scene(_run_party())
+	_check(view._effective_banner_message().contains("花 1 AP"), "spring opening guide explains the available paid switch")
+	var help := InputEventKey.new()
+	help.pressed = true
+	help.keycode = KEY_F1
+	view._input(help)
+	_check(not view._effective_banner_message().contains("花 1 AP"), "F1 skips guidance at the normal battle input entry")
+	view._input(help)
+	_check(view._effective_banner_message().contains("花 1 AP"), "F1 restores the current step")
 	var position := PartyPortraitView.card_rect(1).get_center()
 	_check(PartyPortraitView.hit(view.controller, position) == "sakura", "portrait hit geometry selects the intended teammate")
 	view.selected_skill = 0
 	view._handle_tap(position)
 	_check(view.controller.active_character_id == "sakura" and view.controller.ap.current == 2, "clicking the actual portrait performs one paid switch")
+	_check(view._effective_banner_message().begins_with("换人成功"), "a real paid switch advances the guide")
 	_check(view.selected_skill == -1 and str(view.skill_bar[0].id).begins_with("sakura"), "changing role cancels stale targets and rebuilds the correct skill bar")
 	_check(view.fx.party_switch_left > 0 and view.fx.party_switch_id == "sakura", "switching starts a finite entry animation")
 	view._handle_tap(PartyPortraitView.card_rect(2).get_center())
 	_check(view.controller.active_character_id == "sakura" and view.controller.ap.current == 2, "repeated portrait clicks during entry animation do not reenter or double-charge")
+	var attacked = null
+	for actor in view.controller.actors.values():
+		if actor.team == "enemy":
+			attacked = actor
+			break
+	attacked.shield = 20
+	view.controller._apply_damage(attacked.actor_id, 50, "sakura", "contribution_probe", "true")
+	_check(view.controller.ledger.party_damage_dealt.get("sakura") == 30, "contribution counts applied life damage, excluding shield absorption")
 	view.controller.actors.sakura.shield = 321
 	view.controller.actors.sakura.resource_current = 3
 	_check(PlaySession.save(view) and SessionSave.stage() == SessionSave.BATTLE_PATH, "a paused switching animation can be saved and staged")
@@ -206,6 +223,8 @@ func _test_portraits_and_checkpoint() -> void:
 	root.add_child(resumed)
 	_check(_present(resumed.controller) == ["sakura"] and resumed.controller.ap.current == 2, "resuming preserves the sole active role and already paid AP")
 	_check(resumed.controller.actors.sakura.health == 1050 and resumed.controller.actors.sakura.shield == 321 and resumed.controller.actors.sakura.resource_current == 3, "checkpoint preserves individual combat state")
+	_check(resumed._effective_banner_message().begins_with("换人成功"), "pause restoration preserves completed guide step")
+	_check(resumed.controller.ledger.party_damage_dealt.get("sakura") == 30, "pause restoration preserves actual party contribution")
 	resumed.fx.advance(1.0, resumed.controller)
 	var key := InputEventKey.new()
 	key.keycode = KEY_TAB

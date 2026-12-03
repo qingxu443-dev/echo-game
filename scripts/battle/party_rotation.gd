@@ -59,7 +59,8 @@ static func activate(battle, actor_id: String, automatic: bool) -> void:
 		if intent.target_actor_id == previous: intent.target_actor_id = actor_id
 	for enemy in battle.actors.values():
 		if enemy.team == "enemy" and enemy.lock_target_id == previous: enemy.lock_target_id = actor_id
-	battle._emit_event("party_switched", actor_id, previous, "automatic=%s" % str(automatic))
+	if not automatic: battle.ledger.manual_switch_used = true
+	battle._emit_event("party_switched", actor_id, previous, "automatic=%s" % str(automatic), {"automatic": automatic})
 
 
 static func retire(battle, actor) -> void:

@@ -261,6 +261,12 @@ func _test_advisor_uses_character_capabilities() -> void:
 	_check(store.add_modules(modules), "advisor test inventory is seeded")
 	var attack := Advisor.recommend(store, "sevrin", Advisor.DIRECTION_ATTACK)
 	_check(attack.ok and attack.instance_ids.size() <= 6 and attack.capacity <= 12, "attack advice returns one feasible loadout")
+	var recomputed := 0.0
+	for row in attack.stat_breakdown:
+		recomputed += row.weighted_score
+	_check(is_equal_approx(recomputed, attack.score) and not attack.stat_breakdown.is_empty(), "recommendation explanation reconciles to the actual optimizer score")
+	_check(attack.stat_breakdown[0].current == 0.0 and attack.stat_breakdown[0].recommended > 0.0,
+		"explained stats compare equipped bonuses with the proposed bonuses")
 	var defense := Advisor.recommend(store, "sakura", Advisor.DIRECTION_DEFENSE)
 	_check(defense.ok and defense.capacity <= 12, "defense advice evaluates the selected character")
 	_check(not Advisor.directions_for_character("sevrin").has(Advisor.DIRECTION_SUPPORT), "a character without healing cannot select treatment support")

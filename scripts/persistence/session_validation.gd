@@ -11,6 +11,7 @@ static func battle_fields_error(data: Dictionary) -> String:
 		excluded.assign(entry[2])
 		var error := SessionCodec.fields_error(entry[0], data.get(entry[1], {}), excluded)
 		if not error.is_empty(): return str(entry[1]) + "." + error
+	if not BattleContribution.valid_snapshot(data.get("ledger", {})): return "ledger: invalid contribution counts"
 	var party_error := PartyLoadout.carry_error(data.get("run_state", {}))
 	if not party_error.is_empty(): return party_error
 	var view_script: Script = load("res://scripts/ui/battle_view.gd")

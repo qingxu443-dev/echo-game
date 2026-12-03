@@ -121,6 +121,7 @@ static func apply(
 					statuses.apply_status(&"oath_vow", source_actor_id, target_actor_id, 1, 3, -1, &"", &"add")
 					battle._emit_event("status_applied", source_actor_id, target_actor_id, "status=oath_vow stacks=%d" % battle.get_oath_vow_stacks(target_actor_id))
 
+	BattleContribution.observe_damage(battle.ledger, battle.get_actor(source_actor_id), target, applied)
 	if applied > 0:
 		if target.team == "enemy":
 			battle.damage_dealt += applied

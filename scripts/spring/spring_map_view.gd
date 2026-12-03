@@ -368,7 +368,7 @@ func _gui_input(event: InputEvent) -> void:
 				_enter_here()
 		elif run.can_enter(node.id):
 			status_message = "选中 %s · 前往后进入第 %d 层" % [run.title_of(node), node.layer + 1]
-			route_preview_message = _route_preview_for(node)
+			route_preview_message = CollectibleExplorationScript.route_preview_for(run, node)
 		else:
 			route_preview_message = ""
 			status_message = "%s · 这一层还没走到。" % run.title_of(node)
@@ -403,15 +403,6 @@ func _try_move() -> void:
 	if not intel.is_empty():
 		status_message += " · " + intel
 	_save()
-
-func _route_preview_for(target: SpringPlace) -> String:
-	var lines: Array[String] = []
-	var scout: String = CollectibleExplorationScript.scout_pin_preview(run, target)
-	var grave: String = CollectibleExplorationScript.grave_compass_preview(run, target)
-	if not scout.is_empty(): lines.append(scout)
-	if not grave.is_empty(): lines.append(grave)
-	return " · ".join(lines)
-
 
 func _save() -> bool:
 	return flow.save(self)

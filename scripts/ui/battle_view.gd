@@ -315,7 +315,7 @@ func _rotate_camera(step: int) -> void:
 	Palette.rotate_camera(step)
 	fx.snap_actor_positions(controller)
 	hover_cell = Vector2i(-1, -1)
-	status_message = "已切换至 %s（按 Q / E 旋转四角镜头）。" % Palette.camera_label()
+	status_message = "已切换至 %s（按 %s / %s 旋转四角镜头）。" % [Palette.camera_label(), BattleShortcuts.label("echo_rotate_left"), BattleShortcuts.label("echo_rotate_right")]
 	queue_redraw()
 
 func _end_player_turn() -> void:
@@ -572,9 +572,9 @@ func _on_battle_finished(result: String) -> void:
 		if hero != null and run_state != null:
 			PartyLoadout.capture(controller) if controller.single_active_party else run_state.sync_from_actor(hero)
 		if spring_mode:
-			status_message = "战斗胜利！保住 %d 个遗迹宝箱，战利品已收入背包。按 B 查看，或点「返回春之境」继续探索。" % pending_rewards.size()
+			status_message = "战斗胜利！保住 %d 个遗迹宝箱，战利品已收入背包。按 %s 查看，或点「返回春之境」继续探索。" % [pending_rewards.size(), BattleShortcuts.label("echo_inventory")]
 		else:
-			status_message = "遭遇战胜利！保住 %d 个遗迹宝箱，战利品已收入背包。按 B 打开背包穿戴装备 / 激活铭文后再进下一关。" % pending_rewards.size()
+			status_message = "遭遇战胜利！保住 %d 个遗迹宝箱，战利品已收入背包。按 %s 打开背包穿戴装备 / 激活铭文后再进下一关。" % [pending_rewards.size(), BattleShortcuts.label("echo_inventory")]
 	else:
 		pending_rewards.clear()
 		if spring_mode:

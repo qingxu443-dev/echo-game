@@ -56,7 +56,7 @@ static func draw(canvas: CanvasItem, run_state, hero, page: int = 0) -> void:
 	# Close button
 	canvas.draw_rect(CLOSE_BTN, P.BUTTON_BG, true)
 	canvas.draw_rect(CLOSE_BTN, P.BUTTON_BORDER, false, 1.5)
-	canvas.draw_string(font, CLOSE_BTN.position + Vector2(16.0, 21.0), "关闭 [B]", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.BUTTON_TEXT)
+	canvas.draw_string(font, CLOSE_BTN.position + Vector2(16.0, 21.0), "关闭 [%s]" % BattleShortcuts.label("echo_inventory"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.BUTTON_TEXT)
 
 	# Left column: Equipment slots + live stats
 	canvas.draw_string(font, Vector2(220.0, 166.0), "当前装备（点击可卸下）", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.GOLD)

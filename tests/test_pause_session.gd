@@ -45,8 +45,9 @@ func _test_pause_freezes_enemy_and_all_buttons() -> void:
 	var before := JSON.stringify(SessionCodec.encode(BattleSession.capture(view)))
 	await create_timer(0.12, true).timeout
 	_check(before == JSON.stringify(SessionCodec.encode(BattleSession.capture(view))), "enemy resolution, AP, HP and animation timers remain frozen")
-	_check(shell.menu.buttons.has_all(["resume", "save_exit", "exit", "music", "effects", "sound_settings", "about", "back", "confirm", "sound_reset"]),
-		"pause, audio and confirmation actions are available")
+	_check(shell.menu.buttons.has_all(["resume", "save_exit", "exit", "music", "effects", "sound_settings", "shortcuts", "about", "back", "confirm", "sound_reset", "shortcut_reset"]),
+		"pause, settings and confirmation actions are available")
+	_test_shortcut_preferences()
 	shell.menu.buttons.about.pressed.emit()
 	_check(shell.menu.detail.visible and paused, "About opens while gameplay stays paused")
 	_check(shell.menu.detail_text.text.contains("Godot") and shell.menu.detail_text.text.contains("ECHO"), "About contains actual project information")
@@ -65,6 +66,49 @@ func _test_pause_freezes_enemy_and_all_buttons() -> void:
 	_check(not paused and not shell.menu.visible, "Continue unpauses and dismisses the modal")
 	view.queue_free()
 	await process_frame
+
+
+func _test_shortcut_preferences() -> void:
+	shell.menu.buttons.shortcuts.pressed.emit()
+	var button: Button = shell.menu.shortcut_buttons.echo_inventory
+	button.pressed.emit()
+	var event := InputEventKey.new()
+	event.pressed = true
+	event.keycode = KEY_ESCAPE
+	_check(shell.intercept(event) and shell.menu.binding_action.is_empty() and shell.menu.detail.visible,
+		"Escape cancels key capture and leaves the pause settings open")
+	button.pressed.emit()
+	event.keycode = KEY_Q
+	shell.intercept(event)
+	_check(BattleShortcuts.label("echo_inventory") == "B" and shell.menu.shortcut_note.text.contains("已分配"),
+		"a key already used by another action is refused")
+	button.pressed.emit()
+	event.keycode = KEY_K
+	_check(shell.intercept(event) and button.text.contains("[K]") and InputRouter.translate(event).get("action") == InputRouter.ACTION_TOGGLE_BAG,
+		"the pause UI applies the new key to the live input router and label")
+	var previous := InputEventKey.new()
+	previous.pressed = true
+	previous.keycode = KEY_B
+	_check(InputRouter.translate(previous).is_empty(), "the old battle shortcut is no longer active")
+	var path: String = shell.shortcuts.path
+	var stored := ConfigFile.new()
+	_check(stored.load(path) == OK and int(stored.get_value("battle_shortcuts", "echo_inventory", 0)) == KEY_K,
+		"the changed shortcut is saved as a keycode")
+	shell.shortcuts = BattleShortcuts.new(path)
+	_check(BattleShortcuts.label("echo_inventory") == "K", "a fresh shortcut service applies the saved binding")
+	shell.shortcuts.path = "user://missing_pause_directory/shortcuts.cfg"
+	button.pressed.emit()
+	event.keycode = KEY_J
+	shell.intercept(event)
+	_check(BattleShortcuts.label("echo_inventory") == "K" and shell.menu.shortcut_note.text.contains("失败"),
+		"a failed write leaves the current key in effect")
+	shell.shortcuts.path = path
+	shell.menu.buttons.shortcut_reset.pressed.emit()
+	_check(BattleShortcuts.label("echo_inventory") == "B" and InputRouter.translate(previous).get("action") == InputRouter.ACTION_TOGGLE_BAG,
+		"reset restores the project binding and updates the router")
+	shell.shortcuts = BattleShortcuts.new(path)
+	_check(BattleShortcuts.label("echo_inventory") == "B", "restored defaults survive a fresh shortcut service")
+	shell.menu.buttons.back.pressed.emit()
 
 
 func _test_battle_roundtrip() -> void:

@@ -286,7 +286,7 @@ func on_event(
 			var hero = controller.get_active_character()
 			if hero != null:
 				var nm: String = str(event.get("detail", "装备"))
-				out_status.append("拾取了掉落装备「%s」（按 [B] 穿戴）！" % nm)
+				out_status.append("拾取了掉落装备「%s」（按 [%s] 穿戴）！" % [nm, BattleShortcuts.label("echo_inventory")])
 				append_popup(
 					Palette.cell_center(hero.cell) + Vector2(-36.0, -78.0),
 					"拾取 " + nm,

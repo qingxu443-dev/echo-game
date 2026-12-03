@@ -44,7 +44,7 @@ static func draw(canvas: CanvasItem, controller) -> void:
 	var viewport_size: Vector2 = canvas.get_viewport_rect().size
 	var area := area_rect(viewport_size, controller.party_order.size())
 	var font := ThemeDB.fallback_font
-	canvas.draw_string(font, area.position + Vector2(0, -7), "队伍成员 · 点击替补消耗 1 AP  [Tab]", HORIZONTAL_ALIGNMENT_LEFT, area.size.x, 11, P.GOLD_PALE)
+	canvas.draw_string(font, area.position + Vector2(0, -7), "队伍成员 · 点击替补消耗 1 AP  [%s]" % BattleShortcuts.label("echo_switch"), HORIZONTAL_ALIGNMENT_LEFT, area.size.x, 11, P.GOLD_PALE)
 	for index in range(controller.party_order.size()):
 		var actor = controller.get_actor(controller.party_order[index])
 		if actor == null:

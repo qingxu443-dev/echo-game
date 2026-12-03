@@ -5,6 +5,7 @@ const PauseScript = preload("res://scripts/ui/pause_menu.gd")
 const TransitionScript = preload("res://scripts/ui/scene_transition.gd")
 const AudioScript = preload("res://scripts/ui/game_audio.gd")
 var audio: GameAudio
+var shortcuts: BattleShortcuts
 var menu: PauseMenu
 var transition: SceneTransition
 var pause_button: Button
@@ -23,6 +24,10 @@ func _ready() -> void:
 	animations_enabled = DisplayServer.get_name() != "headless"
 	audio = AudioScript.new()
 	add_child(audio)
+	var shortcut_path := "user://battle_shortcuts.cfg"
+	if DisplayServer.get_name() == "headless":
+		shortcut_path = "user://battle_shortcuts_test_%d.cfg" % OS.get_process_id()
+	shortcuts = BattleShortcuts.new(shortcut_path)
 	pause_button = Button.new()
 	pause_button.text = "Ⅱ  暂停"
 	pause_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
@@ -60,6 +65,17 @@ func _input(event: InputEvent) -> void:
 
 func intercept(event: InputEvent) -> bool:
 	if not stage.is_empty():
+		get_viewport().set_input_as_handled()
+		return true
+	if is_paused and not menu.binding_action.is_empty() and event is InputEventKey:
+		if event.pressed and not event.echo:
+			var error := ""
+			if event.keycode != KEY_ESCAPE:
+				if event.alt_pressed or event.ctrl_pressed or event.meta_pressed or event.shift_pressed:
+					error = "请按单个字母或数字键。"
+				else:
+					error = shortcuts.rebind(menu.binding_action, event.keycode)
+			menu.refresh_shortcuts(error)
 		get_viewport().set_input_as_handled()
 		return true
 	if not is_paused and pause_button.visible:
@@ -135,6 +151,8 @@ func _on_action(action: String) -> void:
 	match action:
 		"resume": resume()
 		"about": menu.show_about()
+		"shortcuts": menu.show_shortcuts()
+		"shortcut_reset": menu.refresh_shortcuts(shortcuts.reset())
 		"sound_settings": menu.show_sound_settings(audio)
 		"sound_reset":
 			var saved := audio.reset_settings()

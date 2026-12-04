@@ -134,3 +134,24 @@ static func exchange_next_rarity(rarity: String) -> String:
 		RARITY_RARE: return RARITY_EPIC
 		RARITY_EPIC: return RARITY_LEGENDARY
 		_: return ""
+
+
+## 依照易物规则抽取奖励：普通/稀有/史诗分别有 80% 同阶、20% 升阶；
+## 传说不再升阶。目标阶无库存时回退同阶，仍无库存则返回空 id。
+static func roll_exchange_reward(run, surrendered: StringName, rng: RandomNumberGenerator) -> StringName:
+	if not has_collectible(surrendered):
+		return &""
+	var rarity := rarity_of(surrendered)
+	var same_tier := exchange_reward_candidates(run, surrendered, rarity)
+	var next_tier := exchange_next_rarity(rarity)
+	var higher_tier: Array[StringName] = []
+	if not next_tier.is_empty():
+		higher_tier = exchange_reward_candidates(run, surrendered, next_tier)
+	if same_tier.is_empty() and higher_tier.is_empty():
+		return &""
+	var chosen_pool := same_tier
+	if not higher_tier.is_empty() and (same_tier.is_empty() or (not next_tier.is_empty() and rng.randf() >= 0.8)):
+		chosen_pool = higher_tier
+	if chosen_pool.is_empty():
+		return &""
+	return chosen_pool[rng.randi_range(0, chosen_pool.size() - 1)]

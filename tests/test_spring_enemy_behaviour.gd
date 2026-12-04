@@ -118,7 +118,7 @@ func _test_summer_enemies_advance_or_strike() -> void:
 func _test_summer_signature_actions_execute() -> void:
 	var mantis = _spawn("summer_mantis", Vector2i(1, 3), Vector2i(4, 3))
 	var dash = _intent_for_actor(mantis, "summer_mantis_00")
-	_check(dash != null and dash.action_id == "shadow_raid", "the sun-mantis telegraphs its path raid")
+	_check(dash != null and dash.action_id == "summer_dash", "the sun-mantis telegraphs its path raid")
 	_check(dash != null and not dash.move_path.is_empty(), "the sun-mantis telegraph includes its actual movement path")
 	var mantis_hero = mantis.get_defender()
 	var mantis_health := mantis_hero.health
@@ -128,7 +128,7 @@ func _test_summer_signature_actions_execute() -> void:
 
 	var shell = _spawn("summer_shellback", Vector2i(1, 3), Vector2i(2, 3))
 	var guard = _intent_for_actor(shell, "summer_shellback_00")
-	_check(guard != null and guard.action_id == "ward_stance", "the shellback telegraphs its defensive stance")
+	_check(guard != null and guard.action_id == "shell_guard", "the shellback telegraphs its unique shell guard")
 	shell.end_player_turn()
 	var shell_actor = shell.get_actor("summer_shellback_00")
 	_check(shell_actor.shield > 0, "the shellback receives a real shield when the stance resolves")

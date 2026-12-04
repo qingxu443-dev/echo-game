@@ -11,5 +11,5 @@ health = 1750
 attack = 1000
 defense = 240
 magic_resistance = 180
-actions = Array[StringName]([&"shadow_raid", &"basic_melee", &"pursuit"])
+actions = Array[StringName]([&"summer_dash", &"basic_melee", &"pursuit"])
 move_steps = 3

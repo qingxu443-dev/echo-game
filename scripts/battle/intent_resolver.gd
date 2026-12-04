@@ -61,7 +61,7 @@ static func resolve_one_active(battle) -> bool:
 		match intent.action_id:
 			"basic_melee", "light_shot", "echo_bolt":
 				_tile_locked_attack(battle, intent)
-			"ground_pulse", "charged_strike", "aimed_shot", "blight_field", "spring_bloom", "sakura_shock":
+			"ground_pulse", "charged_strike", "aimed_shot", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse":
 				_area_attack(battle, intent)
 			"pursuit":
 				_pursuit(battle, intent)
@@ -69,11 +69,13 @@ static func resolve_one_active(battle) -> bool:
 				_ward_ally(battle, intent)
 			"ward_stance":
 				_ward_stance(battle, intent)
+			"shell_guard":
+				_summer_shell_guard(battle, intent)
 			"lock_on":
 				_lock_on(battle, intent)
 			"locked_shot":
 				_locked_shot(battle, intent)
-			"shadow_raid":
+			"shadow_raid", "summer_dash":
 				_shadow_raid(battle, intent)
 			"rot_curse":
 				_rot_curse(battle, intent)
@@ -277,7 +279,7 @@ static func _tile_locked_attack(battle, intent) -> void:
 static func _area_attack(battle, intent) -> void:
 	var actors = battle.actors
 	var source = actors.get(intent.source_actor_id)
-	if intent.action_id in ["charged_strike", "aimed_shot", "ground_pulse", "blight_field", "spring_bloom", "sakura_shock"] and source != null:
+	if intent.action_id in ["charged_strike", "aimed_shot", "ground_pulse", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse"] and source != null:
 		source.skill_charge = 0
 	var hit_any := false
 	var targets: Array[String] = []
@@ -361,6 +363,24 @@ static func _ward_stance(battle, intent) -> void:
 	)
 
 
+## 夏之境蜕甲：护盾只覆盖接下来一个完整玩家回合。
+static func _summer_shell_guard(battle, intent) -> void:
+	var source = battle.actors.get(intent.source_actor_id)
+	if source == null or not source.is_alive():
+		intent.cancel("source_defeated")
+		return
+	if source.shield > 0:
+		intent.cancel("shell_already_guarded")
+		return
+	var granted: int = source.grant_shield(intent.damage)
+	source.shield_expiry_turn = battle.turn_number + 2
+	if source.skill_charge_max > 0:
+		source.skill_charge = 0
+	intent.mark_resolved()
+	battle._emit_event("enemy_shell_guard_raised", intent.source_actor_id, intent.source_actor_id,
+		"requested=%d shield=%d expires=%d" % [intent.damage, granted, source.shield_expiry_turn])
+
+
 ## 百花锁命 第一段: record the mark on the archer and spend its charge. The mark
 ## is not a status on the hero - it is the archer's own intent, so a dead archer
 ## takes the threat with it and nothing has to sweep the hero's status list.
@@ -432,11 +452,11 @@ static func _shadow_raid(battle, intent) -> void:
 		intent.cancel("raid_missed")
 		battle._emit_event("enemy_action_missed", intent.source_actor_id, intent.target_actor_id, "action=shadow_raid")
 		return
-	battle._apply_damage(target.actor_id, intent.damage, intent.source_actor_id, "shadow_raid", intent.damage_type, true, intent.intent_id)
+	battle._apply_damage(target.actor_id, intent.damage, intent.source_actor_id, intent.action_id, intent.damage_type, true, intent.intent_id)
 	if source.skill_charge_max > 0:
 		source.skill_charge = 0
 	intent.mark_resolved()
-	battle._emit_event("enemy_action_resolved", intent.source_actor_id, target.actor_id, "shadow_raid")
+	battle._emit_event("enemy_action_resolved", intent.source_actor_id, target.actor_id, intent.action_id)
 
 
 ## 腐樱诅咒: a flat defence penalty that never stacks. Reapplication refreshes

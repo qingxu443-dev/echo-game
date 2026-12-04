@@ -258,6 +258,65 @@ static func rot_curse(battle, enemy, target):
 		int(enemy.curse_defense_down), spec.execution_priority, spec.damage_type
 	)
 
+## 夏之境：逐日突袭。与精英的逐影突袭相比，路径上限更短、伤害倍率更低。
+static func summer_dash(battle, enemy, target):
+	var spec = EnemySkillCatalogScript.get_skill(&"summer_dash")
+	if not IntentSupportScript.charge_ready(enemy, spec) or target is Dictionary:
+		return null
+	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
+	if distance < spec.min_range or distance > spec.max_range:
+		return null
+	var path: Array[Vector2i] = IntentSupportScript.pursuit_path(battle, enemy.cell, target.cell, enemy.actor_id, spec.move_steps)
+	if path.is_empty() or GridRulesScript.manhattan_distance(path[path.size() - 1], target.cell) != 1:
+		return null
+	var intent = BattleIntentScript.new(
+		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "summer_dash",
+		BattleIntentScript.TargetMode.ACTOR_LOCKED, target.actor_id, target.cell, [target.cell],
+		IntentSupportScript.signature_damage(enemy, spec.damage_multiplier), spec.execution_priority
+	)
+	intent.move_path = path
+	return intent
+
+
+## 雷鸣蝉：三格雷击，命中区域留下一个完整玩家回合的余雷。
+static func thunder_pulse(battle, enemy, target):
+	var spec = EnemySkillCatalogScript.get_skill(&"thunder_pulse")
+	if not IntentSupportScript.charge_ready(enemy, spec):
+		return null
+	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
+	if distance < spec.min_range or distance > spec.max_range:
+		return null
+	if not GridRulesScript.has_clear_line_of_sight(enemy.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers(enemy.actor_id)):
+		return null
+	var affected: Array[Vector2i] = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)
+	if affected.is_empty():
+		return null
+	var damage: int = IntentSupportScript.signature_damage(enemy, spec.damage_multiplier)
+	var hazard_damage: int = IntentSupportScript.hazard_damage_of(enemy, damage, spec.hazard_multiplier)
+	return BattleIntentScript.new(
+		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "thunder_pulse",
+		BattleIntentScript.TargetMode.AREA_LOCKED, "", target.cell, affected, damage, spec.execution_priority, spec.damage_type,
+		affected, spec.hazard_kind, hazard_damage, spec.hazard_duration_turns
+	)
+
+
+## 焦甲蜕卫：缩壳获得有限护盾，护盾在下一轮玩家行动后消失。
+static func shell_guard(battle, enemy, _target):
+	var spec = EnemySkillCatalogScript.get_skill(&"shell_guard")
+	if not IntentSupportScript.charge_ready(enemy, spec):
+		return null
+	var percent: float = IntentSupportScript.stance_percent_of(enemy)
+	if percent <= 0.0 or enemy.shield > 0:
+		return null
+	var amount: int = roundi(float(enemy.max_health) * percent)
+	if amount <= 0:
+		return null
+	return BattleIntentScript.new(
+		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "shell_guard",
+		BattleIntentScript.TargetMode.NONE, "", enemy.cell, [], amount, spec.execution_priority
+	)
+
+
 ## action_id → 构造函数。九条统一为 (battle, enemy, target)，规划器才能用
 ## 一次 .call 分派，而不用为每条判断参数个数。
 ## 规划器先查这张表，查不到才走自己的通用分支。
@@ -274,6 +333,9 @@ static func executors() -> Dictionary:
 		&"locked_shot": Callable(EliteSkills, "locked_shot"),
 		&"shadow_raid": Callable(EliteSkills, "shadow_raid"),
 		&"rot_curse": Callable(EliteSkills, "rot_curse"),
+		&"summer_dash": Callable(EliteSkills, "summer_dash"),
+		&"thunder_pulse": Callable(EliteSkills, "thunder_pulse"),
+		&"shell_guard": Callable(EliteSkills, "shell_guard"),
 	}
 
 

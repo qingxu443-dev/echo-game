@@ -17,12 +17,14 @@ const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 
 const KIND_BLIGHT: String = "blight"
 const KIND_LINGERING_SPRING: String = "lingering_spring"
+const KIND_AFTERSHOCK: String = "aftershock"
 
 ## Display names live here rather than in the UI so the event log, the board and
 ## the HUD all call the same tile the same thing.
 const KIND_LABELS: Dictionary = {
 	KIND_BLIGHT: "凋零",
 	KIND_LINGERING_SPRING: "残春",
+	KIND_AFTERSHOCK: "余雷",
 }
 
 

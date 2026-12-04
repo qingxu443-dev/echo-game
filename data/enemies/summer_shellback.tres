@@ -11,6 +11,6 @@ health = 2150
 attack = 850
 defense = 460
 magic_resistance = 210
-actions = Array[StringName]([&"ward_stance", &"basic_melee", &"pursuit"])
+actions = Array[StringName]([&"shell_guard", &"basic_melee", &"pursuit"])
 move_steps = 1
 ward_stance_percent = 0.10

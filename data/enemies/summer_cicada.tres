@@ -11,4 +11,4 @@ health = 1750
 attack = 950
 defense = 220
 magic_resistance = 400
-actions = Array[StringName]([&"ground_pulse", &"echo_bolt", &"pursuit"])
+actions = Array[StringName]([&"thunder_pulse", &"echo_bolt", &"pursuit"])

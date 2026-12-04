@@ -104,6 +104,9 @@ func _test_hazard_payloads_carry_kind_and_duration() -> void:
 	var blight = EnemySkillCatalogScript.get_skill(&"blight_field")
 	_check(blight.hazard_kind == "blight" and absf(blight.hazard_multiplier - 0.25) < 0.0001, "凋零仍按 0.25 每跳")
 	_check(blight.hazard_duration_turns == 2, "樱落领域的地格持续 2 个完整回合")
+	var thunder = EnemySkillCatalogScript.get_skill(&"thunder_pulse")
+	_check(thunder.hazard_kind == "aftershock" and thunder.hazard_duration_turns == 1, "雷鸣脉冲 leaves one turn of aftershock")
+	_check(thunder.label_zh == "雷鸣脉冲", "summer thunder has its own action label")
 	var bloom = EnemySkillCatalogScript.get_skill(&"spring_bloom")
 	_check(bloom.hazard_kind == "lingering_spring" and absf(bloom.hazard_multiplier - 0.2) < 0.0001, "残春仍是草案 0.2")
 	_check(bloom.damage_type == "magical", "春痕绽放走魔抗")
@@ -121,7 +124,7 @@ func _test_unknown_action_is_rejected_loudly() -> void:
 ## 有执行没数值 = 一条永远不会被调用的死代码。
 func _test_elite_executors_cover_the_catalog() -> void:
 	var table: Dictionary = EliteSkillsScript.executors()
-	_check(table.size() == 9, "九条专属技都登记了，多一条少一条都会让分派漏掉")
+	_check(table.size() == 12, "十二条专属技都登记了，多一条少一条都会让分派漏掉")
 	var orphan: Array[String] = []
 	for action_id in table:
 		if not EnemySkillCatalogScript.has(action_id):

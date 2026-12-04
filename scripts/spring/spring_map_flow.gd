@@ -193,47 +193,52 @@ func apply_returned_battle(view) -> bool:
 func begin_summer_exchange(view, surrendered: StringName) -> Dictionary:
 	if view.run == null or String(view.run.region_id) != "summer":
 		return {"ok": false, "message": "这处摊位不属于夏之境。"}
+	if view.event_place == null or StringName(str(view.event_place.payload)) != &"summer_exchange":
+		return {"ok": false, "message": "当前地点不是盛夏易物摊位。"}
 	var state: Dictionary = view.run.collectible_state
 	if bool(state.get("summer_exchange_used", false)):
-		return {"ok": false, "message": "这局的盛夏易物已经完成。"}
+		return {"ok": false, "message": "这局的盛夏易物已经结束。"}
 	var owned: Array[StringName] = CollectibleCatalogScript.exchange_owned_candidates(view.run)
 	if not owned.has(surrendered):
 		return {"ok": false, "message": "这件藏品不能用于交易。"}
 	var pending: Dictionary = state.get("summer_exchange_pending", {})
 	if bool(state.get("summer_exchange_started", false)) or not pending.is_empty():
-		return {"ok": false, "message": "这局的交易已经开始，不能重新抽取奖励。"}
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("%d|summer_exchange|%s" % [view.run.seed_value, String(surrendered)])
-	var reward: StringName = CollectibleCatalogScript.roll_exchange_reward(view.run, surrendered, rng)
-	if reward == &"":
-		return {"ok": false, "message": "没有符合条件的藏品可供交换。"}
+		return {"ok": false, "message": "这局的交易已经开始，不能更换交出的藏品。"}
 	state["summer_exchange_started"] = true
-	state["summer_exchange_pending"] = {
-		"offered": String(surrendered),
-		"reward": String(reward),
-	}
+	state["summer_exchange_pending"] = {"offered": String(surrendered)}
 	view._save()
-	return {"ok": true, "offered": surrendered, "reward": reward}
+	return {"ok": true, "offered": surrendered, "message": "已选定交出的藏品。确认交换后才会抽取奖励。"}
 
 
 func confirm_summer_exchange(view) -> Dictionary:
-	if view.run == null:
-		return {"ok": false, "message": "当前没有进行中的远征。"}
+	if view.run == null or view.event_place == null or StringName(str(view.event_place.payload)) != &"summer_exchange":
+		return {"ok": false, "message": "当前地点不是盛夏易物摊位。"}
 	var state: Dictionary = view.run.collectible_state
 	if bool(state.get("summer_exchange_used", false)):
-		return {"ok": false, "message": "这局的盛夏易物已经完成。"}
+		return {"ok": false, "message": "这局的盛夏易物已经结束。"}
 	var pending: Dictionary = state.get("summer_exchange_pending", {})
 	if pending.is_empty():
-		return {"ok": false, "message": "没有等待确认的交易。"}
+		return {"ok": false, "message": "请先选择一件要交出的藏品。"}
 	var offered := StringName(str(pending.get("offered", "")))
+	if not CollectibleCatalogScript.exchange_owned_candidates(view.run).has(offered):
+		return {"ok": false, "message": "交出的藏品已不可用，交易未执行。"}
 	var reward := StringName(str(pending.get("reward", "")))
+	if reward == &"":
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash("%d|summer_exchange|%s" % [view.run.seed_value, String(offered)])
+		reward = CollectibleCatalogScript.roll_exchange_reward(view.run, offered, rng)
+		if reward == &"":
+			return {"ok": false, "message": "没有符合条件的藏品可供交换。"}
+		# Save the one rolled result before touching inventory. Re-entering after
+		# interruption resumes this exact settlement and can never reroll it.
+		pending["reward"] = String(reward)
+		state["summer_exchange_pending"] = pending
+		view._save()
 	if not CollectibleCatalogScript.has_collectible(reward) or view.run.has_collectible(reward):
 		return {"ok": false, "message": "奖励已不可用，交易未执行。"}
 	if not view.run.remove_collectible(offered):
 		return {"ok": false, "message": "交出的藏品已不存在，交易未执行。"}
 	if not view.run.grant_collectible(reward):
-		# The reward was checked immediately before removal; this branch is a
-		# defensive rollback guard. Restore the offered collectible if possible.
 		view.run.grant_collectible(offered)
 		return {"ok": false, "message": "奖励无法收纳，已撤销交易。"}
 	var note: String = view.run.collectible_acquisition_note(reward)
@@ -245,9 +250,18 @@ func confirm_summer_exchange(view) -> Dictionary:
 
 
 func cancel_summer_exchange_preview(view) -> void:
-	# The offer remains in the save. Closing the panel is not a reroll or a refund.
-	if view.run != null:
-		view._save()
+	if view.run == null or view.event_place == null:
+		return
+	var state: Dictionary = view.run.collectible_state
+	state.erase("summer_exchange_pending")
+	state["summer_exchange_started"] = true
+	state["summer_exchange_used"] = true
+	state["summer_exchange_result"] = {"refused": true}
+	view.run.complete_node(view.event_place.id)
+	view.event_open = false
+	view.event_result = {}
+	view.run.pending_event.clear()
+	view._save()
 
 
 func choose_event_option(view, event_id: StringName, index: int) -> void:

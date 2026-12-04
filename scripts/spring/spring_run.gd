@@ -482,6 +482,10 @@ func consume_collectible() -> StringName:
 	return CollectibleRulesScript.consume_collectible(self)
 
 
+func remove_collectible(collectible_id: StringName) -> bool:
+	return CollectibleRulesScript.remove_collectible(self, collectible_id)
+
+
 func collectible_name(collectible_id: StringName) -> String:
 	return CollectibleRulesScript.collectible_name(collectible_id)
 

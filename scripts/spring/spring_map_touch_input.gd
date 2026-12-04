@@ -47,7 +47,7 @@ static func handle_gui_input(view, event: InputEvent) -> void:
 static func _scroll_collectible_page(view, direction: int) -> void:
 	if not view.collectible_open or direction == 0:
 		return
-	var last_page: int = CollectibleOverlayViewScript.page_count() - 1
+	var last_page: int = CollectibleOverlayViewScript.owned_page_count(view) - 1
 	var next_page: int = clampi(view.collectible_page + signi(direction), 0, last_page)
 	if next_page == view.collectible_page:
 		return

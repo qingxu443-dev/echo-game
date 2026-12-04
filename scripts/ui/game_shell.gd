@@ -6,6 +6,7 @@ const TransitionScript = preload("res://scripts/ui/scene_transition.gd")
 const AudioScript = preload("res://scripts/ui/game_audio.gd")
 var audio: GameAudio
 var shortcuts: BattleShortcuts
+var display_preferences: DesktopDisplayPreferences
 var menu: PauseMenu
 var transition: SceneTransition
 var pause_button: Button
@@ -28,6 +29,12 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		shortcut_path = "user://battle_shortcuts_test_%d.cfg" % OS.get_process_id()
 	shortcuts = BattleShortcuts.new(shortcut_path)
+	var display_path := "user://desktop_display.cfg"
+	if DisplayServer.get_name() == "headless":
+		display_path = "user://desktop_display_test_%d.cfg" % OS.get_process_id()
+	display_preferences = DesktopDisplayPreferences.new(display_path)
+	if FileAccess.file_exists(display_path):
+		display_preferences.apply_window.call_deferred(get_tree().root)
 	pause_button = Button.new()
 	pause_button.text = "Ⅱ  暂停"
 	pause_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
@@ -42,6 +49,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_refresh_pause_button)
 	menu.action_requested.connect(_on_action)
 	menu.volume_requested.connect(_on_volume_requested)
+	menu.display_settings.preference_requested.connect(_on_display_requested)
 	transition = TransitionScript.new()
 	add_child(transition)
 	transition.hide()
@@ -155,6 +163,8 @@ func _on_action(action: String) -> void:
 		"about": menu.show_about()
 		"shortcuts": menu.show_shortcuts()
 		"shortcut_reset": menu.refresh_shortcuts(shortcuts.reset())
+		"display": menu.show_display_settings(display_preferences)
+		"display_reset": _save_display(false, 100, true)
 		"sound_settings": menu.show_sound_settings(audio)
 		"sound_reset":
 			var saved := audio.reset_settings()
@@ -175,6 +185,21 @@ func _on_action(action: String) -> void:
 func _on_volume_requested(channel: String, volume: int) -> void:
 	var saved := audio.set_volume(channel, volume)
 	menu.refresh_volume(audio, "" if saved else "声音设置保存失败，原设置已保留。")
+
+
+func _on_display_requested(kind: String, value: int) -> void:
+	match kind:
+		"text": _save_display(value == 1, display_preferences.window_scale, false)
+		"window": _save_display(DesktopDisplayPreferences.large_type, value, true)
+
+
+func _save_display(large_type: bool, scale_percent: int, resize: bool) -> void:
+	var saved := display_preferences.save(large_type, scale_percent)
+	if saved:
+		if resize: display_preferences.apply_window(get_tree().root)
+		var scene := get_tree().current_scene
+		if scene is CanvasItem: scene.queue_redraw()
+	menu.display_settings.refresh(display_preferences, "" if saved else "显示设置保存失败，原设置已保留。")
 
 
 func _return_to_title() -> void:

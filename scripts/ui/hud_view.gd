@@ -131,7 +131,9 @@ static func _draw_guide_banner(canvas: CanvasItem, font: Font, message: String) 
 	var rect := P.GUIDE_BANNER_RECT
 	_draw_card(canvas, rect, Color(0.13, 0.15, 0.18, 0.94), P.GOLD)
 	canvas.draw_rect(Rect2(rect.position, Vector2(5.0, rect.size.y)), P.GOLD_LIGHT, true)
-	WrappedText.draw(canvas, font, message, rect.position + Vector2(16.0, 22.0), rect.size.x - 28.0, 14, P.TEXT, 2)
+	var width := rect.size.x - 28.0
+	var size := DesktopDisplayPreferences.block_size(font, message, width, 14, 2)
+	WrappedText.draw(canvas, font, message, rect.position + Vector2(16.0, 22.0), width, size, P.TEXT, 2)
 
 
 # --- bottom-left: hero portrait + bottom HP bar -----------------------------
@@ -240,10 +242,15 @@ static func _draw_incoming_threat_card(canvas: CanvasItem, font: Font, controlle
 	var hdr: String = "⚠ %s：-%d (%d击)" % [title_prefix, total_dmg, hit_count] if hit_count > 0 else "⚠ %s警戒" % ("当前站位" if target_cell == hero.cell else "悬停格")
 	if lethal:
 		hdr += " [致死!]"
-	canvas.draw_string(font, rect.position + Vector2(12.0, 21.0), hdr, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 18.0, 12, Color("#ffe9d6"))
+	var hdr_width := rect.size.x - 18.0
+	var hdr_size := DesktopDisplayPreferences.line_size(font, hdr, hdr_width, 12)
+	canvas.draw_string(font, rect.position + Vector2(12.0, 21.0), hdr, HORIZONTAL_ALIGNMENT_LEFT, hdr_width, hdr_size, Color("#ffe9d6"))
 	var y: float = rect.position.y + 40.0
 	for e in lines:
-		canvas.draw_string(font, Vector2(rect.position.x + 14.0, y), str(e["text"]), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 24.0, int(e.get("font_size", 12)), e["color"])
+		var line := str(e["text"])
+		var width := rect.size.x - 24.0
+		var size := DesktopDisplayPreferences.line_size(font, line, width, int(e.get("font_size", 12)))
+		canvas.draw_string(font, Vector2(rect.position.x + 14.0, y), line, HORIZONTAL_ALIGNMENT_LEFT, width, size, e["color"])
 		y += 19.0
 
 
@@ -363,7 +370,10 @@ static func _draw_enemy_inspector_card(canvas: CanvasItem, font: Font, controlle
 			else:
 				skill_title += "  ·  %d 伤害" % active_intent.preview_health_damage(controller)
 		canvas.draw_string(font, rect.position + Vector2(14.0, 132.0), skill_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, a_col)
-		WrappedText.draw(canvas, font, action_description(active_intent.action_id), rect.position + Vector2(14.0, 156.0), rect.size.x - 28.0, 13, P.TEXT_BODY, 3)
+		var description := action_description(active_intent.action_id)
+		var width := rect.size.x - 28.0
+		var size := DesktopDisplayPreferences.block_size(font, description, width, 13, 3)
+		WrappedText.draw(canvas, font, description, rect.position + Vector2(14.0, 156.0), width, size, P.TEXT_BODY, 3)
 	else:
 		canvas.draw_string(font, rect.position + Vector2(14.0, 132.0), "本回合暂无攻击意图", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_DIM)
 

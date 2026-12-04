@@ -49,14 +49,14 @@ static func draw_bottom_bar(view) -> void:
 	var font := ThemeDB.fallback_font
 	view.draw_rect(Rect2(Vector2(0.0, view.BOTTOM_BAR_Y), Vector2(view.VIEW.x, view.VIEW.y - view.BOTTOM_BAR_Y)), Color(0.07, 0.09, 0.10, 0.94), true)
 	view.draw_line(Vector2(0.0, view.BOTTOM_BAR_Y), Vector2(view.VIEW.x, view.BOTTOM_BAR_Y), P.GOLD * Color(1, 1, 1, 0.35), 1.0)
-	view.draw_string(font, Vector2(36.0, 664.0), "当前位置  %s" % view._node_label(run.node_here()), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_BODY)
-	view.draw_string(font, Vector2(36.0, 690.0), view.status_message, HORIZONTAL_ALIGNMENT_LEFT, 510.0, 12, P.TEXT_MUTED)
+	_draw_summary_line(view, font, "当前位置  %s" % view._node_label(run.node_here()), 664.0, 510.0, 14, P.TEXT_BODY)
+	_draw_summary_line(view, font, view.status_message, 690.0, 510.0, 12, P.TEXT_MUTED)
 	if not view.route_preview_message.is_empty():
-		view.draw_string(font, Vector2(36.0, 711.0), view.route_preview_message, HORIZONTAL_ALIGNMENT_LEFT, 850.0, 12, P.GOLD_PALE)
+		_draw_summary_line(view, font, view.route_preview_message, 711.0, 850.0, 12, P.GOLD_PALE)
 	else:
 		var guide := JourneyGuide.map_message(run, view.selected_node)
 		if not guide.is_empty():
-			view.draw_string(font, Vector2(36.0, 711.0), guide, HORIZONTAL_ALIGNMENT_LEFT, 510.0, 12, P.TEXT_BODY)
+			_draw_summary_line(view, font, guide, 711.0, 510.0, 12, P.TEXT_BODY)
 	if RouteOverlayScript.draw_bottom_controls(view, run):
 		return
 	if not run.finished:
@@ -65,6 +65,11 @@ static func draw_bottom_bar(view) -> void:
 		view._draw_button(view.END_BTN, "结束探索", true)
 	if view._can_interact_here():
 		view._draw_button(view.ENTER_BTN, "进入 · %s" % run.title_of(run.node_here()), true)
+
+
+static func _draw_summary_line(view, font: Font, value: String, y: float, width: float, base: int, color: Color) -> void:
+	var size := DesktopDisplayPreferences.line_size(font, value, width, base)
+	view.draw_string(font, Vector2(36.0, y), value, HORIZONTAL_ALIGNMENT_LEFT, width, size, color)
 
 
 ## 休息处：只够做一件事，所以"取露"和恢复、补给是互斥的取舍——这也是四时花露

@@ -8,11 +8,11 @@
 
 | 项目 | 值 |
 |---|---|
-| 分支 | `feat/tutorial-bibo-voice` |
+| 分支 | `feat/desktop-reading-preferences` |
 
 | 引擎 | Godot 4.7.2 Standard |
 | 平台 | Windows 10/11 x86_64 |
-| 断言总数 | 12255 |
+| 断言总数 | 12272 |
 | 覆盖下限 | `tests/framework/baseline.json`（套件数 / 断言数） |
 
 | 失败数 | 0（本地全量；双端 CI 以实施 PR 为准） |
@@ -41,6 +41,7 @@
 | `test_deployment.gd` | 53 | §11.1 部署阶段：不计回合不耗 AP 不触发敌人、只能落部署区、障碍/敌方格/宝箱/结界节点占位、摧毁后释放格子、确认前可调整、确认后才开第一回合、自定义部署区覆盖默认 |
 | `test_dest_lee.gd` | 46 | 德斯特·李面板、黑焰/黑雨/引燃、引爆与死亡余烬、终极及敌方阶段结算 |
 | `test_diagonal_line_of_sight.gd` | 20 | 视线规则（含神射手 8 向斜线射击） |
+| `test_display_preferences.gd` | 18 | 桌面窗口适配、战术文字边界、图例叠加、设置保存与失败回退 |
 | `test_downed_and_revive.gd` | 46 | 倒地、复活与指令交接（§12） |
 | `test_encounter_laws.gd` | 62 | 关卡覆写白名单、K/AP、预告与实扣、资源隔离/重开/援军、独立样板与严格类型 JSON 暂停恢复 |
 | `test_enemy_catalog.gd` | 120 | 敌人数据目录（M1，三职业新数值与充能/普攻/走位动作清单） |
@@ -65,7 +66,7 @@
 | `test_persistence_followup.gd` | 59 | 旧邮箱编辑不丢凭证/不重复奖励、已读/归档/通知/删除失败保持内存与文件、实际终端失败提示、配置原子替换与失败清理、未知配置/区域保留 |
 | `test_playtest_recording.gd` | 15 | 实际场景的可选 JSONL、真实 AP 和移动事件、两进程对照与种子精度 |
 | `test_playtest_regressions.gd` | 133 | 实机缺陷：装备生命回收、不可续行误触、樱四技能 AP/空地落英、部署显示、预告叠加、紧凑标签/条件警戒去重、连续视角切换 |
-| `test_playthrough_state.gd` | 67 | 沙漏临时 AP 保存/恢复/清回合、地图效果到下场战斗、切换后当前角色装备和道具、旧战斗地图来源、结算重试/失败保留及倒地/读档边界 |
+| `test_playthrough_state.gd` | 66 | 沙漏临时 AP 保存/恢复/清回合、地图效果到下场战斗、切换后当前角色装备和道具、旧战斗地图来源、结算重试/失败保留及倒地/读档边界 |
 | `test_realm_content.gd` | 575 | 区域内容表与场景衔接 |
 | `test_save_transaction_validation.gd` | 150 | 双存档事务坏/缺失映像预检、两个旧档/日志保留、工坊类型/数值/已购 ID、正常地图阻断、合法旧版及幂等恢复 |
 | `test_session_validation.gd` | 83 | 暂停字段类型/数组/容器/ID、AP 边界、严格嵌套编码、地图 UI、动画、残片捕获值与原状态保护 |
@@ -103,7 +104,7 @@
 | `test_turn_bookkeeping.gd` | 44 | 回合账本（含遗物宝箱占格） |
 | `test_tutorial_voice.gd` | 20 | 两场教学字幕与拟声、F1 回听、真实闪避切句、暂停及独立音量 |
 | `test_wrapped_text.gd` | 9 | 共享文字换行与宽度限制 |
-| **合计** | 12255 | 本次验证快照，后续以运行输出为准 |
+| **合计** | 12272 | 本次验证快照，后续以运行输出为准 |
 
 ## 持续集成
 

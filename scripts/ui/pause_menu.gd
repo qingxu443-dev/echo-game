@@ -12,6 +12,7 @@ var sound_settings: VBoxContainer
 var sound_note: Label
 var levels: Dictionary = {}
 var shortcut_settings: VBoxContainer
+var display_settings: DisplayOptionsPanel
 var shortcut_note: Label
 var shortcut_buttons: Dictionary = {}
 var binding_action: String = ""
@@ -33,7 +34,14 @@ func _ready() -> void:
 	_add_button("sound_settings", "声音设置", "AUDIO", Rect2(408, 444, 148, 54))
 	_add_button("shortcuts", "快捷键", "SHORTCUTS", Rect2(566, 444, 148, 54))
 	_add_button("about", "关于", "ABOUT ECHO", Rect2(724, 444, 148, 54))
-	note = _label("Esc 继续  ·  方向键选择  ·  Enter 确认", Vector2(408, 532), Vector2(464, 56), 13, UiPalette.TEXT_DIM)
+	var display_y := 508.0
+	for id in ["sound_settings", "shortcuts", "about"]:
+		var action: Button = buttons[id]
+		display_y = maxf(display_y, action.position.y + maxf(action.size.y, action.get_combined_minimum_size().y) + 8.0)
+	_add_button("display", "显示设置", "", Rect2(408, display_y, 464, 44))
+	buttons.display.visible = not OS.has_feature("mobile")
+	var note_y: float = display_y + maxf(buttons.display.size.y, buttons.display.get_combined_minimum_size().y) + 14.0 if buttons.display.visible else 532.0
+	note = _label("Esc 继续  ·  方向键选择  ·  Enter 确认", Vector2(408, note_y), Vector2(464, 50), 13, UiPalette.TEXT_DIM)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail = PanelContainer.new()
 	detail.position = Vector2(368, 176)
@@ -51,11 +59,15 @@ func _ready() -> void:
 	box.add_child(detail_text)
 	_build_sound_settings(box)
 	_build_shortcuts(box)
+	display_settings = DisplayOptionsPanel.new()
+	box.add_child(display_settings)
+	for choice in display_settings.choices.values(): _skin(choice)
+	display_settings.hide()
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 18)
 	box.add_child(row)
-	for id in ["back", "confirm", "sound_reset", "shortcut_reset"]:
+	for id in ["back", "confirm", "sound_reset", "shortcut_reset", "display_reset"]:
 		var button := Button.new()
 		button.text = "返回" if id == "back" else "返回标题" if id == "confirm" else "恢复默认"
 		button.custom_minimum_size = Vector2(176, 44)
@@ -172,7 +184,7 @@ func _skin(button: Button, primary: bool = false) -> void:
 
 func _add_button(id: String, label: String, sub: String, rect: Rect2, primary: bool = false) -> void:
 	var button := Button.new()
-	button.text = label + "\n" + sub
+	button.text = label if sub.is_empty() else label + "\n" + sub
 	button.position = rect.position
 	button.size = rect.size
 	_skin(button, primary)
@@ -239,6 +251,16 @@ func show_sound_settings(audio: GameAudio) -> void:
 	levels.music.grab_focus()
 
 
+func show_display_settings(preferences: DesktopDisplayPreferences) -> void:
+	confirm_exit = false
+	_enable_main(false)
+	_show_detail("display")
+	buttons.confirm.hide()
+	display_settings.refresh(preferences)
+	detail.show()
+	display_settings.choices.text.grab_focus()
+
+
 func refresh_volume(audio: GameAudio, error: String = "") -> void:
 	levels.music.select(GameAudio.VOLUME_LEVELS.find(audio.music_volume))
 	levels.effects.select(GameAudio.VOLUME_LEVELS.find(audio.effects_volume))
@@ -254,9 +276,11 @@ func refresh_volume(audio: GameAudio, error: String = "") -> void:
 func _show_detail(content: String) -> void:
 	sound_settings.visible = content == "sound"
 	shortcut_settings.visible = content == "shortcuts"
+	display_settings.visible = content == "display"
 	detail_text.visible = content == "text"
 	buttons.sound_reset.visible = sound_settings.visible
 	buttons.shortcut_reset.visible = shortcut_settings.visible
+	buttons.display_reset.visible = display_settings.visible
 
 
 func dismiss_detail() -> bool:
@@ -270,23 +294,24 @@ func dismiss_detail() -> bool:
 
 
 func _enable_main(enabled: bool) -> void:
-	for id in ["resume", "save_exit", "exit", "music", "effects", "sound_settings", "shortcuts", "about"]:
+	for id in ["resume", "save_exit", "exit", "music", "effects", "sound_settings", "shortcuts", "about", "display"]:
 		buttons[id].disabled = not enabled
 
 
 func _detail_action(id: String) -> void:
 	if id == "confirm" and confirm_exit: action_requested.emit("confirm_exit")
-	elif id in ["sound_reset", "shortcut_reset"]: action_requested.emit(id)
+	elif id in ["sound_reset", "shortcut_reset", "display_reset"]: action_requested.emit(id)
 	else: dismiss_detail()
 
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.025, 0.032, 0.045, 0.82))
-	var panel := Rect2(368, 76, 544, 552)
+	var panel := Rect2(368, 76, 544, maxf(552.0, note.position.y + note.size.y - 64.0))
 	draw_rect(panel.grow(8), Color(0.02, 0.025, 0.035, 0.35))
 	draw_rect(panel, Color("#171d25"))
 	draw_rect(panel, Color(UiPalette.GOLD, 0.55), false, 1.0)
 	for point in [panel.position, panel.position + Vector2(panel.size.x, 0), panel.end, panel.position + Vector2(0, panel.size.y)]:
 		draw_circle(point, 3.0, UiPalette.GOLD_LIGHT)
 	draw_line(Vector2(408, 210), Vector2(872, 210), Color(UiPalette.GOLD, 0.25), 1.0)
-	draw_line(Vector2(408, 516), Vector2(872, 516), Color(UiPalette.GOLD, 0.25), 1.0)
+	var line_y := note.position.y - 9.0
+	draw_line(Vector2(408, line_y), Vector2(872, line_y), Color(UiPalette.GOLD, 0.25), 1.0)

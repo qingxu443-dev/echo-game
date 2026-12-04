@@ -52,7 +52,3 @@ static func build(controller) -> Dictionary:
 
 static func draw(canvas: CanvasItem, controller, _time: float) -> void:
 	BoardOverlayRegion.draw(canvas, build(controller), BoardOverlayRegion.ATTACK_FILL, BoardOverlayRegion.ATTACK_LINE)
-
-
-static func draw_boundaries(canvas: CanvasItem, controller) -> void:
-	BoardOverlayRegion.draw_boundary(canvas, build(controller), BoardOverlayRegion.ATTACK_LINE, 3.2)

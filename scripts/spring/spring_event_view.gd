@@ -88,10 +88,9 @@ static func draw_exchange(canvas: CanvasItem, run, state: Dictionary) -> void:
 			_draw_exchange_button(canvas, font, EXCHANGE_NEXT, "下一页")
 	else:
 		var offered := StringName(str(pending.get("offered", "")))
-		var reward := StringName(str(pending.get("reward", "")))
 		canvas.draw_string(font, Vector2(OPTION_LEFT, 310), "交出：%s" % CollectibleCatalogScript.name_of(offered), HORIZONTAL_ALIGNMENT_LEFT, OPTION_WIDTH, 18, P.TEXT_BODY)
-		canvas.draw_string(font, Vector2(OPTION_LEFT, 365), "换得：%s（%s）" % [CollectibleCatalogScript.name_of(reward), CollectibleCatalogScript.rarity_of(reward)], HORIZONTAL_ALIGNMENT_LEFT, OPTION_WIDTH, 20, P.GOLD_PALE)
-		canvas.draw_string(font, Vector2(OPTION_LEFT, 420), "确认后立即结算；离开页面不会重新抽取。", HORIZONTAL_ALIGNMENT_LEFT, OPTION_WIDTH, 15, P.TEXT_MUTED)
+		canvas.draw_string(font, Vector2(OPTION_LEFT, 365), "确认后才会随机抽取同阶或更高一阶的藏品。", HORIZONTAL_ALIGNMENT_LEFT, OPTION_WIDTH, 18, P.GOLD_PALE)
+		canvas.draw_string(font, Vector2(OPTION_LEFT, 420), "奖励不会提前显示；确认后立即结算。也可选择放弃本次交易。", HORIZONTAL_ALIGNMENT_LEFT, OPTION_WIDTH, 15, P.TEXT_MUTED)
 	_draw_exchange_button(canvas, font, EXCHANGE_CANCEL, "返回地图" if pending.is_empty() else "暂不交换")
 	if not pending.is_empty():
 		_draw_exchange_button(canvas, font, EXCHANGE_CONFIRM, "确认交换")

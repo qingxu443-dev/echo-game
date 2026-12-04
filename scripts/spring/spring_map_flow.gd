@@ -226,6 +226,7 @@ func confirm_summer_exchange(view) -> Dictionary:
 	var pending: Dictionary = state.get("summer_exchange_pending", {})
 	if pending.is_empty():
 		return {"ok": false, "message": "请先选择一件要交出的藏品。"}
+	var exchange_place_id: StringName = view.event_place.id
 	var offered := StringName(str(pending.get("offered", "")))
 	if not CollectibleCatalogScript.exchange_owned_candidates(view.run).has(offered):
 		return {"ok": false, "message": "交出的藏品已不可用，交易未执行。"}
@@ -252,7 +253,7 @@ func confirm_summer_exchange(view) -> Dictionary:
 		return {"ok": false, "message": "交出的藏品已不存在，交易未执行。"}
 	if not view.run.grant_collectible(reward):
 		view.run = SpringRun.from_dict(settlement_snapshot)
-		view.event_place = view.run.map.node(StringName(str(pending.get("place", view.event_place.id))))
+		view.event_place = view.run.map.node(exchange_place_id)
 		return {"ok": false, "message": "奖励无法收纳，已撤销交易。"}
 	var note: String = view.run.collectible_acquisition_note(reward)
 	state = view.run.collectible_state
@@ -263,7 +264,7 @@ func confirm_summer_exchange(view) -> Dictionary:
 	view.run.pending_event.clear()
 	if not view._save():
 		view.run = SpringRun.from_dict(settlement_snapshot)
-		view.event_place = view.run.map.node(StringName(str(pending.get("place", view.event_place.id))))
+		view.event_place = view.run.map.node(exchange_place_id)
 		view.event_open = true
 		return {"ok": false, "message": "交易存档失败，已恢复交易前状态；奖励保留，可重新确认。"}
 	return {"ok": true, "offered": offered, "reward": reward, "message": "交出「%s」，获得「%s」。%s" % [CollectibleCatalogScript.name_of(offered), CollectibleCatalogScript.name_of(reward), note]}

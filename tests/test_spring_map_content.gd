@@ -180,6 +180,8 @@ func _test_summer_guarantees_both_special_events_on_separate_layers() -> void:
 			continue
 		var mushroom = mushroom_nodes[0]
 		var exchange = exchange_nodes[0]
+		if not EventScript.has_event(exchange.payload):
+			problems.append("seed %d exchange event is missing from the event catalog" % run_seed)
 		if mushroom.layer == exchange.layer:
 			problems.append("seed %d both special events share layer %d" % [run_seed, mushroom.layer])
 		if not map.reachable_from_entry().has(mushroom.id) or not map.reachable_to_boss().has(mushroom.id):

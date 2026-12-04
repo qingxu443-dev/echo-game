@@ -269,19 +269,26 @@ func confirm_summer_exchange(view) -> Dictionary:
 	return {"ok": true, "offered": offered, "reward": reward, "message": "交出「%s」，获得「%s」。%s" % [CollectibleCatalogScript.name_of(offered), CollectibleCatalogScript.name_of(reward), note]}
 
 
-func cancel_summer_exchange_preview(view) -> void:
+func cancel_summer_exchange_preview(view) -> bool:
 	if view.run == null or view.event_place == null:
-		return
+		return false
+	var place_id := view.event_place.id
+	var snapshot: Dictionary = view.run.to_dict()
 	var state: Dictionary = view.run.collectible_state
 	state.erase("summer_exchange_pending")
 	state["summer_exchange_started"] = true
 	state["summer_exchange_used"] = true
 	state["summer_exchange_result"] = {"refused": true}
-	view.run.complete_node(view.event_place.id)
+	view.run.complete_node(place_id)
+	view.run.pending_event.clear()
+	if not view._save():
+		view.run = SpringRun.from_dict(snapshot)
+		view.event_place = view.run.map.node(place_id)
+		view.event_open = true
+		return false
 	view.event_open = false
 	view.event_result = {}
-	view.run.pending_event.clear()
-	view._save()
+	return true
 
 
 func choose_event_option(view, event_id: StringName, index: int) -> void:

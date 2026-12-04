@@ -370,6 +370,17 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 					run.finish_run("cleared")
 					outcome["finished_run"] = true
 				return outcome
+			# 本次版本明确止步于夏之境：无论玩家档案是否曾解锁秋之境，
+			# 夏季首领胜利都必须在尝试 travel_to_region(autumn) 之前结束本局。
+			if run.region_id == RealmContent.SUMMER:
+				transition["status"] = "content_unavailable"
+				transition["scene_available"] = false
+				transition["can_enter"] = false
+				outcome["region_transition"] = transition
+				run.finish_run("summer_cleared")
+				outcome["finished_run"] = true
+				outcome["message"] += " 秋之境暂未开放，本局未尽之春结束。"
+				return outcome
 			# 「同一局接着走」：能进下一层就把这一局带过去，而不是结束它。`can_enter`
 			# 只说明"解锁了且场景存在"，内容档案有没有到位由 `travel_to_region` 再判一次。
 			var travelled: bool = false
@@ -400,15 +411,6 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 						outcome["message"] += " 秋之境暂未开放，本次探索结束。"
 					else:
 						outcome["message"] += " 下一层：%s尚未解锁，当前探索结束。" % str(transition.get("next_region_name", "后续区域"))
-			if run.region_id == RealmContent.SUMMER:
-				# This release ends after the Summer boss. Autumn may have data in the
-				# repository, but it is not part of this playable run yet.
-				transition["status"] = "content_unavailable"
-				transition["scene_available"] = false
-				transition["can_enter"] = false
-				outcome["region_transition"] = transition
-				run.finish_run("summer_cleared")
-				outcome["finished_run"] = true
 			elif not travelled:
 				run.finish_run("cleared")
 				outcome["finished_run"] = not bool(transition.get("can_enter", false))

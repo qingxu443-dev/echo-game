@@ -8,11 +8,11 @@
 
 | 项目 | 值 |
 |---|---|
-| 分支 | `feat/battle-shortcut-preferences` |
+| 分支 | `feat/tutorial-bibo-voice` |
 
 | 引擎 | Godot 4.7.2 Standard |
 | 平台 | Windows 10/11 x86_64 |
-| 断言总数 | 10967 |
+| 断言总数 | 12255 |
 | 覆盖下限 | `tests/framework/baseline.json`（套件数 / 断言数） |
 
 | 失败数 | 0（本地全量；双端 CI 以实施 PR 为准） |
@@ -54,7 +54,7 @@
 | `test_knockback_contract.gd` | 58 | 两入口的墙/边界/单位/倒地/宝箱/结界/致死/意图/打断 |
 | `test_level_catalog.gd` | 34 | 关卡数据（3 关 2.5D 遗迹宝箱教学编排 + 固定奖励与撞墙教学位） |
 | `test_loot_catalog.gd` | 25 | 掉落名册（.tres 目录全部合法且 id 唯一）、字典契约、敌方偷取载荷、播种 RNG 可复现性 |
-| `test_main_menu.gd` | 87 | 主菜单/营地入口、自定义关卡、地图选择及角色/残片/编队/通讯入口 |
+| `test_main_menu.gd` | 98 | 主菜单/营地入口、自定义关卡、地图选择及角色/残片/编队/通讯入口 |
 | `test_mushroom_boss_battle.gd` | 163 | 蘑菇隐藏首领、阶段与孢子机制 |
 | `test_oathkeeper_v2_actor.gd` | 19 | 护盾（30% 上限）与能量 |
 | `test_oathkeeper_v2_controller.gd` | 134 | 瑟弗林重做技能控制器（誓约、易伤印记、650 基础护盾、4 能量绝对裁决 AoE 击退） |
@@ -72,8 +72,9 @@
 | `test_settlement_json_roundtrip.gd` | 172 | 普通磁盘 JSON 的三人装备/待结算规范化、严格坏值、双文件事务/重启/连续确认、目录装备有符号修正；地图穿戴和背包进入下一战、切换角色及真实暂停恢复 |
 | `test_shared_ap.gd` | 19 | 队伍共享 AP 池（单人重构 3 AP） |
 | `test_spring_collectible_battle_runtime.gd` | 115 | 藏品战斗运行时与触发边界 |
+| `test_spring_collectible_catalog_integrity.gd` | 1202 | 见对应测试套件 |
 | `test_spring_collectible_compatibility.gd` | 2128 | 藏品旧档兼容与迁移 |
-| `test_spring_collectible_expansion.gd` | 529 | 扩充藏品目录、效果与获取规则 |
+| `test_spring_collectible_expansion.gd` | 580 | 扩充藏品目录、效果与获取规则 |
 | `test_spring_content_flow.gd` | 388 | 地图/战斗握手与独立结算、生命/遗物映射、藏品堆叠/使用、精英/Boss 掉落、重放与结算 ID 幂等 |
 | `test_spring_elite_skills.gd` | 51 | 四名精英的专属技（§14）：樱华蓄斩蓄势可被流风/击退打断且清空充能、百花锁命两段式（标记 → 下一敌方阶段强化箭、脱射程/断视线破锁）、逐影突袭路径 ≤3 格并贴身、腐樱诅咒降防 100 不叠加且下一敌方阶段结束恢复 |
 | `test_spring_encounters.gd` | 438 | 春之境编成（§13/§14/§15）：十二场普通战与文档逐条对齐、精英 1-2 名带队、Boss 固定混合阵容与战斗倍率、18 套战场合法且确定、远程站后排、三模板不共用战斗 |
@@ -98,10 +99,11 @@
 | `test_supply_food.gd` | 172 | 补给食物与效果结算 |
 | `test_tactical_integration.gd` | 88 | 击杀幂等/资源顺序、Boss 阈值/援军倍率/双动、控制器新遭遇重设、追身警戒与两角色道具集成 |
 | `test_tactical_pressure.gd` | 19 | 多段容忍、反击阈值、远程排除、回合/遭遇重置、独立账本与旧暂停档迁移 |
-| `test_texture_cache.gd` | 14 | 共享纹理、PNG/SVG 读取与空资源缓存 |
+| `test_texture_cache.gd` | 18 | 共享纹理、PNG/SVG 读取与空资源缓存 |
 | `test_turn_bookkeeping.gd` | 44 | 回合账本（含遗物宝箱占格） |
+| `test_tutorial_voice.gd` | 20 | 两场教学字幕与拟声、F1 回听、真实闪避切句、暂停及独立音量 |
 | `test_wrapped_text.gd` | 9 | 共享文字换行与宽度限制 |
-| **合计** | 10967 | 本次验证快照，后续以运行输出为准 |
+| **合计** | 12255 | 本次验证快照，后续以运行输出为准 |
 
 ## 持续集成
 

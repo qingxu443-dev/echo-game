@@ -32,6 +32,7 @@ func _run() -> void:
 	_test_trading_a_page_cap_collectible_clamps_pages()
 	_test_the_boss_reward_is_picked_on_the_settlement_screen()
 	_test_the_bag_can_be_paged()
+	_test_map_bag_only_lists_owned_collectibles()
 	_test_payload_maps_vitals_and_stat_collectibles()
 	_test_victory_settles()
 	_test_settlement_is_idempotent()
@@ -660,3 +661,31 @@ func _test_the_bag_can_be_paged() -> void:
 	_check(view.collectible_page == 10, "and it stops one page at a time")
 	OverlayViewScript.handle_collectible_tap(view, view.COLLECTIBLES_CLOSE.get_center())
 	_check(not view.collectible_open, "closing still works")
+
+
+
+## 地图入口必须是本局清单，而不是完整图鉴；只对已拥有的藏品分页。
+func _test_map_bag_only_lists_owned_collectibles() -> void:
+	var run := _fresh_run()
+	var all_ids: Array = CollectibleCatalogScript.all_ids()
+	for index in range(10):
+		run.collectibles.append(StringName(all_ids[index]))
+	var view := _BagStub.new()
+	view.run = run
+	_check(OverlayViewScript.owned_ids(view).size() == 10, "the map bag counts only the ten owned passives")
+	_check(OverlayViewScript.owned_page_count(view) == 3, "owned collectibles use their own three-page count")
+	_check(OverlayViewScript.visible_owned_ids(view).size() == 4, "the map bag shows four owned collectibles per page")
+	OverlayViewScript.handle_run_collectibles_tap(view, OverlayViewScript.NEXT_PAGE.get_center())
+	_check(view.collectible_page == 1, "the map bag advances to its second owned-only page")
+	_check(OverlayViewScript.visible_owned_ids(view).size() == 4, "the second owned-only page contains only the next four")
+	OverlayViewScript.handle_run_collectibles_tap(view, OverlayViewScript.NEXT_PAGE.get_center())
+	_check(view.collectible_page == 2 and OverlayViewScript.visible_owned_ids(view).size() == 2,
+		"the final owned-only page contains only the remaining two")
+	OverlayViewScript.handle_run_collectibles_tap(view, view.COLLECTIBLES_CLOSE.get_center())
+	_check(not view.collectible_open, "the map bag closes without leaving the map")
+	var empty := _fresh_run()
+	view.run = empty
+	view.collectible_page = 0
+	_check(OverlayViewScript.owned_ids(view).is_empty(), "a fresh run has no owned collectibles")
+	_check(OverlayViewScript.owned_page_count(view) == 1, "an empty run still has one empty state page")
+	_check(OverlayViewScript.visible_owned_ids(view).is_empty(), "an empty run never leaks unowned catalogue entries")

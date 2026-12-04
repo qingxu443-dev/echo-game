@@ -172,7 +172,7 @@ func _draw() -> void:
 	elif rest_open:
 		HudScript.draw_rest(self)
 	elif collectible_open:
-		CollectibleOverlayViewScript.draw_collectibles(self)
+		CollectibleOverlayViewScript.draw_run_collectibles(self)
 	elif run.revive_prompt:
 		CollectibleOverlayViewScript.draw_revive_prompt(self)
 
@@ -280,7 +280,7 @@ func _handle_pointer_press(position: Vector2) -> void:
 		accept_event()
 		return
 	if collectible_open:
-		CollectibleOverlayViewScript.handle_collectible_tap(self, point)
+		CollectibleOverlayViewScript.handle_run_collectibles_tap(self, point)
 		queue_redraw()
 		accept_event()
 		return

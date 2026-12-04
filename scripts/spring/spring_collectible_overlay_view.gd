@@ -6,6 +6,7 @@ const RarityScript = preload("res://scripts/spring/spring_rarity_style.gd")
 const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const PAGE_SIZE := 8
+const OWNED_PAGE_SIZE := 6
 const PREVIOUS_PAGE := Rect2(334, 576, 96, 28)
 const NEXT_PAGE := Rect2(850, 576, 96, 28)
 
@@ -18,6 +19,18 @@ static func owned_ids(view) -> Array[String]:
 		if view.run.collectibles.has(StringName(id)):
 			ids.append(id)
 	return ids
+
+static func owned_page_count(view) -> int:
+	return maxi(1, ceili(owned_ids(view).size() / float(OWNED_PAGE_SIZE)))
+
+
+static func visible_owned_ids(view) -> Array[String]:
+	var ids := owned_ids(view)
+	var last_page: int = maxi(0, ceili(ids.size() / float(OWNED_PAGE_SIZE)) - 1)
+	view.collectible_page = clampi(view.collectible_page, 0, last_page)
+	var start: int = view.collectible_page * OWNED_PAGE_SIZE
+	return ids.slice(start, mini(start + OWNED_PAGE_SIZE, ids.size()))
+
 
 static func _visible_catalog_ids() -> Array[String]:
 	var ids: Array[String] = []
@@ -77,6 +90,56 @@ static func draw_reward_choices(view) -> void:
 
 static func reward_card_rect(index: int) -> Rect2:
 	return Rect2(216.0 + float(index) * 300.0, 260.0, 280.0, 180.0)
+
+
+## 地图右上角入口：只列出本局已获得的被动藏品，不展示未发现条目。
+## 图鉴目录保留给局外收藏入口，不能从地图按钮误入。
+static func draw_run_collectibles(view) -> void:
+	view.draw_rect(Rect2(Vector2.ZERO, view.VIEW), P.OVERLAY_SCRIM, true)
+	view.draw_rect(view.COLLECTIBLE_PANEL, P.OVERLAY_BG, true)
+	view.draw_rect(view.COLLECTIBLE_PANEL, P.GOLD, false, 2.0)
+	var font := ThemeDB.fallback_font
+	var ids := owned_ids(view)
+	view.draw_string(font, Vector2(336.0, 150.0), "本局已获得藏品", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, P.GOLD_PALE)
+	view.draw_string(font, Vector2(336.0, 178.0), "仅显示本局持有的被动藏品 · %d 件" % ids.size(), HORIZONTAL_ALIGNMENT_LEFT, 590.0, 13, P.TEXT_MUTED)
+	view.draw_rect(view.COLLECTIBLES_CLOSE, P.BUTTON_BG, true)
+	view.draw_rect(view.COLLECTIBLES_CLOSE, P.BUTTON_BORDER, false, 1.2)
+	view.draw_string(font, view.COLLECTIBLES_CLOSE.position + Vector2(18.0, 23.0), "关闭", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.BUTTON_TEXT)
+	var row := 0
+	for item_id in visible_owned_ids(view):
+		var id := StringName(item_id)
+		var column: int = row % 2
+		var line: int = row / 2
+		var origin := Vector2(328.0 + float(column) * 326.0, 218.0 + float(line) * 118.0)
+		var card := Rect2(origin, Vector2(316.0, 108.0))
+		view.draw_rect(card, P.PANEL, true)
+		view.draw_rect(card, P.BUTTON_BORDER, false, 1.0)
+		ItemArtView.draw_async(view, item_id, Rect2(origin + Vector2(10.0, 18.0), Vector2(68.0, 68.0)))
+		var rarity: String = CollectibleCatalogScript.rarity_of(id)
+		view.draw_string(font, origin + Vector2(88.0, 31.0), CollectibleCatalogScript.name_of(id), HORIZONTAL_ALIGNMENT_LEFT, 214.0, 15, RarityScript.color_of(rarity))
+		view.draw_string(font, origin + Vector2(88.0, 52.0), rarity, HORIZONTAL_ALIGNMENT_LEFT, 214.0, 11, RarityScript.color_of(rarity))
+		view.draw_multiline_string(font, origin + Vector2(88.0, 74.0), CollectibleCatalogScript.desc_of(id), HORIZONTAL_ALIGNMENT_LEFT, 214.0, 11, 3, P.TEXT_BODY)
+		row += 1
+	if row == 0:
+		view.draw_string(font, Vector2(336.0, 286.0), "本局还没有获得藏品。", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, P.TEXT_MUTED)
+	var pages := owned_page_count(view)
+	if pages > 1:
+		view.draw_string(font, Vector2(604.0, 596.0), "%d / %d" % [view.collectible_page + 1, pages], HORIZONTAL_ALIGNMENT_LEFT, 100.0, 12, P.TEXT_MUTED)
+		if view.collectible_page > 0:
+			_draw_page_button(view, font, PREVIOUS_PAGE, "上一页")
+		if view.collectible_page + 1 < pages:
+			_draw_page_button(view, font, NEXT_PAGE, "下一页")
+
+
+static func handle_run_collectibles_tap(view, point: Vector2) -> void:
+	if view.COLLECTIBLES_CLOSE.has_point(point):
+		view.collectible_open = false
+		return
+	var pages := owned_page_count(view)
+	if PREVIOUS_PAGE.has_point(point) and view.collectible_page > 0:
+		view.collectible_page -= 1
+	elif NEXT_PAGE.has_point(point) and view.collectible_page + 1 < pages:
+		view.collectible_page += 1
 
 
 static func draw_collectibles(view) -> void:

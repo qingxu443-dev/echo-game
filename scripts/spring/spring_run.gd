@@ -572,11 +572,7 @@ func leave_shop() -> void:
 	collectible_state["debt_note_active_shop"] = false
 
 
-# --- persistence (§16.2) -----------------------------------------------------
-##
-## The image itself lives in spring_run_save.gd; this file only forwards. The
-## split keeps "how a run is played" and "how a run is stored" from growing into
-## each other, and keeps both modules inside the line budget.
+## Persistence serialization is implemented in spring_run_save.gd.
 
 func to_dict() -> Dictionary:
 	return SpringRunSave.image(self)

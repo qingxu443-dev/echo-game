@@ -117,6 +117,7 @@ func _test_summer_enemies_advance_or_strike() -> void:
 
 func _test_summer_signature_actions_execute() -> void:
 	var mantis = _spawn("summer_mantis", Vector2i(1, 3), Vector2i(4, 3))
+	_fill_enemy_charges(mantis)
 	var dash = _intent_for_actor(mantis, "summer_mantis_00")
 	_check(dash != null and dash.action_id == "summer_dash", "the sun-mantis telegraphs its path raid")
 	_check(dash != null and not dash.move_path.is_empty(), "the sun-mantis telegraph includes its actual movement path")
@@ -128,6 +129,7 @@ func _test_summer_signature_actions_execute() -> void:
 
 
 	var cicada = _spawn("summer_cicada", Vector2i(3, 3), Vector2i(5, 3))
+	_fill_enemy_charges(cicada)
 	var pulse = _intent_for_actor(cicada, "summer_cicada_00")
 	_check(pulse != null and pulse.action_id == "thunder_pulse", "the cicada telegraphs its dedicated thunder pulse")
 	_check(pulse != null and pulse.affected_cells.size() == 3, "the thunder pulse marks exactly three cells")
@@ -144,6 +146,7 @@ func _test_summer_signature_actions_execute() -> void:
 
 
 	var shell = _spawn("summer_shellback", Vector2i(1, 3), Vector2i(2, 3))
+	_fill_enemy_charges(shell)
 	var guard = _intent_for_actor(shell, "summer_shellback_00")
 	_check(guard != null and guard.action_id == "shell_guard", "the shellback telegraphs its unique shell guard")
 	shell.end_player_turn()
@@ -156,6 +159,7 @@ func _test_summer_signature_actions_execute() -> void:
 	shell.queue_free()
 
 	var bee = _spawn("summer_sunbee", Vector2i(1, 3), Vector2i(5, 3))
+	_fill_enemy_charges(bee)
 	var mark = _intent_for_actor(bee, "summer_sunbee_00")
 	_check(mark != null and mark.action_id == "sun_mark", "the sun-bee telegraphs a delayed mark")
 	bee.end_player_turn()
@@ -170,6 +174,7 @@ func _test_summer_signature_actions_execute() -> void:
 	bee.queue_free()
 
 	var broken_mark = _spawn("summer_sunbee", Vector2i(1, 3), Vector2i(5, 3))
+	_fill_enemy_charges(broken_mark)
 	var stale_mark = _intent_for_actor(broken_mark, "summer_sunbee_00")
 	broken_mark.blocked_cells[Vector2i(3, 3)] = true
 	broken_mark.end_player_turn()

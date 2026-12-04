@@ -8,7 +8,11 @@ const EXIT_BUTTON := Rect2(480, 620, 320, 52)
 const DURATION := 3.2
 ## 夏之境已经有内容与场景了，只是这一版不开放。写"尚未制作"会让玩家以为还没做，
 ## 而真实原因是版本边界——用"尚未开放"。
-const NOTICE := "夏之境尚未开放，后续内容敬请期待。"
+const NOTICE_BY_REASON := {
+	"summer_cleared": "秋之境暂未开放，后续内容敬请期待。",
+	"cleared": "夏之境尚未开放，后续内容敬请期待。",
+	"finale": "四季旅程已抵达终点。",
+}
 const EXIT_NOTICE := "本次旅程到此结束，请先返回标题。"
 
 var run_path := SpringRun.SAVE_PATH
@@ -19,7 +23,7 @@ var leaving := false
 
 
 static func is_complete(candidate: SpringRun) -> bool:
-	return candidate != null and candidate.finished and candidate.finish_reason in ["cleared", "finale"]
+	return candidate != null and candidate.finished and candidate.finish_reason in ["cleared", "summer_cleared", "finale"]
 
 
 func _ready() -> void:
@@ -116,7 +120,8 @@ func _draw() -> void:
 		var lines: Array = ending.lines
 		for index in range(lines.size()):
 			draw_string(font, Vector2(280, 250 + index * 29), str(lines[index]), HORIZONTAL_ALIGNMENT_LEFT, 720, 15, Color(UiPalette.TEXT_BODY, story_alpha))
-		draw_string(font, Vector2(280, 480), NOTICE, HORIZONTAL_ALIGNMENT_LEFT, 720, 21, Color(UiPalette.GOLD_LIGHT, notice_alpha))
+		var notice := str(NOTICE_BY_REASON.get(reason, "本次旅程到此结束。"))
+		draw_string(font, Vector2(280, 480), notice, HORIZONTAL_ALIGNMENT_LEFT, 720, 21, Color(UiPalette.GOLD_LIGHT, notice_alpha))
 		draw_string(font, Vector2(280, 520), EXIT_NOTICE, HORIZONTAL_ALIGNMENT_LEFT, 720, 16, Color(UiPalette.TEXT, notice_alpha))
 	else:
 		draw_multiline_string(font, Vector2(280, 285), status_message, HORIZONTAL_ALIGNMENT_LEFT, 720, 18, 3, UiPalette.WARN)

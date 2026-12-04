@@ -2,6 +2,7 @@ class_name SpringMapFlow
 extends RefCounted
 
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
+const CollectibleOverlayViewScript = preload("res://scripts/spring/spring_collectible_overlay_view.gd")
 
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const RegionProgressionScript = preload("res://scripts/spring/spring_region_progression.gd")
@@ -331,7 +332,7 @@ func close_event(view) -> void:
 
 func handle_reward_tap(view, point: Vector2) -> void:
 	for index in range(view.run.reward_choices.size()):
-		if not view.reward_card_rect(index).has_point(point):
+		if not CollectibleOverlayViewScript.reward_card_rect(index).has_point(point):
 			continue
 		var collectible_id: StringName = view.run.reward_choices[index]
 		if collectible_id == &"ashen_ticket_coins" or collectible_id == &"ashen_ticket_supplies":

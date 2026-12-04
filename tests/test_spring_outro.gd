@@ -219,7 +219,9 @@ func _test_summer_completion_uses_its_own_outro() -> void:
 		"seed": 19,
 		"loot": [],
 	}
-	var outcome: Dictionary = BridgeScript.settle_result(run, result, [&"spring", &"summer"], false)
+	var outcome: Dictionary = BridgeScript.settle_result(run, result, [&"spring", &"summer", &"autumn"], true)
+	_check(String(run.region_id) == "summer",
+		"even an already-unlocked Autumn cannot be entered in this release")
 	_check(run.finished and run.finish_reason == "summer_cleared",
 		"defeating the actual Summer boss ends the run with its distinct finish reason")
 	_check(bool(outcome.get("finished_run", false))

@@ -76,11 +76,11 @@ func _build_sound_settings(parent: VBoxContainer) -> void:
 	title.text = "声音设置"
 	title.add_theme_font_size_override("font_size", 22)
 	sound_settings.add_child(title)
-	for channel in ["music", "effects"]:
+	for channel in GameAudio.VOLUME_LABELS:
 		var row := HBoxContainer.new()
 		sound_settings.add_child(row)
 		var label := Label.new()
-		label.text = "音乐音量" if channel == "music" else "音效音量"
+		label.text = GameAudio.VOLUME_LABELS[channel]
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(label)
 		var level := OptionButton.new()
@@ -242,6 +242,7 @@ func show_sound_settings(audio: GameAudio) -> void:
 func refresh_volume(audio: GameAudio, error: String = "") -> void:
 	levels.music.select(GameAudio.VOLUME_LEVELS.find(audio.music_volume))
 	levels.effects.select(GameAudio.VOLUME_LEVELS.find(audio.effects_volume))
+	levels.narration.select(GameAudio.VOLUME_LEVELS.find(audio.narration_volume))
 	var muted: PackedStringArray = []
 	if not audio.music_enabled: muted.append("音乐")
 	if not audio.effects_enabled: muted.append("音效")

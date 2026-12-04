@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "lines": [
+    {
+      "id": "charge_dodge",
+      "voice": "guide",
+      "mood": "encourage",
+      "text": "先锋正在蓄力。选中角色显示移动范围，再走到红色攻击区外。"
+    },
+    {
+      "id": "charge_counter",
+      "voice": "guide",
+      "mood": "happy",
+      "text": "已离开攻击区。选用裁决印记或誓刃，再点先锋反击。"
+    },
+    {
+      "id": "charge_end",
+      "voice": "guide",
+      "mood": "neutral",
+      "text": "点击结束回合，观察先锋的攻击落空。"
+    },
+    {
+      "id": "lane_dodge",
+      "voice": "sevrin",
+      "mood": "serious",
+      "text": "神射手沿直线蓄力。斜向走出红色攻击区，或靠近至两格内使其失准。"
+    },
+    {
+      "id": "lane_counter",
+      "voice": "sevrin",
+      "mood": "neutral",
+      "text": "已避开狙击锁格。可以用技能反击，或结束回合。"
+    }
+  ]
+}

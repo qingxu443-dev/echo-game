@@ -228,6 +228,9 @@ func _hero_name() -> String:
 func _effective_banner_message() -> String:
 	return JourneyGuide.battle_message(self)
 
+func tutorial_voice_line() -> StringName:
+	return JourneyGuide.lesson_voice_line(self)
+
 func _is_cell_in_active_telegraph(cell: Vector2i) -> bool:
 	# Delegate to the threat layer's predicate instead of re-listing the action
 	# ids here: the two lists drifted once already (this copy missed light_shot,

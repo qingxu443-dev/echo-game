@@ -11,6 +11,12 @@ static func toggle_from(event: InputEvent) -> bool:
 	return true
 
 
+static func lesson_voice_line(view) -> StringName:
+	if not _visible or view.spring_mode or view.inventory_open or view.selected_skill >= 0:
+		return &""
+	return BattleBannerText.lesson_line(view.controller, view._current_level())
+
+
 static func battle_message(view) -> String:
 	var battle: BattleController = view.controller
 	var level: EncounterDefinition = view._current_level()

@@ -129,6 +129,7 @@ func open_pause() -> void:
 	if not _is_gameplay() or not stage.is_empty() or is_paused: return
 	is_paused = true
 	get_tree().paused = true
+	audio.narration.stream_paused = true
 	pause_button.hide()
 	var scene := get_tree().current_scene
 	var context := "春之境 · 地图探索"
@@ -143,6 +144,7 @@ func resume() -> void:
 	menu.hide()
 	is_paused = false
 	get_tree().paused = false
+	audio.narration.stream_paused = false
 	_refresh_pause_button()
 	audio.play_cue("pause")
 
@@ -223,6 +225,7 @@ func reveal(title: String) -> void:
 
 
 func _scene_changed() -> void:
+	audio.speak_lesson(&"")
 	if _performance != null:
 		var scene := get_tree().current_scene
 		var level: EncounterDefinition = scene._current_level() if scene != null and scene.has_method("_current_level") else null
@@ -268,7 +271,13 @@ func _process(delta: float) -> void:
 		var focused := DisplayServer.get_name() == "headless" or get_tree().root.has_focus()
 		_performance.observe_frame(Time.get_ticks_usec(), focused and not get_tree().paused)
 	_refresh_pause_button()
-	if stage.is_empty(): return
+	if stage.is_empty():
+		if not get_tree().paused:
+			var scene := get_tree().current_scene
+			var line: StringName = scene.tutorial_voice_line() if scene != null and scene.has_method("tutorial_voice_line") else &""
+			audio.speak_lesson(line)
+		return
+	audio.speak_lesson(&"")
 	phase_time += delta
 	if stage == "closing":
 		transition.coverage = smoothstep(0.0, 1.0, minf(phase_time / 0.30, 1.0))

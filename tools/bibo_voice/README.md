@@ -98,3 +98,7 @@
 
 ### 2. 批量台词脚本（`batch --input <file.json>`）
 见 [examples/tutorial_lines.json](examples/tutorial_lines.json)。运行 `batch --with-scores` 会产出 `<id>.wav`、`<id>.score.json` 与总索引 `manifest.json`。
+
+## 游戏内教学拟声
+
+正式教学使用 [tutorial_lines.json](tutorial_lines.json) 的五句。运行 `python tools/bibo_voice/export_tutorial.py`，复用 `batch` 渲染并更新 `assets/audio/tutorial/` 中的 WAV 与 Godot 语音库。每条记录保留稳定 ID、声线和字幕，字幕直接来自生成音频所用的文本。战斗教学依据当前步骤播放，动作推进时替换上一句。暂停页的「教学拟声音量」可独立静音，F1 隐藏或回听当前引导。

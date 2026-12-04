@@ -11,6 +11,7 @@ extends Control
 ## screenshot is a valid bug report.
 const P = preload("res://scripts/ui/theme_palette.gd")
 const EventViewScript = preload("res://scripts/spring/spring_event_view.gd")
+const SummerExchangeViewScript = preload("res://scripts/spring/spring_map_exchange_view.gd")
 const ShopViewScript = preload("res://scripts/spring/spring_shop_view.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const EventCatalogScript = preload("res://scripts/spring/spring_event_catalog.gd")
@@ -487,37 +488,7 @@ func reward_card_rect(index: int) -> Rect2:
 func _handle_event_tap(point: Vector2) -> void:
 	var event_id := _event_id_for(event_place)
 	if event_id == &"summer_exchange":
-		var exchange_hit: Dictionary = EventViewScript.hit_exchange(point, run, run.collectible_state)
-		match str(exchange_hit["action"]):
-			"exchange_prev":
-				run.collectible_state["summer_exchange_page"] = maxi(0, int(run.collectible_state.get("summer_exchange_page", 0)) - 1)
-			"exchange_next":
-				var owned_count: int = CollectibleCatalogScript.exchange_owned_candidates(run).size()
-				var max_page: int = maxi(0, ceili(float(owned_count) / 6.0) - 1)
-				run.collectible_state["summer_exchange_page"] = mini(max_page, int(run.collectible_state.get("summer_exchange_page", 0)) + 1)
-			EventViewScript.ACTION_EXCHANGE_SELECT:
-				var owned: Array[StringName] = CollectibleCatalogScript.exchange_owned_candidates(run)
-				var index: int = int(exchange_hit["index"])
-				if index >= 0 and index < owned.size():
-					var begun: Dictionary = flow.begin_summer_exchange(self, owned[index])
-					status_message = str(begun.get("message", ""))
-			EventViewScript.ACTION_EXCHANGE_CONFIRM:
-				var confirmed: Dictionary = flow.confirm_summer_exchange(self)
-				status_message = str(confirmed.get("message", ""))
-				if bool(confirmed.get("ok", false)):
-					# Flow has already committed the node and saved the settled run.
-					# The view only closes the overlay; a second save here could mask
-					# the transaction's real result with an unrelated write failure.
-					event_open = false
-					event_place = null
-			EventViewScript.ACTION_EXCHANGE_CANCEL:
-				if flow.cancel_summer_exchange_preview(self):
-					event_open = false
-					event_place = null
-				else:
-					status_message = "暂不交换的记录未能保存，请重试。"
-			_:
-				pass
+		SummerExchangeViewScript.handle_event_tap(self, point, flow)
 		return
 	var hit: Dictionary = EventViewScript.hit(point, EventCatalogScript.option_count(event_id), not event_result.is_empty())
 	match str(hit["action"]):

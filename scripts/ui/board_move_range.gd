@@ -24,7 +24,3 @@ static func cells(controller) -> Dictionary:
 static func visible_cells(controller, selected_skill: int, state: Dictionary) -> Dictionary:
 	if selected_skill >= 0 or str(state.get("move_actor_id", "")) != controller.active_character_id: return {}
 	return cells(controller)
-
-
-static func draw(canvas: CanvasItem, controller, selected_skill: int, state: Dictionary) -> void:
-	BoardOverlayRegion.draw(canvas, visible_cells(controller, selected_skill, state), BoardOverlayRegion.MOVE_FILL, BoardOverlayRegion.MOVE_LINE)

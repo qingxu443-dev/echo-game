@@ -27,11 +27,13 @@ static func draw(canvas: CanvasItem, controller, selected_skill: int, skill_bar:
 	# unchanged enemy movement arrows above any player selection fill.
 	BoardThreatViewScript.draw_hazard_tiles(canvas, controller, fx_state)
 	BoardThreatViewScript.draw_formation_links(canvas, controller, fx_state)
-	if fx_state.get("attack_tiles_visible", true): BoardThreatTiles.draw(canvas, controller, 0.0)
-	_draw_move_hints(canvas, controller, selected_skill, fx_state)
+	var attack := BoardThreatTiles.build(controller) if fx_state.get("attack_tiles_visible", true) else {}
+	BoardOverlayRegion.draw(canvas, attack, BoardOverlayRegion.ATTACK_FILL, BoardOverlayRegion.ATTACK_LINE)
+	var movement := BoardMoveRange.visible_cells(controller, selected_skill, fx_state)
+	BoardOverlayRegion.draw(canvas, movement, BoardOverlayRegion.MOVE_FILL, BoardOverlayRegion.MOVE_LINE)
 	_draw_hover_hint(canvas, controller, fx_state)
-	_draw_target_hints(canvas, controller, selected_skill, skill_bar, fx_state)
-	if fx_state.get("attack_tiles_visible", true): BoardThreatTiles.draw_boundaries(canvas, controller)
+	var skill_target := _draw_target_hints(canvas, controller, selected_skill, skill_bar, fx_state)
+	BoardOverlayRegion.draw_boundary(canvas, attack, BoardOverlayRegion.ATTACK_LINE, 3.2)
 	BoardThreatViewScript.draw_telegraphs(canvas, controller, fx_state, false)
 	BoardObjectsViewScript.draw_dropped_loot(canvas, controller, fx_state)
 	BoardObjectsViewScript.draw_depth_sorted_objects(canvas, controller, fx_state)
@@ -39,7 +41,20 @@ static func draw(canvas: CanvasItem, controller, selected_skill: int, skill_bar:
 	BoardThreatViewScript.draw_telegraph_labels(canvas, controller, fx_state)
 	BoardThreatViewScript.draw_popups(canvas, fx_state)
 	BoardThreatViewScript.draw_danger_vignette(canvas, controller, fx_state)
-	canvas.draw_string(ThemeDB.fallback_font, Vector2(332, 548), "红区：敌方攻击  红虚线：条件攻击  白箭头：敌方移动  点击角色显示绿区  淡黄区：技能范围", HORIZONTAL_ALIGNMENT_LEFT, 920, 12, P.TEXT_FAINT)
+	var hovered: Vector2i = fx_state.get("hover_cell", Vector2i(-1, -1))
+	var legend := overlay_legend(movement.has(hovered), attack.has(hovered), skill_target)
+	var font := ThemeDB.fallback_font
+	var text_size := DesktopDisplayPreferences.line_size(font, legend, 920, 12)
+	canvas.draw_string(font, Vector2(332, 548), legend, HORIZONTAL_ALIGNMENT_LEFT, 920, text_size, P.TEXT_FAINT)
+
+
+static func overlay_legend(can_move: bool, in_attack: bool, skill_target: bool) -> String:
+	var labels: PackedStringArray = []
+	if can_move: labels.append("可移动")
+	if in_attack: labels.append("敌方攻击范围")
+	if skill_target: labels.append("可选技能目标")
+	if not labels.is_empty(): return "悬停格 · " + " · ".join(labels)
+	return "红区：敌方攻击  红虚线：条件攻击  白箭头：敌方移动  点击角色显示绿区  淡黄区：技能范围"
 
 
 # --- 2.5D isometric stone slab grid -----------------------------------------
@@ -118,10 +133,6 @@ static func _draw_deploy_zone(canvas: CanvasItem, controller) -> void:
 			canvas.draw_string(ThemeDB.fallback_font, P.cell_center(cell) + Vector2(-16, 4), "就位%d" % placed[cell], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.GOLD_PALE)
 
 
-static func _draw_move_hints(canvas: CanvasItem, controller, selected_skill: int, fx_state: Dictionary) -> void:
-	BoardMoveRange.draw(canvas, controller, selected_skill, fx_state)
-
-
 static func _draw_hover_hint(canvas: CanvasItem, controller, fx_state: Dictionary) -> void:
 	if not fx_state.has("hover_cell"):
 		return
@@ -132,26 +143,28 @@ static func _draw_hover_hint(canvas: CanvasItem, controller, fx_state: Dictionar
 	P.draw_polyline_closed(canvas, pts, P.HOVER_LINE, 2.0)
 
 
-static func _draw_target_hints(canvas: CanvasItem, controller, selected_skill: int, skill_bar: Array, fx_state: Dictionary) -> void:
+static func _draw_target_hints(canvas: CanvasItem, controller, selected_skill: int, skill_bar: Array, fx_state: Dictionary) -> bool:
 	if controller.phase != controller.BattlePhase.PLAYER:
-		return
+		return false
 	if selected_skill < 0 or selected_skill >= skill_bar.size():
-		return
+		return false
 	var skill: Dictionary = skill_bar[selected_skill]
 	var mode := str(skill["mode"])
+	var hovered: Vector2i = fx_state.get("hover_cell", Vector2i(-1, -1))
 	if mode == "cell":
 		var definition = SkillRegistryScript.get_skill(StringName(str(skill["id"])))
 		if not SkillBarView.is_affordable(controller, skill):
-			return
+			return false
 		var aim_cells := {}
 		for y in range(controller.grid_size.y):
 			for x in range(controller.grid_size.x):
 				var cell := Vector2i(x, y)
 				if not SkillEffects.area_cells(controller, definition, cell).is_empty(): aim_cells[cell] = true
 		BoardOverlayRegion.draw_boundary(canvas, aim_cells, P.GOLD, 1.2)
-		var area := SkillEffects.area_cells(controller, definition, fx_state.get("hover_cell", Vector2i(-1, -1)))
+		var area := SkillEffects.area_cells(controller, definition, hovered)
 		BoardOverlayRegion.draw(canvas, area, BoardOverlayRegion.SKILL_FILL, BoardOverlayRegion.SKILL_LINE)
-		return
+		return not area.is_empty()
+	var hover_is_target := false
 	if mode == "actor":
 		var hero = controller.get_active_character()
 		var sid := str(skill["id"])
@@ -162,6 +175,7 @@ static func _draw_target_hints(canvas: CanvasItem, controller, selected_skill: i
 			var enemy_footprint: Dictionary = {}
 			for occupied_cell in enemy.occupied_cells():
 				enemy_footprint[occupied_cell] = true
+			hover_is_target = hover_is_target or enemy_footprint.has(hovered)
 			BoardOverlayRegion.draw(canvas, enemy_footprint, BoardOverlayRegion.SKILL_FILL, BoardOverlayRegion.SKILL_LINE)
 			var will_melee: bool = hero != null and (GridRulesScript.manhattan_distance(hero.cell, enemy.cell) == 1 or sid == "sakura_flowing_wind")
 			if will_melee and enemy.melee_tolerance_max > 0 and enemy.melee_tolerance + 1 >= enemy.melee_tolerance_max:
@@ -180,10 +194,10 @@ static func _draw_target_hints(canvas: CanvasItem, controller, selected_skill: i
 					if landing != Vector2i(-1, -1):
 						dash_aims[aim_cell] = true
 			BoardOverlayRegion.draw_boundary(canvas, dash_aims, P.GOLD, 1.2)
-			var hover_cell: Vector2i = fx_state.get("hover_cell", Vector2i(-1, -1))
-			var hover_landing := SkillEffects.flowing_wind_landing_cell(controller, skill_def, hover_cell)
+			var hover_landing := SkillEffects.flowing_wind_landing_cell(controller, skill_def, hovered)
 			if hover_landing != Vector2i(-1, -1):
 				BoardOverlayRegion.draw(canvas, {hover_landing: true}, BoardOverlayRegion.SKILL_FILL, BoardOverlayRegion.SKILL_LINE)
+				hover_is_target = true
 		if skill_def != null:
 			for b_cell in controller.beacons:
 				var b: Dictionary = controller.beacons[b_cell]
@@ -191,12 +205,15 @@ static func _draw_target_hints(canvas: CanvasItem, controller, selected_skill: i
 					continue
 				if CharacterSkillRuntimeScript.can_aim_ward_node(controller, skill_def, b_cell):
 					BoardOverlayRegion.draw(canvas, {b_cell: true}, BoardOverlayRegion.SKILL_FILL, BoardOverlayRegion.SKILL_LINE)
-		return
+					hover_is_target = hover_is_target or b_cell == hovered
 	if mode == "ally":
 		for actor_id in controller.actors:
 			if not can_target_ally(controller, skill_bar, str(skill["id"]), str(actor_id)):
 				continue
-			BoardOverlayRegion.draw(canvas, {controller.actors[actor_id].cell: true}, BoardOverlayRegion.SKILL_FILL, BoardOverlayRegion.SKILL_LINE)
+			var cell: Vector2i = controller.actors[actor_id].cell
+			BoardOverlayRegion.draw(canvas, {cell: true}, BoardOverlayRegion.SKILL_FILL, BoardOverlayRegion.SKILL_LINE)
+			hover_is_target = hover_is_target or cell == hovered
+	return hover_is_target
 
 
 # --- targeting predicates (single source of truth with BattleView & tests) ---

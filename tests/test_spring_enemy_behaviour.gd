@@ -184,6 +184,14 @@ func _test_summer_signature_actions_execute() -> void:
 	broken_mark.queue_free()
 
 
+func _fill_enemy_charges(battle) -> void:
+	for actor_id in battle.actors:
+		var actor = battle.actors[actor_id]
+		if actor.team == "enemy":
+			actor.skill_charge = actor.skill_charge_max
+	battle.intents = PlannerScript.plan(battle)
+
+
 ## Same setup with several enemies, so warden/ally pairs can share a board.
 ## The literal arrays are untyped, and start_encounter wants typed ones, so they
 ## are converted here rather than every call site declaring two more variables.

@@ -240,7 +240,8 @@ func confirm_summer_exchange(view) -> Dictionary:
 		# interruption resumes this exact settlement and can never reroll it.
 		pending["reward"] = String(reward)
 		state["summer_exchange_pending"] = pending
-		view._save()
+		if not view._save():
+			return {"ok": false, "message": "奖励已生成，但存档未成功；请勿离开游戏，稍后重试确认。"}
 	if not CollectibleCatalogScript.has_collectible(reward) or view.run.has_collectible(reward):
 		return {"ok": false, "message": "奖励已不可用，交易未执行。"}
 	if not view.run.remove_collectible(offered):

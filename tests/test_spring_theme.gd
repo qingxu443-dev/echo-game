@@ -13,6 +13,7 @@ func _run() -> void:
 	await _test_compendium_uses_live_catalogs()
 	await _test_enemy_roster_is_complete()
 	await _test_click_only_selects_a_drawn_row()
+	await _test_journey_archive_navigation()
 	await _test_navigation_and_map_handoff()
 
 
@@ -24,6 +25,41 @@ func _test_lobby_routes_to_theme() -> void:
 		"the spring theme scene resource exists")
 	_check(str(spring_entry.get("cta", "")) == "进入主题界面",
 		"the chapter card communicates the new intermediate destination")
+
+
+func _test_journey_archive_navigation() -> void:
+	var view = ThemeScript.new()
+	root.add_child(view)
+	await process_frame
+	view.size = Vector2(1280, 720)
+	var recent: Array = []
+	for index in JourneyArchive.MAX_HISTORY:
+		recent.append({"id": str(index), "region": "spring", "reason": "cleared", "mode": "normal", "layer": index})
+	view.archive = {"items": {}, "enemies": {}, "events": {}, "recent": recent}
+	view.open_page(view.PAGE_STORY)
+	_check(view.selected_index == 0 and view.list_scroll == 0, "the archive opens on the global discovery overview")
+	view._handle_click(Vector2(900, 301))
+	_check(view.selected_index == 1, "clicking the first visible journey selects its record")
+	var key := InputEventKey.new()
+	key.keycode = KEY_DOWN
+	key.pressed = true
+	for index in JourneyArchive.MAX_HISTORY:
+		view._unhandled_key_input(key)
+	_check(view.selected_index == JourneyArchive.MAX_HISTORY and view.list_scroll > 0,
+		"keyboard movement reveals every retained journey")
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	view._gui_input(wheel)
+	_check(view.list_scroll == JourneyArchive.MAX_HISTORY - view.ROWS_VISIBLE,
+		"mouse wheel scrolls the archive without changing the selected record")
+	view._handle_click(Vector2(900, 555))
+	_check(view.selected_index == JourneyArchive.MAX_HISTORY,
+		"clicking below the visible archive buttons does not select an off-screen journey")
+	view.open_page(view.PAGE_STORY)
+	_check(view.selected_index == 0 and view.list_scroll == 0, "reopening the archive returns to all discoveries")
+	view.queue_free()
+	await process_frame
 
 
 func _test_compendium_uses_live_catalogs() -> void:

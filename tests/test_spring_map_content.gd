@@ -27,6 +27,7 @@ func _run() -> void:
 	_test_filling_does_not_reshape_the_map()
 	_test_different_seeds_assign_differently()
 	_test_a_full_map_leaves_no_node_blank()
+	_test_summer_guarantees_both_special_events_on_separate_layers()
 
 
 func _test_every_combat_node_carries_a_real_encounter() -> void:
@@ -160,6 +161,32 @@ func _test_a_full_map_leaves_no_node_blank() -> void:
 			blank += 1
 	_check(blank == 0, "the degraded graph is filled too", "blank=%d" % blank)
 
+
+
+func _test_summer_guarantees_both_special_events_on_separate_layers() -> void:
+	var problems: Array[String] = []
+	for run_seed in range(SAMPLE_SEEDS):
+		var map := GeneratorScript.generate(run_seed, RealmScript.SUMMER)
+		ContentScript.fill(map, run_seed, RealmScript.SUMMER)
+		var mushroom_nodes: Array = []
+		var exchange_nodes: Array = []
+		for place in map.places_of(SpringPlace.Kind.EVENT):
+			if String(place.payload) == RealmScript.SUMMER_GUARANTEED_EVENT:
+				mushroom_nodes.append(place)
+			elif String(place.payload) == RealmScript.SUMMER_EXCHANGE_EVENT:
+				exchange_nodes.append(place)
+		if mushroom_nodes.size() != 1 or exchange_nodes.size() != 1:
+			problems.append("seed %d mushroom=%d exchange=%d" % [run_seed, mushroom_nodes.size(), exchange_nodes.size()])
+			continue
+		var mushroom = mushroom_nodes[0]
+		var exchange = exchange_nodes[0]
+		if mushroom.layer == exchange.layer:
+			problems.append("seed %d both special events share layer %d" % [run_seed, mushroom.layer])
+		if not map.reachable_from_entry().has(mushroom.id) or not map.reachable_to_boss().has(mushroom.id):
+			problems.append("seed %d mushroom is not on a complete route" % run_seed)
+		if not map.reachable_from_entry().has(exchange.id) or not map.reachable_to_boss().has(exchange.id):
+			problems.append("seed %d exchange is not on a complete route" % run_seed)
+	_check(problems.is_empty(), "Summer always places one mushroom secret and one exchange on separate reachable layers", str(problems.slice(0, 6)))
 
 func _filled(run_seed: int) -> SpringRunMap:
 	var map := GeneratorScript.generate(run_seed)

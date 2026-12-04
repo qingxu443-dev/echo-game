@@ -206,7 +206,14 @@ func begin_summer_exchange(view, surrendered: StringName) -> Dictionary:
 		return {"ok": false, "message": "这局的交易已经开始，不能更换交出的藏品。"}
 	state["summer_exchange_started"] = true
 	state["summer_exchange_pending"] = {"offered": String(surrendered)}
-	view._save()
+	# Reuse the map event restoration path so an interrupted preview reopens
+	# on the same exchange node after loading the run.
+	view.run.pending_event = {"place": String(view.event_place.id), "result": {}}
+	if not view._save():
+		state.erase("summer_exchange_started")
+		state.erase("summer_exchange_pending")
+		view.run.pending_event.clear()
+		return {"ok": false, "message": "交易状态未能保存，请重试。"}
 	return {"ok": true, "offered": surrendered, "message": "已选定交出的藏品。确认交换后才会抽取奖励。"}
 
 
@@ -245,6 +252,7 @@ func confirm_summer_exchange(view) -> Dictionary:
 	state.erase("summer_exchange_pending")
 	state["summer_exchange_used"] = true
 	state["summer_exchange_result"] = {"offered": String(offered), "reward": String(reward)}
+	view.run.pending_event.clear()
 	view._save()
 	return {"ok": true, "offered": offered, "reward": reward, "message": "交出「%s」，获得「%s」。%s" % [CollectibleCatalogScript.name_of(offered), CollectibleCatalogScript.name_of(reward), note]}
 

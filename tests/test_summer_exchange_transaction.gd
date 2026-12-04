@@ -101,8 +101,10 @@ func _test_refusal_save_failure_rolls_back() -> void:
 	_check(view.run != null and view.event_place != null, "refusal fixture is ready")
 	if view.event_place == null:
 		return
+	var offered := _owned_candidate()
+	_check(offered != &"" and view.run.grant_collectible(offered), "refusal fixture owns a tradable passive")
 	var flow := FlowScript.new()
-	_check(bool(flow.begin_summer_exchange(view, _owned_candidate()).get("ok", false)), "refusal fixture opens a pending preview")
+	_check(bool(flow.begin_summer_exchange(view, offered).get("ok", false)), "refusal fixture opens a pending preview")
 	view.save_results = [false]
 	var refused := flow.cancel_summer_exchange_preview(view)
 	_check(not refused, "a refusal whose save fails is not committed")

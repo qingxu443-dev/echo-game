@@ -385,7 +385,10 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 				"available":
 					outcome["message"] += " 下一层：%s，正在前往。" % str(transition.get("next_region_name", ""))
 				"content_unavailable":
-					outcome["message"] += " %s已解锁，但区域内容尚未开放，本次探索结束。" % str(transition.get("next_region_name", "下一层"))
+					if run.region_id == RealmContent.SUMMER:
+						outcome["message"] += " 秋之境暂未开放，本次探索结束。"
+					else:
+						outcome["message"] += " %s已解锁，但区域内容尚未开放，本次探索结束。" % str(transition.get("next_region_name", "下一层"))
 				"dew_incomplete":
 					var missing: Array = transition.get("missing_dew", [])
 					var names: Array[String] = []
@@ -393,7 +396,10 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 						names.append(RealmContent.dew_name_of(str(dew_kind)))
 					outcome["message"] += " 终章需要集齐四时花露，还差：%s。" % "、".join(PackedStringArray(names))
 				_:
-					outcome["message"] += " 下一层：%s尚未解锁，当前探索结束。" % str(transition.get("next_region_name", "后续区域"))
+					if run.region_id == RealmContent.SUMMER:
+						outcome["message"] += " 秋之境暂未开放，本次探索结束。"
+					else:
+						outcome["message"] += " 下一层：%s尚未解锁，当前探索结束。" % str(transition.get("next_region_name", "后续区域"))
 			if run.region_id == RealmContent.SUMMER:
 				# This release ends after the Summer boss. Autumn may have data in the
 				# repository, but it is not part of this playable run yet.
@@ -403,7 +409,6 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 				outcome["region_transition"] = transition
 				run.finish_run("summer_cleared")
 				outcome["finished_run"] = true
-				outcome["message"] += " 秋之境暂未开放，本局未尽之春结束。"
 			elif not travelled:
 				run.finish_run("cleared")
 				outcome["finished_run"] = not bool(transition.get("can_enter", false))

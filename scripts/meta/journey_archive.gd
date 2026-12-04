@@ -30,7 +30,23 @@ static func read(path: String = PATH) -> Dictionary:
 		for key in ["id", "region", "reason", "mode"]:
 			if not entry.get(key) is String: return {}
 		if not entry.get("layer") is float and not entry.get("layer") is int: return {}
+		if entry.has("memory_choices") and not _valid_memory_choices(entry.memory_choices): return {}
 	return parsed
+
+
+static func _option_index(value: Variant) -> int:
+	if not (value is int or value is float) or not is_finite(float(value)): return -1
+	var index := int(value)
+	return index if index >= 0 and value == index else -1
+
+
+static func _valid_memory_choices(choices: Variant) -> bool:
+	if not choices is Dictionary: return false
+	for id in choices:
+		var choice: Variant = choices[id]
+		if not id is String or not choice is Dictionary or _option_index(choice.get("option")) < 0:
+			return false
+	return true
 
 
 static func record(run: SpringRun, encounter: StringName = &"", path: String = PATH) -> bool:
@@ -51,16 +67,17 @@ static func project(run: SpringRun, saved: Dictionary, encounter: StringName = &
 		_discover(archive.items, String(id), region, source)
 	for id in run.items:
 		_discover(archive.items, String(id), region, source)
+	var memory_choices := {}
 	for id in run.event_log:
 		var event_id := StringName(id)
 		if not SpringEventCatalog.has_event(event_id): continue
 		var event: Variant = run.event_log[id]
 		if not event is Dictionary: continue
-		var raw_option: Variant = event.get("option")
-		if not (raw_option is int or raw_option is float) or raw_option != int(raw_option): continue
-		var option := int(raw_option)
+		var option := _option_index(event.get("option"))
 		if option >= 0 and option < SpringEventCatalog.option_count(event_id):
 			_discover(archive.events, String(id), region, SpringEventCatalog.option_label(event_id, option))
+			if run.region_id == RealmContent.SPRING and SpringMemoryThread.THREAD.has(String(id)):
+				memory_choices[String(id)] = {"option": option}
 	if run.map != null:
 		for node_id in run.completed:
 			var node := run.map.node(StringName(node_id))
@@ -69,7 +86,7 @@ static func project(run: SpringRun, saved: Dictionary, encounter: StringName = &
 	if not encounter.is_empty():
 		_record_encounter(archive, encounter, region)
 	if run.finished:
-		_record_finished(archive.recent, run)
+		_record_finished(archive.recent, run, memory_choices)
 	return archive
 
 
@@ -83,17 +100,22 @@ static func _discover(section: Dictionary, id: String, region: String, source: S
 		section[id] = {"region": region, "source": source}
 
 
-static func _record_finished(recent: Array, run: SpringRun) -> void:
+static func _record_finished(recent: Array, run: SpringRun, memory_choices: Dictionary) -> void:
 	var id := run.journey_id
 	var mode := "hard" if run.route_plan != null and run.route_plan.hard_mode else "normal"
 	if id.is_empty(): id = "legacy:%d:%s" % [run.seed_value, mode]
 	id += ":" + String(run.region_id)
 	for old in recent:
-		if old.id == id: return
-	recent.push_front({
+		if old.id != id: continue
+		if run.region_id == RealmContent.SPRING and not run.journey_id.is_empty() and not old.has("memory_choices"):
+			old["memory_choices"] = memory_choices
+		return
+	var entry := {
 		"id": id, "region": String(run.region_id), "reason": run.finish_reason,
 		"mode": mode, "layer": run.layer_here(),
-	})
+	}
+	if run.region_id == RealmContent.SPRING: entry["memory_choices"] = memory_choices
+	recent.push_front(entry)
 	if recent.size() > MAX_HISTORY: recent.pop_back()
 
 

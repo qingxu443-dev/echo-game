@@ -224,8 +224,16 @@ func _category_rect(index: int, enemy: bool = false) -> Rect2:
 	return _r(838 + float(index) * 84.0, 142, 80, 34)
 
 
+func _list_count() -> int:
+	match page:
+		PAGE_COLLECTIBLES: return filtered_collectibles().size()
+		PAGE_ENEMIES: return filtered_enemies().size()
+		PAGE_STORY: return SpringJourneyArchiveView.row_count(archive)
+	return 0
+
+
 func _move_selection(direction: int) -> void:
-	var count := filtered_collectibles().size() if page == PAGE_COLLECTIBLES else filtered_enemies().size()
+	var count := _list_count()
 	if count <= 0:
 		return
 	selected_index = clampi(selected_index + direction, 0, count - 1)
@@ -250,13 +258,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			else:
 				return_to_lobby()
 			get_viewport().set_input_as_handled()
-		KEY_UP:
-			if page in [PAGE_COLLECTIBLES, PAGE_ENEMIES]:
-				_move_selection(-1)
-				get_viewport().set_input_as_handled()
-		KEY_DOWN:
-			if page in [PAGE_COLLECTIBLES, PAGE_ENEMIES]:
-				_move_selection(1)
+		KEY_UP, KEY_DOWN:
+			if page != PAGE_HOME:
+				_move_selection(-1 if event.keycode == KEY_UP else 1)
 				get_viewport().set_input_as_handled()
 		KEY_ENTER, KEY_KP_ENTER:
 			if page == PAGE_HOME:
@@ -273,7 +277,7 @@ func _gui_input(event: InputEvent) -> void:
 			_touch_start_position = event.position
 		else:
 			var drag_y: float = event.position.y - _touch_start_position.y
-			if page in [PAGE_COLLECTIBLES, PAGE_ENEMIES] and absf(drag_y) >= 32.0:
+			if page != PAGE_HOME and absf(drag_y) >= 32.0:
 				_scroll_list_by_touch(drag_y)
 			else:
 				_handle_click(event.position)
@@ -284,16 +288,9 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and _touch_mouse_suppressed:
 		accept_event()
 		return
-	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP and page in [PAGE_COLLECTIBLES, PAGE_ENEMIES]:
-			list_scroll = maxi(0, list_scroll - 1)
-			queue_redraw()
-			accept_event()
-			return
-		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN and page in [PAGE_COLLECTIBLES, PAGE_ENEMIES]:
-			var count := filtered_collectibles().size() if page == PAGE_COLLECTIBLES else filtered_enemies().size()
-			list_scroll = mini(maxi(0, count - ROWS_VISIBLE), list_scroll + 1)
-			queue_redraw()
+	if event is InputEventMouseButton and event.pressed and page != PAGE_HOME:
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			_scroll_rows(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
 			accept_event()
 			return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
@@ -302,11 +299,13 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _scroll_list_by_touch(drag_y: float) -> void:
-	var count: int = filtered_collectibles().size() if page == PAGE_COLLECTIBLES else filtered_enemies().size()
-	var max_scroll: int = maxi(0, count - ROWS_VISIBLE)
 	var rows: int = maxi(1, roundi(absf(drag_y) / 48.0))
 	var direction: int = 1 if drag_y < 0.0 else -1
-	list_scroll = clampi(list_scroll + direction * rows, 0, max_scroll)
+	_scroll_rows(direction * rows)
+
+
+func _scroll_rows(rows: int) -> void:
+	list_scroll = clampi(list_scroll + rows, 0, maxi(0, _list_count() - ROWS_VISIBLE))
 	queue_redraw()
 
 
@@ -353,36 +352,27 @@ func _handle_click(point: Vector2) -> void:
 			confirm_open = true
 			queue_redraw()
 		return
-	if page == PAGE_COLLECTIBLES:
-		for i in range(filter_tabs().size()):
-			if _category_rect(i).has_point(point):
-				collectible_filter = filter_tabs()[i]
-				selected_index = 0
-				list_scroll = 0
-				queue_redraw()
-				return
-		var entries := filtered_collectibles()
-		for i in range(_visible_rows(entries)):
-			var index := list_scroll + i
-			if _list_row_rect(index).has_point(point):
-				selected_index = index
-				queue_redraw()
-				return
-	elif page == PAGE_ENEMIES:
-		for i in range(3):
-			if _category_rect(i, true).has_point(point):
-				enemy_filter = ["普通", "精英", "首领"][i]
-				selected_index = 0
-				list_scroll = 0
-				queue_redraw()
-				return
-		var entries := filtered_enemies()
-		for i in range(_visible_rows(entries)):
-			var index := list_scroll + i
-			if _list_row_rect(index).has_point(point):
-				selected_index = index
-				queue_redraw()
-				return
+	if page == PAGE_STORY:
+		var archive_row := SpringJourneyArchiveView.clicked_row(self, point)
+		if archive_row >= 0:
+			selected_index = archive_row
+			queue_redraw()
+		return
+	var enemy_page := page == PAGE_ENEMIES
+	var tabs: Array = ["普通", "精英", "首领"] if enemy_page else filter_tabs()
+	for i in range(tabs.size()):
+		if _category_rect(i, enemy_page).has_point(point):
+			if enemy_page: enemy_filter = tabs[i]
+			else: collectible_filter = tabs[i]
+			selected_index = 0
+			list_scroll = 0
+			queue_redraw()
+			return
+	for index in range(list_scroll, mini(list_scroll + ROWS_VISIBLE, _list_count())):
+		if _list_row_rect(index).has_point(point):
+			selected_index = index
+			queue_redraw()
+			return
 
 
 func _draw() -> void:

@@ -54,6 +54,12 @@ const SPRING_COMMON_DEFINITIONS: Array = [
 	PETAL_WARRIOR_DEFINITION, PETAL_ARCHER_DEFINITION, WITHERED_GUARD_DEFINITION,
 	WIND_RANGER_DEFINITION, SPRING_BLIGHT_DEFINITION,
 ]
+const SUMMER_COMMON_DEFINITIONS: Array = [
+	preload("res://data/enemies/summer_mantis.tres"),
+	preload("res://data/enemies/summer_cicada.tres"),
+	preload("res://data/enemies/summer_shellback.tres"),
+	preload("res://data/enemies/summer_sunbee.tres"),
+]
 const SPRING_ELITE_DEFINITIONS: Array = [
 	CRIMSON_SWORD_GUARD_DEFINITION, HUNDRED_BLOOM_SNIPER_DEFINITION, ANCIENT_BULWARK_DEFINITION,
 	GALE_BLADE_DEFINITION, ROTTEN_BLOSSOM_WITCH_DEFINITION, SAKURA_BEAST_DEFINITION,
@@ -68,6 +74,7 @@ static func definitions() -> Array:
 	var all: Array = []
 	all.append_array(PROTOTYPE_DEFINITIONS)
 	all.append_array(SPRING_COMMON_DEFINITIONS)
+	all.append_array(SUMMER_COMMON_DEFINITIONS)
 	all.append_array(SPRING_ELITE_DEFINITIONS)
 	all.append_array(SPRING_BOSS_DEFINITIONS)
 	return all

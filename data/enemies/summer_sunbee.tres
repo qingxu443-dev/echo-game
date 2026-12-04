@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"summer_sunbee"
+display_name_zh = "炽针蜂"
+glyph = "蜂"
+health = 1450
+attack = 1050
+defense = 180
+magic_resistance = 250
+actions = Array[StringName]([&"lock_on", &"aimed_shot", &"light_shot", &"pursuit"])
+move_steps = 2

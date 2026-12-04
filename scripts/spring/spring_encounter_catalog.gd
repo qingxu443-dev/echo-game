@@ -59,15 +59,15 @@ const ENCOUNTERS := {
 ## 夏之境：日头、蝉声与骤雨。比春之境更密（十日最长），前排多是快单位，
 ## 后排点射成对出现——夏天不缺人，缺的是喘气的空档。
 const SUMMER_ENCOUNTERS := {
-	"S001": {"title": "蝉声初起", "difficulty": DIFFICULTY_EASY, "roster": ["petal_archer", "petal_archer", "petal_warrior"]},
-	"S002": {"title": "旱地行者", "difficulty": DIFFICULTY_NORMAL, "roster": ["wind_ranger", "petal_warrior", "withered_guard"]},
-	"S003": {"title": "烈日哨岗", "difficulty": DIFFICULTY_NORMAL, "roster": ["hundred_bloom_sniper", "petal_archer", "petal_warrior"]},
-	"S004": {"title": "雷雨低鸣", "difficulty": DIFFICULTY_NORMAL, "roster": ["spring_blight", "spring_blight", "petal_archer"]},
-	"S005": {"title": "热风猎队", "difficulty": DIFFICULTY_NORMAL, "roster": ["gale_blade", "wind_ranger", "wind_ranger"]},
-	"S006": {"title": "焦土守卫", "difficulty": DIFFICULTY_HARD, "roster": ["sakura_beast", "withered_guard", "petal_warrior"]},
-	"S007": {"title": "正午围猎", "difficulty": DIFFICULTY_HARD, "roster": ["crimson_sword_guard", "hundred_bloom_sniper", "petal_archer"]},
-	"S008": {"title": "蝉蜕之阵", "difficulty": DIFFICULTY_HARD, "roster": ["rotten_blossom_witch", "spring_blight", "spring_blight"]},
-	"S009": {"title": "长夏无尽", "difficulty": DIFFICULTY_HARD, "roster": ["gale_blade", "sakura_beast", "wind_ranger", "petal_warrior"]},
+	"S001": {"title": "蝉声初起", "difficulty": DIFFICULTY_EASY, "roster": ["summer_cicada", "summer_mantis"]},
+	"S002": {"title": "旱地行者", "difficulty": DIFFICULTY_NORMAL, "roster": ["summer_mantis", "summer_mantis", "summer_shellback"]},
+	"S003": {"title": "烈日哨岗", "difficulty": DIFFICULTY_NORMAL, "roster": ["summer_sunbee", "summer_mantis", "summer_mantis"]},
+	"S004": {"title": "雷雨低鸣", "difficulty": DIFFICULTY_NORMAL, "roster": ["summer_cicada", "summer_cicada", "summer_sunbee"]},
+	"S005": {"title": "热风猎队", "difficulty": DIFFICULTY_NORMAL, "roster": ["summer_mantis", "summer_sunbee", "summer_sunbee"]},
+	"S006": {"title": "焦土守卫", "difficulty": DIFFICULTY_HARD, "roster": ["summer_shellback", "summer_cicada", "summer_mantis"]},
+	"S007": {"title": "正午围猎", "difficulty": DIFFICULTY_HARD, "roster": ["summer_sunbee", "summer_mantis", "summer_mantis", "summer_cicada"]},
+	"S008": {"title": "蝉蜕之阵", "difficulty": DIFFICULTY_HARD, "roster": ["summer_shellback", "summer_cicada", "summer_cicada"]},
+	"S009": {"title": "长夏无尽", "difficulty": DIFFICULTY_HARD, "roster": ["summer_mantis", "summer_cicada", "summer_shellback", "summer_sunbee"]},
 }
 
 ## §14 elite table. 1-2 elites plus 2-3 ordinary enemies, 3-5 total.

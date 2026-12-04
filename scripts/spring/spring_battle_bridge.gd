@@ -411,7 +411,7 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 						outcome["message"] += " 秋之境暂未开放，本次探索结束。"
 					else:
 						outcome["message"] += " 下一层：%s尚未解锁，当前探索结束。" % str(transition.get("next_region_name", "后续区域"))
-			elif not travelled:
+			if not travelled:
 				run.finish_run("cleared")
 				outcome["finished_run"] = not bool(transition.get("can_enter", false))
 		_:

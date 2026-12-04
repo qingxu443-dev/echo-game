@@ -11,7 +11,9 @@ extends Control
 ## screenshot is a valid bug report.
 const P = preload("res://scripts/ui/theme_palette.gd")
 const EventViewScript = preload("res://scripts/spring/spring_event_view.gd")
+const SummerExchangeViewScript = preload("res://scripts/spring/spring_map_exchange_view.gd")
 const ShopViewScript = preload("res://scripts/spring/spring_shop_view.gd")
+const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const EventCatalogScript = preload("res://scripts/spring/spring_event_catalog.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const CollectibleOverlayViewScript = preload("res://scripts/spring/spring_collectible_overlay_view.gd")
@@ -160,7 +162,10 @@ func _draw() -> void:
 	if run.finished:
 		_draw_finished()
 	if event_open:
-		EventViewScript.draw(self, run, _event_id_for(event_place), event_result)
+		if _event_id_for(event_place) == &"summer_exchange":
+			EventViewScript.draw_exchange(self, run, run.collectible_state)
+		else:
+			EventViewScript.draw(self, run, _event_id_for(event_place), event_result)
 	elif shop_open:
 		ShopViewScript.draw(self, run.shop, run, shop_tab, shop_sell_page, shop_message)
 	elif not run.reward_choices.is_empty():
@@ -475,13 +480,11 @@ func _reveal_hidden_place() -> void:
 		status_message += " 地图上多出一处「隐秘之地」。"
 		return
 	status_message += " 地图上已经没有能藏东西的地方了。"
-
-func reward_card_rect(index: int) -> Rect2:
-	return CollectibleOverlayViewScript.reward_card_rect(index)
-
-
 func _handle_event_tap(point: Vector2) -> void:
 	var event_id := _event_id_for(event_place)
+	if event_id == &"summer_exchange":
+		SummerExchangeViewScript.handle_event_tap(self, point, flow)
+		return
 	var hit: Dictionary = EventViewScript.hit(point, EventCatalogScript.option_count(event_id), not event_result.is_empty())
 	match str(hit["action"]):
 		EventViewScript.ACTION_OPTION:

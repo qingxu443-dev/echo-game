@@ -34,6 +34,8 @@ const START_DISTANCE := 6
 
 func _run() -> void:
 	_test_every_enemy_advances_or_strikes()
+	_test_summer_enemies_advance_or_strike()
+	_test_summer_signature_actions_execute()
 	_test_move_steps_come_from_the_profile()
 	_test_elite_and_boss_movement_matches_the_document()
 	_test_bosses_are_not_statues()
@@ -84,6 +86,110 @@ func _spawn(archetype: String, hero_cell: Vector2i, enemy_cell: Vector2i):
 	battle.beacons.clear()
 	battle.intents = PlannerScript.plan(battle)
 	return battle
+
+
+const SUMMER_ARCHETYPES := [
+	"summer_mantis", "summer_cicada", "summer_shellback", "summer_sunbee",
+]
+
+
+func _test_summer_enemies_advance_or_strike() -> void:
+	var checked := 0
+	for archetype in SUMMER_ARCHETYPES:
+		var battle = _spawn(archetype, HERO_CELL, ENEMY_CELL)
+		var hero = battle.get_defender()
+		var start_health: int = hero.health
+		for turn in range(4):
+			if battle.phase == battle.BattlePhase.FINISHED:
+				break
+			battle.end_player_turn()
+		var enemy = battle.get_actor(String(archetype) + "_00")
+		_check(enemy != null, "%s remains a valid summer actor" % archetype)
+		if enemy != null:
+			checked += 1
+			var distance := GridRulesScript.manhattan_distance(enemy.cell, HERO_CELL)
+			_check(distance < START_DISTANCE or hero.health < start_health,
+				"%s closes or attacks within four turns" % archetype,
+				"distance=%d health=%d->%d" % [distance, start_health, hero.health])
+		battle.queue_free()
+	_check(checked == SUMMER_ARCHETYPES.size(), "all four summer archetypes are exercised")
+
+
+func _test_summer_signature_actions_execute() -> void:
+	var mantis = _spawn("summer_mantis", Vector2i(1, 3), Vector2i(4, 3))
+	_fill_enemy_charges(mantis)
+	var dash = _intent_for_actor(mantis, "summer_mantis_00")
+	_check(dash != null and dash.action_id == "summer_dash", "the sun-mantis telegraphs its path raid")
+	_check(dash != null and not dash.move_path.is_empty(), "the sun-mantis telegraph includes its actual movement path")
+	var mantis_hero = mantis.get_defender()
+	var mantis_health := mantis_hero.health
+	mantis.end_player_turn()
+	_check(mantis_hero.health < mantis_health, "the telegraphed mantis raid resolves against its marked target")
+	mantis.queue_free()
+
+
+	var cicada = _spawn("summer_cicada", Vector2i(3, 3), Vector2i(5, 3))
+	_fill_enemy_charges(cicada)
+	var pulse = _intent_for_actor(cicada, "summer_cicada_00")
+	_check(pulse != null and pulse.action_id == "thunder_pulse", "the cicada telegraphs its dedicated thunder pulse")
+	_check(pulse != null and pulse.affected_cells.size() == 3, "the thunder pulse marks exactly three cells")
+	_check(pulse != null and pulse.hazard_cells == pulse.affected_cells and pulse.hazard_kind == "aftershock",
+		"the telegraph promises aftershock on exactly the struck cells")
+	cicada.end_player_turn()
+	var aftershock_cells := 0
+	for hazard_cell in cicada.hazards:
+		if str(cicada.hazards[hazard_cell].get("kind", "")) == "aftershock":
+			aftershock_cells += 1
+	_check(aftershock_cells == (pulse.hazard_cells.size() if pulse != null else 0),
+		"execution lays the same aftershock cells that the telegraph showed")
+	cicada.queue_free()
+
+
+	var shell = _spawn("summer_shellback", Vector2i(1, 3), Vector2i(2, 3))
+	_fill_enemy_charges(shell)
+	var guard = _intent_for_actor(shell, "summer_shellback_00")
+	_check(guard != null and guard.action_id == "shell_guard", "the shellback telegraphs its unique shell guard")
+	shell.end_player_turn()
+	var shell_actor = shell.get_actor("summer_shellback_00")
+	_check(shell_actor.shield > 0, "the shellback receives a real shield when the stance resolves")
+	shell.end_player_turn()
+	_check(shell_actor.shield > 0, "the shell guard lasts through the following player turn")
+	shell.end_player_turn()
+	_check(shell_actor.shield == 0, "the shell guard expires after one complete player turn")
+	shell.queue_free()
+
+	var bee = _spawn("summer_sunbee", Vector2i(1, 3), Vector2i(5, 3))
+	_fill_enemy_charges(bee)
+	var mark = _intent_for_actor(bee, "summer_sunbee_00")
+	_check(mark != null and mark.action_id == "sun_mark", "the sun-bee telegraphs a delayed mark")
+	bee.end_player_turn()
+	var bee_actor = bee.get_actor("summer_sunbee_00")
+	_check(bee_actor.lock_target_id == bee.get_defender().actor_id, "the mark persists on the enemy until the next enemy phase")
+	var shot = _intent_for_actor(bee, "summer_sunbee_00")
+	_check(shot != null and shot.action_id == "sun_pierce", "the marked target receives a separate next-turn shot telegraph")
+	var bee_hero = bee.get_defender()
+	var bee_health := bee_hero.health
+	bee.end_player_turn()
+	_check(bee_hero.health < bee_health, "the delayed shot resolves after the response turn")
+	bee.queue_free()
+
+	var broken_mark = _spawn("summer_sunbee", Vector2i(1, 3), Vector2i(5, 3))
+	_fill_enemy_charges(broken_mark)
+	var stale_mark = _intent_for_actor(broken_mark, "summer_sunbee_00")
+	broken_mark.blocked_cells[Vector2i(3, 3)] = true
+	broken_mark.end_player_turn()
+	var broken_bee_actor = broken_mark.get_actor("summer_sunbee_00")
+	_check(stale_mark.cancel_reason == "lock_target_line_blocked", "a sun mark cancels if its line of sight breaks before resolution")
+	_check(broken_bee_actor.lock_target_id.is_empty(), "a blocked mark does not leave a hidden tracking target")
+	broken_mark.queue_free()
+
+
+func _fill_enemy_charges(battle) -> void:
+	for actor_id in battle.actors:
+		var actor = battle.actors[actor_id]
+		if actor.team == "enemy":
+			actor.skill_charge = actor.skill_charge_max
+	battle.intents = PlannerScript.plan(battle)
 
 
 ## Same setup with several enemies, so warden/ally pairs can share a board.

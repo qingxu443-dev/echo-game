@@ -22,6 +22,7 @@ const ABSOLUTE_GUARD_COUNTER_MULTIPLIER: float = 1.5
 ## Same six-cell reach the planner uses for 百花锁命. Kept here because the shot
 ## is re-checked against the live board; changing one without the other would let
 ## the telegraph promise a shot the resolver then refuses.
+const LOCK_ON_MIN_RANGE: int = 2
 const LOCK_ON_MAX_RANGE: int = 6
 const ROT_CURSE_MAX_RANGE: int = 4
 ## "持续至下一敌方行动阶段结束" (§14): two enemy-phase ticks, the one that
@@ -61,7 +62,7 @@ static func resolve_one_active(battle) -> bool:
 		match intent.action_id:
 			"basic_melee", "light_shot", "echo_bolt":
 				_tile_locked_attack(battle, intent)
-			"ground_pulse", "charged_strike", "aimed_shot", "blight_field", "spring_bloom", "sakura_shock":
+			"ground_pulse", "charged_strike", "aimed_shot", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse":
 				_area_attack(battle, intent)
 			"pursuit":
 				_pursuit(battle, intent)
@@ -69,11 +70,13 @@ static func resolve_one_active(battle) -> bool:
 				_ward_ally(battle, intent)
 			"ward_stance":
 				_ward_stance(battle, intent)
-			"lock_on":
+			"shell_guard":
+				_summer_shell_guard(battle, intent)
+			"lock_on", "sun_mark":
 				_lock_on(battle, intent)
-			"locked_shot":
+			"locked_shot", "sun_pierce":
 				_locked_shot(battle, intent)
-			"shadow_raid":
+			"shadow_raid", "summer_dash":
 				_shadow_raid(battle, intent)
 			"rot_curse":
 				_rot_curse(battle, intent)
@@ -174,7 +177,7 @@ static func redirect_to_guardian(battle, intent, guardian_id: String) -> void:
 	# geometry; moving an entire blast would silently change the enemy skill.
 	if intent.target_mode != BattleIntentScript.TargetMode.ACTOR_LOCKED and intent.target_mode != BattleIntentScript.TargetMode.TILE_LOCKED:
 		return
-	if intent.action_id in ["wait", "pursuit", "ward_ally", "ward_stance", "lock_on"]:
+	if intent.action_id in ["wait", "pursuit", "ward_ally", "ward_stance", "lock_on", "sun_mark"]:
 		return
 	var target = actors[guardian_id]
 	intent.target_actor_id = guardian_id
@@ -277,7 +280,7 @@ static func _tile_locked_attack(battle, intent) -> void:
 static func _area_attack(battle, intent) -> void:
 	var actors = battle.actors
 	var source = actors.get(intent.source_actor_id)
-	if intent.action_id in ["charged_strike", "aimed_shot", "ground_pulse", "blight_field", "spring_bloom", "sakura_shock"] and source != null:
+	if intent.action_id in ["charged_strike", "aimed_shot", "ground_pulse", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse"] and source != null:
 		source.skill_charge = 0
 	var hit_any := false
 	var targets: Array[String] = []
@@ -361,6 +364,24 @@ static func _ward_stance(battle, intent) -> void:
 	)
 
 
+## 夏之境蜕甲：护盾只覆盖接下来一个完整玩家回合。
+static func _summer_shell_guard(battle, intent) -> void:
+	var source = battle.actors.get(intent.source_actor_id)
+	if source == null or not source.is_alive():
+		intent.cancel("source_defeated")
+		return
+	if source.shield > 0:
+		intent.cancel("shell_already_guarded")
+		return
+	var granted: int = source.grant_shield(intent.damage)
+	source.shield_expiry_turn = battle.turn_number + 2
+	if source.skill_charge_max > 0:
+		source.skill_charge = 0
+	intent.mark_resolved()
+	battle._emit_event("enemy_shell_guard_raised", intent.source_actor_id, intent.source_actor_id,
+		"requested=%d shield=%d expires=%d" % [intent.damage, granted, source.shield_expiry_turn])
+
+
 ## 百花锁命 第一段: record the mark on the archer and spend its charge. The mark
 ## is not a status on the hero - it is the archer's own intent, so a dead archer
 ## takes the threat with it and nothing has to sweep the hero's status list.
@@ -374,11 +395,20 @@ static func _lock_on(battle, intent) -> void:
 	if target == null or not target.is_alive() or target.team != "player":
 		intent.cancel("lock_target_gone")
 		return
+	var distance: int = GridRulesScript.manhattan_distance(source.cell, target.cell)
+	if distance < LOCK_ON_MIN_RANGE or distance > LOCK_ON_MAX_RANGE:
+		intent.cancel("lock_target_out_of_range")
+		battle._emit_event("enemy_action_missed", intent.source_actor_id, intent.target_actor_id, "action=%s reason=out_of_range" % intent.action_id)
+		return
+	if not GridRulesScript.has_clear_line_of_sight(source.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers(intent.source_actor_id)):
+		intent.cancel("lock_target_line_blocked")
+		battle._emit_event("enemy_action_missed", intent.source_actor_id, intent.target_actor_id, "action=%s reason=line_blocked" % intent.action_id)
+		return
 	source.lock_target_id = intent.target_actor_id
 	if source.skill_charge_max > 0:
 		source.skill_charge = 0
 	intent.mark_resolved()
-	battle._emit_event("enemy_lock_on", intent.source_actor_id, intent.target_actor_id, "action=lock_on")
+	battle._emit_event("enemy_lock_on", intent.source_actor_id, intent.target_actor_id, "action=%s" % intent.action_id)
 
 
 ## 百花锁命 第二段: the strengthened arrow. Unlike an ordinary actor-locked
@@ -403,9 +433,9 @@ static func _locked_shot(battle, intent) -> void:
 		_break_lock(battle, source, intent, "lock_sight_broken")
 		return
 	source.lock_target_id = ""
-	battle._apply_damage(target.actor_id, intent.damage, intent.source_actor_id, "locked_shot", intent.damage_type, true, intent.intent_id)
+	battle._apply_damage(target.actor_id, intent.damage, intent.source_actor_id, intent.action_id, intent.damage_type, true, intent.intent_id)
 	intent.mark_resolved()
-	battle._emit_event("enemy_action_resolved", intent.source_actor_id, target.actor_id, "locked_shot")
+	battle._emit_event("enemy_action_resolved", intent.source_actor_id, target.actor_id, intent.action_id)
 
 
 static func _break_lock(battle, source, intent, reason: String) -> void:
@@ -430,13 +460,13 @@ static func _shadow_raid(battle, intent) -> void:
 		return
 	if GridRulesScript.manhattan_distance(source.cell, target.cell) != 1:
 		intent.cancel("raid_missed")
-		battle._emit_event("enemy_action_missed", intent.source_actor_id, intent.target_actor_id, "action=shadow_raid")
+		battle._emit_event("enemy_action_missed", intent.source_actor_id, intent.target_actor_id, "action=%s" % intent.action_id)
 		return
-	battle._apply_damage(target.actor_id, intent.damage, intent.source_actor_id, "shadow_raid", intent.damage_type, true, intent.intent_id)
+	battle._apply_damage(target.actor_id, intent.damage, intent.source_actor_id, intent.action_id, intent.damage_type, true, intent.intent_id)
 	if source.skill_charge_max > 0:
 		source.skill_charge = 0
 	intent.mark_resolved()
-	battle._emit_event("enemy_action_resolved", intent.source_actor_id, target.actor_id, "shadow_raid")
+	battle._emit_event("enemy_action_resolved", intent.source_actor_id, target.actor_id, intent.action_id)
 
 
 ## 腐樱诅咒: a flat defence penalty that never stacks. Reapplication refreshes

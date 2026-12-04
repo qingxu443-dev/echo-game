@@ -99,3 +99,66 @@ static func candidates_for(source: String) -> Array[String]:
 		result.append(String(key))
 	result.sort()
 	return result
+
+
+## 盛夏易物：只允许交换普通事件奖励池中的被动藏品。Boss/剧情专属、
+## 特殊奖励与消耗品不进入交易；奖励必须是未持有且不同于交出物的藏品。
+static func exchange_owned_candidates(run) -> Array[StringName]:
+	var result: Array[StringName] = []
+	for raw_id in run.collectibles:
+		var id := StringName(raw_id)
+		if not has_collectible(id) or is_consumable(id):
+			continue
+		var entry: Dictionary = COLLECTIBLES.get(String(id), {})
+		var pool: String = str(entry.get("pool", "any"))
+		if pool in ["boss", "special"]:
+			continue
+		result.append(id)
+	return result
+
+
+static func exchange_reward_candidates(run, surrendered: StringName, target_rarity: String) -> Array[StringName]:
+	var result: Array[StringName] = []
+	var source := "legendary" if target_rarity == RARITY_LEGENDARY else "event"
+	for raw_id in candidates_for(source):
+		var id := StringName(raw_id)
+		if id == surrendered or run.has_collectible(id):
+			continue
+		var entry: Dictionary = COLLECTIBLES.get(String(id), {})
+		var pool: String = str(entry.get("pool", "any"))
+		# Legendary is a rarity gate, not permission to trade boss-gated rewards.
+		# Keep the same ownership boundary as ordinary event rewards.
+		if pool in ["boss", "special"] or is_consumable(id):
+			continue
+		if rarity_of(id) == target_rarity:
+			result.append(id)
+	return result
+
+
+static func exchange_next_rarity(rarity: String) -> String:
+	match rarity:
+		RARITY_COMMON: return RARITY_RARE
+		RARITY_RARE: return RARITY_EPIC
+		RARITY_EPIC: return RARITY_LEGENDARY
+		_: return ""
+
+
+## 依照易物规则抽取奖励：普通/稀有/史诗分别有 80% 同阶、20% 升阶；
+## 传说不再升阶。目标阶无库存时回退同阶，仍无库存则返回空 id。
+static func roll_exchange_reward(run, surrendered: StringName, rng: RandomNumberGenerator) -> StringName:
+	if not has_collectible(surrendered):
+		return &""
+	var rarity := rarity_of(surrendered)
+	var same_tier := exchange_reward_candidates(run, surrendered, rarity)
+	var next_tier := exchange_next_rarity(rarity)
+	var higher_tier: Array[StringName] = []
+	if not next_tier.is_empty():
+		higher_tier = exchange_reward_candidates(run, surrendered, next_tier)
+	if same_tier.is_empty() and higher_tier.is_empty():
+		return &""
+	var chosen_pool := same_tier
+	if not higher_tier.is_empty() and (same_tier.is_empty() or (not next_tier.is_empty() and rng.randf() >= 0.8)):
+		chosen_pool = higher_tier
+	if chosen_pool.is_empty():
+		return &""
+	return chosen_pool[rng.randi_range(0, chosen_pool.size() - 1)]

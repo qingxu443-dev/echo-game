@@ -88,10 +88,20 @@ func _prepare_once() -> void:
 		queue_redraw()
 		return
 	var scene_available: bool = RegionProgressionScript.next_scene_available(run.region_id)
+	var unlocked_regions: Array[StringName] = RegionProgressionScript.get_unlocked_region_ids()
+	# 春之境首领胜利是本次版本的夏之境解锁条件。先把解锁放进本次结算
+	# 的临时判定，让玩家能看到并进入下一层；永久解锁在玩家确认结算时提交。
+	var spring_boss_clear := (
+		run.region_id == &"spring"
+		and str(result.get("kind", "")) == BridgeScript.KIND_BOSS
+		and str(result.get("result", "")) == "victory"
+	)
+	if spring_boss_clear and not unlocked_regions.has(&"summer"):
+		unlocked_regions.append(&"summer")
 	outcome = BridgeScript.settle_result(
 		run,
 		result,
-		RegionProgressionScript.get_unlocked_region_ids(),
+		unlocked_regions,
 		scene_available
 	)
 	if not run.pending_event.is_empty() and run.completed.has(StringName(run.pending_event.get("place", ""))):
@@ -137,6 +147,16 @@ func _confirm_and_return() -> void:
 		status_message = "战后奖励存档未完成。当前结算记录仍被保留，请重试。"
 		queue_redraw()
 		return
+	var transition: Dictionary = outcome.get("region_transition", {})
+	if (
+		StringName(str(transition.get("from_region", ""))) == &"spring"
+		and StringName(str(transition.get("next_region", ""))) == &"summer"
+		and bool(transition.get("can_enter", false))
+		and not RegionProgressionScript.unlock_region(&"summer")
+	):
+		status_message = "夏之境解锁记录暂时无法保存。战后奖励已安全入账，请重试结算。"
+		queue_redraw()
+		return
 	if not already_settled: PlaytestLog.settlement(run, shards)
 	if run_path == SpringRun.SAVE_PATH: JourneyArchive.record(run, StringName(str(record.get("result", {}).get("encounter", ""))))
 	var previous_record := run.pending_battle_settlement.duplicate(true)
@@ -154,7 +174,6 @@ func _confirm_and_return() -> void:
 			status_message = "本局已完成，但大厅未能载入，请再次点击重试。"
 			queue_redraw()
 		return
-	var transition: Dictionary = outcome.get("region_transition", {})
 	if bool(transition.get("can_enter", false)):
 		RegionProgressionScript.set_pending_transition(run, transition)
 		var next_path := str(transition.get("scene_path", ""))

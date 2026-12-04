@@ -64,9 +64,19 @@ static func grant_random_collectible(run, rng: RandomNumberGenerator, source: St
 static func consume_collectible(run) -> StringName:
 	if run.collectibles.is_empty():
 		return &""
-	var given: StringName = run.collectibles.pop_back()
-	_forget_stat_bonus(run, given)
-	return given
+	var collectible_id := StringName(run.collectibles.back())
+	return collectible_id if remove_collectible(run, collectible_id) else &""
+
+
+## Remove the player's chosen collectible, not an implicit last item. The same
+## stat/capacity rollback is shared with legacy consume_collectible().
+static func remove_collectible(run, collectible_id: StringName) -> bool:
+	var index: int = run.collectibles.find(collectible_id)
+	if index < 0:
+		return false
+	run.collectibles.remove_at(index)
+	_forget_stat_bonus(run, collectible_id)
+	return true
 
 
 ## Losing a stat collectible has to undo what it granted. Two consequences the

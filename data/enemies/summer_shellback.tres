@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"summer_shellback"
+display_name_zh = "焦甲蜕卫"
+glyph = "甲"
+health = 2150
+attack = 850
+defense = 460
+magic_resistance = 210
+actions = Array[StringName]([&"shell_guard", &"basic_melee", &"pursuit"])
+move_steps = 1
+ward_stance_percent = 0.10

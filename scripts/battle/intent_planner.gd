@@ -228,7 +228,7 @@ static func _choose_intent(battle, enemy, target, occupied: Dictionary, claimed_
 			enemy.cell = dest
 			var follow_intent = null
 			for action_id in actions:
-				if action_id == &"pursuit" or action_id == &"shadow_raid":
+				if action_id == &"pursuit" or action_id == &"shadow_raid" or action_id == &"summer_dash":
 					continue
 				follow_intent = _build_intent(battle, enemy, target, occupied, action_id, area_mask)
 				if follow_intent != null:
@@ -258,7 +258,7 @@ static func _choose_intent(battle, enemy, target, occupied: Dictionary, claimed_
 static func _is_ranged_kit(actions: Array[StringName]) -> bool:
 	if actions.has(&"basic_melee"):
 		return false
-	for a in [&"aimed_shot", &"lock_on", &"light_shot", &"ground_pulse", &"echo_bolt", &"spring_bloom"]:
+	for a in [&"aimed_shot", &"lock_on", &"light_shot", &"ground_pulse", &"echo_bolt", &"spring_bloom", &"thunder_pulse", &"sun_mark"]:
 		if actions.has(a):
 			return true
 	return false
@@ -283,8 +283,8 @@ static func _compute_move_path(battle, enemy, target, reserved_cells: Dictionary
 			var shot = EnemySkillCatalogScript.get_skill(&"aimed_shot")
 			var keep: int = shot.reposition_min_range if shot.reposition_min_range > 0 else shot.min_range
 			return IntentSupportScript.ranged_reposition_path(battle, enemy, target, keep, shot.max_range, true, steps, true, reserved_cells, formation)
-		if actions.has(&"ground_pulse") or actions.has(&"echo_bolt") or actions.has(&"spring_bloom"):
-			var spec_id: StringName = &"spring_bloom" if actions.has(&"spring_bloom") else (&"ground_pulse" if actions.has(&"ground_pulse") else &"echo_bolt")
+		if actions.has(&"ground_pulse") or actions.has(&"echo_bolt") or actions.has(&"spring_bloom") or actions.has(&"thunder_pulse"):
+			var spec_id: StringName = &"thunder_pulse" if actions.has(&"thunder_pulse") else (&"spring_bloom" if actions.has(&"spring_bloom") else (&"ground_pulse" if actions.has(&"ground_pulse") else &"echo_bolt"))
 			var pulse = EnemySkillCatalogScript.get_skill(spec_id)
 			var need_sight: bool = actions.has(&"rot_curse") or actions.has(&"spring_bloom")
 			return IntentSupportScript.ranged_reposition_path(battle, enemy, target, pulse.min_range, pulse.max_range, false, steps, need_sight, reserved_cells, formation)

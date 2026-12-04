@@ -29,6 +29,7 @@ func _run() -> void:
 	_test_standing_still_is_billed_each_whole_turn()
 	_test_hazards_never_block_movement_or_sight()
 	_test_spring_bloom_seeds_lingering_spring()
+	_test_summer_thunder_pulse_seeds_aftershock()
 	_test_sakura_shock_is_three_tiles_not_six()
 	_test_plain_attacks_use_the_sheet_multiplier()
 	_test_hazards_do_not_stack()
@@ -212,6 +213,36 @@ func _test_spring_bloom_seeds_lingering_spring() -> void:
 	var tiles: Array[Vector2i] = _hazard_cells(battle, HazardFieldScript.KIND_LINGERING_SPRING)
 	_check(tiles.size() == 3, "three 残春 tiles are on the board", "n=%d" % tiles.size())
 	_check(_hazard_cells(battle, HazardFieldScript.KIND_BLIGHT).is_empty(), "a 残春 field is not 凋零")
+	battle.queue_free()
+
+
+# --- 夏之境雷鸣脉冲 ------------------------------------------------------------
+
+func _test_summer_thunder_pulse_seeds_aftershock() -> void:
+	var battle = _spawn("summer_cicada", Vector2i(3, 3), Vector2i(5, 3))
+	var hero = battle.get_actor(HERO)
+	hero.health = 100000
+	_filled(battle)
+	battle.intents = PlannerScript.plan(battle)
+	var intent = battle.intents[0]
+	_check(intent.action_id == "thunder_pulse", "雷鸣蝉 uses its dedicated thunder action")
+	_check(intent.affected_cells.size() == 3, "雷鸣脉冲 telegraphs exactly three tiles")
+	_check(intent.hazard_cells == intent.affected_cells, "余雷 is pinned to the same three telegraphed tiles")
+	_check(intent.hazard_kind == HazardFieldScript.KIND_AFTERSHOCK and intent.hazard_duration_turns == 1,
+		"the pulse leaves one full player turn of 余雷")
+	var direct_damage: int = intent.damage
+	var hazard_damage: int = intent.hazard_damage
+	battle.end_player_turn()
+	var tiles := _hazard_cells(battle, HazardFieldScript.KIND_AFTERSHOCK)
+	_check(tiles.size() == 3, "execution lays three 余雷 tiles")
+	if not tiles.is_empty():
+		var first: Dictionary = battle.hazards[tiles[0]]
+		_check(int(first.get("damage", 0)) == hazard_damage, "the ground damage matches the telegraphed payload")
+	_check(hero.health < 100000, "the pulse and/or its marked ground effect actually damages the hero")
+	_check(direct_damage > hazard_damage and hazard_damage > 0, "余雷 is a smaller secondary hit than the pulse")
+	battle.end_player_turn()
+	_check(_hazard_cells(battle, HazardFieldScript.KIND_AFTERSHOCK).is_empty(),
+		"余雷 expires after the one complete player turn")
 	battle.queue_free()
 
 

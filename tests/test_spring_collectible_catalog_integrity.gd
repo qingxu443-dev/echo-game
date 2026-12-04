@@ -16,6 +16,9 @@ func _run() -> void:
 	_test_every_entry_has_a_well_formed_effect()
 	_test_battle_rule_entries_declare_interaction_contracts()
 	_test_pool_membership_is_consistent()
+	_test_exchange_rarity_ladder()
+	_test_exchange_candidates_respect_pool_and_ownership()
+	_test_exchange_reward_roll_is_valid()
 
 
 func _test_catalog_counts_and_special_visibility() -> void:
@@ -117,3 +120,51 @@ func _test_pool_membership_is_consistent() -> void:
 			"%s in legendary pool is legendary" % raw_id)
 	_check(not normal.has("col_mushroom_rage") and not normal.has("col_mushroom_war_spirit"),
 		"special mushroom collectibles never leak into ordinary drops")
+
+
+func _test_exchange_rarity_ladder() -> void:
+	_check(CatalogScript.exchange_next_rarity(CatalogScript.RARITY_COMMON) == CatalogScript.RARITY_RARE,
+		"common exchange advances to rare")
+	_check(CatalogScript.exchange_next_rarity(CatalogScript.RARITY_RARE) == CatalogScript.RARITY_EPIC,
+		"rare exchange advances to epic")
+	_check(CatalogScript.exchange_next_rarity(CatalogScript.RARITY_EPIC) == CatalogScript.RARITY_LEGENDARY,
+		"epic exchange advances to legendary")
+	_check(CatalogScript.exchange_next_rarity(CatalogScript.RARITY_LEGENDARY).is_empty(),
+		"legendary exchange has no higher tier")
+
+
+func _test_exchange_candidates_respect_pool_and_ownership() -> void:
+	var run := _ExchangeRun.new()
+	run.collectibles = [&"col_traveler_coin", &"col_mushroom_rage"]
+	var owned := CatalogScript.exchange_owned_candidates(run)
+	_check(owned == [&"col_traveler_coin"],
+		"exchange offers owned standard passive collectibles but excludes special rewards", str(owned))
+	var common_rewards := CatalogScript.exchange_reward_candidates(run, &"col_traveler_coin", CatalogScript.RARITY_COMMON)
+	_check(not common_rewards.has(&"col_traveler_coin") and not common_rewards.has(&"col_mushroom_rage"),
+		"exchange rewards exclude the surrendered item and special-pool items")
+	var legendary_rewards := CatalogScript.exchange_reward_candidates(run, &"col_traveler_coin", CatalogScript.RARITY_LEGENDARY)
+	_check(not legendary_rewards.has(&"col_eternal_spring"),
+		"legendary exchange rewards exclude boss-only legendary collectibles")
+	for raw_id in legendary_rewards:
+		var entry: Dictionary = CatalogScript.COLLECTIBLES.get(String(raw_id), {})
+		_check(not ["boss", "special"].has(str(entry.get("pool", "any"))),
+			"%s is not a boss/special-only legendary exchange reward" % raw_id)
+
+
+class _ExchangeRun:
+	extends RefCounted
+	var collectibles: Array[StringName] = []
+	func has_collectible(id: StringName) -> bool:
+		return collectibles.has(id)
+
+
+func _test_exchange_reward_roll_is_valid() -> void:
+	var run := _ExchangeRun.new()
+	run.collectibles = [&"col_traveler_coin"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261204
+	var reward := CatalogScript.roll_exchange_reward(run, &"col_traveler_coin", rng)
+	_check(reward != &"" and reward != &"col_traveler_coin",
+		"exchange returns a different unowned reward when a valid pool exists", String(reward))
+	_check(not run.has_collectible(reward),
+		"exchange reward remains unowned until the transaction is confirmed")

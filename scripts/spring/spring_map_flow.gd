@@ -1,6 +1,9 @@
 class_name SpringMapFlow
 extends RefCounted
 
+const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
+const CollectibleOverlayViewScript = preload("res://scripts/spring/spring_collectible_overlay_view.gd")
+
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const RegionProgressionScript = preload("res://scripts/spring/spring_region_progression.gd")
 const EventCatalogScript = preload("res://scripts/spring/spring_event_catalog.gd")
@@ -186,6 +189,110 @@ func apply_returned_battle(view) -> bool:
 		view.status_message = str(outcome["message"])
 	return false
 
+## 盛夏易物的交易状态保存在 run.collectible_state；界面关闭或读档后
+## 不会重新抽取奖励。奖励只在首次进入预览阶段时生成一次。
+func begin_summer_exchange(view, surrendered: StringName) -> Dictionary:
+	if view.run == null or String(view.run.region_id) != "summer":
+		return {"ok": false, "message": "这处摊位不属于夏之境。"}
+	if view.event_place == null or StringName(str(view.event_place.payload)) != &"summer_exchange":
+		return {"ok": false, "message": "当前地点不是盛夏易物摊位。"}
+	var state: Dictionary = view.run.collectible_state
+	if bool(state.get("summer_exchange_used", false)):
+		return {"ok": false, "message": "这局的盛夏易物已经结束。"}
+	var owned: Array[StringName] = CollectibleCatalogScript.exchange_owned_candidates(view.run)
+	if not owned.has(surrendered):
+		return {"ok": false, "message": "这件藏品不能用于交易。"}
+	var pending: Dictionary = state.get("summer_exchange_pending", {})
+	if bool(state.get("summer_exchange_started", false)) or not pending.is_empty():
+		return {"ok": false, "message": "这局的交易已经开始，不能更换交出的藏品。"}
+	state["summer_exchange_started"] = true
+	state["summer_exchange_pending"] = {"offered": String(surrendered)}
+	# Reuse the map event restoration path so an interrupted preview reopens
+	# on the same exchange node after loading the run.
+	view.run.pending_event = {"place": String(view.event_place.id), "result": {}}
+	if not view._save():
+		state.erase("summer_exchange_started")
+		state.erase("summer_exchange_pending")
+		view.run.pending_event.clear()
+		return {"ok": false, "message": "交易状态未能保存，请重试。"}
+	return {"ok": true, "offered": surrendered, "message": "已选定交出的藏品。确认交换后才会抽取奖励。"}
+
+
+func confirm_summer_exchange(view) -> Dictionary:
+	if view.run == null or view.event_place == null or StringName(str(view.event_place.payload)) != &"summer_exchange":
+		return {"ok": false, "message": "当前地点不是盛夏易物摊位。"}
+	var state: Dictionary = view.run.collectible_state
+	if bool(state.get("summer_exchange_used", false)):
+		return {"ok": false, "message": "这局的盛夏易物已经结束。"}
+	var pending: Dictionary = state.get("summer_exchange_pending", {})
+	if pending.is_empty():
+		return {"ok": false, "message": "请先选择一件要交出的藏品。"}
+	var exchange_place_id: StringName = view.event_place.id
+	var offered := StringName(str(pending.get("offered", "")))
+	if not CollectibleCatalogScript.exchange_owned_candidates(view.run).has(offered):
+		return {"ok": false, "message": "交出的藏品已不可用，交易未执行。"}
+	var reward := StringName(str(pending.get("reward", "")))
+	if reward == &"":
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash("%d|summer_exchange|%s" % [view.run.seed_value, String(offered)])
+		reward = CollectibleCatalogScript.roll_exchange_reward(view.run, offered, rng)
+		if reward == &"":
+			return {"ok": false, "message": "没有符合条件的藏品可供交换。"}
+		# Save the one rolled result before touching inventory. Re-entering after
+		# interruption resumes this exact settlement and can never reroll it.
+		pending["reward"] = String(reward)
+		state["summer_exchange_pending"] = pending
+		if not view._save():
+			return {"ok": false, "message": "奖励已生成，但存档未成功；请勿离开游戏，稍后重试确认。"}
+	if not CollectibleCatalogScript.has_collectible(reward) or view.run.has_collectible(reward):
+		return {"ok": false, "message": "奖励已不可用，交易未执行。"}
+	# Keep a complete rollback image. If the final disk write fails, restore the
+	# exact pre-settlement run (including stat bonuses, currencies and pending
+	# reward) rather than trying to reverse individual collectible effects.
+	var settlement_snapshot: Dictionary = view.run.to_dict()
+	if not view.run.remove_collectible(offered):
+		return {"ok": false, "message": "交出的藏品已不存在，交易未执行。"}
+	if not view.run.grant_collectible(reward):
+		view.run = SpringRun.from_dict(settlement_snapshot)
+		view.event_place = view.run.map.node(exchange_place_id)
+		return {"ok": false, "message": "奖励无法收纳，已撤销交易。"}
+	var note: String = view.run.collectible_acquisition_note(reward)
+	state = view.run.collectible_state
+	state.erase("summer_exchange_pending")
+	state["summer_exchange_used"] = true
+	state["summer_exchange_result"] = {"offered": String(offered), "reward": String(reward)}
+	view.run.complete_node(view.event_place.id)
+	view.run.pending_event.clear()
+	if not view._save():
+		view.run = SpringRun.from_dict(settlement_snapshot)
+		view.event_place = view.run.map.node(exchange_place_id)
+		view.event_open = true
+		return {"ok": false, "message": "交易存档失败，已恢复交易前状态；奖励保留，可重新确认。"}
+	return {"ok": true, "offered": offered, "reward": reward, "message": "交出「%s」，获得「%s」。%s" % [CollectibleCatalogScript.name_of(offered), CollectibleCatalogScript.name_of(reward), note]}
+
+
+func cancel_summer_exchange_preview(view) -> bool:
+	if view.run == null or view.event_place == null:
+		return false
+	var place_id: StringName = view.event_place.id
+	var snapshot: Dictionary = view.run.to_dict()
+	var state: Dictionary = view.run.collectible_state
+	state.erase("summer_exchange_pending")
+	state["summer_exchange_started"] = true
+	state["summer_exchange_used"] = true
+	state["summer_exchange_result"] = {"refused": true}
+	view.run.complete_node(place_id)
+	view.run.pending_event.clear()
+	if not view._save():
+		view.run = SpringRun.from_dict(snapshot)
+		view.event_place = view.run.map.node(place_id)
+		view.event_open = true
+		return false
+	view.event_open = false
+	view.event_result = {}
+	return true
+
+
 func choose_event_option(view, event_id: StringName, index: int) -> void:
 	var result: Dictionary = EventCatalogScript.resolve(view.run, event_id, index)
 	if not bool(result.get("ok", false)):
@@ -225,7 +332,7 @@ func close_event(view) -> void:
 
 func handle_reward_tap(view, point: Vector2) -> void:
 	for index in range(view.run.reward_choices.size()):
-		if not view.reward_card_rect(index).has_point(point):
+		if not CollectibleOverlayViewScript.reward_card_rect(index).has_point(point):
 			continue
 		var collectible_id: StringName = view.run.reward_choices[index]
 		if collectible_id == &"ashen_ticket_coins" or collectible_id == &"ashen_ticket_supplies":

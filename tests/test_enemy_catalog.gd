@@ -15,7 +15,7 @@ func _run() -> void:
 
 func _test_catalog_contents() -> void:
 	var definitions: Array = CatalogScript.all_definitions()
-	# 3 prototype + 5 春之境 ordinary + 6 elites + 3 bosses (§13, §14, §15).
+	# 3 prototype + 5 春 + 4 夏 ordinary + 6 elites + 3 bosses (§13, §14, §15).
 	_check(definitions.size() == 23, "all definitions include the existing seventeen profiles plus mushroom boss and spore")
 	_check(CatalogScript.definitions().size() == 21, "special event profiles stay out of the general custom-level enemy palette")
 

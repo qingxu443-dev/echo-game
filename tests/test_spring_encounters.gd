@@ -20,6 +20,7 @@ const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 func _run() -> void:
 	_test_pool_sizes()
 	_test_rosters_match_the_document()
+	_test_summer_rosters_are_season_specific()
 	_test_every_archetype_resolves()
 	_test_elites_carry_an_elite()
 	_test_bosses_use_approved_mixed_rosters_and_scaling()
@@ -79,6 +80,20 @@ func _test_rosters_match_the_document() -> void:
 	_check(easy == 3, "three fights are labelled easy")
 	_check(hard == 2, "two fights are labelled hard")
 	_check(easy + normal + hard == 12, "every fight carries a difficulty label")
+
+
+func _test_summer_rosters_are_season_specific() -> void:
+	var summer_ids := ["summer_mantis", "summer_cicada", "summer_shellback", "summer_sunbee"]
+	_check(CatalogScript.SUMMER_ENCOUNTERS.size() == 9, "summer has nine ordinary encounters")
+	for encounter_id in CatalogScript.SUMMER_ENCOUNTERS:
+		var roster: Array[String] = CatalogScript.roster_of(StringName(encounter_id))
+		_check(roster.size() >= 2 and roster.size() <= 4, "%s has a deployable 2-4 enemy roster" % encounter_id)
+		for archetype in roster:
+			_check(summer_ids.has(archetype), "%s uses a summer-specific ordinary enemy (%s)" % [encounter_id, archetype])
+			_check(EnemyCatalogScript.has_definition(archetype), "%s resolves %s from EnemyCatalog" % [encounter_id, archetype])
+	var comprehensive: Array[String] = CatalogScript.roster_of(&"S009")
+	for archetype in summer_ids:
+		_check(comprehensive.has(archetype), "S009 includes the summer archetype %s" % archetype)
 
 
 func _test_every_archetype_resolves() -> void:

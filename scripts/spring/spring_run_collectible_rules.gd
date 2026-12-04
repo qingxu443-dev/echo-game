@@ -64,7 +64,8 @@ static func grant_random_collectible(run, rng: RandomNumberGenerator, source: St
 static func consume_collectible(run) -> StringName:
 	if run.collectibles.is_empty():
 		return &""
-	return remove_collectible(run, run.collectibles.back())
+	var collectible_id := StringName(run.collectibles.back())
+	return collectible_id if remove_collectible(run, collectible_id) else &""
 
 
 ## Remove the player's chosen collectible, not an implicit last item. The same

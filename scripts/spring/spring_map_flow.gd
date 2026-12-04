@@ -200,13 +200,14 @@ func begin_summer_exchange(view, surrendered: StringName) -> Dictionary:
 	if not owned.has(surrendered):
 		return {"ok": false, "message": "这件藏品不能用于交易。"}
 	var pending: Dictionary = state.get("summer_exchange_pending", {})
-	if not pending.is_empty():
-		return {"ok": false, "message": "已有一笔交易正在等待确认。"}
+	if bool(state.get("summer_exchange_started", false)) or not pending.is_empty():
+		return {"ok": false, "message": "这局的交易已经开始，不能重新抽取奖励。"}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%d|summer_exchange|%s" % [view.run.seed_value, String(surrendered)])
 	var reward: StringName = CollectibleCatalogScript.roll_exchange_reward(view.run, surrendered, rng)
 	if reward == &"":
 		return {"ok": false, "message": "没有符合条件的藏品可供交换。"}
+	state["summer_exchange_started"] = true
 	state["summer_exchange_pending"] = {
 		"offered": String(surrendered),
 		"reward": String(reward),
@@ -246,7 +247,8 @@ func confirm_summer_exchange(view) -> Dictionary:
 func cancel_summer_exchange_preview(view) -> void:
 	if view.run == null:
 		return
-	view.run.collectible_state.erase("summer_exchange_pending")
+	view.run.collectible_# Once a reward preview has been generated, it is never rerolled. Leaving the
+	# panel keeps the pending offer in the save and it can only be confirmed later.
 	view._save()
 
 

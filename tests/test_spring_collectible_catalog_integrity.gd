@@ -18,6 +18,7 @@ func _run() -> void:
 	_test_pool_membership_is_consistent()
 	_test_exchange_rarity_ladder()
 	_test_exchange_candidates_respect_pool_and_ownership()
+	_test_exchange_reward_roll_is_valid()
 
 
 func _test_catalog_counts_and_special_visibility() -> void:
@@ -148,3 +149,15 @@ class _ExchangeRun:
 	var collectibles: Array[StringName] = []
 	func has_collectible(id: StringName) -> bool:
 		return collectibles.has(id)
+
+
+func _test_exchange_reward_roll_is_valid() -> void:
+	var run := _ExchangeRun.new()
+	run.collectibles = [&"col_traveler_coin"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261204
+	var reward := CatalogScript.roll_exchange_reward(run, &"col_traveler_coin", rng)
+	_check(reward != &"" and reward != &"col_traveler_coin",
+		"exchange returns a different unowned reward when a valid pool exists", String(reward))
+	_check(not run.has_collectible(reward),
+		"exchange reward remains unowned until the transaction is confirmed")

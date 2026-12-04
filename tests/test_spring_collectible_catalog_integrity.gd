@@ -142,6 +142,13 @@ func _test_exchange_candidates_respect_pool_and_ownership() -> void:
 	var common_rewards := CatalogScript.exchange_reward_candidates(run, &"col_traveler_coin", CatalogScript.RARITY_COMMON)
 	_check(not common_rewards.has(&"col_traveler_coin") and not common_rewards.has(&"col_mushroom_rage"),
 		"exchange rewards exclude the surrendered item and special-pool items")
+	var legendary_rewards := CatalogScript.exchange_reward_candidates(run, &"col_traveler_coin", CatalogScript.RARITY_LEGENDARY)
+	_check(not legendary_rewards.has(&"col_eternal_spring"),
+		"legendary exchange rewards exclude boss-only legendary collectibles")
+	for raw_id in legendary_rewards:
+		var entry: Dictionary = CatalogScript.COLLECTIBLES.get(String(raw_id), {})
+		_check(not ["boss", "special"].has(str(entry.get("pool", "any"))),
+			"%s is not a boss/special-only legendary exchange reward" % raw_id)
 
 
 class _ExchangeRun:

@@ -174,7 +174,6 @@ func _confirm_and_return() -> void:
 			status_message = "本局已完成，但大厅未能载入，请再次点击重试。"
 			queue_redraw()
 		return
-	var transition: Dictionary = outcome.get("region_transition", {})
 	if bool(transition.get("can_enter", false)):
 		RegionProgressionScript.set_pending_transition(run, transition)
 		var next_path := str(transition.get("scene_path", ""))

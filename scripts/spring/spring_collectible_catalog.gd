@@ -124,6 +124,12 @@ static func exchange_reward_candidates(run, surrendered: StringName, target_rari
 		var id := StringName(raw_id)
 		if id == surrendered or run.has_collectible(id):
 			continue
+		var entry: Dictionary = COLLECTIBLES.get(String(id), {})
+		var pool: String = str(entry.get("pool", "any"))
+		# Legendary is a rarity gate, not permission to trade boss-gated rewards.
+		# Keep the same ownership boundary as ordinary event rewards.
+		if pool in ["boss", "special"] or is_consumable(id):
+			continue
 		if rarity_of(id) == target_rarity:
 			result.append(id)
 	return result

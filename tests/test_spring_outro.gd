@@ -42,6 +42,7 @@ func _run() -> void:
 	await _test_completed_map_does_not_restart()
 	await _test_boss_confirmation_route()
 	await _test_outro_animation_and_exit()
+	await _test_summer_completion_uses_its_own_outro()
 	await _test_redirect_waits_for_entry()
 	for path in [run_path, stash_path, SpringSaveTransaction.journal_path(stash_path)]:
 		if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
@@ -201,6 +202,23 @@ func _test_outro_animation_and_exit() -> void:
 	SessionSave.clear()
 	SessionSave.path_override = old_slot
 
+
+
+
+func _test_summer_completion_uses_its_own_outro() -> void:
+	var run := SpringRun.begin(19, false, &"summer")
+	run.finish_run("summer_cleared")
+	_check(run.save_to_file(run_path), "save a completed Summer expedition")
+	var view := OutroProbe.new()
+	view.run_path = run_path
+	root.add_child(view)
+	_check(view.run != null and view.is_complete(view.run), "the outro accepts a completed Summer run")
+	_check(str(view.NOTICE_BY_REASON.get("summer_cleared", "")).contains("秋之境暂未开放"),
+		"the Summer outro says Autumn is not open")
+	_check(str(SpringEnding.ending_for("summer_cleared").get("title", "")).contains("夏境"),
+		"the ending title identifies the Summer chapter")
+	view.queue_free()
+	await process_frame
 
 func _test_redirect_waits_for_entry() -> void:
 	var run := SpringRun.begin(3)

@@ -109,7 +109,7 @@ static func hit_exchange(position: Vector2, run, state: Dictionary) -> Dictionar
 	if not pending.is_empty() and EXCHANGE_CONFIRM.has_point(position):
 		return {"action": ACTION_EXCHANGE_CONFIRM, "index": -1}
 	if pending.is_empty():
-		var owned: Array[StringName] = CatalogScript.exchange_owned_candidates(run)
+		var owned: Array[StringName] = CollectibleCatalogScript.exchange_owned_candidates(run)
 		var page: int = maxi(0, int(state.get("summer_exchange_page", 0)))
 		var page_count: int = maxi(1, ceili(float(owned.size()) / 6.0))
 		if page_count > 1 and EXCHANGE_PREV.has_point(position):

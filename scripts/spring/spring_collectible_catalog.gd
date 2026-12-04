@@ -119,7 +119,8 @@ static func exchange_owned_candidates(run) -> Array[StringName]:
 
 static func exchange_reward_candidates(run, surrendered: StringName, target_rarity: String) -> Array[StringName]:
 	var result: Array[StringName] = []
-	for raw_id in candidates_for("event"):
+	var source := "legendary" if target_rarity == RARITY_LEGENDARY else "event"
+	for raw_id in candidates_for(source):
 		var id := StringName(raw_id)
 		if id == surrendered or run.has_collectible(id):
 			continue

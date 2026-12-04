@@ -33,6 +33,8 @@ const ACTION_EXCHANGE_CONFIRM: String = "exchange_confirm"
 const ACTION_EXCHANGE_CANCEL: String = "exchange_cancel"
 const EXCHANGE_ROW_TOP: float = 286.0
 const EXCHANGE_ROW_H: float = 42.0
+const EXCHANGE_PREV := Rect2(850.0, 548.0, 90.0, 30.0)
+const EXCHANGE_NEXT := Rect2(960.0, 548.0, 90.0, 30.0)
 const EXCHANGE_CONFIRM := Rect2(790.0, 588.0, 210.0, 44.0)
 const EXCHANGE_CANCEL := Rect2(500.0, 588.0, 210.0, 44.0)
 
@@ -67,18 +69,23 @@ static func draw_exchange(canvas: CanvasItem, run, state: Dictionary) -> void:
 	var pending: Dictionary = state.get("summer_exchange_pending", {})
 	if pending.is_empty():
 		var owned: Array[StringName] = CollectibleCatalogScript.exchange_owned_candidates(run)
-		var visible_count: int = mini(owned.size(), 6)
+		var page: int = maxi(0, int(state.get("summer_exchange_page", 0)))
+		var page_count: int = maxi(1, ceili(float(owned.size()) / 6.0))
+		page = mini(page, page_count - 1)
+		var visible_count: int = mini(6, maxi(0, owned.size() - page * 6))
 		for index in range(visible_count):
 			var rect := Rect2(OPTION_LEFT, EXCHANGE_ROW_TOP + float(index) * EXCHANGE_ROW_H, OPTION_WIDTH, 36.0)
 			canvas.draw_rect(rect, P.BUTTON_BG, true)
 			canvas.draw_rect(rect, P.BUTTON_BORDER, false, 1.0)
-			var id := owned[index]
+			var id := owned[page * 6 + index]
 			var entry: Dictionary = CollectibleCatalogScript.COLLECTIBLES.get(String(id), {})
 			canvas.draw_string(font, rect.position + Vector2(16, 24), "%s · %s" % [str(entry.get("name", id)), str(entry.get("rarity", ""))], HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 32, 16, P.BUTTON_TEXT)
 		if owned.is_empty():
 			canvas.draw_string(font, Vector2(OPTION_LEFT, 330), "没有可用于交换的藏品。", HORIZONTAL_ALIGNMENT_LEFT, OPTION_WIDTH, 17, P.TEXT_MUTED)
-		elif owned.size() > visible_count:
-			canvas.draw_string(font, Vector2(OPTION_LEFT, 555), "仅显示前六件；请先在藏品栏整理背包。", HORIZONTAL_ALIGNMENT_LEFT, OPTION_WIDTH, 13, P.TEXT_MUTED)
+		if page_count > 1:
+			canvas.draw_string(font, Vector2(OPTION_LEFT, 570), "第 %d / %d 页 · 共 %d 件可交易藏品" % [page + 1, page_count, owned.size()], HORIZONTAL_ALIGNMENT_LEFT, 500, 13, P.TEXT_MUTED)
+			_draw_exchange_button(canvas, font, EXCHANGE_PREV, "上一页")
+			_draw_exchange_button(canvas, font, EXCHANGE_NEXT, "下一页")
 	else:
 		var offered := StringName(str(pending.get("offered", "")))
 		var reward := StringName(str(pending.get("reward", "")))

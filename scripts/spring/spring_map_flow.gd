@@ -244,17 +244,28 @@ func confirm_summer_exchange(view) -> Dictionary:
 			return {"ok": false, "message": "奖励已生成，但存档未成功；请勿离开游戏，稍后重试确认。"}
 	if not CollectibleCatalogScript.has_collectible(reward) or view.run.has_collectible(reward):
 		return {"ok": false, "message": "奖励已不可用，交易未执行。"}
+	# Keep a complete rollback image. If the final disk write fails, restore the
+	# exact pre-settlement run (including stat bonuses, currencies and pending
+	# reward) rather than trying to reverse individual collectible effects.
+	var settlement_snapshot: Dictionary = view.run.to_dict()
 	if not view.run.remove_collectible(offered):
 		return {"ok": false, "message": "交出的藏品已不存在，交易未执行。"}
 	if not view.run.grant_collectible(reward):
-		view.run.grant_collectible(offered)
+		view.run = SpringRun.from_dict(settlement_snapshot)
+		view.event_place = view.run.map.node(StringName(str(pending.get("place", view.event_place.id))))
 		return {"ok": false, "message": "奖励无法收纳，已撤销交易。"}
 	var note: String = view.run.collectible_acquisition_note(reward)
+	state = view.run.collectible_state
 	state.erase("summer_exchange_pending")
 	state["summer_exchange_used"] = true
 	state["summer_exchange_result"] = {"offered": String(offered), "reward": String(reward)}
+	view.run.complete_node(view.event_place.id)
 	view.run.pending_event.clear()
-	view._save()
+	if not view._save():
+		view.run = SpringRun.from_dict(settlement_snapshot)
+		view.event_place = view.run.map.node(StringName(str(pending.get("place", view.event_place.id))))
+		view.event_open = true
+		return {"ok": false, "message": "交易存档失败，已恢复交易前状态；奖励保留，可重新确认。"}
 	return {"ok": true, "offered": offered, "reward": reward, "message": "交出「%s」，获得「%s」。%s" % [CollectibleCatalogScript.name_of(offered), CollectibleCatalogScript.name_of(reward), note]}
 
 

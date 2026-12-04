@@ -6,7 +6,7 @@ const RarityScript = preload("res://scripts/spring/spring_rarity_style.gd")
 const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const PAGE_SIZE := 8
-const OWNED_PAGE_SIZE := 6
+const OWNED_PAGE_SIZE := 4
 const PREVIOUS_PAGE := Rect2(334, 576, 96, 28)
 const NEXT_PAGE := Rect2(850, 576, 96, 28)
 
@@ -109,16 +109,16 @@ static func draw_run_collectibles(view) -> void:
 	for item_id in visible_owned_ids(view):
 		var id := StringName(item_id)
 		var column: int = row % 2
-		var line: int = row / 2
-		var origin := Vector2(328.0 + float(column) * 326.0, 218.0 + float(line) * 118.0)
-		var card := Rect2(origin, Vector2(316.0, 108.0))
+		var line: int = floori(float(row) / 2.0)
+		var origin := Vector2(328.0 + float(column) * 326.0, 210.0 + float(line) * 180.0)
+		var card := Rect2(origin, Vector2(316.0, 170.0))
 		view.draw_rect(card, P.PANEL, true)
 		view.draw_rect(card, P.BUTTON_BORDER, false, 1.0)
-		ItemArtView.draw_async(view, item_id, Rect2(origin + Vector2(10.0, 18.0), Vector2(68.0, 68.0)))
+		ItemArtView.draw_async(view, item_id, Rect2(origin + Vector2(10.0, 18.0), Vector2(62.0, 62.0)))
 		var rarity: String = CollectibleCatalogScript.rarity_of(id)
-		view.draw_string(font, origin + Vector2(88.0, 31.0), CollectibleCatalogScript.name_of(id), HORIZONTAL_ALIGNMENT_LEFT, 214.0, 15, RarityScript.color_of(rarity))
-		view.draw_string(font, origin + Vector2(88.0, 52.0), rarity, HORIZONTAL_ALIGNMENT_LEFT, 214.0, 11, RarityScript.color_of(rarity))
-		view.draw_multiline_string(font, origin + Vector2(88.0, 74.0), CollectibleCatalogScript.desc_of(id), HORIZONTAL_ALIGNMENT_LEFT, 214.0, 11, 3, P.TEXT_BODY)
+		view.draw_string(font, origin + Vector2(82.0, 30.0), CollectibleCatalogScript.name_of(id), HORIZONTAL_ALIGNMENT_LEFT, 214.0, 15, RarityScript.color_of(rarity))
+		view.draw_string(font, origin + Vector2(82.0, 50.0), rarity, HORIZONTAL_ALIGNMENT_LEFT, 214.0, 11, RarityScript.color_of(rarity))
+		view.draw_multiline_string(font, origin + Vector2(82.0, 76.0), CollectibleCatalogScript.desc_of(id), HORIZONTAL_ALIGNMENT_LEFT, 224.0, 10, 8, P.TEXT_BODY)
 		row += 1
 	if row == 0:
 		view.draw_string(font, Vector2(336.0, 286.0), "本局还没有获得藏品。", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, P.TEXT_MUTED)

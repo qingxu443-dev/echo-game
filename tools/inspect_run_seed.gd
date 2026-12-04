@@ -15,15 +15,8 @@ func _initialize() -> void:
 	if run == null or run.map == null:
 		quit(1)
 		return
-	var nodes: Array[Dictionary] = []
-	for node in run.map.all_nodes():
-		nodes.append({
-			"id": String(node.id), "layer": node.layer,
-			"kind": SpringPlace.Kind.keys()[node.kind], "content": String(node.payload),
-			"next": PackedStringArray(run.map.next_of(node.id)),
-		})
 	print(JSON.stringify({
-		"seed": args[0], "region": String(region), "nodes": nodes,
+		"seed": args[0], "region": String(region), "nodes": SeedChallengeCode.map_nodes(run.map),
 		"graph_version": SpringMapGenerator.GRAPH_VERSION,
 		"content_version": SpringMapContent.CONTENT_VERSION,
 	}))

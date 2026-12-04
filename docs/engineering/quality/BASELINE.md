@@ -8,11 +8,11 @@
 
 | 项目 | 值 |
 |---|---|
-| 分支 | `feat/journey-memory-replay` |
+| 分支 | `feat/seed-challenge-preview` |
 
 | 引擎 | Godot 4.7.2 Standard |
 | 平台 | Windows 10/11 x86_64 |
-| 断言总数 | 12288 |
+| 断言总数 | 12305 |
 | 覆盖下限 | `tests/framework/baseline.json`（套件数 / 断言数） |
 
 | 失败数 | 0（本地全量；双端 CI 以实施 PR 为准） |
@@ -69,6 +69,7 @@
 | `test_playthrough_state.gd` | 67 | 沙漏临时 AP 保存/恢复/清回合、地图效果到下场战斗、切换后当前角色装备和道具、旧战斗地图来源、结算重试/失败保留及倒地/读档边界 |
 | `test_realm_content.gd` | 575 | 区域内容表与场景衔接 |
 | `test_save_transaction_validation.gd` | 150 | 双存档事务坏/缺失映像预检、两个旧档/日志保留、工坊类型/数值/已购 ID、正常地图阻断、合法旧版及幂等恢复 |
+| `test_seed_challenge_code.gd` | 17 | 挑战码复现地图与构筑、种子精度、内容版本与引用校验 |
 | `test_session_validation.gd` | 83 | 暂停字段类型/数组/容器/ID、AP 边界、严格嵌套编码、地图 UI、动画、残片捕获值与原状态保护 |
 | `test_settlement_json_roundtrip.gd` | 172 | 普通磁盘 JSON 的三人装备/待结算规范化、严格坏值、双文件事务/重启/连续确认、目录装备有符号修正；地图穿戴和背包进入下一战、切换角色及真实暂停恢复 |
 | `test_shared_ap.gd` | 19 | 队伍共享 AP 池（单人重构 3 AP） |
@@ -104,7 +105,7 @@
 | `test_turn_bookkeeping.gd` | 44 | 回合账本（含遗物宝箱占格） |
 | `test_tutorial_voice.gd` | 20 | 两场教学字幕与拟声、F1 回听、真实闪避切句、暂停及独立音量 |
 | `test_wrapped_text.gd` | 9 | 共享文字换行与宽度限制 |
-| **合计** | 12288 | 本次验证快照，后续以运行输出为准 |
+| **合计** | 12305 | 本次验证快照，后续以运行输出为准 |
 
 ## 持续集成
 

@@ -22,6 +22,10 @@
 
 导入资源后可执行 `Godot --headless --path . --script res://tools/inspect_run_seed.gd -- 20261203 spring` 检查节点、连线和内容分配。该工具不写游戏存档。相同地图与内容版本下可比较同一种子的地图，本工具不重放战斗或玩家动作。
 
+`Godot --headless --path . --script res://tools/seed_challenge.gd -- export 20261204 hard sakura,sevrin` 导出春之境挑战码。难度可选 `normal` 或 `hard`，省略队伍则使用当前有效编队。挑战码按队伍顺序记录已装备残片的尺寸与属性组合，不携带本地残片实例 ID。
+
+`Godot --headless --path . --script res://tools/seed_challenge.gd -- preview <挑战码>` 校验格式、目录 ID、槽位容量和版本，并输出开局地图的节点、槽位、内容、连线和队伍构筑。当前开局重建结果还须与码内指纹一致。这是只读工程入口，正式游戏挑战仍待数值封版及进度隔离接入。
+
 Windows 工程包使用 `python tools/fetch_windows_template.py` 获取经版本与 SHA-256 核对的官方 release 模板，再执行 `./tools/build_windows.ps1 -Godot <Godot-console.exe>`。构建器包含全量回归、导出、实际 PCK 内容与 exe 启动检查，生成附日志和校验值的 ZIP；完整复现与人工验收边界见 [WINDOWS_DELIVERY](../docs/delivery/WINDOWS_DELIVERY.md)。构建工具不依赖素材处理的第三方 Python 包。
 
 游戏运行不依赖 Python。Godot 使用仓库标注的 4.7.2 Standard，正式玩法参数来自 `data/*.tres` 与类型化技能目录；技能栏完整说明直接读取 SkillDefinition，短提示由射程、形状和段数生成，不再维护第二份招式数字表。修改自然语言说明仍须与所属目录字段一同审阅。

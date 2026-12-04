@@ -170,6 +170,24 @@ static func display_name(module: Dictionary) -> String:
 	return "%s模块 · %s" % [size_name, " / ".join(labels)]
 
 
+## Converts a portable stat selection into a module without a profile or RNG.
+static func module_from_recipe(size: String, stats: Array, instance_id: String) -> Dictionary:
+	if instance_id.is_empty() or not CAPACITY.has(size): return {}
+	if stats.size() != (1 if size == SIZE_SMALL else 2): return {}
+	var attributes := {}
+	for index in stats.size():
+		var stat: Variant = stats[index]
+		if not stat is String or not STAT_KEYS.has(stat) or attributes.has(stat): return {}
+		var column := size
+		if size == SIZE_LARGE: column = SIZE_LARGE_MAIN if index == 0 else SIZE_LARGE_SUB
+		attributes[stat] = VALUES[column][stat]
+	return {
+		"instance_id": instance_id, "size": size, "capacity": capacity_of(size),
+		"main_stat": "" if size == SIZE_MEDIUM else stats[0],
+		"sub_stat": stats[1] if size == SIZE_LARGE else "", "attributes": attributes,
+	}
+
+
 static func format_bonus(stat: String, value: float) -> String:
 	var unit := "个百分点" if stat in ["crit_rate", "crit_damage"] else "%"
 	return "+%s%s" % [str(value), unit]

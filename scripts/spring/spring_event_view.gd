@@ -110,9 +110,16 @@ static func hit_exchange(position: Vector2, run, state: Dictionary) -> Dictionar
 		return {"action": ACTION_EXCHANGE_CONFIRM, "index": -1}
 	if pending.is_empty():
 		var owned: Array[StringName] = CatalogScript.exchange_owned_candidates(run)
-		for index in range(mini(owned.size(), 6)):
+		var page: int = maxi(0, int(state.get("summer_exchange_page", 0)))
+		var page_count: int = maxi(1, ceili(float(owned.size()) / 6.0))
+		if page_count > 1 and EXCHANGE_PREV.has_point(position):
+			return {"action": "exchange_prev", "index": -1}
+		if page_count > 1 and EXCHANGE_NEXT.has_point(position):
+			return {"action": "exchange_next", "index": -1}
+		var first_index: int = page * 6
+		for index in range(mini(6, maxi(0, owned.size() - first_index))):
 			if Rect2(OPTION_LEFT, EXCHANGE_ROW_TOP + float(index) * EXCHANGE_ROW_H, OPTION_WIDTH, 36.0).has_point(position):
-				return {"action": ACTION_EXCHANGE_SELECT, "index": index}
+				return {"action": ACTION_EXCHANGE_SELECT, "index": first_index + index}
 	return {"action": ACTION_NONE, "index": -1}
 
 

@@ -489,6 +489,12 @@ func _handle_event_tap(point: Vector2) -> void:
 	if event_id == &"summer_exchange":
 		var exchange_hit: Dictionary = EventViewScript.hit_exchange(point, run, run.collectible_state)
 		match str(exchange_hit["action"]):
+			"exchange_prev":
+				run.collectible_state["summer_exchange_page"] = maxi(0, int(run.collectible_state.get("summer_exchange_page", 0)) - 1)
+			"exchange_next":
+				var owned_count: int = CollectibleCatalogScript.exchange_owned_candidates(run).size()
+				var max_page: int = maxi(0, ceili(float(owned_count) / 6.0) - 1)
+				run.collectible_state["summer_exchange_page"] = mini(max_page, int(run.collectible_state.get("summer_exchange_page", 0)) + 1)
 			EventViewScript.ACTION_EXCHANGE_SELECT:
 				var owned: Array[StringName] = CollectibleCatalogScript.exchange_owned_candidates(run)
 				var index: int = int(exchange_hit["index"])

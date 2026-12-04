@@ -1,5 +1,6 @@
 extends "res://tests/framework/test_case.gd"
 
+const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const OUTRO_PATH := "res://scenes/spring/spring_outro.tscn"
 var run_path := "user://outro_run_%d.json" % OS.get_process_id()
 var stash_path := "user://outro_wallet_%d.json" % OS.get_process_id()
@@ -208,7 +209,23 @@ func _test_outro_animation_and_exit() -> void:
 
 func _test_summer_completion_uses_its_own_outro() -> void:
 	var run := SpringRun.begin(19, false, &"summer")
-	run.finish_run("summer_cleared")
+	var boss: SpringPlace = run.map.boss()
+	var result := {
+		"result": "victory",
+		"kind": "boss",
+		"place": String(boss.id),
+		"hero_health": run.hero_health,
+		"hero_max_health": run.hero_max_health,
+		"seed": 19,
+		"loot": [],
+	}
+	var outcome: Dictionary = BridgeScript.settle_result(run, result, [&"spring", &"summer"], false)
+	_check(run.finished and run.finish_reason == "summer_cleared",
+		"defeating the actual Summer boss ends the run with its distinct finish reason")
+	_check(bool(outcome.get("finished_run", false))
+		and str(outcome.get("message", "")).contains("秋之境暂未开放")
+		and str(outcome.get("message", "")).contains("本局未尽之春结束"),
+		"the Summer boss settlement explicitly closes this run and names the unavailable Autumn")
 	_check(run.save_to_file(run_path), "save a completed Summer expedition")
 	var view := OutroProbe.new()
 	view.run_path = run_path

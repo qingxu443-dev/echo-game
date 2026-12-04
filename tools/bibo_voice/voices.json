@@ -1,0 +1,50 @@
+{
+  "version": 2,
+  "credit": "DSP pipeline (PolyBLEP saw + dual SVF bandpass) inspired by hakihakii/bibibobo (MIT License).",
+  "vowels": [
+    {"id": 0, "label": "a 开口", "f1": 800, "f2": 1200},
+    {"id": 1, "label": "e/i 清亮", "f1": 400, "f2": 2200},
+    {"id": 2, "label": "o/u 圆润", "f1": 350, "f2": 800},
+    {"id": 3, "label": "e 中亮", "f1": 600, "f2": 1700},
+    {"id": 4, "label": "i 尖亮", "f1": 300, "f2": 2600}
+  ],
+  "moods": {
+    "neutral": {"label": "平静", "midi_shift": 0.0, "step_scale": 1.0, "chirp_delta": 0.0, "fall_delta": 0.0},
+    "encourage": {"label": "温柔教学", "midi_shift": 1.0, "step_scale": 1.02, "chirp_delta": 0.3, "fall_delta": 0.5},
+    "happy": {"label": "开心雀跃", "midi_shift": 2.0, "step_scale": 0.9, "chirp_delta": 0.6, "fall_delta": 1.0},
+    "serious": {"label": "认真提醒", "midi_shift": -2.0, "step_scale": 1.08, "chirp_delta": -0.4, "fall_delta": -0.8},
+    "sad": {"label": "低落委屈", "midi_shift": -3.0, "step_scale": 1.22, "chirp_delta": -0.6, "fall_delta": -1.5}
+  },
+  "voices": {
+    "guide": {
+      "name": "回声向导", "tag": "教学默认 · 清亮顺耳", "accent_color": "#F07FA7",
+      "scale": [71, 74, 76, 79, 81], "formant": 1.16, "max_dur": 0.14, "hold": 0.8,
+      "chirp": 1.1, "fall": -0.8, "gain": 0.16, "step": 0.135, "gap": 0.22,
+      "q1": 4.0, "q2": 5.0, "vibrato_depth": 0.012, "vibrato_hz": 6.0, "drive": 2.4
+    },
+    "sakura": {
+      "name": "樱 (Sakura)", "tag": "清甜灵动 · 高声线", "accent_color": "#F387B5",
+      "scale": [76, 79, 81, 83, 84], "formant": 1.24, "max_dur": 0.13, "hold": 0.8,
+      "chirp": 1.45, "fall": 0.0, "gain": 0.16, "step": 0.13, "gap": 0.22,
+      "q1": 4.0, "q2": 5.0, "vibrato_depth": 0.012, "vibrato_hz": 6.0, "drive": 2.4
+    },
+    "sevrin": {
+      "name": "瑟弗林 (Sevrin)", "tag": "沉稳防卫 · 低声线", "accent_color": "#6B86C4",
+      "scale": [62, 64, 67, 69], "formant": 0.9, "max_dur": 0.2, "hold": 0.7,
+      "chirp": 0.0, "fall": -2.0, "gain": 0.17, "step": 0.16, "gap": 0.22,
+      "q1": 4.0, "q2": 5.0, "vibrato_depth": 0.012, "vibrato_hz": 6.0, "drive": 2.4
+    },
+    "dest_lee": {
+      "name": "戴斯特·李 (Dest Lee)", "tag": "中低冷冽 · 干脆利落", "accent_color": "#D4845A",
+      "scale": [64, 67, 69, 71, 74], "formant": 0.98, "max_dur": 0.145, "hold": 0.72,
+      "chirp": 0.45, "fall": -1.5, "gain": 0.17, "step": 0.135, "gap": 0.2,
+      "q1": 4.2, "q2": 5.2, "vibrato_depth": 0.01, "vibrato_hz": 5.8, "drive": 2.4
+    },
+    "echo_sprite": {
+      "name": "回声小灵", "tag": "元气俏皮 · 提示音/彩蛋", "accent_color": "#E577C2",
+      "scale": [79, 81, 83, 86, 88], "formant": 1.32, "max_dur": 0.115, "hold": 0.82,
+      "chirp": 1.8, "fall": 0.5, "gain": 0.155, "step": 0.115, "gap": 0.18,
+      "q1": 4.0, "q2": 5.0, "vibrato_depth": 0.014, "vibrato_hz": 6.4, "drive": 2.4
+    }
+  }
+}

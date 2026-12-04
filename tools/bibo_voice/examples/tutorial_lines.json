@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "description": "ECHO 新手教学示例台词脚本（可直接用 cli.py batch 批量生成教学语音）",
+  "lines": [
+    {
+      "id": "tut_01_dodge_warning",
+      "voice": "guide",
+      "mood": "encourage",
+      "text": "先锋正锁定你脚下红框蓄力！点击高亮绿色格子--移动一格即可无伤闪避。"
+    },
+    {
+      "id": "tut_02_counter_attack",
+      "voice": "guide",
+      "mood": "happy",
+      "text": "漂亮！现在点击下方裁决印记，再点击先锋展开反击！"
+    },
+    {
+      "id": "tut_03_end_turn",
+      "voice": "guide",
+      "mood": "neutral",
+      "text": "点击右下角结束回合--观察敌方蓄力落空！"
+    },
+    {
+      "id": "tut_04_sniper_tip",
+      "voice": "sevrin",
+      "mood": "serious",
+      "text": "神射手沿直线锁定了你！斜向移出蓝框，或贴近至两格内使其狙击哑火。"
+    },
+    {
+      "id": "tut_05_sakura_greet",
+      "voice": "sakura",
+      "mood": "encourage",
+      "text": "准备好了吗？试着走一步看看吧！"
+    }
+  ]
+}

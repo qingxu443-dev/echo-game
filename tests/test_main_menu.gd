@@ -2,6 +2,7 @@ extends "res://tests/framework/test_case.gd"
 
 const MenuScript = preload("res://scripts/ui/main_menu.gd")
 const LobbyScript = preload("res://scripts/ui/lobby_view.gd")
+const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 
 
 func _run() -> void:
@@ -80,6 +81,8 @@ func _test_collectible_catalog_swipe_navigation() -> void:
 	var packed: PackedScene = load(LobbyScript.SPRING_SCENE_PATH)
 	var map = packed.instantiate()
 	map.run = SpringRun.begin(17)
+	for index in range(5):
+		map.run.collectibles.append(StringName(CollectibleCatalogScript.all_ids()[index]))
 	root.add_child(map)
 	await process_frame
 	map.collectible_open = true

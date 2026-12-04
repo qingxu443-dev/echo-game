@@ -510,9 +510,11 @@ func _handle_event_tap(point: Vector2) -> void:
 					event_place = null
 					_save()
 			EventViewScript.ACTION_EXCHANGE_CANCEL:
-				flow.cancel_summer_exchange_preview(self)
-				event_open = false
-				event_place = null
+				if flow.cancel_summer_exchange_preview(self):
+					event_open = false
+					event_place = null
+				else:
+					status_message = "暂不交换的记录未能保存，请重试。"
 			_:
 				pass
 		return

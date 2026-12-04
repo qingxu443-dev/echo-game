@@ -480,7 +480,6 @@ func _reveal_hidden_place() -> void:
 		status_message += " 地图上多出一处「隐秘之地」。"
 		return
 	status_message += " 地图上已经没有能藏东西的地方了。"
-
 func _handle_event_tap(point: Vector2) -> void:
 	var event_id := _event_id_for(event_place)
 	if event_id == &"summer_exchange":

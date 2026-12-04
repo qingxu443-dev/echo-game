@@ -183,12 +183,32 @@ static func lock_on(battle, enemy, target):
 	)
 
 
+## 炽针蜂第一段：日灼标记。沿用 actor-lock 目标契约，但使用夏季独立动作名。
+static func sun_mark(battle, enemy, target):
+	var spec = EnemySkillCatalogScript.get_skill(&"sun_mark")
+	if not IntentSupportScript.charge_ready(enemy, spec) or target is Dictionary:
+		return null
+	if not String(enemy.lock_target_id).is_empty():
+		return null
+	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
+	if distance < spec.min_range or distance > spec.max_range:
+		return null
+	if not GridRulesScript.has_clear_line_of_sight(enemy.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers(enemy.actor_id)):
+		return null
+	return BattleIntentScript.new(
+		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "sun_mark",
+		BattleIntentScript.TargetMode.ACTOR_LOCKED, target.actor_id, target.cell, [], 0, spec.execution_priority
+	)
+
+
 ## 百花锁命 第二段: the delayed arrow. It tracks the marked hero rather than the
 ## tile they stood on, so stepping aside does not dodge it - only leaving the
 ## six-cell reach or breaking line of sight does. Range and sight are checked
 ## again at resolve time, because the hero may move after this telegraph.
 static func locked_shot(battle, enemy):
-	var spec = EnemySkillCatalogScript.get_skill(&"locked_shot")
+	var sunbee: bool = String(enemy.archetype) == "summer_sunbee"
+	var action_id: StringName = &"sun_pierce" if sunbee else &"locked_shot"
+	var spec = EnemySkillCatalogScript.get_skill(action_id)
 	if not ("lock_target_id" in enemy):
 		return null
 	var target_id: String = String(enemy.lock_target_id)
@@ -203,7 +223,7 @@ static func locked_shot(battle, enemy):
 	if not GridRulesScript.has_clear_line_of_sight(enemy.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers(enemy.actor_id)):
 		return null
 	return BattleIntentScript.new(
-		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "locked_shot",
+		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, String(action_id),
 		BattleIntentScript.TargetMode.ACTOR_LOCKED, target.actor_id, target.cell, [target.cell],
 		IntentSupportScript.signature_damage(enemy, spec.damage_multiplier), spec.execution_priority
 	)
@@ -336,6 +356,7 @@ static func executors() -> Dictionary:
 		&"summer_dash": Callable(EliteSkills, "summer_dash"),
 		&"thunder_pulse": Callable(EliteSkills, "thunder_pulse"),
 		&"shell_guard": Callable(EliteSkills, "shell_guard"),
+		&"sun_mark": Callable(EliteSkills, "sun_mark"),
 	}
 
 

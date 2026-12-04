@@ -258,7 +258,7 @@ static func _choose_intent(battle, enemy, target, occupied: Dictionary, claimed_
 static func _is_ranged_kit(actions: Array[StringName]) -> bool:
 	if actions.has(&"basic_melee"):
 		return false
-	for a in [&"aimed_shot", &"lock_on", &"light_shot", &"ground_pulse", &"echo_bolt", &"spring_bloom", &"thunder_pulse"]:
+	for a in [&"aimed_shot", &"lock_on", &"light_shot", &"ground_pulse", &"echo_bolt", &"spring_bloom", &"thunder_pulse", &"sun_mark"]:
 		if actions.has(a):
 			return true
 	return false

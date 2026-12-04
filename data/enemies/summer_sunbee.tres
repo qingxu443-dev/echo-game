@@ -11,5 +11,5 @@ health = 1450
 attack = 1050
 defense = 180
 magic_resistance = 250
-actions = Array[StringName]([&"lock_on", &"aimed_shot", &"light_shot", &"pursuit"])
+actions = Array[StringName]([&"sun_mark", &"aimed_shot", &"light_shot", &"pursuit"])
 move_steps = 2

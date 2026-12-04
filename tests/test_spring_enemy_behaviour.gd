@@ -153,12 +153,12 @@ func _test_summer_signature_actions_execute() -> void:
 
 	var bee = _spawn("summer_sunbee", Vector2i(1, 3), Vector2i(5, 3))
 	var mark = _intent_for_actor(bee, "summer_sunbee_00")
-	_check(mark != null and mark.action_id == "lock_on", "the sun-bee telegraphs a delayed mark")
+	_check(mark != null and mark.action_id == "sun_mark", "the sun-bee telegraphs a delayed mark")
 	bee.end_player_turn()
 	var bee_actor = bee.get_actor("summer_sunbee_00")
 	_check(bee_actor.lock_target_id == bee.get_defender().actor_id, "the mark persists on the enemy until the next enemy phase")
 	var shot = _intent_for_actor(bee, "summer_sunbee_00")
-	_check(shot != null and shot.action_id == "locked_shot", "the marked target receives a separate next-turn shot telegraph")
+	_check(shot != null and shot.action_id == "sun_pierce", "the marked target receives a separate next-turn shot telegraph")
 	var bee_hero = bee.get_defender()
 	var bee_health := bee_hero.health
 	bee.end_player_turn()

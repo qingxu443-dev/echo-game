@@ -71,9 +71,9 @@ static func resolve_one_active(battle) -> bool:
 				_ward_stance(battle, intent)
 			"shell_guard":
 				_summer_shell_guard(battle, intent)
-			"lock_on":
+			"lock_on", "sun_mark":
 				_lock_on(battle, intent)
-			"locked_shot":
+			"locked_shot", "sun_pierce":
 				_locked_shot(battle, intent)
 			"shadow_raid", "summer_dash":
 				_shadow_raid(battle, intent)
@@ -176,7 +176,7 @@ static func redirect_to_guardian(battle, intent, guardian_id: String) -> void:
 	# geometry; moving an entire blast would silently change the enemy skill.
 	if intent.target_mode != BattleIntentScript.TargetMode.ACTOR_LOCKED and intent.target_mode != BattleIntentScript.TargetMode.TILE_LOCKED:
 		return
-	if intent.action_id in ["wait", "pursuit", "ward_ally", "ward_stance", "lock_on"]:
+	if intent.action_id in ["wait", "pursuit", "ward_ally", "ward_stance", "lock_on", "sun_mark"]:
 		return
 	var target = actors[guardian_id]
 	intent.target_actor_id = guardian_id
@@ -398,7 +398,7 @@ static func _lock_on(battle, intent) -> void:
 	if source.skill_charge_max > 0:
 		source.skill_charge = 0
 	intent.mark_resolved()
-	battle._emit_event("enemy_lock_on", intent.source_actor_id, intent.target_actor_id, "action=lock_on")
+	battle._emit_event("enemy_lock_on", intent.source_actor_id, intent.target_actor_id, "action=%s" % intent.action_id)
 
 
 ## 百花锁命 第二段: the strengthened arrow. Unlike an ordinary actor-locked
@@ -423,9 +423,9 @@ static func _locked_shot(battle, intent) -> void:
 		_break_lock(battle, source, intent, "lock_sight_broken")
 		return
 	source.lock_target_id = ""
-	battle._apply_damage(target.actor_id, intent.damage, intent.source_actor_id, "locked_shot", intent.damage_type, true, intent.intent_id)
+	battle._apply_damage(target.actor_id, intent.damage, intent.source_actor_id, intent.action_id, intent.damage_type, true, intent.intent_id)
 	intent.mark_resolved()
-	battle._emit_event("enemy_action_resolved", intent.source_actor_id, target.actor_id, "locked_shot")
+	battle._emit_event("enemy_action_resolved", intent.source_actor_id, target.actor_id, intent.action_id)
 
 
 static func _break_lock(battle, source, intent, reason: String) -> void:

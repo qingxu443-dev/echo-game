@@ -78,6 +78,8 @@ static func _ensure_loaded() -> void:
 	thunder.hazard_multiplier = 0.2
 	thunder.hazard_duration_turns = 1
 	_register(&"shell_guard", "蜕甲守势", DefinitionScript.PAYLOAD_SHIELD, 0.0, "physical", 0, 0, true, 0)
+	_register(&"sun_mark", "日灼标记", DefinitionScript.PAYLOAD_MARK, 0.0, "physical", 2, 6, true, 0)
+	_register(&"sun_pierce", "炽阳追射", DefinitionScript.PAYLOAD_DAMAGE, 1.05, "physical", 1, 6, false, 0)
 
 	for action_id in _skills:
 		var spec = _skills[action_id]

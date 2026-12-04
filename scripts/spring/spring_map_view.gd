@@ -481,10 +481,6 @@ func _reveal_hidden_place() -> void:
 		return
 	status_message += " 地图上已经没有能藏东西的地方了。"
 
-func reward_card_rect(index: int) -> Rect2:
-	return CollectibleOverlayViewScript.reward_card_rect(index)
-
-
 func _handle_event_tap(point: Vector2) -> void:
 	var event_id := _event_id_for(event_place)
 	if event_id == &"summer_exchange":

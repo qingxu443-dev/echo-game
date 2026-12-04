@@ -126,6 +126,23 @@ func _test_summer_signature_actions_execute() -> void:
 	_check(mantis_hero.health < mantis_health, "the telegraphed mantis raid resolves against its marked target")
 	mantis.queue_free()
 
+
+	var cicada = _spawn("summer_cicada", Vector2i(3, 3), Vector2i(5, 3))
+	var pulse = _intent_for_actor(cicada, "summer_cicada_00")
+	_check(pulse != null and pulse.action_id == "thunder_pulse", "the cicada telegraphs its dedicated thunder pulse")
+	_check(pulse != null and pulse.affected_cells.size() == 3, "the thunder pulse marks exactly three cells")
+	_check(pulse != null and pulse.hazard_cells == pulse.affected_cells and pulse.hazard_kind == "aftershock",
+		"the telegraph promises aftershock on exactly the struck cells")
+	cicada.end_player_turn()
+	var aftershock_cells := 0
+	for hazard_cell in cicada.hazards:
+		if str(cicada.hazards[hazard_cell].get("kind", "")) == "aftershock":
+			aftershock_cells += 1
+	_check(aftershock_cells == (pulse.hazard_cells.size() if pulse != null else 0),
+		"execution lays the same aftershock cells that the telegraph showed")
+	cicada.queue_free()
+
+
 	var shell = _spawn("summer_shellback", Vector2i(1, 3), Vector2i(2, 3))
 	var guard = _intent_for_actor(shell, "summer_shellback_00")
 	_check(guard != null and guard.action_id == "shell_guard", "the shellback telegraphs its unique shell guard")

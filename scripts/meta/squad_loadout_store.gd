@@ -61,16 +61,23 @@ static func from_dict(data: Variant) -> Dictionary:
 		if name.is_empty():
 			name = "编队%d" % (index + 1)
 		var members: Array[String] = []
-		var seen: Dictionary = {}
-		for raw_id in saved.get("members", []):
-			if not (raw_id is String or raw_id is StringName): return {}
-			var character_id := str(raw_id)
-			if not CharacterCatalogScript.has_definition(character_id) or seen.has(character_id) or members.size() >= PARTY_LIMIT: return {}
-			seen[character_id] = true
-			members.append(character_id)
+		var raw_members: Array = saved.get("members", [])
+		if not valid_members(raw_members): return {}
+		for raw_id in raw_members: members.append(str(raw_id))
 		state.teams.append({"name": name.left(12), "members": members})
 	if state.teams[int(active)].members.is_empty(): return {}
 	return state
+
+
+static func valid_members(members: Array) -> bool:
+	if members.size() > PARTY_LIMIT: return false
+	var seen := {}
+	for raw_id in members:
+		if not (raw_id is String or raw_id is StringName): return false
+		var id := str(raw_id)
+		if seen.has(id) or not CharacterCatalogScript.has_definition(id): return false
+		seen[id] = true
+	return true
 
 
 static func _whole(value: Variant) -> bool:
@@ -129,21 +136,14 @@ static func set_team_name(index: int, value: String, path: String = SAVE_PATH) -
 
 static func set_team_members(index: int, values: Array[String], path: String = SAVE_PATH) -> bool:
 	last_error = ""
-	if index < 0 or index >= TEAM_COUNT or values.size() > PARTY_LIMIT:
+	if index < 0 or index >= TEAM_COUNT or not valid_members(values):
 		return false
-	var members: Array[String] = []
-	var seen: Dictionary = {}
-	for character_id in values:
-		if not CharacterCatalogScript.has_definition(character_id) or seen.has(character_id):
-			return false
-		seen[character_id] = true
-		members.append(character_id)
 	var state := read_state(path)
 	if state.is_empty(): return false
-	if members.is_empty() and index == int(state.active_team):
+	if values.is_empty() and index == int(state.active_team):
 		return false
 	var team: Dictionary = state.teams[index]
-	team["members"] = members
+	team["members"] = values.duplicate()
 	state.teams[index] = team
 	return save_state(state, path)
 

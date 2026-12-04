@@ -1,0 +1,99 @@
+name: android-debug-apk
+
+on:
+  push:
+    branches: [main, "build/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-debug-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  export:
+    name: Android arm64 debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GODOT_VERSION: "4.7.2"
+      GODOT_BIN: /opt/godot/godot
+      ANDROID_HOME: /usr/local/lib/android/sdk
+    steps:
+      - name: Check out
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "${SDKMANAGER}" ]; then
+            SDKMANAGER="$(find "${ANDROID_HOME}/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          fi
+          test -x "${SDKMANAGER}"
+          "${SDKMANAGER}" "platform-tools" "build-tools;35.0.1" "platforms;android-35"
+      - name: Download Godot editor and Android export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /opt/godot "${HOME}/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          curl -fsSL -o "${RUNNER_TEMP}/godot.zip" \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q "${RUNNER_TEMP}/godot.zip" -d "${RUNNER_TEMP}/godot"
+          install -m 755 "${RUNNER_TEMP}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "${GODOT_BIN}"
+          curl -fsSL -o "${RUNNER_TEMP}/templates.tpz" \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q "${RUNNER_TEMP}/templates.tpz" -d "${RUNNER_TEMP}/templates"
+          cp -a "${RUNNER_TEMP}/templates/templates/." "${HOME}/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
+          "${GODOT_BIN}" --version
+
+      - name: Create temporary Android debug signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${HOME}/.android"
+          keytool -genkeypair -noprompt \
+            -keystore "${HOME}/.android/debug.keystore" \
+            -storepass android -alias androiddebugkey -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA -keysize 2048 -validity 10000
+
+      - name: Import project resources
+        shell: bash
+        run: "${GODOT_BIN} --headless --path . --import"
+
+      - name: Export Android debug APK
+        shell: bash
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/.ci-debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          set -euo pipefail
+          cp "${HOME}/.android/debug.keystore" .ci-debug.keystore
+          mkdir -p build/android
+          "${GODOT_BIN}" --headless --path . --export-debug "Android" build/android/ECHO-debug.apk
+          test -s build/android/ECHO-debug.apk
+          unzip -t build/android/ECHO-debug.apk
+          "${ANDROID_HOME}/build-tools/35.0.1/apksigner" verify --verbose build/android/ECHO-debug.apk
+          sha256sum build/android/ECHO-debug.apk | tee build/android/ECHO-debug.apk.sha256
+          rm -f .ci-debug.keystore
+
+      - name: Upload APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ECHO-android-debug-${{ github.sha }}
+          path: |
+            build/android/ECHO-debug.apk
+            build/android/ECHO-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 14

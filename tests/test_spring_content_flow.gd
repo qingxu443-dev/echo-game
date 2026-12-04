@@ -673,11 +673,14 @@ func _test_map_bag_only_lists_owned_collectibles() -> void:
 	var view := _BagStub.new()
 	view.run = run
 	_check(OverlayViewScript.owned_ids(view).size() == 10, "the map bag counts only the ten owned passives")
-	_check(OverlayViewScript.owned_page_count(view) == 2, "owned collectibles use their own two-page count")
-	_check(OverlayViewScript.visible_owned_ids(view).size() == 6, "the map bag shows six owned collectibles per page")
+	_check(OverlayViewScript.owned_page_count(view) == 3, "owned collectibles use their own three-page count")
+	_check(OverlayViewScript.visible_owned_ids(view).size() == 4, "the map bag shows four owned collectibles per page")
 	OverlayViewScript.handle_run_collectibles_tap(view, OverlayViewScript.NEXT_PAGE.get_center())
 	_check(view.collectible_page == 1, "the map bag advances to its second owned-only page")
-	_check(OverlayViewScript.visible_owned_ids(view).size() == 4, "the final owned-only page contains only the remaining four")
+	_check(OverlayViewScript.visible_owned_ids(view).size() == 4, "the second owned-only page contains only the next four")
+	OverlayViewScript.handle_run_collectibles_tap(view, OverlayViewScript.NEXT_PAGE.get_center())
+	_check(view.collectible_page == 2 and OverlayViewScript.visible_owned_ids(view).size() == 2,
+		"the final owned-only page contains only the remaining two")
 	OverlayViewScript.handle_run_collectibles_tap(view, view.COLLECTIBLES_CLOSE.get_center())
 	_check(not view.collectible_open, "the map bag closes without leaving the map")
 	var empty := _fresh_run()

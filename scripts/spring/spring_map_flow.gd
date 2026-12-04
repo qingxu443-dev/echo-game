@@ -272,7 +272,7 @@ func confirm_summer_exchange(view) -> Dictionary:
 func cancel_summer_exchange_preview(view) -> bool:
 	if view.run == null or view.event_place == null:
 		return false
-	var place_id := view.event_place.id
+	var place_id: StringName = view.event_place.id
 	var snapshot: Dictionary = view.run.to_dict()
 	var state: Dictionary = view.run.collectible_state
 	state.erase("summer_exchange_pending")

@@ -502,6 +502,7 @@ func _handle_event_tap(point: Vector2) -> void:
 					run.complete_node(event_place.id)
 					event_open = false
 					event_place = null
+					_save()
 			EventViewScript.ACTION_EXCHANGE_CANCEL:
 				flow.cancel_summer_exchange_preview(self)
 				event_open = false

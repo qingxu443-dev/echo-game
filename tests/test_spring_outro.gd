@@ -43,6 +43,7 @@ func _run() -> void:
 	await _test_boss_confirmation_route()
 	await _test_outro_animation_and_exit()
 	await _test_summer_completion_uses_its_own_outro()
+	await _test_spring_boss_unlocks_and_enters_summer()
 	await _test_redirect_waits_for_entry()
 	for path in [run_path, stash_path, SpringSaveTransaction.journal_path(stash_path)]:
 		if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
@@ -219,6 +220,43 @@ func _test_summer_completion_uses_its_own_outro() -> void:
 		"the ending title identifies the Summer chapter")
 	view.queue_free()
 	await process_frame
+
+func _test_spring_boss_unlocks_and_enters_summer() -> void:
+	var run := SpringRun.begin(23)
+	var boss: SpringPlace = run.map.boss()
+	var result := {
+		"result": "victory",
+		"kind": "boss",
+		"place": String(boss.id),
+		"hero_health": run.hero_health,
+		"hero_max_health": run.hero_max_health,
+		"seed": 23,
+		"loot": [],
+	}
+	run.pending_battle_settlement = {"id": "spring-to-summer-%d" % OS.get_process_id(), "phase": "pending", "result": result}
+	_check(run.save_to_file(run_path), "save the Spring boss victory before preparing its settlement")
+	_check(AtelierStash.save_state({"shards": 0, "loadout": []}, stash_path), "seed an isolated atelier wallet")
+	var view := SettlementProbe.new()
+	view.run_path = run_path
+	view.atelier_path = stash_path
+	root.add_child(view)
+	var transition: Dictionary = view.outcome.get("region_transition", {})
+	_check(view.prepared and bool(transition.get("can_enter", false)),
+		"the actual Spring boss settlement unlocks the Summer handoff")
+	_check(String(view.run.region_id) == "summer" and not view.run.finished,
+		"the same expedition continues in Summer instead of ending after Spring")
+	_check(str(transition.get("scene_path", "")).ends_with("summer_map.tscn"),
+		"the settlement points to the real Summer map scene")
+	if not view.run.reward_choices.is_empty():
+		view._pick_reward(view.OverlayViewScript.reward_card_rect(0).get_center())
+	view._confirm_and_return()
+	_check(view.destination.ends_with("summer_map.tscn") and view.leaving,
+		"confirming Spring settlement enters the Summer map")
+	_check(SpringRegionProgression.get_unlocked_region_ids().has(&"summer"),
+		"confirming the handoff persists the Summer unlock")
+	view.queue_free()
+	await process_frame
+
 
 func _test_redirect_waits_for_entry() -> void:
 	var run := SpringRun.begin(3)

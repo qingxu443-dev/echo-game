@@ -413,7 +413,10 @@ func _test_seasonal_event_tables_are_sound() -> void:
 			var key := StringName(str(event_id))
 			_check(not CatalogScript.title_of(key).is_empty(), "%s has a title" % event_id)
 			_check(not CatalogScript.body_of(key).is_empty(), "%s has body text" % event_id)
-			_check(CatalogScript.option_count(key) >= 2, "%s offers at least two options" % event_id)
+			if key == &"summer_exchange":
+				_check(CatalogScript.option_count(key) == 0, "summer exchange uses its dedicated inventory interface")
+			else:
+				_check(CatalogScript.option_count(key) >= 2, "%s offers at least two options" % event_id)
 			_check(not CatalogScript.get_event(key).is_empty(), "%s resolves through the catalogue" % event_id)
 			var battles: Array[String] = []
 			_collect_battles(table[event_id]["options"], battles)

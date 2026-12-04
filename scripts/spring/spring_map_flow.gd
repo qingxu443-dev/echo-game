@@ -245,11 +245,9 @@ func confirm_summer_exchange(view) -> Dictionary:
 
 
 func cancel_summer_exchange_preview(view) -> void:
-	if view.run == null:
-		return
-	view.run.collectible_# Once a reward preview has been generated, it is never rerolled. Leaving the
-	# panel keeps the pending offer in the save and it can only be confirmed later.
-	view._save()
+	# The offer remains in the save. Closing the panel is not a reroll or a refund.
+	if view.run != null:
+		view._save()
 
 
 func choose_event_option(view, event_id: StringName, index: int) -> void:

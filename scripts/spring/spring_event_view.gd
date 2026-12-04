@@ -66,7 +66,7 @@ static func draw_exchange(canvas: CanvasItem, run, state: Dictionary) -> void:
 	canvas.draw_string(font, BODY_POS, "选择一件要交出的藏品。奖励按品质抽取，确认前不会扣除藏品。", HORIZONTAL_ALIGNMENT_LEFT, OPTION_WIDTH, 16, P.TEXT_BODY)
 	var pending: Dictionary = state.get("summer_exchange_pending", {})
 	if pending.is_empty():
-		var owned: Array[StringName] = CatalogScript.exchange_owned_candidates(run)
+		var owned: Array[StringName] = CollectibleCatalogScript.exchange_owned_candidates(run)
 		var visible_count: int = mini(owned.size(), 6)
 		for index in range(visible_count):
 			var rect := Rect2(OPTION_LEFT, EXCHANGE_ROW_TOP + float(index) * EXCHANGE_ROW_H, OPTION_WIDTH, 36.0)

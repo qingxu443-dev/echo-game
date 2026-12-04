@@ -22,6 +22,7 @@ const ABSOLUTE_GUARD_COUNTER_MULTIPLIER: float = 1.5
 ## Same six-cell reach the planner uses for 百花锁命. Kept here because the shot
 ## is re-checked against the live board; changing one without the other would let
 ## the telegraph promise a shot the resolver then refuses.
+const LOCK_ON_MIN_RANGE: int = 2
 const LOCK_ON_MAX_RANGE: int = 6
 const ROT_CURSE_MAX_RANGE: int = 4
 ## "持续至下一敌方行动阶段结束" (§14): two enemy-phase ticks, the one that
@@ -394,6 +395,15 @@ static func _lock_on(battle, intent) -> void:
 	if target == null or not target.is_alive() or target.team != "player":
 		intent.cancel("lock_target_gone")
 		return
+	var distance: int = GridRulesScript.manhattan_distance(source.cell, target.cell)
+	if distance < LOCK_ON_MIN_RANGE or distance > LOCK_ON_MAX_RANGE:
+		intent.cancel("lock_target_out_of_range")
+		battle._emit_event("enemy_action_missed", intent.source_actor_id, intent.target_actor_id, "action=%s reason=out_of_range" % intent.action_id)
+		return
+	if not GridRulesScript.has_clear_line_of_sight(source.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers(intent.source_actor_id)):
+		intent.cancel("lock_target_line_blocked")
+		battle._emit_event("enemy_action_missed", intent.source_actor_id, intent.target_actor_id, "action=%s reason=line_blocked" % intent.action_id)
+		return
 	source.lock_target_id = intent.target_actor_id
 	if source.skill_charge_max > 0:
 		source.skill_charge = 0
@@ -450,7 +460,7 @@ static func _shadow_raid(battle, intent) -> void:
 		return
 	if GridRulesScript.manhattan_distance(source.cell, target.cell) != 1:
 		intent.cancel("raid_missed")
-		battle._emit_event("enemy_action_missed", intent.source_actor_id, intent.target_actor_id, "action=shadow_raid")
+		battle._emit_event("enemy_action_missed", intent.source_actor_id, intent.target_actor_id, "action=%s" % intent.action_id)
 		return
 	battle._apply_damage(target.actor_id, intent.damage, intent.source_actor_id, intent.action_id, intent.damage_type, true, intent.intent_id)
 	if source.skill_charge_max > 0:

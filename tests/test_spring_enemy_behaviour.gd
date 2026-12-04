@@ -149,6 +149,10 @@ func _test_summer_signature_actions_execute() -> void:
 	shell.end_player_turn()
 	var shell_actor = shell.get_actor("summer_shellback_00")
 	_check(shell_actor.shield > 0, "the shellback receives a real shield when the stance resolves")
+	shell.end_player_turn()
+	_check(shell_actor.shield > 0, "the shell guard lasts through the following player turn")
+	shell.end_player_turn()
+	_check(shell_actor.shield == 0, "the shell guard expires after one complete player turn")
 	shell.queue_free()
 
 	var bee = _spawn("summer_sunbee", Vector2i(1, 3), Vector2i(5, 3))
@@ -164,6 +168,15 @@ func _test_summer_signature_actions_execute() -> void:
 	bee.end_player_turn()
 	_check(bee_hero.health < bee_health, "the delayed shot resolves after the response turn")
 	bee.queue_free()
+
+	var broken_mark = _spawn("summer_sunbee", Vector2i(1, 3), Vector2i(5, 3))
+	var stale_mark = _intent_for_actor(broken_mark, "summer_sunbee_00")
+	broken_mark.blocked_cells[Vector2i(3, 3)] = true
+	broken_mark.end_player_turn()
+	var broken_bee_actor = broken_mark.get_actor("summer_sunbee_00")
+	_check(stale_mark.cancel_reason == "lock_target_line_blocked", "a sun mark cancels if its line of sight breaks before resolution")
+	_check(broken_bee_actor.lock_target_id.is_empty(), "a blocked mark does not leave a hidden tracking target")
+	broken_mark.queue_free()
 
 
 ## Same setup with several enemies, so warden/ally pairs can share a board.

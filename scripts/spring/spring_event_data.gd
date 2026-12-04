@@ -446,6 +446,12 @@ const SUMMER_EVENTS := {
 			]},
 		],
 	},
+	"summer_exchange": {
+		"title": "盛夏易物",
+		"risk": RISK_SAFE,
+		"text": "摊主没有标价，只把一只空木匣推到你面前。用一件藏品，换一件同等或更高品质的陌生藏品。",
+		"options": [],
+	},
 	"mushroom_secret_realm": {
 		"title": "蘑林秘境",
 		"risk": RISK_HIGH,

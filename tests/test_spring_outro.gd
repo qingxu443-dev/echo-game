@@ -99,7 +99,9 @@ func _test_completed_map_does_not_restart() -> void:
 
 
 func _test_boss_confirmation_route() -> void:
-	var run := SpringRun.begin(7)
+	# The dedicated outro confirmation fixture must use the current terminal
+	# region. A Spring boss now hands the same run into Summer instead.
+	var run := SpringRun.begin(7, false, &"summer")
 	var boss: SpringPlace
 	for place in run.map.all_nodes():
 		if place.kind == SpringPlace.Kind.BOSS: boss = place
@@ -110,7 +112,7 @@ func _test_boss_confirmation_route() -> void:
 	view.run_path = run_path
 	view.atelier_path = stash_path
 	root.add_child(view)
-	_check(view.prepared and view.run.finished and view.run.finish_reason == "cleared", "actual settlement prepares Boss clear as a finished run")
+	_check(view.prepared and view.run.finished and view.run.finish_reason == "summer_cleared", "actual settlement prepares Boss clear as a finished run")
 	var pending_map := MapProbe.new()
 	pending_map.save_path = run_path
 	pending_map.atelier_save_path = stash_path

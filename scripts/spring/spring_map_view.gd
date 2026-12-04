@@ -505,10 +505,11 @@ func _handle_event_tap(point: Vector2) -> void:
 				var confirmed: Dictionary = flow.confirm_summer_exchange(self)
 				status_message = str(confirmed.get("message", ""))
 				if bool(confirmed.get("ok", false)):
-					run.complete_node(event_place.id)
+					# Flow has already committed the node and saved the settled run.
+					# The view only closes the overlay; a second save here could mask
+					# the transaction's real result with an unrelated write failure.
 					event_open = false
 					event_place = null
-					_save()
 			EventViewScript.ACTION_EXCHANGE_CANCEL:
 				if flow.cancel_summer_exchange_preview(self):
 					event_open = false

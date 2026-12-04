@@ -99,3 +99,38 @@ static func candidates_for(source: String) -> Array[String]:
 		result.append(String(key))
 	result.sort()
 	return result
+
+
+## 盛夏易物：只允许交换普通事件奖励池中的被动藏品。Boss/剧情专属、
+## 特殊奖励与消耗品不进入交易；奖励必须是未持有且不同于交出物的藏品。
+static func exchange_owned_candidates(run) -> Array[StringName]:
+	var result: Array[StringName] = []
+	for raw_id in run.collectibles:
+		var id := StringName(raw_id)
+		if not has_collectible(id) or is_consumable(id):
+			continue
+		var entry: Dictionary = COLLECTIBLES.get(String(id), {})
+		var pool: String = str(entry.get("pool", "any"))
+		if pool in ["boss", "special"]:
+			continue
+		result.append(id)
+	return result
+
+
+static func exchange_reward_candidates(run, surrendered: StringName, target_rarity: String) -> Array[StringName]:
+	var result: Array[StringName] = []
+	for raw_id in candidates_for("event"):
+		var id := StringName(raw_id)
+		if id == surrendered or run.has_collectible(id):
+			continue
+		if rarity_of(id) == target_rarity:
+			result.append(id)
+	return result
+
+
+static func exchange_next_rarity(rarity: String) -> String:
+	match rarity:
+		RARITY_COMMON: return RARITY_RARE
+		RARITY_RARE: return RARITY_EPIC
+		RARITY_EPIC: return RARITY_LEGENDARY
+		_: return ""

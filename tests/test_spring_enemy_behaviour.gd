@@ -625,6 +625,40 @@ func _test_summer_sunbee_shot_cancels_when_line_is_blocked() -> void:
 	battle.queue_free()
 
 
+func _test_summer_sunbee_does_not_retarget_when_marked_actor_is_down() -> void:
+	var battle = ControllerScript.new()
+	root.add_child(battle)
+	var started: bool = battle.start_encounter(
+		Vector2i(3, 6),
+		[Vector2i(5, 3)],
+		[],
+		["summer_sunbee"],
+		["sevrin", "dest_lee"],
+		[Vector2i(2, 6)]
+	)
+	_check(started, "sunbee retarget regression starts a two-character encounter")
+	if not started:
+		battle.queue_free()
+		return
+	var marked = battle.get_actor("sevrin")
+	var other = battle.get_actor("dest_lee")
+	var bee = battle.get_actor("summer_sunbee_00")
+	bee.lock_target_id = marked.actor_id
+	marked.health = 0
+	battle.active_character_id = other.actor_id
+	battle.turn_number = 2
+	_fill_enemy_charges(battle)
+	var intent = _intent_for_actor(battle, "summer_sunbee_00")
+	_check(battle.get_defender().actor_id == other.actor_id,
+		"the other party member remains a valid visible defender")
+	_check(intent != null and intent.action_id == "wait",
+		"the bee cancels its stale tracking attack instead of shooting another character",
+		"action=%s" % (str(intent.action_id) if intent != null else "no intent"))
+	_check(bee.lock_target_id.is_empty(),
+		"the defeated marked actor's stale lock is cleared")
+	battle.queue_free()
+
+
 func _test_summer_sunbee_shot_tracks_the_marked_actor() -> void:
 	var battle = _spawn("summer_sunbee", Vector2i(5, 3), Vector2i(1, 3))
 	_fill_enemy_charges(battle)

@@ -333,6 +333,9 @@ func on_event(
 				append_popup(Palette.cell_center(boss.cell) + Vector2(-72.0, -150.0), "逆生 3/3 · 蜕变将至", Color("#f2b878"), 1.55)
 			out_status.append("逆生之日积累了三层逆生；下一敌方阶段将完成蜕变，先摧毁蜕变核心。")
 			return true
+		"summer_molt_core_unavailable":
+			out_status.append("蜕变核心已被永久摧毁，逆生之日无法再次生成核心。")
+			return true
 		"summer_molt_core_revealed":
 			var boss = controller.get_actor(str(event.get("actor_id", "")))
 			if boss != null:

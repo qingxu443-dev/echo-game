@@ -87,7 +87,7 @@ static func _ensure_loaded() -> void:
 	_register(&"mycelium_link", "菌丝缠连", DefinitionScript.PAYLOAD_MARK, 0.0, "magical", 2, 5, true, 0)
 	_register(&"rotbloom_mend", "腐殖回春", DefinitionScript.PAYLOAD_NONE, 0.0, "magical", 0, 5, true, 1)
 	_register(&"hollow_decoy", "蜕壳诱饵", DefinitionScript.PAYLOAD_NONE, 0.0, "physical", 1, 3, true, 0)
-	_register(&"molt_lunge", "破壳突袭", DefinitionScript.PAYLOAD_DAMAGE, 0.9, "physical", 2, 4, true, 0).move_steps = 3
+	_register(&"molt_lunge", "破壳突袭", DefinitionScript.PAYLOAD_DAMAGE, 0.9, "physical", 0, 6, true, 0).move_steps = 3
 
 	# Summer boss signature actions.
 	_register(&"thousand_gaze", "百目凝视", DefinitionScript.PAYLOAD_DAMAGE, 0.75, "magical", 2, 5, true, 0)

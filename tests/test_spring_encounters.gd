@@ -163,11 +163,17 @@ func _test_summer_enemy_cells_are_reachable() -> void:
 		for cell in definition.obstacles:
 			obstacles[cell] = true
 		for enemy_cell in definition.enemy_cells:
-			_check(_summer_cell_is_reachable(definition.player_cell, enemy_cell, obstacles),
-				"%s leaves a walkable route from the hero to %s" % [encounter_id, enemy_cell])
+			var occupied: Dictionary = {}
+			for other_cell in definition.enemy_cells:
+				if other_cell != enemy_cell:
+					occupied[other_cell] = true
+			for ally_cell in definition.ally_cells:
+				occupied[ally_cell] = true
+			_check(_summer_cell_is_reachable(definition.player_cell, enemy_cell, obstacles, occupied),
+				"%s leaves a walkable route around other units to %s" % [encounter_id, enemy_cell])
 
 
-func _summer_cell_is_reachable(start: Vector2i, goal: Vector2i, obstacles: Dictionary) -> bool:
+func _summer_cell_is_reachable(start: Vector2i, goal: Vector2i, obstacles: Dictionary, occupied: Dictionary = {}) -> bool:
 	var queue: Array[Vector2i] = [start]
 	var visited: Dictionary = {start: true}
 	var directions: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
@@ -183,7 +189,7 @@ func _summer_cell_is_reachable(start: Vector2i, goal: Vector2i, obstacles: Dicti
 				continue
 			if next_cell.y < 0 or next_cell.y >= CatalogScript.BOARD_SIZE.y:
 				continue
-			if obstacles.has(next_cell) or visited.has(next_cell):
+			if obstacles.has(next_cell) or occupied.has(next_cell) or visited.has(next_cell):
 				continue
 			visited[next_cell] = true
 			queue.append(next_cell)

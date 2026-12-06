@@ -1399,7 +1399,7 @@ func _test_branch_king_root_and_gore_loop() -> void:
 		roots.phase = roots.BattlePhase.ENEMY
 		roots.intents = [seed]
 		ResolverScript.resolve_one_active(roots)
-		var root_cell := seed.target_cell
+		var root_cell: Vector2i = seed.target_cell
 		_check(seed.state == BattleIntentScript.IntentState.RESOLVED, "root seed resolves through the production resolver")
 		_check(str(roots.beacons.get(root_cell, {}).get("kind", "")) == "summer_root", "root seed creates a real blocking root object")
 		roots.damage_beacon_at(root_cell, 650, roots.get_defender().actor_id, "test_destroy_root")

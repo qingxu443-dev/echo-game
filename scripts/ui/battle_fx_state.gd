@@ -284,6 +284,27 @@ func on_event(
 		"summer_husk_burst":
 			out_status.append("空壳震裂：四向相邻格受到爆裂伤害。")
 			return true
+		"summer_reversed_molt_telegraph":
+			var boss = controller.get_actor(str(event.get("actor_id", "")))
+			if boss != null:
+				append_popup(Palette.cell_center(boss.cell) + Vector2(-72.0, -150.0), "逆生 3/3 · 蜕变将至", Color("#f2b878"), 1.55)
+			out_status.append("逆生之日积累了三层逆生；下一敌方阶段将完成蜕变，先摧毁蜕变核心。")
+			return true
+		"summer_molt_core_revealed":
+			var boss = controller.get_actor(str(event.get("actor_id", "")))
+			if boss != null:
+				append_popup(Palette.cell_center(boss.cell) + Vector2(-48.0, -132.0), "蜕变核心出现", Color("#ffd28a"), 1.3)
+			return true
+		"summer_reversed_molt_resolved":
+			var boss = controller.get_actor(str(event.get("actor_id", "")))
+			if boss != null:
+				append_popup(Palette.cell_center(boss.cell) + Vector2(-44.0, -138.0), "形态蜕变", Color("#e6b0ff"), 1.3)
+			return true
+		"summer_root_consumed_remains":
+			var boss = controller.get_actor(str(event.get("actor_id", "")))
+			if boss != null:
+				append_popup(Palette.cell_center(boss.cell) + Vector2(-38.0, -132.0), "吞噬残骸 +%d" % int(event.get("healed", 0)), Color("#a9d18b"), 1.2)
+			return true
 		"damage_applied":
 			trigger_damage_fx(event, controller)
 			return true

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"boss_thousand_eyes_crown"
+display_name_zh = "万目花冠"
+glyph = "目"
+health = 6200
+attack = 1050
+defense = 420
+magic_resistance = 520
+actions = Array[StringName]([&"thunder_pulse", &"aimed_shot", &"basic_melee", &"pursuit"])
+move_steps = 1
+tier = 2

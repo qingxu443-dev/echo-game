@@ -305,7 +305,12 @@ static func _area_attack(battle, intent) -> void:
 		var target = actors[actor_id]
 		if target.team == "player" and target.is_alive() and intent.affected_cells.has(target.cell): targets.append(actor_id)
 	for actor_id in targets:
-		battle._apply_damage(actor_id, intent.damage, intent.source_actor_id, intent.action_id, intent.damage_type, true, intent.intent_id)
+		var target = actors[actor_id]
+		var applied_damage: int = intent.damage
+		var secondary_cells: Array = intent.metadata.get("secondary_cells", [])
+		if intent.action_id == "thousand_gaze" and secondary_cells.has(target.cell):
+			applied_damage = int(intent.metadata.get("secondary_damage", intent.damage))
+		battle._apply_damage(actor_id, applied_damage, intent.source_actor_id, intent.action_id, intent.damage_type, true, intent.intent_id)
 		hit_any = true
 	for area_cell in intent.affected_cells:
 		if battle.damage_beacon_at(area_cell, intent.damage, intent.source_actor_id, intent.action_id):

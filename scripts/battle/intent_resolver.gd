@@ -73,6 +73,12 @@ static func resolve_one_active(battle) -> bool:
 				_ward_stance(battle, intent)
 			"shell_guard":
 				SummerEnemyResolverScript.resolve_shell_guard(battle, intent)
+			"root_seed", "hollow_decoy", "crown_ward", "mycelium_link", "rotbloom_mend":
+				SummerEnemyResolverScript.resolve_special(battle, intent)
+			"thorn_gore", "molt_lunge":
+				_actor_locked_attack(battle, intent)
+			"thousand_gaze", "root_spread", "reversed_sun":
+				_area_attack(battle, intent)
 			"lock_on", "sun_mark":
 				_lock_on(battle, intent)
 			"locked_shot", "sun_pierce":
@@ -178,7 +184,7 @@ static func redirect_to_guardian(battle, intent, guardian_id: String) -> void:
 	# geometry; moving an entire blast would silently change the enemy skill.
 	if intent.target_mode != BattleIntentScript.TargetMode.ACTOR_LOCKED and intent.target_mode != BattleIntentScript.TargetMode.TILE_LOCKED:
 		return
-	if intent.action_id in ["wait", "pursuit", "ward_ally", "ward_stance", "lock_on", "sun_mark"]:
+	if intent.action_id in ["wait", "pursuit", "ward_ally", "ward_stance", "lock_on", "sun_mark", "root_seed", "hollow_decoy", "crown_ward", "mycelium_link", "rotbloom_mend"]:
 		return
 	var target = actors[guardian_id]
 	intent.target_actor_id = guardian_id
@@ -281,7 +287,7 @@ static func _tile_locked_attack(battle, intent) -> void:
 static func _area_attack(battle, intent) -> void:
 	var actors = battle.actors
 	var source = actors.get(intent.source_actor_id)
-	if intent.action_id in ["charged_strike", "aimed_shot", "ground_pulse", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse"] and source != null:
+	if intent.action_id in ["charged_strike", "aimed_shot", "ground_pulse", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse", "thousand_gaze", "root_spread", "reversed_sun"] and source != null:
 		source.skill_charge = 0
 	var hit_any := false
 	var targets: Array[String] = []

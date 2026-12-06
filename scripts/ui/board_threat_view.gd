@@ -251,6 +251,9 @@ static func draw_telegraphs(canvas: CanvasItem, controller, fx_state: Dictionary
 			"thorn_gore", "molt_lunge":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -30.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 10.0, dim)
+					if intent.action_id == "molt_lunge" and intent.metadata.has("landing_cell"):
+						var landing_cell: Vector2i = intent.metadata["landing_cell"]
+						draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -22.0), P.cell_center(landing_cell), Color("#d9b57a"), 5.0, dim)
 			"root_seed", "hollow_decoy":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(source.cell) + Vector2(0.0, -30.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 4.0, dim)

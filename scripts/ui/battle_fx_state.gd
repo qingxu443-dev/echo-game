@@ -313,6 +313,11 @@ func on_event(
 		"summer_husk_burst":
 			out_status.append("空壳震裂：四向相邻格受到爆裂伤害。")
 			return true
+		"summer_reversed_stack_changed":
+			var stack_boss = controller.get_actor(str(event.get("actor_id", "")))
+			if stack_boss != null:
+				append_popup(Palette.cell_center(stack_boss.cell) + Vector2(-38.0, -116.0), "逆生 %d/3" % int(event.get("stacks", 0)), Color("#e8bd80"), 0.9)
+			return true
 		"summer_reversed_molt_telegraph":
 			var boss = controller.get_actor(str(event.get("actor_id", "")))
 			if boss != null:

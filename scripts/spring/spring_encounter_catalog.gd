@@ -289,11 +289,16 @@ static func build(encounter_id: StringName, character_ids: Array[String] = []) -
 
 	var slots := _enemy_slots(roster)
 	if SPECIAL_ENCOUNTERS.has(String(encounter_id)):
-		# The 3x3 footprint is centered on the board, not placed on the ordinary
-		# front-rank slot used by small enemies.
+		# The mushroom encounter has a 3x3 boss and one special escort.
 		slots.clear()
 		slots.append(Vector2i(3, 3))
 		slots.append(Vector2i(1, 1))
+	elif SUMMER_BOSSES.has(String(encounter_id)):
+		# Summer bosses use a 3x3 footprint; two escorts hold the flanks.
+		slots.clear()
+		slots.append(Vector2i(3, 3))
+		slots.append(Vector2i(1, 2))
+		slots.append(Vector2i(5, 2))
 	if slots.size() != roster.size():
 		return null
 
@@ -311,7 +316,7 @@ static func build(encounter_id: StringName, character_ids: Array[String] = []) -
 	definition.enemy_archetypes = roster
 	for cell in slots:
 		definition.enemy_cells.append(cell)
-	if SPECIAL_ENCOUNTERS.has(String(encounter_id)):
+	if SPECIAL_ENCOUNTERS.has(String(encounter_id)) or SUMMER_BOSSES.has(String(encounter_id)):
 		definition.obstacles.clear()
 	else:
 		definition.obstacles = _obstacles_for(encounter_id, slots)

@@ -285,6 +285,19 @@ static func resolve_shell_guard(battle, intent) -> void:
 		"requested=%d shield=%d expires=%d" % [intent.damage, granted, source.shield_expiry_turn])
 
 
+static func is_molt_decoy_valid(battle, intent) -> bool:
+	var wanted_id: String = str(intent.metadata.get("decoy_id", ""))
+	if wanted_id.is_empty():
+		return false
+	for beacon in battle.beacons.values():
+		if str(beacon.get("id", "")) == wanted_id \
+				and str(beacon.get("kind", "")) == "summer_decoy" \
+				and str(beacon.get("owner_id", "")) == String(intent.source_actor_id) \
+				and int(beacon.get("health", 0)) > 0:
+			return true
+	return false
+
+
 static func resolve_special(battle, intent) -> void:
 	var source = battle.actors.get(intent.source_actor_id)
 	if source == null or not source.is_alive():

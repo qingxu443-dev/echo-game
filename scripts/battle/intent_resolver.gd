@@ -530,14 +530,6 @@ static func _pursuit(battle, intent) -> void:
 		steps_used += 1
 	# If an ally/wall blocked the planned tile, dynamically reroute with remaining
 	# movement budget so the enemy keeps closing instead of freezing in place.
-	# Summer's path raid is a fully telegraphed commitment. Do not silently
-	# replace a blocked route with an unannounced detour: that would move the
-	# enemy somewhere the player was never warned about.
-	if blocked_midway and intent.action_id == "summer_dash":
-		intent.cancel("raid_path_blocked")
-		battle._emit_event("enemy_action_missed", intent.source_actor_id, intent.target_actor_id,
-			"action=summer_dash reason=path_blocked")
-		return false
 	if blocked_midway and blocking_player == null and steps_used < budget:
 		var hero = battle.get_defender()
 		if hero != null and hero.is_alive():
@@ -584,6 +576,13 @@ static func _apply_reposition(battle, intent) -> bool:
 			break
 		cursor = destination
 		steps_used += 1
+	# Summer's path raid is a fully telegraphed commitment. Do not silently
+	# replace a blocked route with an unannounced detour.
+	if blocked_midway and intent.action_id == "summer_dash":
+		intent.cancel("raid_path_blocked")
+		battle._emit_event("enemy_action_missed", intent.source_actor_id, intent.target_actor_id,
+			"action=summer_dash reason=path_blocked")
+		return false
 	if blocked_midway and blocking_player == null and steps_used < budget:
 		var hero = battle.get_defender()
 		if hero != null and hero.is_alive():

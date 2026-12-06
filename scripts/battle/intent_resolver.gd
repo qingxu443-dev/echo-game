@@ -53,6 +53,10 @@ static func resolve_one_active(battle) -> bool:
 		# Pre-attack reposition: the planner recorded the steps instead of
 		# moving the enemy itself, so apply them here before anything reads the
 		# source cell (taunt redirect measures distance from it).
+		if intent.action_id == "molt_lunge" and not SummerEnemyResolverScript.is_molt_decoy_valid(battle, intent):
+			intent.cancel("decoy_destroyed")
+			battle._emit_event("summer_molt_lunge_canceled", intent.source_actor_id, "", "reason=decoy_destroyed")
+			continue
 		if not intent.move_path.is_empty():
 			if not _apply_reposition(battle, intent):
 				battle._check_battle_end()

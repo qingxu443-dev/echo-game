@@ -425,7 +425,7 @@ static func expire_objects(battle) -> void:
 	for cell in battle.beacons:
 		var beacon: Dictionary = battle.beacons[cell]
 		var expiry: int = int(beacon.get("expires_turn", -1))
-		if str(beacon.get("kind", "")).begins_with("summer_") and expiry > 0 and battle.turn_number >= expiry:
+		if str(beacon.get("kind", "")).begins_with("summer_") and int(beacon.get("health", 0)) > 0 and expiry > 0 and battle.turn_number >= expiry:
 			expired.append(cell)
 	for cell in expired:
 		var beacon: Dictionary = battle.beacons[cell]

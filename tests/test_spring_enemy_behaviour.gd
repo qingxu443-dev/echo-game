@@ -43,6 +43,7 @@ func _run() -> void:
 	_test_summer_signature_actions_execute()
 	_test_summer_elite_object_caps()
 	_test_rotbloom_wither_recoil()
+	_test_rotbloom_link_and_heal_loop()
 	_test_summer_objects_expire_once_and_release_caps()
 	_test_hollow_molt_requires_decoy_and_telegraphs_landing_area()
 	_test_summer_boss_controller_skill_loops()
@@ -1435,6 +1436,44 @@ func _test_summer_elite_object_caps() -> void:
 			decoy_count += 1
 	_check(decoy_count == 2, "the hollow molt's live decoy count remains exactly two")
 	decoy_battle.queue_free()
+
+
+func _test_rotbloom_link_and_heal_loop() -> void:
+	var battle = _spawn_group(
+		[Vector2i(6, 3), Vector2i(5, 2)],
+		["summer_elite_rotbloom_matriarch", "summer_shellback"]
+	)
+	var matriarch = battle.get_actor("summer_elite_rotbloom_matriarch_00")
+	var ally = battle.get_actor("summer_shellback_00")
+	_check(matriarch != null and ally != null, "rotbloom link test creates the elite and its summer ally")
+	if matriarch == null or ally == null:
+		battle.queue_free()
+		return
+	matriarch.skill_charge = matriarch.skill_charge_max
+	var link = EliteSkillsScript.mycelium_link(battle, matriarch, battle.get_defender())
+	_check(link != null and link.action_id == "mycelium_link", "matriarch plans a dedicated mycelium link")
+	if link == null:
+		battle.queue_free()
+		return
+	battle.phase = battle.BattlePhase.ENEMY
+	battle.intents = [link]
+	ResolverScript.resolve_one_active(battle)
+	var links: Dictionary = battle.summer_content_state.get("mycelium_links", {})
+	var record: Dictionary = links.get(String(matriarch.actor_id), {})
+	_check(link.state == BattleIntentScript.IntentState.RESOLVED, "mycelium link resolves through the production resolver")
+	_check(record.get("actor_ids", []).has(String(ally.actor_id)), "the selected ally is stored in the link record")
+	var missing: int = roundi(float(ally.max_health) * 0.06)
+	ally.health = ally.max_health - missing
+	matriarch.skill_charge = matriarch.skill_charge_max
+	var mend = EliteSkillsScript.rotbloom_mend(battle, matriarch, battle.get_defender())
+	_check(mend != null and mend.action_id == "rotbloom_mend", "matriarch can plan healing for a wounded linked ally")
+	if mend != null:
+		battle.intents = [mend]
+		ResolverScript.resolve_one_active(battle)
+		_check(mend.state == BattleIntentScript.IntentState.RESOLVED, "rotbloom mend resolves through the production resolver")
+		_check(ally.health == ally.max_health, "rotbloom mend restores six percent of linked ally maximum HP")
+		_check(int(battle.summer_content_state.get("rotbloom_heals", {}).get(String(matriarch.actor_id), 0)) == 1, "successful mend consumes one of three battle uses")
+	battle.queue_free()
 
 
 func _test_summer_objects_expire_once_and_release_caps() -> void:

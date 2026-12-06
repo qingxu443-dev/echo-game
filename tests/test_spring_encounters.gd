@@ -443,6 +443,15 @@ func _test_hollow_decoy_expires_with_a_burst() -> void:
 	if hollow == null or hero == null:
 		battle.queue_free()
 		return
+	battle.blocked_cells.clear()
+	battle.beacons.clear()
+	hollow.cell = Vector2i(3, 2)
+	hero.cell = Vector2i(2, 3)
+	var escort_index := 0
+	for actor in battle.actors.values():
+		if actor.team == "enemy" and actor != hollow:
+			actor.cell = Vector2i(7, escort_index)
+			escort_index += 1
 	hollow.skill_charge = hollow.skill_charge_max
 	var decoy_intent = EliteSkillsScript.hollow_decoy(battle, hollow, hero)
 	_check(decoy_intent != null, "hollow molt can plan an empty-shell decoy")
@@ -450,25 +459,55 @@ func _test_hollow_decoy_expires_with_a_burst() -> void:
 		SummerEnemyResolverScript.resolve_special(battle, decoy_intent)
 	var decoy_cell := Vector2i(-1, -1)
 	for cell in battle.beacons:
-		if str(battle.beacons[cell].get("kind", "")) == "summer_decoy":
+		if str(battle.beacons[cell].get("kind", "")) == "summer_decoy" and int(battle.beacons[cell].get("health", 0)) > 0:
 			decoy_cell = cell
 			break
 	_check(decoy_cell.x >= 0, "the empty-shell decoy is placed as a destructible battlefield object")
 	if decoy_cell.x >= 0:
-		var adjacent := Vector2i(-1, -1)
-		for direction in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
-			var candidate: Vector2i = decoy_cell + direction
-			if CatalogScript.BOARD_SIZE.x > candidate.x and candidate.x >= 0 and CatalogScript.BOARD_SIZE.y > candidate.y and candidate.y >= 0:
-				adjacent = candidate
+		# Isolate a predictable legal lunge lane beside the generated decoy.
+		var decoy: Dictionary = battle.beacons[decoy_cell]
+		battle.beacons.erase(decoy_cell)
+		decoy_cell = Vector2i(3, 4)
+		decoy["cell"] = decoy_cell
+		battle.beacons[decoy_cell] = decoy
+		hollow.cell = Vector2i(3, 1)
+		hero.cell = Vector2i(2, 3)
+		hollow.skill_charge = hollow.skill_charge_max
+		var lunge_intent = EliteSkillsScript.molt_lunge(battle, hollow, hero)
+		_check(lunge_intent != null and lunge_intent.metadata.get("decoy_id", "") == str(decoy.get("id", "")), "破壳突袭 chooses its own live decoy as the pivot")
+		_check(lunge_intent != null and lunge_intent.move_path.size() <= 3 and lunge_intent.metadata.get("landing_cell", Vector2i(-1, -1)) == Vector2i(3, 3), "破壳突袭 previews a legal three-step-or-shorter landing")
+		if lunge_intent != null:
+			var source_cell: Vector2i = hollow.cell
+			battle.damage_beacon_at(decoy_cell, 9999, String(hero.actor_id), "test_decoy_break", true)
+			battle.intents = [lunge_intent]
+			battle.phase = battle.BattlePhase.ENEMY
+			IntentResolverScript.resolve_one_active(battle)
+			_check(lunge_intent.state == BattleIntentScript.IntentState.CANCELLED and hollow.cell == source_cell, "destroying the decoy before resolution cancels the lunge before movement")
+		# A second shell tests natural expiry independently from manual destruction.
+		hollow.skill_charge = hollow.skill_charge_max
+		var second_decoy_intent = EliteSkillsScript.hollow_decoy(battle, hollow, hero)
+		if second_decoy_intent != null:
+			SummerEnemyResolverScript.resolve_special(battle, second_decoy_intent)
+		var live_decoy_cell := Vector2i(-1, -1)
+		for cell in battle.beacons:
+			if str(battle.beacons[cell].get("kind", "")) == "summer_decoy" and int(battle.beacons[cell].get("health", 0)) > 0:
+				live_decoy_cell = cell
 				break
-		if adjacent.x >= 0:
-			hero.cell = adjacent
-		var before: int = hero.health
-		battle.turn_number = int(battle.beacons[decoy_cell].get("expires_turn", battle.turn_number))
-		SummerEnemyResolverScript.expire_objects(battle)
-		_check(hero.health < before, "the decoy bursts and damages orthogonally adjacent players when it expires")
+		_check(live_decoy_cell.x >= 0, "the hollow-molt can create a second shell after the first is destroyed")
+		if live_decoy_cell.x >= 0:
+			var adjacent := Vector2i(-1, -1)
+			for direction in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+				var candidate: Vector2i = live_decoy_cell + direction
+				if candidate.x >= 0 and candidate.y >= 0 and candidate.x < CatalogScript.BOARD_SIZE.x and candidate.y < CatalogScript.BOARD_SIZE.y:
+					adjacent = candidate
+					break
+			if adjacent.x >= 0:
+				hero.cell = adjacent
+			var before: int = hero.health
+			battle.turn_number = int(battle.beacons[live_decoy_cell].get("expires_turn", battle.turn_number))
+			SummerEnemyResolverScript.expire_objects(battle)
+			_check(hero.health < before, "the decoy bursts and damages orthogonally adjacent players when it expires")
 	battle.queue_free()
-
 
 func _test_summer_boss_nodes_and_phase_changes() -> void:
 	var eyes_battle = _start_summer_test_battle(&"boss_thousand_eyes_crown")

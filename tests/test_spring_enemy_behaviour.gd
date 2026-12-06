@@ -15,6 +15,9 @@ extends "res://tests/framework/test_case.gd"
 
 const ControllerScript = preload("res://scripts/battle/battle_controller.gd")
 const PlannerScript = preload("res://scripts/battle/intent_planner.gd")
+const ResolverScript = preload("res://scripts/battle/intent_resolver.gd")
+const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
+const HazardFieldScript = preload("res://scripts/battle/hazard_field.gd")
 const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 const EnemyCatalogScript = preload("res://scripts/battle/enemy_catalog.gd")
 const SpringEncounterCatalogScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
@@ -36,6 +39,11 @@ func _run() -> void:
 	_test_every_enemy_advances_or_strikes()
 	_test_summer_enemies_advance_or_strike()
 	_test_summer_signature_actions_execute()
+	_test_summer_intents_cancel_when_the_source_dies()
+	_test_summer_mantis_cancels_after_target_moves()
+	_test_summer_sunbee_mark_cancels_out_of_range()
+	_test_summer_sunbee_shot_tracks_the_marked_actor()
+	_test_summer_aftershock_expires_after_one_full_player_turn()
 	_test_move_steps_come_from_the_profile()
 	_test_elite_and_boss_movement_matches_the_document()
 	_test_bosses_are_not_statues()
@@ -181,6 +189,101 @@ func _test_summer_signature_actions_execute() -> void:
 	_check(stale_mark.cancel_reason == "lock_target_line_blocked", "a sun mark cancels if its line of sight breaks before resolution")
 	_check(broken_bee_actor.lock_target_id.is_empty(), "a blocked mark does not leave a hidden tracking target")
 	broken_mark.queue_free()
+
+
+
+func _test_summer_intents_cancel_when_the_source_dies() -> void:
+	var battle = _spawn_group([Vector2i(4, 3), Vector2i(7, 7)], ["summer_mantis", "petal_warrior"])
+	_fill_enemy_charges(battle)
+	var intent = _intent_for_actor(battle, "summer_mantis_00")
+	var source = battle.get_actor("summer_mantis_00")
+	var hero = battle.get_defender()
+	_check(intent != null and source != null, "the summer mantis has a live telegraphed action")
+	if intent == null or source == null:
+		battle.queue_free()
+		return
+	battle._apply_damage(source.actor_id, source.health + 1, hero.actor_id, "test_kill", "physical")
+	battle.intents = [intent]
+	ResolverScript.resolve_phase(battle)
+	_check(intent.state == BattleIntentScript.IntentState.CANCELED and intent.cancel_reason == "source_defeated",
+		"a summer action is canceled when its source dies before execution")
+	battle.queue_free()
+
+
+func _test_summer_mantis_cancels_after_target_moves() -> void:
+	var battle = _spawn("summer_mantis", Vector2i(1, 3), Vector2i(4, 3))
+	_fill_enemy_charges(battle)
+	var intent = _intent_for_actor(battle, "summer_mantis_00")
+	var hero = battle.get_defender()
+	var health_before: int = hero.health
+	_check(intent != null and intent.action_id == "summer_dash", "the mantis creates a path-locked raid telegraph")
+	if intent == null:
+		battle.queue_free()
+		return
+	hero.cell = Vector2i(1, 6)
+	battle.intents = [intent]
+	ResolverScript.resolve_phase(battle)
+	_check(intent.state == BattleIntentScript.IntentState.CANCELED and intent.cancel_reason == "raid_missed",
+		"the mantis raid cancels when its marked target leaves the landing threat")
+	_check(hero.health == health_before, "a canceled mantis raid does not hit the moved target")
+	battle.queue_free()
+
+
+func _test_summer_sunbee_mark_cancels_out_of_range() -> void:
+	var battle = _spawn("summer_sunbee", Vector2i(5, 3), Vector2i(1, 3))
+	_fill_enemy_charges(battle)
+	var intent = _intent_for_actor(battle, "summer_sunbee_00")
+	var hero = battle.get_defender()
+	_check(intent != null and intent.action_id == "sun_mark", "the sunbee first telegraphs a mark")
+	if intent == null:
+		battle.queue_free()
+		return
+	hero.cell = Vector2i(7, 7)
+	battle.intents = [intent]
+	ResolverScript.resolve_phase(battle)
+	_check(intent.state == BattleIntentScript.IntentState.CANCELED and intent.cancel_reason == "lock_target_out_of_range",
+		"the sunbee mark cancels when the target leaves its legal range")
+	_check(battle.get_actor("summer_sunbee_00").lock_target_id.is_empty(),
+		"an invalid mark does not leave a hidden lock")
+	battle.queue_free()
+
+
+func _test_summer_sunbee_shot_tracks_the_marked_actor() -> void:
+	var battle = _spawn("summer_sunbee", Vector2i(5, 3), Vector2i(1, 3))
+	_fill_enemy_charges(battle)
+	battle.end_player_turn()
+	var shot = _intent_for_actor(battle, "summer_sunbee_00")
+	var hero = battle.get_defender()
+	_check(shot != null and shot.action_id == "sun_pierce", "a successful mark creates a separate tracking shot")
+	if shot == null:
+		battle.queue_free()
+		return
+	hero.cell = Vector2i(4, 3)
+	var health_before: int = hero.health
+	battle.intents = [shot]
+	ResolverScript.resolve_phase(battle)
+	_check(shot.state == BattleIntentScript.IntentState.RESOLVED,
+		"the follow-up shot resolves against the marked actor's current position")
+	_check(hero.health < health_before, "the tracking shot hits after the marked actor changes cells")
+	battle.queue_free()
+
+
+func _test_summer_aftershock_expires_after_one_full_player_turn() -> void:
+	var battle = _spawn("summer_cicada", Vector2i(5, 3), Vector2i(3, 3))
+	_fill_enemy_charges(battle)
+	var pulse = _intent_for_actor(battle, "summer_cicada_00")
+	_check(pulse != null and pulse.action_id == "thunder_pulse", "the cicada telegraphs its aftershock-producing pulse")
+	if pulse == null:
+		battle.queue_free()
+		return
+	battle.end_player_turn()
+	var cells = HazardFieldScript.cells_of_kind(battle, "aftershock")
+	_check(cells.size() == 3, "the aftershock remains on all three struck cells during the following player turn")
+	battle.get_defender().cell = Vector2i(1, 7)
+	battle.end_player_turn()
+	_check(HazardFieldScript.cells_of_kind(battle, "aftershock").is_empty(),
+		"the aftershock expires after that complete player turn")
+	battle.queue_free()
 
 
 func _fill_enemy_charges(battle) -> void:

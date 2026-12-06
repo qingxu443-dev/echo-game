@@ -1331,7 +1331,7 @@ func _test_rotbloom_wither_recoil() -> void:
 		["summer_elite_rotbloom_matriarch", "summer_shellback"]
 	)
 	var matriarch = battle.get_actor("summer_elite_rotbloom_matriarch_00")
-	var linked = battle.get_actor("summer_shellback_01")
+	var linked = battle.get_actor("summer_shellback_00")
 	_check(matriarch != null and linked != null, "rotbloom recoil test creates a matriarch and linked ally")
 	if matriarch == null or linked == null:
 		battle.queue_free()

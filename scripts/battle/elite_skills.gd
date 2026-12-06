@@ -342,6 +342,266 @@ static func shell_guard(battle, enemy, _target):
 ## 规划器先查这张表，查不到才走自己的通用分支。
 ## 用 Callable 而不是 match，是因为 match 每加一条就要改规划器，而这张表
 ## 随技能一起放在本文件里，改一处就够。
+
+## 百枝鹿王：在玩家附近的空格播下可破坏根种，封锁移动两回合。
+static func root_seed(battle, enemy, target):
+	var spec = EnemySkillCatalogScript.get_skill(&"root_seed")
+	if not IntentSupportScript.charge_ready(enemy, spec):
+		return null
+	var occupied: Dictionary = battle.get_occupied_cells()
+	var candidates: Array[Vector2i] = []
+	for y in range(-2, 3):
+		for x in range(-2, 3):
+			var cell := target.cell + Vector2i(x, y)
+			var distance: int = absi(x) + absi(y)
+			if distance < 1 or distance > 2 or not GridRulesScript.is_inside_bounds(cell, battle.grid_size):
+				continue
+			if occupied.has(cell) or battle.blocked_cells.has(cell):
+				continue
+			candidates.append(cell)
+	candidates.sort_custom(func(a, b):
+		return GridRulesScript.manhattan_distance(enemy.cell, a) < GridRulesScript.manhattan_distance(enemy.cell, b)
+	)
+	if candidates.is_empty():
+		return null
+	return BattleIntentScript.new(
+		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "root_seed",
+		BattleIntentScript.TargetMode.TILE_LOCKED, "", candidates[0], [candidates[0]], 650, spec.execution_priority
+	)
+
+
+## 百枝鹿王：沿预告路径冲撞，落点相邻格受击。
+static func thorn_gore(battle, enemy, target):
+	var spec = EnemySkillCatalogScript.get_skill(&"thorn_gore")
+	if not IntentSupportScript.charge_ready(enemy, spec) or target is Dictionary:
+		return null
+	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
+	if distance < spec.min_range or distance > spec.max_range:
+		return null
+	var path: Array[Vector2i] = IntentSupportScript.pursuit_path(battle, enemy.cell, target.cell, enemy.actor_id, spec.move_steps)
+	if path.is_empty() or GridRulesScript.manhattan_distance(path[path.size() - 1], target.cell) != 1:
+		return null
+	var intent := BattleIntentScript.new(
+		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "thorn_gore",
+		BattleIntentScript.TargetMode.ACTOR_LOCKED, target.actor_id, target.cell, [target.cell],
+		IntentSupportScript.signature_damage(enemy, spec.damage_multiplier), spec.execution_priority
+	)
+	intent.move_path = path
+	return intent
+
+
+## 百枝鹿王：优先庇护附近最脆弱的普通盟友，没有合适盟友时保护自己。
+static func crown_ward(battle, enemy, _target):
+	var spec = EnemySkillCatalogScript.get_skill(&"crown_ward")
+	if not IntentSupportScript.charge_ready(enemy, spec):
+		return null
+	var best = enemy
+	var best_ratio: float = float(enemy.health) / float(maxi(1, enemy.max_health))
+	for actor_id in battle.actors:
+		var ally = battle.actors[actor_id]
+		if ally == enemy or ally.team != "enemy" or not ally.is_alive() or int(ally.tier) != 0:
+			continue
+		if ally.shield > 0 or GridRulesScript.manhattan_distance(enemy.cell, ally.cell) > spec.max_range:
+			continue
+		var ratio: float = float(ally.health) / float(maxi(1, ally.max_health))
+		if ratio < best_ratio:
+			best_ratio = ratio
+			best = ally
+	var amount: int = roundi(float(best.max_health) * 0.12)
+	if amount <= 0 or best.shield > 0:
+		return null
+	return BattleIntentScript.new(
+		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "crown_ward",
+		BattleIntentScript.TargetMode.ACTOR_LOCKED, best.actor_id, best.cell, [], amount, spec.execution_priority
+	)
+
+
+## 腐花母株：一次最多连接两名普通盟友，链接关系在执行时写入遭遇状态。
+static func mycelium_link(battle, enemy, _target):
+	var spec = EnemySkillCatalogScript.get_skill(&"mycelium_link")
+	if not IntentSupportScript.charge_ready(enemy, spec):
+		return null
+	var candidates: Array = []
+	for actor_id in battle.actors:
+		var ally = battle.actors[actor_id]
+		if ally == enemy or ally.team != "enemy" or not ally.is_alive() or int(ally.tier) != 0:
+			continue
+		if GridRulesScript.manhattan_distance(enemy.cell, ally.cell) > spec.max_range:
+			continue
+		if not GridRulesScript.has_clear_line_of_sight(enemy.cell, ally.cell, battle.blocked_cells, battle.get_sight_blockers(enemy.actor_id)):
+			continue
+		candidates.append(ally)
+	candidates.sort_custom(func(a, b):
+		return float(a.health) / float(maxi(1, a.max_health)) < float(b.health) / float(maxi(1, b.max_health))
+	)
+	if candidates.is_empty():
+		return null
+	var linked_ids: Array[String] = []
+	for index in range(mini(2, candidates.size())):
+		linked_ids.append(String(candidates[index].actor_id))
+	var intent := BattleIntentScript.new(
+		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "mycelium_link",
+		BattleIntentScript.TargetMode.NONE, "", enemy.cell, [], 0, spec.execution_priority
+	)
+	intent.metadata["linked_actor_ids"] = linked_ids
+	return intent
+
+
+## 腐花母株：为仍存活的链接目标恢复生命；每场最多三次。
+static func rotbloom_mend(battle, enemy, _target):
+	var spec = EnemySkillCatalogScript.get_skill(&"rotbloom_mend")
+	if not IntentSupportScript.charge_ready(enemy, spec):
+		return null
+	var links: Dictionary = battle.summer_content_state.get("mycelium_links", {})
+	var linked_ids: Array = links.get(String(enemy.actor_id), [])
+	var targets: Array[String] = []
+	for actor_id in linked_ids:
+		var ally = battle.actors.get(String(actor_id))
+		if ally != null and ally.is_alive() and ally.health < ally.max_health:
+			targets.append(String(actor_id))
+	if targets.is_empty():
+		return null
+	var intent := BattleIntentScript.new(
+		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "rotbloom_mend",
+		BattleIntentScript.TargetMode.NONE, "", enemy.cell, [], 0, spec.execution_priority
+	)
+	intent.metadata["heal_target_ids"] = targets
+	return intent
+
+
+## 空蜕之主：放置一具会占格、可被摧毁的空壳诱饵。
+static func hollow_decoy(battle, enemy, target):
+	var spec = EnemySkillCatalogScript.get_skill(&"hollow_decoy")
+	if not IntentSupportScript.charge_ready(enemy, spec):
+		return null
+	var occupied: Dictionary = battle.get_occupied_cells()
+	var candidates: Array[Vector2i] = []
+	for y in range(-3, 4):
+		for x in range(-3, 4):
+			var cell := enemy.cell + Vector2i(x, y)
+			var distance: int = absi(x) + absi(y)
+			if distance < spec.min_range or distance > spec.max_range or not GridRulesScript.is_inside_bounds(cell, battle.grid_size):
+				continue
+			if occupied.has(cell) or battle.blocked_cells.has(cell):
+				continue
+			candidates.append(cell)
+	candidates.sort_custom(func(a, b):
+		return GridRulesScript.manhattan_distance(a, target.cell) < GridRulesScript.manhattan_distance(b, target.cell)
+	)
+	if candidates.is_empty():
+		return null
+	return BattleIntentScript.new(
+		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "hollow_decoy",
+		BattleIntentScript.TargetMode.TILE_LOCKED, "", candidates[0], [candidates[0]], 450, spec.execution_priority
+	)
+
+
+## 空蜕之主：蜕壳突袭使用独立伤害倍率与动作名。
+static func molt_lunge(battle, enemy, target):
+	var spec = EnemySkillCatalogScript.get_skill(&"molt_lunge")
+	if not IntentSupportScript.charge_ready(enemy, spec) or target is Dictionary:
+		return null
+	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
+	if distance < spec.min_range or distance > spec.max_range:
+		return null
+	var path: Array[Vector2i] = IntentSupportScript.pursuit_path(battle, enemy.cell, target.cell, enemy.actor_id, spec.move_steps)
+	if path.is_empty() or GridRulesScript.manhattan_distance(path[path.size() - 1], target.cell) != 1:
+		return null
+	var intent := BattleIntentScript.new(
+		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "molt_lunge",
+		BattleIntentScript.TargetMode.ACTOR_LOCKED, target.actor_id, target.cell, [target.cell],
+		IntentSupportScript.signature_damage(enemy, spec.damage_multiplier), spec.execution_priority
+	)
+	intent.move_path = path
+	return intent
+
+
+static func _summer_boss_phase(enemy) -> int:
+	var ratio: float = float(enemy.health) / float(maxi(1, enemy.max_health))
+	return 3 if ratio <= 0.35 else (2 if ratio <= 0.70 else 1)
+
+
+static func _summer_cross_cells(battle, enemy, target, length: int) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var forward := Vector2i(signi(target.cell.x - enemy.cell.x), signi(target.cell.y - enemy.cell.y))
+	if forward == Vector2i.ZERO:
+		forward = Vector2i.DOWN
+	var side := Vector2i(-forward.y, forward.x)
+	var half: int = maxi(1, floori(float(length) / 2.0))
+	for offset in range(-half, half + 1):
+		for cell in [target.cell + forward * offset, target.cell + side * offset]:
+			if GridRulesScript.is_inside_bounds(cell, battle.grid_size) and not battle.blocked_cells.has(cell) and not cells.has(cell):
+				cells.append(cell)
+	return cells
+
+
+## 万目花冠：阶段越高，凝视射线覆盖越广；摧毁全部眼花节点后终阶段退化为单线。
+static func thousand_gaze(battle, enemy, target):
+	var spec = EnemySkillCatalogScript.get_skill(&"thousand_gaze")
+	if not IntentSupportScript.charge_ready(enemy, spec):
+		return null
+	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
+	if distance < spec.min_range or distance > spec.max_range:
+		return null
+	var phase: int = _summer_boss_phase(enemy)
+	var cells: Array[Vector2i] = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)
+	var eyes_alive: int = 0
+	for cell in battle.beacons:
+		if str(battle.beacons[cell].get("kind", "")) == "summer_eye_node" and int(battle.beacons[cell].get("health", 0)) > 0:
+			eyes_alive += 1
+	if phase == 2 and eyes_alive > 0:
+		cells = _summer_cross_cells(battle, enemy, target, 3)
+	elif phase == 3 and eyes_alive > 0:
+		cells = _summer_cross_cells(battle, enemy, target, 5)
+	var damage := IntentSupportScript.signature_damage(enemy, spec.damage_multiplier * (1.0 if phase == 1 else (0.9 if phase == 2 else 1.05)))
+	return BattleIntentScript.new(
+		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "thousand_gaze",
+		BattleIntentScript.TargetMode.AREA_LOCKED, "", target.cell, cells, damage, spec.execution_priority, spec.damage_type
+	)
+
+
+## 万物归根：根系蔓延随阶段扩大，并留下短暂根蚀地格。
+static func root_spread(battle, enemy, target):
+	var spec = EnemySkillCatalogScript.get_skill(&"root_spread")
+	if not IntentSupportScript.charge_ready(enemy, spec):
+		return null
+	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
+	if distance < spec.min_range or distance > spec.max_range:
+		return null
+	var phase: int = _summer_boss_phase(enemy)
+	var cells: Array[Vector2i] = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)
+	if phase >= 2:
+		cells = _summer_cross_cells(battle, enemy, target, 3 if phase == 2 else 5)
+	var damage := IntentSupportScript.signature_damage(enemy, spec.damage_multiplier * (1.0 if phase == 1 else 1.05))
+	var hazard_damage := IntentSupportScript.hazard_damage_of(enemy, damage, spec.hazard_multiplier)
+	return BattleIntentScript.new(
+		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "root_spread",
+		BattleIntentScript.TargetMode.AREA_LOCKED, "", target.cell, cells, damage, spec.execution_priority, spec.damage_type,
+		cells, spec.hazard_kind, hazard_damage, spec.hazard_duration_turns
+	)
+
+
+## 逆生之日：阶段越高，逆生攻击覆盖越广；其范围与预告共用同一份格子快照。
+static func reversed_sun(battle, enemy, target):
+	var spec = EnemySkillCatalogScript.get_skill(&"reversed_sun")
+	if not IntentSupportScript.charge_ready(enemy, spec):
+		return null
+	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
+	if distance < spec.min_range or distance > spec.max_range:
+		return null
+	var phase: int = _summer_boss_phase(enemy)
+	var cells: Array[Vector2i] = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)
+	if phase == 2:
+		cells = _summer_cross_cells(battle, enemy, target, 3)
+	elif phase == 3:
+		cells = _summer_cross_cells(battle, enemy, target, 5)
+	var damage := IntentSupportScript.signature_damage(enemy, spec.damage_multiplier * (1.0 if phase == 1 else (0.9 if phase == 2 else 1.1)))
+	return BattleIntentScript.new(
+		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "reversed_sun",
+		BattleIntentScript.TargetMode.AREA_LOCKED, "", target.cell, cells, damage, spec.execution_priority, spec.damage_type
+	)
+
+
 static func executors() -> Dictionary:
 	return {
 		&"ward_ally": Callable(EliteSkills, "ward_ally"),
@@ -357,6 +617,16 @@ static func executors() -> Dictionary:
 		&"thunder_pulse": Callable(EliteSkills, "thunder_pulse"),
 		&"shell_guard": Callable(EliteSkills, "shell_guard"),
 		&"sun_mark": Callable(EliteSkills, "sun_mark"),
+		&"root_seed": Callable(EliteSkills, "root_seed"),
+		&"thorn_gore": Callable(EliteSkills, "thorn_gore"),
+		&"crown_ward": Callable(EliteSkills, "crown_ward"),
+		&"mycelium_link": Callable(EliteSkills, "mycelium_link"),
+		&"rotbloom_mend": Callable(EliteSkills, "rotbloom_mend"),
+		&"hollow_decoy": Callable(EliteSkills, "hollow_decoy"),
+		&"molt_lunge": Callable(EliteSkills, "molt_lunge"),
+		&"thousand_gaze": Callable(EliteSkills, "thousand_gaze"),
+		&"root_spread": Callable(EliteSkills, "root_spread"),
+		&"reversed_sun": Callable(EliteSkills, "reversed_sun"),
 	}
 
 

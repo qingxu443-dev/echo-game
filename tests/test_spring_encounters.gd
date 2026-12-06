@@ -697,8 +697,8 @@ func _test_built_boards_are_legal() -> void:
 		_check(definition.describe_layout_error().is_empty(), "%s has a self-consistent layout (%s)" % [encounter_id, definition.describe_layout_error()])
 		_check(definition.enemy_cells.size() == CatalogScript.roster_of(key).size(), "%s places one cell per enemy" % encounter_id)
 		_check(not definition.enemy_cells.has(definition.player_cell), "%s never puts an enemy on the hero" % encounter_id)
-		if key == CatalogScript.MUSHROOM_SECRET_ENCOUNTER:
-			_check(definition.obstacles.is_empty(), "the 3x3 mushroom boss arena leaves obstacle cells clear")
+		if key == CatalogScript.MUSHROOM_SECRET_ENCOUNTER or CatalogScript.SUMMER_BOSSES.has(key):
+			_check(definition.obstacles.is_empty(), "the large boss arena leaves obstacle cells clear")
 		else:
 			_check(definition.obstacles.size() == 2, "%s places two obstacles" % encounter_id)
 		for cell in definition.obstacles:

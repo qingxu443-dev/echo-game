@@ -556,21 +556,46 @@ static func thousand_gaze(battle, enemy, target):
 	if not GridRulesScript.has_clear_line_of_sight(enemy.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers(enemy.actor_id)):
 		return null
 	var phase: int = _summer_boss_phase(enemy)
-	var cells: Array[Vector2i] = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)
+	var cells: Array[Vector2i] = []
+	var secondary_cells: Array[Vector2i] = []
 	var eyes_alive: int = 0
 	for cell in battle.beacons:
 		if str(battle.beacons[cell].get("kind", "")) == "summer_eye_node" and int(battle.beacons[cell].get("health", 0)) > 0:
 			eyes_alive += 1
-	if phase == 2 and eyes_alive > 0:
-		cells = _summer_cross_cells(battle, enemy, target, 3)
+	var forward := Vector2i(signi(target.cell.x - enemy.cell.x), signi(target.cell.y - enemy.cell.y))
+	if forward == Vector2i.ZERO:
+		forward = Vector2i.DOWN
+	var side := Vector2i(-forward.y, forward.x)
+	if phase == 1:
+		cells = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)
+	elif phase == 2 and eyes_alive > 0:
+		cells = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)
+		for offset in [-1, 0, 1]:
+			var cell: Vector2i = target.cell + side * offset
+			if GridRulesScript.is_inside_bounds(cell, battle.grid_size) and not battle.blocked_cells.has(cell) and not cells.has(cell):
+				secondary_cells.append(cell)
+		cells.append_array(secondary_cells)
 	elif phase == 3 and eyes_alive > 0:
-		cells = _summer_cross_cells(battle, enemy, target, 5)
-	var damage := IntentSupportScript.signature_damage(enemy, spec.damage_multiplier * (1.0 if phase == 1 else (0.9 if phase == 2 else 1.05)))
-	return BattleIntentScript.new(
+		cells = [target.cell]
+		for direction in [forward, side]:
+			for offset in [-2, -1, 1, 2]:
+				var cell: Vector2i = target.cell + direction * offset
+				if GridRulesScript.is_inside_bounds(cell, battle.grid_size) and not battle.blocked_cells.has(cell) and not cells.has(cell):
+					secondary_cells.append(cell)
+		cells.append_array(secondary_cells)
+	else:
+		cells = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)
+	var primary_multiplier: float = 0.75 if phase <= 2 else 0.9
+	var damage := IntentSupportScript.signature_damage(enemy, primary_multiplier)
+	var intent := BattleIntentScript.new(
 		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "thousand_gaze",
 		BattleIntentScript.TargetMode.AREA_LOCKED, "", target.cell, cells, damage, spec.execution_priority, spec.damage_type
 	)
-
+	if not secondary_cells.is_empty():
+		var secondary_multiplier: float = 0.45 if phase == 2 else 0.55
+		intent.metadata["secondary_cells"] = secondary_cells
+		intent.metadata["secondary_damage"] = IntentSupportScript.signature_damage(enemy, secondary_multiplier)
+	return intent
 
 ## 万物归根：根系蔓延随阶段扩大，并留下短暂根蚀地格。
 static func root_spread(battle, enemy, target):

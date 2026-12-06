@@ -145,7 +145,7 @@ func _test_cicada_reposition_requires_clear_sight() -> void:
 
 
 func _test_summer_group_pressure_is_visible() -> void:
-	var bees = _spawn_group([Vector2i(1, 3), Vector2i(5, 3)], ["summer_sunbee", "summer_sunbee"])
+	var bees = _spawn_group([Vector2i(3, 3), Vector2i(5, 3)], ["summer_sunbee", "summer_sunbee"])
 	_fill_enemy_charges(bees)
 	var bee_a = _intent_for_actor(bees, "summer_sunbee_00")
 	var bee_b = _intent_for_actor(bees, "summer_sunbee_01")

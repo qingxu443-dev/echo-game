@@ -24,6 +24,7 @@ func _run() -> void:
 	_test_summer_rosters_are_season_specific()
 	_test_summer_profiles_match_documented_stat_bands()
 	_test_summer_ranged_units_start_in_back_rank()
+	_test_summer_enemy_cells_are_reachable()
 	_test_all_summer_encounters_start_real_battles()
 	_test_every_archetype_resolves()
 	_test_elites_carry_an_elite()
@@ -132,13 +133,60 @@ func _test_summer_ranged_units_start_in_back_rank() -> void:
 		for index in range(definition.enemy_archetypes.size()):
 			var archetype: String = definition.enemy_archetypes[index]
 			var row: int = definition.enemy_cells[index].y
-			if CatalogScript.prefers_back_rank(archetype):
+			if _summer_archetype_has_backline_attack(archetype):
 				ranged_rows.append(row)
 			else:
 				deepest_melee_row = maxi(deepest_melee_row, row)
 		for row in ranged_rows:
 			_check(row < deepest_melee_row or deepest_melee_row < 0,
 				"%s places ranged Summer units behind its melee screen" % encounter_id)
+
+
+## Independent of SummerEncounterCatalog: inspect the enemy sheet's actual actions.
+## summer_dash is intentionally excluded; it is a gap-closing melee charge, not a
+## backline firing action.
+func _summer_archetype_has_backline_attack(archetype: String) -> bool:
+	var definition: EnemyDefinition = EnemyCatalogScript.get_definition(archetype)
+	if definition == null:
+		return false
+	for action in definition.actions:
+		if ["thunder_pulse", "echo_bolt", "aimed_shot", "light_shot", "sun_pierce"].has(String(action)):
+			return true
+	return false
+
+
+func _test_summer_enemy_cells_are_reachable() -> void:
+	for encounter_id in CatalogScript.SUMMER_ENCOUNTERS:
+		var definition: EncounterDefinition = CatalogScript.build(StringName(encounter_id), ["sevrin"])
+		var obstacles: Dictionary = {}
+		for cell in definition.obstacles:
+			obstacles[cell] = true
+		for enemy_cell in definition.enemy_cells:
+			_check(_summer_cell_is_reachable(definition.player_cell, enemy_cell, obstacles),
+				"%s leaves a walkable route from the hero to %s" % [encounter_id, enemy_cell])
+
+
+func _summer_cell_is_reachable(start: Vector2i, goal: Vector2i, obstacles: Dictionary) -> bool:
+	var queue: Array[Vector2i] = [start]
+	var visited: Dictionary = {start: true}
+	var directions: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
+	var cursor: int = 0
+	while cursor < queue.size():
+		var cell: Vector2i = queue[cursor]
+		cursor += 1
+		if cell == goal:
+			return true
+		for direction in directions:
+			var next_cell: Vector2i = cell + direction
+			if next_cell.x < 0 or next_cell.x >= CatalogScript.BOARD_SIZE.x:
+				continue
+			if next_cell.y < 0 or next_cell.y >= CatalogScript.BOARD_SIZE.y:
+				continue
+			if obstacles.has(next_cell) or visited.has(next_cell):
+				continue
+			visited[next_cell] = true
+			queue.append(next_cell)
+	return false
 
 
 func _test_all_summer_encounters_start_real_battles() -> void:

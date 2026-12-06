@@ -216,7 +216,9 @@ static func resolve_special(battle, intent) -> void:
 			var links: Array[String] = []
 			for actor_id in intent.metadata.get("linked_actor_ids", []):
 				var ally = battle.actors.get(String(actor_id))
-				if ally != null and ally.is_alive() and ally.team == "enemy" and int(ally.tier) == 0:
+				if ally != null and ally.is_alive() and ally.team == "enemy" and int(ally.tier) == 0 \
+						and GridRulesScript.manhattan_distance(source.cell, ally.cell) <= 5 \
+						and GridRulesScript.has_clear_line_of_sight(source.cell, ally.cell, battle.blocked_cells, battle.get_sight_blockers(source.actor_id)):
 					links.append(String(actor_id))
 			if links.is_empty():
 				intent.cancel("mycelium_no_valid_targets")

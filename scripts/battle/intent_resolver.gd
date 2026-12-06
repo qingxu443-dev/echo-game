@@ -94,6 +94,10 @@ static func resolve_one_active(battle) -> bool:
 				battle._emit_event("enemy_action_resolved", intent.source_actor_id, "", "wait")
 			_:
 				intent.cancel("unknown_action")
+		if intent.action_id == "reversed_sun":
+			var boss = battle.actors.get(intent.source_actor_id)
+			if boss != null:
+				SummerEnemyResolverScript.on_boss_attack_resolved(battle, boss, intent.action_id)
 		if battle.ledger.absolute_guard_hit_intents.has(intent.intent_id):
 			absolute_guard_counter(battle, intent)
 			battle.ledger.absolute_guard_hit_intents.erase(intent.intent_id)

@@ -319,6 +319,9 @@ func on_event(
 				append_popup(Palette.cell_center(sun_boss.cell) + Vector2(-46.0, -132.0), "蜕变被打断", Color("#ffd28a"), 1.35)
 			out_status.append("逆生之日的蜕变核心被摧毁，下一次逆生日蚀将被削弱。")
 			return true
+		"summer_molt_lunge_canceled":
+			out_status.append("空壳已在突袭结算前被摧毁，空蜕之主的破壳突袭取消，未执行移动。")
+			return true
 		"summer_husk_burst":
 			out_status.append("空壳震裂：四向相邻格受到爆裂伤害。")
 			return true

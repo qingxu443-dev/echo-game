@@ -22,6 +22,7 @@ func _run() -> void:
 	_test_pool_sizes()
 	_test_rosters_match_the_document()
 	_test_summer_rosters_are_season_specific()
+	_test_summer_elite_and_boss_rosters_are_season_specific()
 	_test_summer_profiles_match_documented_stat_bands()
 	_test_summer_ranged_units_start_in_back_rank()
 	_test_summer_enemy_cells_are_reachable()
@@ -41,7 +42,7 @@ func _test_pool_sizes() -> void:
 	_check(CatalogScript.ENCOUNTERS.size() == 12, "the ordinary pool holds the document's twelve fights")
 	_check(CatalogScript.ELITES.size() == 5, "the elite pool holds five fights")
 	_check(CatalogScript.BOSSES.size() == 3, "there are three bosses")
-	_check(CatalogScript.all_ids().size() == 21, "the catalog knows twenty standard encounters plus the mushroom special encounter")
+	_check(CatalogScript.all_ids().size() == 39, "the catalog knows twenty standard encounters plus the mushroom special encounter")
 	var unique: Dictionary = {}
 	for encounter_id in CatalogScript.all_ids():
 		_check(not unique.has(encounter_id), "encounter id %s is unique" % encounter_id)
@@ -99,6 +100,33 @@ func _test_summer_rosters_are_season_specific() -> void:
 	var comprehensive: Array[String] = CatalogScript.roster_of(&"S009")
 	for archetype in summer_ids:
 		_check(comprehensive.has(archetype), "S009 includes the summer archetype %s" % archetype)
+
+
+func _test_summer_elite_and_boss_rosters_are_season_specific() -> void:
+	var summer_common := ["summer_mantis", "summer_cicada", "summer_shellback", "summer_sunbee"]
+	var summer_elites := ["summer_elite_branch_king", "summer_elite_rotbloom_matriarch", "summer_elite_hollow_molt"]
+	_check(CatalogScript.SUMMER_ELITES.size() == 6, "summer has six dedicated elite encounters")
+	_check(CatalogScript.SUMMER_BOSSES.size() == 3, "summer has three dedicated boss encounters")
+	for encounter_id in CatalogScript.SUMMER_ELITES:
+		var roster := CatalogScript.roster_of(StringName(encounter_id))
+		var elite_count := 0
+		for archetype in roster:
+			if summer_elites.has(archetype):
+				elite_count += 1
+			else:
+				_check(summer_common.has(archetype), "%s escorts are summer ordinary enemies (%s)" % [encounter_id, archetype])
+		_check(roster.size() == 3 and elite_count == 1, "%s has one summer elite and two summer escorts" % encounter_id)
+		_check(CatalogScript.status_of(StringName(encounter_id)) == "elite", "%s is classified as an elite encounter" % encounter_id)
+	for encounter_id in CatalogScript.SUMMER_BOSSES:
+		var roster := CatalogScript.roster_of(StringName(encounter_id))
+		_check(roster.size() == 3 and roster[0] == str(encounter_id), "%s has one boss and two escorts" % encounter_id)
+		for index in range(1, roster.size()):
+			_check(summer_common.has(roster[index]), "%s uses only summer escorts" % encounter_id)
+		_check(CatalogScript.status_of(StringName(encounter_id)) == "boss", "%s is classified as a boss encounter" % encounter_id)
+	_check(RealmScript.profile(RealmScript.SUMMER).get("elite_pool", []) == CatalogScript.SUMMER_ELITES.keys(),
+		"the summer profile exposes only summer elite encounter IDs")
+	_check(RealmScript.profile(RealmScript.SUMMER).get("boss_pool", []) == CatalogScript.SUMMER_BOSS_ROTATION,
+		"the summer profile exposes only the three summer bosses")
 
 
 func _test_summer_profiles_match_documented_stat_bands() -> void:

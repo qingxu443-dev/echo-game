@@ -90,7 +90,7 @@ static func draw_depth_sorted_objects(canvas: CanvasItem, controller, fx_state: 
 			if beacon_kind == "ward_node":
 				_draw_ward_node(canvas, controller, item["cell"], item["beacon"], fx_state)
 			elif beacon_kind.begins_with("summer_"):
-				_draw_summer_object(canvas, item["cell"], item["beacon"], fx_state)
+				_draw_summer_object(canvas, controller, item["cell"], item["beacon"], fx_state)
 			else:
 				_draw_relic_beacon(canvas, controller, item["cell"], item["beacon"], fx_state)
 		else:
@@ -257,7 +257,7 @@ static func _draw_ward_node(canvas: CanvasItem, controller, cell: Vector2i, node
 
 ## Seasonal battlefield objects have their own silhouette and label; they are
 ## never drawn as treasure chests or spring ward crystals.
-static func _draw_summer_object(canvas: CanvasItem, cell: Vector2i, beacon: Dictionary, fx_state: Dictionary) -> void:
+static func _draw_summer_object(canvas: CanvasItem, controller, cell: Vector2i, beacon: Dictionary, fx_state: Dictionary) -> void:
 	var kind: String = str(beacon.get("kind", ""))
 	var center: Vector2 = P.cell_center(cell)
 	var t: float = float(fx_state.get("time", 0.0))
@@ -294,6 +294,15 @@ static func _draw_summer_object(canvas: CanvasItem, cell: Vector2i, beacon: Dict
 			fill = Color("#9b4d35")
 			edge = Color("#ffce77")
 			glyph = "核"
+	if kind == "summer_decoy":
+		# The empty shell bursts when destroyed or when its timer expires.
+		# Mark all four orthogonal blast cells before the player attacks it.
+		for direction in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+			var danger_cell: Vector2i = cell + direction
+			if P.is_inside_board(danger_cell, controller.grid_size):
+				var danger_diamond := P.cell_diamond(danger_cell, 10.0)
+				canvas.draw_colored_polygon(danger_diamond, Color("#d86b42", 0.22))
+				P.draw_polyline_closed(canvas, danger_diamond, Color("#f0a16e", 0.78), 1.2)
 	var base := P.cell_diamond(cell, 11.0)
 	canvas.draw_colored_polygon(base, Color(fill, 0.72))
 	P.draw_polyline_closed(canvas, base, edge, 2.0)
@@ -311,6 +320,15 @@ static func _draw_summer_object(canvas: CanvasItem, cell: Vector2i, beacon: Dict
 	var tag := Rect2(center.x - width * 0.5, center.y - 53.0, width, 15.0)
 	canvas.draw_rect(tag, Color("#101914", 0.88), true)
 	canvas.draw_string(font, tag.position + Vector2(0.0, 11.0), label, HORIZONTAL_ALIGNMENT_CENTER, width, 9, edge)
+	if kind == "summer_decoy":
+		var warning := Rect2(center.x - 54.0, center.y - 69.0, 108.0, 13.0)
+		canvas.draw_rect(warning, Color("#381c17", 0.88), true)
+		canvas.draw_string(font, warning.position + Vector2(0.0, 10.0), "摧毁/到期：四向震裂", HORIZONTAL_ALIGNMENT_CENTER, warning.size.x, 8, Color("#ffd0a4"))
+	var expires_turn: int = int(beacon.get("expires_turn", -1))
+	if expires_turn > 0:
+		var remaining: int = maxi(0, expires_turn - controller.turn_number)
+		var timer_text: String = "%d回合" % remaining
+		canvas.draw_string(font, center + Vector2(-14.0, 25.0), timer_text, HORIZONTAL_ALIGNMENT_CENTER, 28.0, 8, edge)
 
 
 # --- standee actors ----------------------------------------------------------------

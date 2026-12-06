@@ -126,6 +126,10 @@ func _test_summer_uses_its_own_pools() -> void:
 			if place.kind == PlaceScript.Kind.BATTLE:
 				_check(EncounterScript.SUMMER_ENCOUNTERS.has(payload),
 					"seed %d: %s is a summer encounter" % [run_seed, payload])
+			elif place.kind == PlaceScript.Kind.ELITE:
+				_check(EncounterScript.SUMMER_ELITES.has(payload), "seed %d: %s is a summer elite encounter" % [run_seed, payload])
+			elif place.kind == PlaceScript.Kind.BOSS:
+				_check(EncounterScript.SUMMER_BOSSES.has(payload), "seed %d: %s is a summer boss" % [run_seed, payload])
 			elif place.kind == PlaceScript.Kind.EVENT:
 				_check(payload.begins_with("summer_") or payload == RealmScript.SUMMER_GUARANTEED_EVENT,
 					"seed %d: %s comes from the summer event table or its guaranteed special event" % [run_seed, payload])

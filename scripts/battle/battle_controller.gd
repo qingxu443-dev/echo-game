@@ -36,6 +36,7 @@ const SkillRegistryScript = preload("res://scripts/battle/skill_registry.gd")
 const RunStateScript = preload("res://scripts/battle/run_state.gd")
 const BattleLootServiceScript = preload("res://scripts/battle/battle_loot_service.gd")
 const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
+const SummerEnemyResolverScript = preload("res://scripts/battle/summer_enemy_resolver.gd")
 
 ## Maximum straight-line steps for one player move action. The UI reads this
 ## constant so the movement-range rule has a single source of truth.
@@ -212,7 +213,9 @@ func damage_beacon_at(cell: Vector2i, amount: int, source_actor_id: String, acti
 	var b: Dictionary = beacons[cell]
 	if int(b.get("health", 0)) <= 0:
 		return false
-	var dmg: int = maxi(1, amount) if use_amount_for_chests or str(b.get("kind", "")) == "ward_node" else 1
+	var beacon_kind: String = str(b.get("kind", ""))
+	var uses_damage_amount: bool = use_amount_for_chests or beacon_kind == "ward_node" or beacon_kind.begins_with("summer_")
+	var dmg: int = maxi(1, amount) if uses_damage_amount else 1
 	b["health"] = maxi(0, int(b["health"]) - dmg)
 	beacons[cell] = b
 	_emit_event("beacon_damaged", source_actor_id, str(b["id"]), "action=%s cell=%s applied=%d health=%d" % [action_id, str(cell), dmg, int(b["health"])], {
@@ -221,6 +224,8 @@ func damage_beacon_at(cell: Vector2i, amount: int, source_actor_id: String, acti
 	})
 	if int(b["health"]) <= 0:
 		_emit_event("beacon_destroyed", source_actor_id, str(b["id"]), "cell=%s" % str(cell))
+		if beacon_kind.begins_with("summer_"):
+			SummerEnemyResolverScript.on_beacon_destroyed(self, cell, b, source_actor_id)
 		# 春之结界 (§15.2): breaking a node permanently cancels the defense it
 		# lent its boss. The bonus is tracked on the node, not recomputed from a
 		# node count, so two destroyed nodes cannot subtract three times.

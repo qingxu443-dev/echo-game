@@ -135,6 +135,7 @@ func _test_summer_ranged_units_start_in_back_rank() -> void:
 			var row: int = definition.enemy_cells[index].y
 			if _summer_archetype_has_backline_attack(archetype):
 				ranged_rows.append(row)
+				_check(row == 0, "%s places each ranged Summer unit on the back rank" % encounter_id)
 			else:
 				deepest_melee_row = maxi(deepest_melee_row, row)
 		for row in ranged_rows:

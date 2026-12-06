@@ -453,9 +453,34 @@ func _test_summer_boss_nodes_and_phase_changes() -> void:
 				eye_count += 1
 		_check(eye_count == 3, "万目花冠 begins with three destructible eye nodes")
 		if eye_boss != null:
+			var hero = eyes_battle.get_active_character()
+			eyes_battle.blocked_cells.clear()
+			for cell in eyes_battle.beacons.keys():
+				if not str(eyes_battle.beacons[cell].get("kind", "")).begins_with("summer_"):
+					eyes_battle.beacons.erase(cell)
+			hero.cell = eye_boss.cell + Vector2i(0, 4)
+			eye_boss.skill_charge = eye_boss.skill_charge_max
+			var phase_one = EliteSkillsScript.thousand_gaze(eyes_battle, eye_boss, hero)
+			_check(phase_one != null and phase_one.affected_cells.size() == 3, "万目花冠 phase one uses one three-cell ray")
+			eye_boss.health = roundi(float(eye_boss.max_health) * 0.60)
+			SummerEnemyResolverScript.on_enemy_hit(eyes_battle, eye_boss)
+			eye_boss.skill_charge = eye_boss.skill_charge_max
+			var phase_two = EliteSkillsScript.thousand_gaze(eyes_battle, eye_boss, hero)
+			_check(phase_two != null and phase_two.metadata.get("secondary_cells", []).size() > 0, "phase two previews a weaker second ray")
 			eye_boss.health = roundi(float(eye_boss.max_health) * 0.30)
 			SummerEnemyResolverScript.on_enemy_hit(eyes_battle, eye_boss)
-			_check(int(eyes_battle.summer_content_state.get("phase", 0)) == 3, "万目花冠 enters its final phase at 35 percent health")
+			eye_boss.skill_charge = eye_boss.skill_charge_max
+			var phase_three = EliteSkillsScript.thousand_gaze(eyes_battle, eye_boss, hero)
+			_check(phase_three != null and phase_three.metadata.get("secondary_cells", []).size() > 0, "phase three previews a cross-shaped gaze")
+			var eye_cells: Array[Vector2i] = []
+			for cell in eyes_battle.beacons:
+				if str(eyes_battle.beacons[cell].get("kind", "")) == "summer_eye_node":
+					eye_cells.append(cell)
+			for cell in eye_cells:
+				eyes_battle.damage_beacon_at(cell, 1000, String(hero.actor_id), "test_eye_break", true)
+			eye_boss.skill_charge = eye_boss.skill_charge_max
+			var weakened_gaze = EliteSkillsScript.thousand_gaze(eyes_battle, eye_boss, hero)
+			_check(weakened_gaze != null and weakened_gaze.metadata.get("secondary_cells", []).is_empty(), "destroying every eye node reduces the final gaze to one ray")
 		eyes_battle.queue_free()
 
 	var root_battle = _start_summer_test_battle(&"boss_return_to_root")
@@ -473,6 +498,32 @@ func _test_summer_boss_nodes_and_phase_changes() -> void:
 			_check(root_boss.attack > base_attack, "the living flower node strengthens boss attack")
 			root_battle.damage_beacon_at(flower_cell, 1000, String(root_battle.get_active_character().actor_id), "test_node_break", true)
 			_check(root_boss.attack == base_attack, "destroying the flower node removes its attack bonus")
+			var hero = root_battle.get_active_character()
+			var corpse = null
+			for actor in root_battle.actors.values():
+				if actor.team == "enemy" and actor != root_boss and int(actor.tier) == 0:
+					corpse = actor
+					break
+			root_battle.blocked_cells.clear()
+			for cell in root_battle.beacons.keys():
+				if not str(root_battle.beacons[cell].get("kind", "")).begins_with("summer_"):
+					root_battle.beacons.erase(cell)
+			hero.cell = root_boss.cell + Vector2i(0, 4)
+			if corpse != null:
+				corpse.cell = hero.cell + Vector2i(-1, 0)
+				corpse.health = 0
+				corpse._is_defeated = true
+				root_boss.health = roundi(float(root_boss.max_health) * 0.50)
+				root_boss.skill_charge = root_boss.skill_charge_max
+				var consume_intent = EliteSkillsScript.root_spread(root_battle, root_boss, hero)
+				_check(consume_intent != null and consume_intent.action_id == "root_consume", "phase two consumes a defeated escort in the announced area")
+				if consume_intent != null:
+					var before_root_heal: int = root_boss.health
+					SummerEnemyResolverScript.resolve_root_consume(root_battle, consume_intent)
+					_check(root_boss.health > before_root_heal and not root_battle.actors.has(String(corpse.actor_id)), "consuming remains heals the boss and removes the corpse")
+			root_boss.skill_charge = root_boss.skill_charge_max
+			var root_pulse = EliteSkillsScript.root_spread(root_battle, root_boss, hero)
+			_check(root_pulse != null and root_pulse.action_id == "root_spread" and root_pulse.damage_type == "magical", "phase two without remains uses the weaker magical pulse")
 		root_battle.queue_free()
 
 	var sun_battle = _start_summer_test_battle(&"boss_reversed_sun")

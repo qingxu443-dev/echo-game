@@ -270,7 +270,8 @@ static func _find_ranged_detour_path(
 	max_steps: int,
 	occupied: Dictionary,
 	sight_blockers: Dictionary,
-	reserved_cells: Dictionary
+	reserved_cells: Dictionary,
+	strict_destination: bool = false
 ) -> Array[Vector2i]:
 	var start: Vector2i = enemy.cell
 	var queue: Array[Vector2i] = [start]
@@ -280,10 +281,9 @@ static func _find_ranged_detour_path(
 	var found := false
 	while not queue.is_empty():
 		var cur: Vector2i = queue.pop_front()
-		# A valid firing tile beyond this actor's movement budget is not a
-		# valid destination for THIS turn. Returning only the first max_steps
-		# of its route would stop on an occluded intermediate tile.
-		if int(distance_from_start[cur]) > max_steps:
+		# Summer cicadas must finish this turn on a firing tile; other ranged
+		# enemies retain the established longer detour/pursuit behavior.
+		if strict_destination and int(distance_from_start[cur]) > max_steps:
 			continue
 		if cur != start and not reserved_cells.has(cur):
 			var dist: int = maxi(absi(cur.x - target.cell.x), absi(cur.y - target.cell.y)) if require_line else GridRulesScript.manhattan_distance(cur, target.cell)
@@ -335,7 +335,8 @@ static func melee_tactical_path(
 	max_steps: int,
 	prefer_ortho_range2: bool,
 	reserved_cells: Dictionary = {},
-	formation: Dictionary = {}
+	formation: Dictionary = {},
+	strict_destination: bool = false
 ) -> Array[Vector2i]:
 	var occupied: Dictionary = battle.get_occupied_cells(enemy.actor_id)
 	var sight_blockers: Dictionary = battle.get_sight_blockers(enemy.actor_id)
@@ -493,14 +494,14 @@ static func ranged_reposition_path(
 	# When walls or chests occlude every local cell, route smoothly around them
 	# toward the nearest unobstructed firing lane instead of hugging the wall.
 	if not found_clear_local:
-		var detour := _find_ranged_detour_path(battle, enemy, target, eff_min, max_range, require_line, need_sight, max_steps, occupied, sight_blockers, reserved_cells)
+		var detour := _find_ranged_detour_path(battle, enemy, target, eff_min, max_range, require_line, need_sight, max_steps, occupied, sight_blockers, reserved_cells, strict_destination)
 		if not detour.is_empty():
 			return detour
 		# Never return a merely reachable tile when the action requires a firing
 		# lane or sightline. The previous fallback returned best_path even when
 		# every candidate was occluded, so the enemy could reposition to a tile
 		# from which its promised action still could not legally resolve.
-		if require_line or need_sight:
+		if strict_destination and (require_line or need_sight):
 			return []
 	return best_path
 

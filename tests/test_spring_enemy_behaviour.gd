@@ -204,7 +204,7 @@ func _test_s004_two_cicadas_apply_two_real_pulses() -> void:
 	single.queue_free()
 
 	var double = _spawn_group(
-		[Vector2i(3, 2), Vector2i(4, 2), Vector2i(7, 7)],
+		[Vector2i(3, 2), Vector2i(5, 4), Vector2i(7, 7)],
 		["summer_cicada", "summer_cicada", "summer_sunbee"]
 	)
 	var hero = double.get_defender()

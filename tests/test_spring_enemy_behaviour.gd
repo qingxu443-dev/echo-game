@@ -132,7 +132,7 @@ func _test_summer_enemies_advance_or_strike() -> void:
 func _test_cicada_reposition_requires_clear_sight() -> void:
 	var battle = _spawn("summer_cicada", Vector2i(1, 3), Vector2i(5, 3))
 	battle.blocked_cells[Vector2i(4, 3)] = true
-	var enemy = battle.get_actor("summer_cicada_00")
+	var enemy = battle.get_actor("summer_cicada_01")
 	var hero = battle.get_defender()
 	var path: Array[Vector2i] = PlannerScript._compute_move_path(battle, enemy, hero)
 	var destination: Vector2i = path[path.size() - 1] if not path.is_empty() else enemy.cell
@@ -147,7 +147,7 @@ func _test_cicada_reposition_requires_clear_sight() -> void:
 func _test_summer_group_pressure_is_visible() -> void:
 	var bees = _spawn_group([Vector2i(7, 7), Vector2i(1, 0), Vector2i(1, 6)], ["summer_mantis", "summer_sunbee", "summer_sunbee"])
 	_fill_enemy_charges(bees)
-	var bee_a = _intent_for_actor(bees, "summer_sunbee_00")
+	var bee_a = _intent_for_actor(bees, "summer_sunbee_01")
 	var bee_b = _intent_for_actor(bees, "summer_sunbee_01")
 	_check(bee_a != null and bee_a.action_id == "sun_mark", "S005 first sun-bee telegraphs its mark")
 	_check(bee_b != null and bee_b.action_id == "sun_mark", "S005 second sun-bee telegraphs its mark")
@@ -156,7 +156,7 @@ func _test_summer_group_pressure_is_visible() -> void:
 		"S005 reveals whether both sun-bees independently mark the same hero")
 	bees.end_player_turn()
 	var marked_count := 0
-	for actor_id in ["summer_sunbee_00", "summer_sunbee_01"]:
+	for actor_id in ["summer_sunbee_01", "summer_sunbee_02"]:
 		var bee = bees.get_actor(actor_id)
 		if bee != null and bee.lock_target_id == hero_id:
 			marked_count += 1
@@ -165,7 +165,7 @@ func _test_summer_group_pressure_is_visible() -> void:
 
 	var cicadas = _spawn_group([Vector2i(7, 7), Vector2i(1, 0), Vector2i(1, 6)], ["summer_sunbee", "summer_cicada", "summer_cicada"])
 	_fill_enemy_charges(cicadas)
-	var pulse_a = _intent_for_actor(cicadas, "summer_cicada_00")
+	var pulse_a = _intent_for_actor(cicadas, "summer_cicada_01")
 	var pulse_b = _intent_for_actor(cicadas, "summer_cicada_01")
 	_check(pulse_a != null and pulse_a.action_id == "thunder_pulse", "S004 first cicada telegraphs thunder pulse")
 	_check(pulse_b != null and pulse_b.action_id == "thunder_pulse", "S004 second cicada telegraphs thunder pulse")
@@ -199,7 +199,7 @@ func _test_summer_signature_actions_execute() -> void:
 
 	var cicada = _spawn("summer_cicada", Vector2i(3, 3), Vector2i(5, 3))
 	_fill_enemy_charges(cicada)
-	var pulse = _intent_for_actor(cicada, "summer_cicada_00")
+	var pulse = _intent_for_actor(cicada, "summer_cicada_01")
 	_check(pulse != null and pulse.action_id == "thunder_pulse", "the cicada telegraphs its dedicated thunder pulse")
 	_check(pulse != null and pulse.affected_cells.size() == 3, "the thunder pulse marks exactly three cells")
 	_check(pulse != null and pulse.hazard_cells == pulse.affected_cells and pulse.hazard_kind == "aftershock",
@@ -229,12 +229,12 @@ func _test_summer_signature_actions_execute() -> void:
 
 	var bee = _spawn("summer_sunbee", Vector2i(1, 3), Vector2i(5, 3))
 	_fill_enemy_charges(bee)
-	var mark = _intent_for_actor(bee, "summer_sunbee_00")
+	var mark = _intent_for_actor(bee, "summer_sunbee_01")
 	_check(mark != null and mark.action_id == "sun_mark", "the sun-bee telegraphs a delayed mark")
 	bee.end_player_turn()
-	var bee_actor = bee.get_actor("summer_sunbee_00")
+	var bee_actor = bee.get_actor("summer_sunbee_01")
 	_check(bee_actor.lock_target_id == bee.get_defender().actor_id, "the mark persists on the enemy until the next enemy phase")
-	var shot = _intent_for_actor(bee, "summer_sunbee_00")
+	var shot = _intent_for_actor(bee, "summer_sunbee_01")
 	_check(shot != null and shot.action_id == "sun_pierce", "the marked target receives a separate next-turn shot telegraph")
 	var bee_hero = bee.get_defender()
 	var bee_health: int = bee_hero.health
@@ -244,10 +244,10 @@ func _test_summer_signature_actions_execute() -> void:
 
 	var broken_mark = _spawn("summer_sunbee", Vector2i(1, 3), Vector2i(5, 3))
 	_fill_enemy_charges(broken_mark)
-	var stale_mark = _intent_for_actor(broken_mark, "summer_sunbee_00")
+	var stale_mark = _intent_for_actor(broken_mark, "summer_sunbee_01")
 	broken_mark.blocked_cells[Vector2i(3, 3)] = true
 	broken_mark.end_player_turn()
-	var broken_bee_actor = broken_mark.get_actor("summer_sunbee_00")
+	var broken_bee_actor = broken_mark.get_actor("summer_sunbee_01")
 	_check(stale_mark.cancel_reason == "lock_target_line_blocked", "a sun mark cancels if its line of sight breaks before resolution")
 	_check(broken_bee_actor.lock_target_id.is_empty(), "a blocked mark does not leave a hidden tracking target")
 	broken_mark.queue_free()
@@ -328,7 +328,7 @@ func _test_summer_mantis_cancels_when_its_path_is_blocked() -> void:
 func _test_summer_sunbee_mark_cancels_out_of_range() -> void:
 	var battle = _spawn("summer_sunbee", Vector2i(5, 3), Vector2i(1, 3))
 	_fill_enemy_charges(battle)
-	var intent = _intent_for_actor(battle, "summer_sunbee_00")
+	var intent = _intent_for_actor(battle, "summer_sunbee_01")
 	var hero = battle.get_defender()
 	_check(intent != null and intent.action_id == "sun_mark", "the sunbee first telegraphs a mark")
 	if intent == null:
@@ -339,7 +339,7 @@ func _test_summer_sunbee_mark_cancels_out_of_range() -> void:
 	ResolverScript.resolve_phase(battle)
 	_check(intent.state == BattleIntentScript.IntentState.CANCELED and intent.cancel_reason == "lock_target_out_of_range",
 		"the sunbee mark cancels when the target leaves its legal range")
-	_check(battle.get_actor("summer_sunbee_00").lock_target_id.is_empty(),
+	_check(battle.get_actor("summer_sunbee_01").lock_target_id.is_empty(),
 		"an invalid mark does not leave a hidden lock")
 	battle.queue_free()
 
@@ -347,8 +347,8 @@ func _test_summer_sunbee_mark_cancels_out_of_range() -> void:
 func _test_summer_sunbee_mark_cancels_when_line_is_blocked() -> void:
 	var battle = _spawn("summer_sunbee", Vector2i(5, 3), Vector2i(1, 3))
 	_fill_enemy_charges(battle)
-	var intent = _intent_for_actor(battle, "summer_sunbee_00")
-	var bee = battle.get_actor("summer_sunbee_00")
+	var intent = _intent_for_actor(battle, "summer_sunbee_01")
+	var bee = battle.get_actor("summer_sunbee_01")
 	_check(intent != null and intent.action_id == "sun_mark", "the sunbee telegraphs its mark before line-of-sight changes")
 	if intent == null:
 		battle.queue_free()
@@ -366,8 +366,8 @@ func _test_summer_sunbee_shot_cancels_when_line_is_blocked() -> void:
 	var battle = _spawn("summer_sunbee", Vector2i(5, 3), Vector2i(1, 3))
 	_fill_enemy_charges(battle)
 	battle.end_player_turn()
-	var intent = _intent_for_actor(battle, "summer_sunbee_00")
-	var bee = battle.get_actor("summer_sunbee_00")
+	var intent = _intent_for_actor(battle, "summer_sunbee_01")
+	var bee = battle.get_actor("summer_sunbee_01")
 	_check(intent != null and intent.action_id == "sun_pierce", "the sunbee telegraphs its follow-up shot after marking")
 	if intent == null:
 		battle.queue_free()
@@ -385,7 +385,7 @@ func _test_summer_sunbee_shot_tracks_the_marked_actor() -> void:
 	var battle = _spawn("summer_sunbee", Vector2i(5, 3), Vector2i(1, 3))
 	_fill_enemy_charges(battle)
 	battle.end_player_turn()
-	var shot = _intent_for_actor(battle, "summer_sunbee_00")
+	var shot = _intent_for_actor(battle, "summer_sunbee_01")
 	var hero = battle.get_defender()
 	_check(shot != null and shot.action_id == "sun_pierce", "a successful mark creates a separate tracking shot")
 	if shot == null:
@@ -404,7 +404,7 @@ func _test_summer_sunbee_shot_tracks_the_marked_actor() -> void:
 func _test_summer_aftershock_expires_after_one_full_player_turn() -> void:
 	var battle = _spawn("summer_cicada", Vector2i(5, 3), Vector2i(3, 3))
 	_fill_enemy_charges(battle)
-	var pulse = _intent_for_actor(battle, "summer_cicada_00")
+	var pulse = _intent_for_actor(battle, "summer_cicada_01")
 	_check(pulse != null and pulse.action_id == "thunder_pulse", "the cicada telegraphs its aftershock-producing pulse")
 	if pulse == null:
 		battle.queue_free()

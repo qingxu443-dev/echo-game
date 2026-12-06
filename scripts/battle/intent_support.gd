@@ -489,6 +489,12 @@ static func ranged_reposition_path(
 		var detour := _find_ranged_detour_path(battle, enemy, target, eff_min, max_range, require_line, need_sight, max_steps, occupied, sight_blockers, reserved_cells)
 		if not detour.is_empty():
 			return detour
+		# Never return a merely reachable tile when the action requires a firing
+		# lane or sightline. The previous fallback returned best_path even when
+		# every candidate was occluded, so the enemy could reposition to a tile
+		# from which its promised action still could not legally resolve.
+		if require_line or need_sight:
+			return []
 	return best_path
 
 

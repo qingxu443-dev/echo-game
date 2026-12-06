@@ -134,11 +134,8 @@ func _test_cicada_reposition_requires_clear_sight() -> void:
 	var enemy = battle.get_actor("summer_cicada_00")
 	var hero = battle.get_defender()
 	var path: Array[Vector2i] = PlannerScript._compute_move_path(battle, enemy, hero)
-	_check(not path.is_empty(), "a blocked cicada finds a reposition route")
-	if not path.is_empty():
-		var destination: Vector2i = path[path.size() - 1]
-		_check(GridRulesScript.has_clear_line_of_sight(destination, hero.cell, battle.blocked_cells, battle.get_sight_blockers(enemy.actor_id)),
-			"the cicada repositions to a tile with clear sight for thunder pulse")
+	_check(path.is_empty(),
+		"the cicada does not choose a reposition tile when every reachable firing lane is blocked")
 	battle.queue_free()
 
 

@@ -40,6 +40,8 @@ func _run() -> void:
 	_test_summer_enemies_advance_or_strike()
 	_test_summer_signature_actions_execute()
 	_test_summer_group_pressure_is_visible()
+	_test_s004_two_cicadas_apply_two_real_pulses()
+	_test_s005_one_ap_move_does_not_break_two_actor_locks()
 	_test_cicada_reposition_requires_clear_sight()
 	_test_summer_intents_cancel_when_the_source_dies()
 	_test_summer_mantis_cancels_after_target_moves()
@@ -182,6 +184,88 @@ func _test_summer_group_pressure_is_visible() -> void:
 			aftershock_count += 1
 	_check(aftershock_count > 0, "S004 pulse execution leaves its telegraphed aftershock hazards")
 	cicadas.queue_free()
+
+
+## S004 pressure regression: both cicadas can place the same hero cell inside
+## their real three-cell pulse and both hits must be resolved by the controller.
+func _test_s004_two_cicadas_apply_two_real_pulses() -> void:
+	var single = _spawn("summer_cicada", Vector2i(3, 6), Vector2i(3, 4))
+	_fill_enemy_charges(single)
+	var single_intent = _intent_for_actor(single, "summer_cicada_00")
+	_check(single_intent != null and single_intent.action_id == "thunder_pulse",
+		"S004 control: one cicada produces a real thunder pulse")
+	if single_intent == null:
+		single.queue_free()
+		return
+	var single_hero = single.get_defender()
+	var single_before: int = single_hero.health
+	single.end_player_turn()
+	var one_hit: int = single_before - single_hero.health
+	single.queue_free()
+
+	var double = _spawn_group(
+		[Vector2i(3, 2), Vector2i(3, 4), Vector2i(7, 7)],
+		["summer_cicada", "summer_cicada", "summer_sunbee"]
+	)
+	var hero = double.get_defender()
+	hero.cell = Vector2i(3, 6)
+	# Remove only terrain from this geometry probe. Enemy composition, intent
+	# planning, telegraph snapshots, and execution still use the real controller.
+	double.blocked_cells.clear()
+	_fill_enemy_charges(double)
+	var pulse_a = _intent_for_actor(double, "summer_cicada_00")
+	var pulse_b = _intent_for_actor(double, "summer_cicada_01")
+	_check(pulse_a != null and pulse_a.action_id == "thunder_pulse",
+		"S004 first cicada creates its charged pulse")
+	_check(pulse_b != null and pulse_b.action_id == "thunder_pulse",
+		"S004 second cicada creates its charged pulse")
+	_check(
+		pulse_a != null and pulse_b != null
+		and pulse_a.affected_cells.has(hero.cell)
+		and pulse_b.affected_cells.has(hero.cell),
+		"S004 both real telegraphs include the same hero cell"
+	)
+	var before: int = hero.health
+	double.end_player_turn()
+	var two_hits: int = before - hero.health
+	_check(two_hits >= one_hit * 2 - 2,
+		"S004 resolves two independent pulse hits against the same hero",
+		"single_loss=%d double_loss=%d" % [one_hit, two_hits])
+	double.queue_free()
+
+
+## S005 response-window regression: a one-AP ordinary move changes the target's
+## tile, but the two marks remain actor-locked and both follow the hero.
+func _test_s005_one_ap_move_does_not_break_two_actor_locks() -> void:
+	var battle = _spawn_group(
+		[Vector2i(7, 7), Vector2i(1, 0), Vector2i(1, 6)],
+		["summer_mantis", "summer_sunbee", "summer_sunbee"]
+	)
+	_fill_enemy_charges(battle)
+	var hero = battle.get_defender()
+	var hero_id: String = hero.actor_id
+	var mark_a = _intent_for_actor(battle, "summer_sunbee_01")
+	var mark_b = _intent_for_actor(battle, "summer_sunbee_02")
+	_check(mark_a != null and mark_a.action_id == "sun_mark", "S005 first bee telegraphs its mark")
+	_check(mark_b != null and mark_b.action_id == "sun_mark", "S005 second bee telegraphs its mark")
+	battle.end_player_turn()
+	var bee_a = battle.get_actor("summer_sunbee_01")
+	var bee_b = battle.get_actor("summer_sunbee_02")
+	_check(bee_a.lock_target_id == hero_id and bee_b.lock_target_id == hero_id,
+		"S005 both actor locks survive the mark phase")
+
+	var one_step: Array[Vector2i] = [Vector2i(2, 3)]
+	var moved: bool = battle.request_player_move(one_step)
+	_check(moved, "S005 response turn permits a legal one-AP move")
+	_check(hero.cell == Vector2i(2, 3), "S005 response move actually changes the marked actor's tile")
+	var before: int = hero.health
+	battle.end_player_turn()
+	_check(hero.health < before,
+		"S005 at least one tracking shot still hits after a one-AP move",
+		"health=%d->%d" % [before, hero.health])
+	_check(bee_a.lock_target_id.is_empty() and bee_b.lock_target_id.is_empty(),
+		"S005 each resolved or broken shot clears its own lock")
+	battle.queue_free()
 
 
 func _test_summer_signature_actions_execute() -> void:

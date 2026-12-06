@@ -15,12 +15,14 @@ const ContentScript = preload("res://scripts/spring/spring_map_content.gd")
 const GeneratorScript = preload("res://scripts/spring/spring_map_generator.gd")
 const RealmScript = preload("res://scripts/realm/realm_content.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
+const ControllerScript = preload("res://scripts/battle/battle_controller.gd")
 
 
 func _run() -> void:
 	_test_pool_sizes()
 	_test_rosters_match_the_document()
 	_test_summer_rosters_are_season_specific()
+	_test_all_summer_encounters_start_real_battles()
 	_test_every_archetype_resolves()
 	_test_elites_carry_an_elite()
 	_test_bosses_use_approved_mixed_rosters_and_scaling()
@@ -94,6 +96,41 @@ func _test_summer_rosters_are_season_specific() -> void:
 	var comprehensive: Array[String] = CatalogScript.roster_of(&"S009")
 	for archetype in summer_ids:
 		_check(comprehensive.has(archetype), "S009 includes the summer archetype %s" % archetype)
+
+
+func _test_all_summer_encounters_start_real_battles() -> void:
+	for encounter_id in CatalogScript.SUMMER_ENCOUNTERS:
+		var key := StringName(encounter_id)
+		var definition: EncounterDefinition = CatalogScript.build(key, ["sevrin"])
+		_check(definition != null and definition.is_valid(), "%s has a valid deployable definition" % encounter_id)
+		if definition == null:
+			continue
+		var battle = ControllerScript.new()
+		root.add_child(battle)
+		var started: bool = battle.start_encounter(
+			definition.player_cell,
+			definition.enemy_cells,
+			definition.obstacles,
+			definition.enemy_archetypes,
+			definition.character_ids,
+			definition.ally_cells,
+			definition.chest_items,
+			definition.ward_nodes,
+			[],
+			false,
+			definition.enemy_stat_multiplier
+		)
+		_check(started, "%s opens through the real battle controller" % encounter_id)
+		if started:
+			var living_enemies: int = 0
+			for actor in battle.actors.values():
+				if actor.team == "enemy" and actor.is_alive():
+					living_enemies += 1
+			_check(living_enemies == definition.enemy_archetypes.size(),
+				"%s deploys every summer enemy without dropping a unit" % encounter_id)
+			_check(battle.phase != battle.BattlePhase.FINISHED,
+				"%s starts without immediately ending or soft-locking" % encounter_id)
+		battle.queue_free()
 
 
 func _test_every_archetype_resolves() -> void:

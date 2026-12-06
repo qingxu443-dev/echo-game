@@ -534,6 +534,16 @@ func _test_summer_boss_nodes_and_phase_changes() -> void:
 			if final_roots != null:
 				IntentResolverScript._area_attack(root_battle, final_roots)
 				_check(HazardFieldScript.cells_of_kind(root_battle, "summer_root_rot").size() > 0, "phase three creates the visible root-rot hazard")
+			var remaining_nodes: Array[Vector2i] = []
+			for cell in root_battle.beacons:
+				var kind: String = str(root_battle.beacons[cell].get("kind", ""))
+				if kind in ["summer_rot_node", "summer_mycelium_node"]:
+					remaining_nodes.append(cell)
+			for cell in remaining_nodes:
+				root_battle.damage_beacon_at(cell, 1000, String(hero.actor_id), "test_ecology_break", true)
+			root_boss.skill_charge = root_boss.skill_charge_max
+			var cleared_roots = EliteSkillsScript.root_spread(root_battle, root_boss, hero)
+			_check(cleared_roots != null and cleared_roots.hazard_cells.is_empty(), "destroying all ecology nodes prevents future root-rot tiles")
 		root_battle.queue_free()
 
 	var sun_battle = _start_summer_test_battle(&"boss_reversed_sun")

@@ -202,7 +202,11 @@ func _test_summer_intents_cancel_when_the_source_dies() -> void:
 	if intent == null or source == null:
 		battle.queue_free()
 		return
-	battle._apply_damage(source.actor_id, source.health + 1, hero.actor_id, "test_kill", "physical")
+	# Use a lethal test hit that remains lethal after every mitigation layer.
+	source.shield = 0
+	source.health = 1
+	battle._apply_damage(source.actor_id, 999999, hero.actor_id, "test_kill", "physical")
+	_check(source.is_defeated(), "the setup hit actually defeats the summer enemy")
 	battle.intents = [intent]
 	ResolverScript.resolve_phase(battle)
 	_check(intent.state == BattleIntentScript.IntentState.CANCELED and intent.cancel_reason == "source_defeated",

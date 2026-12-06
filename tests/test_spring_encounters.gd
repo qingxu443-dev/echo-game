@@ -576,6 +576,28 @@ func _test_summer_boss_nodes_and_phase_changes() -> void:
 	if sun_battle != null:
 		var sun_boss = _summer_actor(sun_battle, "boss_reversed_sun")
 		if sun_boss != null:
+			var hero = sun_battle.get_active_character()
+			sun_battle.blocked_cells.clear()
+			for cell in sun_battle.beacons.keys():
+				if not str(sun_battle.beacons[cell].get("kind", "")).begins_with("summer_"):
+					sun_battle.beacons.erase(cell)
+			hero.cell = sun_boss.cell + Vector2i(0, 4)
+			sun_boss.skill_charge = sun_boss.skill_charge_max
+			var phase_one_sun = EliteSkillsScript.reversed_sun(sun_battle, sun_boss, hero)
+			_check(phase_one_sun != null and phase_one_sun.damage_type == "magical" and phase_one_sun.affected_cells.size() >= 3, "逆生之日 phase one uses a magical sun-wheel pattern")
+			var phase_state: Dictionary = sun_battle.summer_content_state
+			phase_state["phase"] = 2
+			sun_battle.summer_content_state = phase_state
+			sun_boss.skill_charge = sun_boss.skill_charge_max
+			var phase_two_sun = EliteSkillsScript.reversed_sun(sun_battle, sun_boss, hero)
+			_check(phase_two_sun != null and phase_two_sun.damage_type == "physical" and phase_two_sun.affected_cells.size() == 2, "phase two uses a two-cell physical molt strike")
+			phase_state["phase"] = 3
+			sun_battle.summer_content_state = phase_state
+			sun_boss.skill_charge = sun_boss.skill_charge_max
+			var phase_three_sun = EliteSkillsScript.reversed_sun(sun_battle, sun_boss, hero)
+			_check(phase_three_sun != null and phase_three_sun.damage_type == "magical" and phase_three_sun.affected_cells.size() == 3, "phase three uses a three-cell magical eclipse band")
+			phase_state["phase"] = 1
+			sun_battle.summer_content_state = phase_state
 			sun_boss.health = roundi(float(sun_boss.max_health) * 0.30)
 			SummerEnemyResolverScript.on_enemy_hit(sun_battle, sun_boss)
 			_check(int(sun_battle.summer_content_state.get("phase", 0)) == 3, "逆生之日 enters its final health phase")
@@ -590,19 +612,13 @@ func _test_summer_boss_nodes_and_phase_changes() -> void:
 					break
 			_check(core_cell.x >= 0, "逆生之日 reveals a destructible molt core during the player window")
 			if core_cell.x >= 0:
-				sun_battle.damage_beacon_at(core_cell, 1000, String(sun_battle.get_active_character().actor_id), "test_core_break", true)
+				sun_battle.damage_beacon_at(core_cell, 1000, String(hero.actor_id), "test_core_break", true)
 				_check(bool(sun_battle.summer_content_state.get("molt_core_destroyed", false)), "breaking the molt core arms the next-attack penalty")
 				var molt_intent = BattleIntentScript.new("test_molt", String(sun_boss.actor_id), "reversed_molt",
 					BattleIntentScript.TargetMode.NONE, "", sun_boss.cell, [], 0, 0)
 				SummerEnemyResolverScript.resolve_reversed_molt(sun_battle, molt_intent)
 				_check(not bool(sun_battle.summer_content_state.get("molt_pending", true)), "the enemy phase resolves the announced molt")
 				_check(int(sun_battle.summer_content_state.get("molt_form", 0)) == 1, "the boss advances to its next form without healing or reviving")
-				var hero = sun_battle.get_active_character()
-				sun_battle.blocked_cells.clear()
-				for cell in sun_battle.beacons.keys():
-					if not str(sun_battle.beacons[cell].get("kind", "")).begins_with("summer_"):
-						sun_battle.beacons.erase(cell)
-				hero.cell = sun_boss.cell + Vector2i(0, 4)
 				sun_boss.skill_charge = sun_boss.skill_charge_max
 				var weakened_attack = EliteSkillsScript.reversed_sun(sun_battle, sun_boss, hero)
 				var state_after_break: Dictionary = sun_battle.summer_content_state

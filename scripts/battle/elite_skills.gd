@@ -376,7 +376,7 @@ static func root_seed(battle, enemy, target):
 ## 百枝鹿王：沿预告路径冲撞，落点相邻格受击。
 static func thorn_gore(battle, enemy, target):
 	var spec = EnemySkillCatalogScript.get_skill(&"thorn_gore")
-	if not IntentSupportScript.charge_ready(enemy, spec) or target is Dictionary:
+	if not IntentSupportScript.charge_ready(enemy, spec) or target is Dictionary or target == null:
 		return null
 	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
 	if distance < spec.min_range or distance > spec.max_range:
@@ -384,14 +384,19 @@ static func thorn_gore(battle, enemy, target):
 	var path: Array[Vector2i] = IntentSupportScript.pursuit_path(battle, enemy.cell, target.cell, enemy.actor_id, spec.move_steps)
 	if path.is_empty() or GridRulesScript.manhattan_distance(path[path.size() - 1], target.cell) != 1:
 		return null
+	var landing: Vector2i = path[path.size() - 1]
+	var affected: Array[Vector2i] = []
+	for direction in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+		var cell: Vector2i = landing + direction
+		if GridRulesScript.is_inside_bounds(cell, battle.grid_size) and not battle.blocked_cells.has(cell):
+			affected.append(cell)
 	var intent := BattleIntentScript.new(
 		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "thorn_gore",
-		BattleIntentScript.TargetMode.ACTOR_LOCKED, target.actor_id, target.cell, [target.cell],
-		IntentSupportScript.signature_damage(enemy, spec.damage_multiplier), spec.execution_priority
+		BattleIntentScript.TargetMode.AREA_LOCKED, "", target.cell, affected,
+		IntentSupportScript.signature_damage(enemy, spec.damage_multiplier), spec.execution_priority, spec.damage_type
 	)
 	intent.move_path = path
 	return intent
-
 
 ## 百枝鹿王：优先庇护附近最脆弱的普通盟友，没有合适盟友时保护自己。
 static func crown_ward(battle, enemy, _target):

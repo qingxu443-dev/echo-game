@@ -233,7 +233,16 @@ static func draw_telegraphs(canvas: CanvasItem, controller, fx_state: Dictionary
 			"rot_curse":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(source.cell) + Vector2(0.0, -32.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 6.0, dim)
-			"thousand_gaze", "root_spread", "reversed_sun":
+			"thousand_gaze":
+				if source != null and source.is_alive():
+					draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -34.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 18.0, dim)
+					var secondary_cells: Array = intent.metadata.get("secondary_cells", [])
+					var primary_percent: int = roundi(float(intent.damage) * 100.0 / float(maxi(1, source.attack)))
+					var secondary_percent: int = roundi(float(intent.metadata.get("secondary_damage", intent.damage)) * 100.0 / float(maxi(1, source.attack)))
+					for cell in intent.affected_cells:
+						var percent: int = secondary_percent if secondary_cells.has(cell) else primary_percent
+						canvas.draw_string(ThemeDB.fallback_font, P.cell_center(cell) + Vector2(-11.0, 4.0), "%d%%" % percent, HORIZONTAL_ALIGNMENT_CENTER, 24.0, 8, Color("#fff0bd"))
+			"root_spread", "reversed_sun":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -34.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 18.0, dim)
 			"thorn_gore", "molt_lunge":

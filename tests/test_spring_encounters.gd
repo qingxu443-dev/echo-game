@@ -578,6 +578,20 @@ func _test_summer_boss_nodes_and_phase_changes() -> void:
 				SummerEnemyResolverScript.resolve_reversed_molt(sun_battle, molt_intent)
 				_check(not bool(sun_battle.summer_content_state.get("molt_pending", true)), "the enemy phase resolves the announced molt")
 				_check(int(sun_battle.summer_content_state.get("molt_form", 0)) == 1, "the boss advances to its next form without healing or reviving")
+				var hero = sun_battle.get_active_character()
+				sun_battle.blocked_cells.clear()
+				for cell in sun_battle.beacons.keys():
+					if not str(sun_battle.beacons[cell].get("kind", "")).begins_with("summer_"):
+						sun_battle.beacons.erase(cell)
+				hero.cell = sun_boss.cell + Vector2i(0, 4)
+				sun_boss.skill_charge = sun_boss.skill_charge_max
+				var weakened_attack = EliteSkillsScript.reversed_sun(sun_battle, sun_boss, hero)
+				var state_after_break: Dictionary = sun_battle.summer_content_state
+				state_after_break["molt_core_destroyed"] = false
+				sun_battle.summer_content_state = state_after_break
+				sun_boss.skill_charge = sun_boss.skill_charge_max
+				var normal_attack = EliteSkillsScript.reversed_sun(sun_battle, sun_boss, hero)
+				_check(weakened_attack != null and normal_attack != null and weakened_attack.damage < normal_attack.damage, "breaking the core weakens the next reverse-sun attack by thirty-five percent")
 		sun_battle.queue_free()
 
 

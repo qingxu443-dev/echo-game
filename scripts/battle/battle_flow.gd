@@ -19,6 +19,7 @@ const CharacterCatalogScript = preload("res://scripts/battle/character_catalog.g
 const LootCatalogScript = preload("res://scripts/battle/loot_catalog.gd")
 const TacticalPressureScript = preload("res://scripts/battle/tactical_pressure.gd")
 const MushroomBossRuntimeScript = preload("res://scripts/battle/mushroom_boss_runtime.gd")
+const SummerEnemyResolverScript = preload("res://scripts/battle/summer_enemy_resolver.gd")
 const FragmentStoreScript = preload("res://scripts/fragments/fragment_store.gd")
 const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
 
@@ -114,6 +115,7 @@ static func start_encounter(
 	if battle.single_active_party and battle.run_state != null and not battle.run_state.party_loadouts.is_empty(): PartyLoadout.capture(battle)
 	battle.actors.clear()
 	battle.mushroom_boss_state = {}
+	battle.summer_content_state = {}
 	battle.beacons.clear()
 	battle.dropped_loot.clear()
 	battle.statuses.clear_all()
@@ -209,6 +211,7 @@ static func start_encounter(
 	# loot the player expects.
 	if ward_nodes > 0:
 		battle.spawn_ward_nodes(ward_nodes)
+	SummerEnemyResolverScript.configure_boss(battle)
 
 	# §11.1: the board, the enemies, the obstacles and the chests are all placed
 	# before deployment, and the deployment phase itself spends no AP, advances no
@@ -425,6 +428,7 @@ static func begin_player_turn(battle) -> void:
 	# first, then bill whoever is still standing on a live tile. Doing it in the
 	# other order would charge for a tile that expires this very turn.
 	HazardFieldScript.expire(battle)
+	SummerEnemyResolverScript.expire_objects(battle)
 	if HazardFieldScript.tick_player_turn_start(battle) > 0:
 		battle._check_battle_end()
 		if battle.phase == battle.BattlePhase.FINISHED:

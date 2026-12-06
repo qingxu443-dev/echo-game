@@ -351,6 +351,8 @@ static func root_seed(battle, enemy, target):
 	var target_distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
 	if target_distance < spec.min_range or target_distance > spec.max_range:
 		return null
+	if not GridRulesScript.has_clear_line_of_sight(enemy.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers(enemy.actor_id)):
+		return null
 	var occupied: Dictionary = battle.get_occupied_cells()
 	var candidates: Array[Vector2i] = []
 	for y in range(-2, 3):
@@ -551,6 +553,8 @@ static func thousand_gaze(battle, enemy, target):
 	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
 	if distance < spec.min_range or distance > spec.max_range:
 		return null
+	if not GridRulesScript.has_clear_line_of_sight(enemy.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers(enemy.actor_id)):
+		return null
 	var phase: int = _summer_boss_phase(enemy)
 	var cells: Array[Vector2i] = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)
 	var eyes_alive: int = 0
@@ -576,6 +580,8 @@ static func root_spread(battle, enemy, target):
 	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
 	if distance < spec.min_range or distance > spec.max_range:
 		return null
+	if not GridRulesScript.has_clear_line_of_sight(enemy.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers(enemy.actor_id)):
+		return null
 	var phase: int = _summer_boss_phase(enemy)
 	var cells: Array[Vector2i] = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)
 	if phase >= 2:
@@ -596,6 +602,8 @@ static func reversed_sun(battle, enemy, target):
 		return null
 	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
 	if distance < spec.min_range or distance > spec.max_range:
+		return null
+	if not GridRulesScript.has_clear_line_of_sight(enemy.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers(enemy.actor_id)):
 		return null
 	var phase: int = _summer_boss_phase(enemy)
 	var cells: Array[Vector2i] = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)

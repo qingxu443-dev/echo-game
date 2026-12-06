@@ -232,9 +232,9 @@ func _test_s004_real_catalog_board_produces_two_pulse_telegraphs() -> void:
 	_check(first_b != null and first_b.action_id == "pursuit",
 		"S004 second cicada approaches before its pulse is in range",
 		"action=%s" % (str(first_b.action_id) if first_b != null else "no intent"))
-	_check(first_a != null and not first_a.move_path.is_empty(),
+	_check(first_a != null and not first_a.affected_cells.is_empty(),
 		"S004 first cicada has a real approach path")
-	_check(first_b != null and not first_b.move_path.is_empty(),
+	_check(first_b != null and not first_b.affected_cells.is_empty(),
 		"S004 second cicada has a real approach path")
 
 	battle.end_player_turn()

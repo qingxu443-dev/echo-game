@@ -113,6 +113,7 @@ project.godot → scenes/menu/main_menu.tscn → scenes/lobby/lobby.tscn
 | `tactical_pressure.gd` | 高博弈压力子系统：临机追身转向、近战 2 次容忍反击、护甲破防、击杀返 AP、Boss 50% 血狂暴亲卫与双动连招 | 无状态外置模块；蘑林 Boss 明确绕过通用护甲/狂暴阶段 | 
 | `mushroom_boss_runtime.gd` | 天才少蘑专属阶段状态机：五株孢子、侵蚀/治疗/防御成长、属性转化与技能循环 | 遭遇局内状态；五株孢子每株只结算一次；最大生命按战斗开始快照计算并在战斗结束恢复 |
 | `mushroom_boss_resolver.gd` | 孢子召唤/侵蚀与 Boss 三种最终阶段技能执行 | 只消费 IntentPlanner 生成的锁定快照；所有伤害仍经 DamagePipeline |
+| `summer_enemy_resolver.gd` | 夏之境专属敌人动作执行 | 处理夏季专属护盾等区域动作；通过 Intent 快照校验来源与状态 |
 | `summon_service.gd` | 猎人通灵 | 大型目标周围按实际 footprint 找合法召唤格 |
 | `battle_loot_service.gd` | 敌方夺箱属性、装备死亡掉落、移动拾取和胜利收集 | 不持有静态状态；控制器保留原接口、事件与对象表；结界节点不作为宝箱奖励 |
 | `knockback_service.gd` | 两技能入口共用的位移、碰撞伤害、预告平移与可打断蓄势 | 兼容既有碰撞事件开关差异；固定型大型 Boss 免疫位移，伤害仍经 DamagePipeline |

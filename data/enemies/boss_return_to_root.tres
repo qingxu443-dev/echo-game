@@ -7,6 +7,7 @@ script = ExtResource("1_def")
 archetype_id = &"boss_return_to_root"
 display_name_zh = "万物归根"
 glyph = "根"
+footprint_size = Vector2i(3, 3)
 health = 7000
 attack = 980
 defense = 500

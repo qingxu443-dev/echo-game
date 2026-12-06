@@ -43,6 +43,7 @@ func _run() -> void:
 	_test_summer_signature_actions_execute()
 	_test_summer_elite_object_caps()
 	_test_rotbloom_wither_recoil()
+	_test_summer_objects_expire_once_and_release_caps()
 	_test_hollow_molt_requires_decoy_and_telegraphs_landing_area()
 	_test_summer_boss_controller_skill_loops()
 	_test_summer_group_pressure_is_visible()
@@ -1436,6 +1437,46 @@ func _test_summer_elite_object_caps() -> void:
 	decoy_battle.queue_free()
 
 
+func _test_summer_objects_expire_once_and_release_caps() -> void:
+	var roots = _spawn("summer_elite_branch_king", Vector2i(1, 3), Vector2i(6, 3))
+	var king = roots.get_actor("summer_elite_branch_king_00")
+	var root_cell := Vector2i(5, 2)
+	roots.beacons[root_cell] = {
+		"id": "test_expiring_root", "kind": "summer_root", "label": "根系",
+		"cell": root_cell, "health": 650, "max_health": 650,
+		"owner_id": String(king.actor_id), "expires_turn": roots.turn_number,
+		"blocks_sight": false,
+	}
+	SummerEnemyResolverScript.expire_objects(roots)
+	_check(int(roots.beacons[root_cell].get("health", 0)) == 0, "a root expires at its declared turn")
+	var replacement := BattleIntentScript.new(
+		"root_after_expiry", king.actor_id, "root_seed",
+		BattleIntentScript.TargetMode.TILE_LOCKED, "", Vector2i(5, 3), [Vector2i(5, 3)], 650, 0
+	)
+	SummerEnemyResolverScript._spawn_temporary_object(roots, king, Vector2i(5, 3), "summer_root", "根系", 650, 2, replacement)
+	_check(replacement.state == BattleIntentScript.IntentState.RESOLVED, "an expired root frees the two-object cap")
+	roots.queue_free()
+
+	var decoys = _spawn("summer_elite_hollow_molt", Vector2i(1, 3), Vector2i(6, 3))
+	var hollow = decoys.get_actor("summer_elite_hollow_molt_00")
+	var hero = decoys.get_defender()
+	var decoy_cell := Vector2i(2, 3)
+	decoys.beacons[decoy_cell] = {
+		"id": "test_expiring_decoy", "kind": "summer_decoy", "label": "空壳诱饵",
+		"cell": decoy_cell, "health": 450, "max_health": 450,
+		"owner_id": String(hollow.actor_id), "expires_turn": decoys.turn_number,
+		"blocks_sight": false,
+	}
+	var before: int = hero.health
+	SummerEnemyResolverScript.expire_objects(decoys)
+	var after_first_expiry: int = hero.health
+	_check(int(decoys.beacons[decoy_cell].get("health", 0)) == 0, "an expired decoy is removed from the live board")
+	_check(after_first_expiry < before, "decoy expiry triggers its adjacent burst")
+	SummerEnemyResolverScript.expire_objects(decoys)
+	_check(hero.health == after_first_expiry, "an already expired decoy cannot burst twice")
+	decoys.queue_free()
+
+
 func _test_rotbloom_wither_recoil() -> void:
 	var battle = _spawn_group(
 		[Vector2i(6, 3), Vector2i(5, 2)],
@@ -1453,11 +1494,11 @@ func _test_rotbloom_wither_recoil() -> void:
 			String(matriarch.actor_id): {"actor_ids": [String(linked.actor_id)], "expires_turn": battle.turn_number + 2}
 		},
 		"rotbloom_heals": {String(matriarch.actor_id): 0},
-		"wither_recoil_pending": [],
+		"wither_pending": {},
 	}
 	linked.health = 1
 	battle._apply_damage(String(linked.actor_id), 999999, String(hero.actor_id), "test_kill_linked_ally", "physical")
-	var queued: Array = battle.summer_content_state.get("wither_recoil_pending", [])
+	var queued: Dictionary = battle.summer_content_state.get("wither_pending", {})
 	_check(linked.is_defeated(), "the linked ally is defeated by the player's attack")
 	_check(queued.has(String(matriarch.actor_id)), "defeating a linked ally queues one delayed wither recoil")
 	var before: int = matriarch.health
@@ -1465,7 +1506,7 @@ func _test_rotbloom_wither_recoil() -> void:
 	_check(matriarch.health < before, "the next enemy-phase boundary damages the living matriarch")
 	_check(int(battle.summer_content_state.get("rotbloom_heals", {}).get(String(matriarch.actor_id), 0)) == 1,
 		"the recoil consumes one of the matriarch's three healing uses")
-	_check(battle.summer_content_state.get("wither_recoil_pending", []).is_empty(),
+	_check(battle.summer_content_state.get("wither_pending", {}).is_empty(),
 		"the pending recoil is consumed exactly once")
 	battle.queue_free()
 

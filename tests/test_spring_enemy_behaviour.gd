@@ -43,6 +43,8 @@ func _run() -> void:
 	_test_summer_mantis_cancels_after_target_moves()
 	_test_summer_mantis_cancels_when_its_path_is_blocked()
 	_test_summer_sunbee_mark_cancels_out_of_range()
+	_test_summer_sunbee_mark_cancels_when_line_is_blocked()
+	_test_summer_sunbee_shot_cancels_when_line_is_blocked()
 	_test_summer_sunbee_shot_tracks_the_marked_actor()
 	_test_summer_aftershock_expires_after_one_full_player_turn()
 	_test_summer_signature_actions_consume_charge()
@@ -282,6 +284,43 @@ func _test_summer_sunbee_mark_cancels_out_of_range() -> void:
 		"the sunbee mark cancels when the target leaves its legal range")
 	_check(battle.get_actor("summer_sunbee_00").lock_target_id.is_empty(),
 		"an invalid mark does not leave a hidden lock")
+	battle.queue_free()
+
+
+func _test_summer_sunbee_mark_cancels_when_line_is_blocked() -> void:
+	var battle = _spawn("summer_sunbee", Vector2i(5, 3), Vector2i(1, 3))
+	_fill_enemy_charges(battle)
+	var intent = _intent_for_actor(battle, "summer_sunbee_00")
+	var bee = battle.get_actor("summer_sunbee_00")
+	_check(intent != null and intent.action_id == "sun_mark", "the sunbee telegraphs its mark before line-of-sight changes")
+	if intent == null:
+		battle.queue_free()
+		return
+	battle.blocked_cells[Vector2i(3, 3)] = true
+	battle.intents = [intent]
+	ResolverScript.resolve_one_active(battle)
+	_check(intent.state == BattleIntentScript.IntentState.CANCELED and intent.cancel_reason == "lock_target_line_blocked",
+		"the sunbee mark cancels when cover blocks its line of sight")
+	_check(bee.lock_target_id.is_empty(), "a blocked mark never leaves a hidden target lock")
+	battle.queue_free()
+
+
+func _test_summer_sunbee_shot_cancels_when_line_is_blocked() -> void:
+	var battle = _spawn("summer_sunbee", Vector2i(5, 3), Vector2i(1, 3))
+	_fill_enemy_charges(battle)
+	battle.end_player_turn()
+	var intent = _intent_for_actor(battle, "summer_sunbee_00")
+	var bee = battle.get_actor("summer_sunbee_00")
+	_check(intent != null and intent.action_id == "sun_pierce", "the sunbee telegraphs its follow-up shot after marking")
+	if intent == null:
+		battle.queue_free()
+		return
+	battle.blocked_cells[Vector2i(3, 3)] = true
+	battle.intents = [intent]
+	ResolverScript.resolve_one_active(battle)
+	_check(intent.state == BattleIntentScript.IntentState.CANCELED and intent.cancel_reason == "lock_sight_broken",
+		"the follow-up shot cancels when the marked target breaks line of sight")
+	_check(bee.lock_target_id.is_empty(), "a shot blocked by cover clears the old mark")
 	battle.queue_free()
 
 

@@ -589,14 +589,12 @@ static func _apply_reposition(battle, intent) -> bool:
 	if cursor != source.cell:
 		source.cell = cursor
 		battle._emit_event("actor_moved", intent.source_actor_id, "", "reposition dest=%s" % str(cursor))
-	# Body-blocking a rushing enemy puts you right in front of its swing:
 	if blocking_player != null and GridRulesScript.manhattan_distance(source.cell, blocking_player.cell) == 1:
 		if intent.action_id == "basic_melee" or intent.action_id == "shadow_raid":
 			intent.target_cell = blocking_player.cell
 			intent.target_actor_id = blocking_player.actor_id
 			intent.affected_cells = [blocking_player.cell]
 		elif intent.action_id == "ward_stance":
-			# Rush-shield slams into a body-blocking hero on arrival!
 			var slam_dmg: int = IntentSupportScript.plain_attack_damage(source, 0.8)
 			battle._apply_damage(blocking_player.actor_id, slam_dmg, intent.source_actor_id, "basic_melee", "physical", true, intent.intent_id)
 	return true

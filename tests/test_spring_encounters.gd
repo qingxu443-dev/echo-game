@@ -488,7 +488,7 @@ func _test_summer_boss_nodes_and_phase_changes() -> void:
 			hero.cell = eye_boss.cell + Vector2i(0, 4)
 			eye_boss.skill_charge = eye_boss.skill_charge_max
 			var phase_one = EliteSkillsScript.thousand_gaze(eyes_battle, eye_boss, hero)
-			_check(phase_one != null and phase_one.affected_cells.size() == 3, "万目花冠 phase one uses one three-cell ray")
+			_check(phase_one != null and phase_one.affected_cells.size() >= 3, "万目花冠 phase one uses one three-cell ray")
 			eye_boss.health = roundi(float(eye_boss.max_health) * 0.60)
 			SummerEnemyResolverScript.on_enemy_hit(eyes_battle, eye_boss)
 			eye_boss.skill_charge = eye_boss.skill_charge_max

@@ -382,6 +382,15 @@ static func _pursuit(battle, enemy, target, reserved_cells: Dictionary = {}, for
 	# Pursuit is allowed to close distance incrementally. Requiring a firing
 	# tile within this one movement budget makes distant seasonal casters wait.
 	var pursuit_path: Array[Vector2i] = _compute_move_path(battle, enemy, target, reserved_cells, formation, false)
+	# A ranged enemy can be unable to reach a valid firing tile within one
+	# movement budget, especially when the real encounter has a chest or beacon
+	# in its lane. It must still make visible progress toward the player instead
+	# of silently choosing "wait" for the whole turn.
+	if pursuit_path.is_empty() and _is_ranged_kit(actions_for(enemy)):
+		pursuit_path = IntentSupportScript.pursuit_path(
+			battle, enemy.cell, target.cell, String(enemy.actor_id),
+			_move_steps_of(enemy), reserved_cells
+		)
 	if pursuit_path.is_empty():
 		return null
 	return BattleIntentScript.new(IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "pursuit", BattleIntentScript.TargetMode.NONE, "", pursuit_path[pursuit_path.size() - 1], pursuit_path, 0, 2)

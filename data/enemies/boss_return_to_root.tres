@@ -6,6 +6,8 @@
 script = ExtResource("1_def")
 archetype_id = &"boss_return_to_root"
 display_name_zh = "万物归根"
+lore_zh = "万物归根将残骸、腐殖与新生编织成循环。"
+mechanics_zh = "花化、腐殖、菌丝节点分别强化攻击、防御与阶段恢复；残骸可被吞噬，根蚀地面可被节点反制。"
 glyph = "根"
 footprint_size = Vector2i(3, 3)
 health = 7000

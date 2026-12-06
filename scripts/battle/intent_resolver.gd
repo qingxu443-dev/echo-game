@@ -75,6 +75,10 @@ static func resolve_one_active(battle) -> bool:
 				SummerEnemyResolverScript.resolve_shell_guard(battle, intent)
 			"root_seed", "hollow_decoy", "crown_ward", "mycelium_link", "rotbloom_mend":
 				SummerEnemyResolverScript.resolve_special(battle, intent)
+			"root_consume":
+				SummerEnemyResolverScript.resolve_root_consume(battle, intent)
+			"reversed_molt":
+				SummerEnemyResolverScript.resolve_reversed_molt(battle, intent)
 			"thorn_gore":
 				_area_attack(battle, intent)
 			"molt_lunge":

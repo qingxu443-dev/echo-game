@@ -167,7 +167,7 @@ const SUMMER_BOSSES := {
 	},
 }
 const SUMMER_BOSS_ROTATION: Array[String] = [
-	"boss_thousand_eyes_crown", "boss_return_to_root", "boss_reversed_sun"
+	"boss_reversed_sun", "boss_return_to_root", "boss_thousand_eyes_crown"
 ]
 
 ## Board geometry (§13 leaves it open; one rule serves all twenty fights).

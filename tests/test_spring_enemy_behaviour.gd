@@ -189,7 +189,7 @@ func _test_summer_group_pressure_is_visible() -> void:
 ## S004 pressure regression: both cicadas can place the same hero cell inside
 ## their real three-cell pulse and both hits must be resolved by the controller.
 func _test_s004_two_cicadas_apply_two_real_pulses() -> void:
-	var single = _spawn("summer_cicada", Vector2i(3, 6), Vector2i(3, 4))
+	var single = _spawn("summer_cicada", Vector2i(3, 6), Vector2i(3, 2))
 	_fill_enemy_charges(single)
 	var single_intent = _intent_for_actor(single, "summer_cicada_00")
 	_check(single_intent != null and single_intent.action_id == "thunder_pulse",
@@ -204,7 +204,7 @@ func _test_s004_two_cicadas_apply_two_real_pulses() -> void:
 	single.queue_free()
 
 	var double = _spawn_group(
-		[Vector2i(3, 2), Vector2i(3, 4), Vector2i(7, 7)],
+		[Vector2i(3, 2), Vector2i(4, 2), Vector2i(7, 7)],
 		["summer_cicada", "summer_cicada", "summer_sunbee"]
 	)
 	var hero = double.get_defender()
@@ -260,10 +260,10 @@ func _test_s005_one_ap_move_does_not_break_two_actor_locks() -> void:
 	_check(shot_b != null and shot_b.action_id == "sun_pierce",
 		"S005 second bee telegraphs its tracking shot for the response turn")
 
-	var one_step: Array[Vector2i] = [Vector2i(2, 3)]
+	var one_step: Array[Vector2i] = [Vector2i(1, 4)]
 	var moved: bool = battle.request_player_move(one_step)
 	_check(moved, "S005 response turn permits a legal one-AP move")
-	_check(hero.cell == Vector2i(2, 3), "S005 response move actually changes the marked actor's tile")
+	_check(hero.cell == Vector2i(1, 4), "S005 response move actually changes the marked actor's tile")
 	var before: int = hero.health
 	battle.end_player_turn()
 	_check(hero.health < before,

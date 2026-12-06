@@ -1284,7 +1284,7 @@ func _test_move_steps_must_be_positive() -> void:
 ## Summer bosses must exercise their controller-created battle state,
 ## dedicated skill planners and production intent resolver.
 func _begin_summer_boss_fight(encounter_id: StringName):
-	var definition = SpringEncounterCatalogScript.build(encounter_id, [])
+	var definition = SpringEncounterCatalogScript.build(encounter_id, ["sevrin"])
 	var battle = ControllerScript.new()
 	root.add_child(battle)
 	var started: bool = battle.start_encounter(

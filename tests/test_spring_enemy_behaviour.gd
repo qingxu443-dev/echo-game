@@ -227,12 +227,17 @@ func _test_s004_real_catalog_board_produces_two_pulse_telegraphs() -> void:
 	_fill_enemy_charges(battle)
 	var first_a = _intent_for_actor(battle, "summer_cicada_00")
 	var first_b = _intent_for_actor(battle, "summer_cicada_01")
+	var cicada_a = battle.get_actor("summer_cicada_00")
+	var cicada_b = battle.get_actor("summer_cicada_01")
+	var board_debug: String = "blocked=%s a=%s b=%s hero=%s" % [
+		str(battle.blocked_cells.keys()), str(cicada_a.cell), str(cicada_b.cell), str(battle.get_defender().cell)
+	]
 	_check(first_a != null and first_a.action_id == "pursuit",
 		"S004 first cicada approaches before its pulse is in range",
-		"action=%s" % (str(first_a.action_id) if first_a != null else "no intent"))
+		"action=%s %s" % [str(first_a.action_id) if first_a != null else "no intent", board_debug])
 	_check(first_b != null and first_b.action_id == "pursuit",
 		"S004 second cicada approaches before its pulse is in range",
-		"action=%s" % (str(first_b.action_id) if first_b != null else "no intent"))
+		"action=%s %s" % [str(first_b.action_id) if first_b != null else "no intent", board_debug])
 	_check(first_a != null and not first_a.affected_cells.is_empty(),
 		"S004 first cicada has a real approach path")
 	_check(first_b != null and not first_b.affected_cells.is_empty(),

@@ -282,6 +282,15 @@ func on_event(
 		"summer_ecology_node_destroyed":
 			out_status.append("万物归根的生态节点被摧毁，对应强化效果已解除。")
 			return true
+		"summer_mycelium_link_broken":
+			out_status.append("菌丝链接断裂；腐花母株将在下一敌方阶段承受枯萎反噬。")
+			return true
+		"summer_wither_recoil":
+			var withered = controller.get_actor(str(event.get("actor_id", "")))
+			if withered != null:
+				append_popup(Palette.cell_center(withered.cell) + Vector2(-48.0, -130.0), "枯萎反噬 -%d" % int(event.get("damage", 0)), Color("#c6a7a0"), 1.25)
+			out_status.append("腐花母株受到枯萎反噬，并失去一次腐殖回春次数。")
+			return true
 		"summer_mycelium_absorb":
 			var mother = controller.get_actor(str(event.get("actor_id", "")))
 			if mother != null:

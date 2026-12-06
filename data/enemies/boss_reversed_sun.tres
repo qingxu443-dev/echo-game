@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"boss_reversed_sun"
+display_name_zh = "逆生之日"
+glyph = "逆"
+health = 6600
+attack = 1100
+defense = 380
+magic_resistance = 480
+actions = Array[StringName]([&"spring_bloom", &"shadow_raid", &"basic_melee", &"pursuit"])
+move_steps = 2
+tier = 2

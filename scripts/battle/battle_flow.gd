@@ -293,6 +293,8 @@ static func _spawn_default_beacons(
 			continue
 		if _would_seal_enemy_exit(battle, c, enemy_cells, blockers, used):
 			continue
+		if _blocks_enemy_spawn_sightline(battle, c, enemy_cells, spawn_cells):
+			continue
 		placed += 1
 		used[c] = true
 		var loot: Dictionary = {}
@@ -346,6 +348,29 @@ static func _would_seal_enemy_exit(
 			break
 		if not has_alternative_exit:
 			return true
+	return false
+
+## Do not put a solid relic chest directly on an enemy's initial firing ray
+## toward a deployed player. The chest would otherwise suppress an intended
+## opening mark/shot before either side has had a chance to reposition.
+static func _blocks_enemy_spawn_sightline(
+	battle,
+	candidate: Vector2i,
+	enemy_cells: Array[Vector2i],
+	spawn_cells: Array[Vector2i]
+) -> bool:
+	for enemy_cell in enemy_cells:
+		for player_cell in spawn_cells:
+			var dx: int = player_cell.x - enemy_cell.x
+			var dy: int = player_cell.y - enemy_cell.y
+			if not (dx == 0 or dy == 0 or absi(dx) == absi(dy)):
+				continue
+			var step := Vector2i(signi(dx), signi(dy))
+			var cursor: Vector2i = enemy_cell + step
+			while cursor != player_cell:
+				if cursor == candidate:
+					return true
+				cursor += step
 	return false
 
 static func start_enemy_phase_stepped(battle) -> bool:

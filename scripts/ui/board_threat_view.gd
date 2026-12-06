@@ -236,6 +236,9 @@ static func draw_telegraphs(canvas: CanvasItem, controller, fx_state: Dictionary
 			"thousand_gaze":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -34.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 18.0, dim)
+					if intent.metadata.has("refraction_source_cell"):
+						var refraction_cell: Vector2i = intent.metadata["refraction_source_cell"]
+						draw_aim_arc(canvas, P.cell_center(refraction_cell) + Vector2(0.0, -28.0), P.cell_center(aim_cell), Color("#e7c477"), 7.0, dim)
 					var secondary_cells: Array = intent.metadata.get("secondary_cells", [])
 					var primary_percent: int = roundi(float(intent.damage) * 100.0 / float(maxi(1, source.attack)))
 					var secondary_percent: int = roundi(float(intent.metadata.get("secondary_damage", intent.damage)) * 100.0 / float(maxi(1, source.attack)))

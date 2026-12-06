@@ -357,7 +357,7 @@ static func root_seed(battle, enemy, target):
 	var candidates: Array[Vector2i] = []
 	for y in range(-2, 3):
 		for x in range(-2, 3):
-			var cell := target.cell + Vector2i(x, y)
+			var cell: Vector2i = target.cell + Vector2i(x, y)
 			var distance: int = absi(x) + absi(y)
 			if distance < 1 or distance > 2 or not GridRulesScript.is_inside_bounds(cell, battle.grid_size):
 				continue
@@ -489,7 +489,7 @@ static func hollow_decoy(battle, enemy, target):
 	var candidates: Array[Vector2i] = []
 	for y in range(-3, 4):
 		for x in range(-3, 4):
-			var cell := enemy.cell + Vector2i(x, y)
+			var cell: Vector2i = enemy.cell + Vector2i(x, y)
 			var distance: int = absi(x) + absi(y)
 			if distance < spec.min_range or distance > spec.max_range or not GridRulesScript.is_inside_bounds(cell, battle.grid_size):
 				continue

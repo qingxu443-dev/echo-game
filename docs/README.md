@@ -63,6 +63,7 @@
 | [`spring-100-collectibles`](design/spring-100-collectibles.md) | 春之境 100 件藏品的分批实施清单与完成状态 |
 | [`SUMMER_REALM_PLAN`](design/realms/SUMMER_REALM_PLAN.md) | 夏之境完整更新目标、七阶段实施路线与验收门槛 |
 | [`SUMMER_ENEMY_ROSTER`](design/realms/SUMMER_ENEMY_ROSTER.md) | 夏之境四种普通敌人原型、技能行为与遭遇设计基线 |
+| [`SUMMER_ENCOUNTER_REVIEW`](design/realms/SUMMER_ENCOUNTER_REVIEW.md) | 夏之境 S001–S009 普通遭遇的初步战术审查、反制窗口与待实测难度观察项 |
 
 ## 视觉与美术（`design/art/`）
 

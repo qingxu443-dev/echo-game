@@ -598,7 +598,7 @@ static func thousand_gaze(battle, enemy, target):
 	elif phase == 2 and eyes_alive > 0:
 		cells = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)
 		for offset in [-1, 0, 1]:
-			var cell: Vector2i = target.cell + side * offset
+			var cell: Vector2i = target.cell + forward * offset
 			if GridRulesScript.is_inside_bounds(cell, battle.grid_size) and not battle.blocked_cells.has(cell) and not cells.has(cell):
 				secondary_cells.append(cell)
 		cells.append_array(secondary_cells)

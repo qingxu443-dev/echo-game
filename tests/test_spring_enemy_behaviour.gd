@@ -22,6 +22,7 @@ const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 const EnemyCatalogScript = preload("res://scripts/battle/enemy_catalog.gd")
 const SpringEncounterCatalogScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
 const SummerEnemyResolverScript = preload("res://scripts/battle/summer_enemy_resolver.gd")
+const EliteSkillsScript = preload("res://scripts/battle/elite_skills.gd")
 
 ## The fourteen archetypes the spring templates can field (§13-§15).
 const SPRING_ARCHETYPES := [
@@ -42,6 +43,7 @@ func _run() -> void:
 	_test_summer_signature_actions_execute()
 	_test_summer_elite_object_caps()
 	_test_rotbloom_wither_recoil()
+	_test_hollow_molt_requires_decoy_and_telegraphs_landing_area()
 	_test_summer_group_pressure_is_visible()
 	_test_s004_two_cicadas_apply_two_real_pulses()
 	_test_s004_real_catalog_board_produces_two_pulse_telegraphs()
@@ -1356,4 +1358,39 @@ func _test_rotbloom_wither_recoil() -> void:
 		"the recoil consumes one of the matriarch's three healing uses")
 	_check(battle.summer_content_state.get("wither_recoil_pending", []).is_empty(),
 		"the pending recoil is consumed exactly once")
+	battle.queue_free()
+
+
+func _test_hollow_molt_requires_decoy_and_telegraphs_landing_area() -> void:
+	var battle = _spawn("summer_elite_hollow_molt", Vector2i(6, 2), Vector2i(7, 3))
+	var hollow = battle.get_actor("summer_elite_hollow_molt_00")
+	var hero = battle.get_defender()
+	_fill_enemy_charges(battle)
+	var without_decoy = EliteSkillsScript.molt_lunge(battle, hollow, hero)
+	_check(without_decoy == null, "the hollow molt cannot use its signature lunge without a live owned decoy")
+	var decoy_cell := Vector2i(5, 3)
+	battle.beacons[decoy_cell] = {
+		"id": "test_hollow_decoy",
+		"kind": "summer_decoy",
+		"label": "空壳诱饵",
+		"cell": decoy_cell,
+		"health": 450,
+		"max_health": 450,
+		"blocks_sight": false,
+		"owner_id": String(hollow.actor_id),
+		"expires_turn": battle.turn_number + 3,
+	}
+	var intent = EliteSkillsScript.molt_lunge(battle, hollow, hero)
+	_check(intent != null and intent.action_id == "molt_lunge", "a live decoy enables the dedicated shell-anchored lunge")
+	if intent != null:
+		_check(not intent.move_path.is_empty(), "the lunge telegraph includes its route to a decoy-adjacent landing")
+		_check(intent.move_path.size() <= 3, "the lunge route never exceeds its three-cell movement budget")
+		_check(intent.target_mode == BattleIntentScript.TargetMode.AREA_LOCKED and intent.affected_cells.has(hero.cell),
+			"the telegraph marks the landing's adjacent strike area, including the threatened hero")
+		var before: int = hero.health
+		battle.phase = battle.BattlePhase.ENEMY
+		battle.intents = [intent]
+		ResolverScript.resolve_one_active(battle)
+		_check(intent.state == BattleIntentScript.IntentState.RESOLVED, "the shell-anchored lunge resolves through the area resolver")
+		_check(hero.health < before, "the lunge damages a hero standing in the telegraphed landing area")
 	battle.queue_free()

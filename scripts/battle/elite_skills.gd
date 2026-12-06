@@ -509,21 +509,45 @@ static func hollow_decoy(battle, enemy, target):
 ## 空蜕之主：蜕壳突袭使用独立伤害倍率与动作名。
 static func molt_lunge(battle, enemy, target):
 	var spec = EnemySkillCatalogScript.get_skill(&"molt_lunge")
-	if not IntentSupportScript.charge_ready(enemy, spec) or target is Dictionary:
+	if not IntentSupportScript.charge_ready(enemy, spec) or target == null or target is Dictionary:
 		return null
 	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
 	if distance < spec.min_range or distance > spec.max_range:
 		return null
-	var path: Array[Vector2i] = IntentSupportScript.pursuit_path(battle, enemy.cell, target.cell, enemy.actor_id, spec.move_steps)
-	if path.is_empty() or GridRulesScript.manhattan_distance(path[path.size() - 1], target.cell) != 1:
-		return null
-	var intent := BattleIntentScript.new(
-		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "molt_lunge",
-		BattleIntentScript.TargetMode.ACTOR_LOCKED, target.actor_id, target.cell, [target.cell],
-		IntentSupportScript.signature_damage(enemy, spec.damage_multiplier), spec.execution_priority
+	# The shell is the destination anchor. Without a live owned decoy this is
+	# not a lunge at all; it must never silently degrade into an ordinary dash.
+	var decoy_cells: Array[Vector2i] = []
+	for cell in battle.beacons:
+		var beacon: Dictionary = battle.beacons[cell]
+		if str(beacon.get("kind", "")) == "summer_decoy" \
+				and str(beacon.get("owner_id", "")) == String(enemy.actor_id) \
+				and int(beacon.get("health", 0)) > 0:
+			decoy_cells.append(cell)
+	decoy_cells.sort_custom(func(a, b):
+		return GridRulesScript.manhattan_distance(enemy.cell, a) < GridRulesScript.manhattan_distance(enemy.cell, b)
 	)
-	intent.move_path = path
-	return intent
+	for decoy_cell in decoy_cells:
+		var path: Array[Vector2i] = IntentSupportScript.pursuit_path(battle, enemy.cell, decoy_cell, enemy.actor_id, spec.move_steps)
+		if path.is_empty():
+			continue
+		var landing: Vector2i = path[path.size() - 1]
+		if GridRulesScript.manhattan_distance(landing, decoy_cell) != 1:
+			continue
+		var affected: Array[Vector2i] = []
+		for direction in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+			var cell: Vector2i = landing + direction
+			if GridRulesScript.is_inside_bounds(cell, battle.grid_size) and not battle.blocked_cells.has(cell):
+				affected.append(cell)
+		if not affected.has(target.cell):
+			continue
+		var intent := BattleIntentScript.new(
+			IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "molt_lunge",
+			BattleIntentScript.TargetMode.AREA_LOCKED, "", landing, affected,
+			IntentSupportScript.signature_damage(enemy, spec.damage_multiplier), spec.execution_priority
+		)
+		intent.move_path = path
+		return intent
+	return null
 
 
 static func _summer_boss_phase(battle, enemy) -> int:

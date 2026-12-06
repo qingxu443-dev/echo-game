@@ -82,7 +82,7 @@ static func resolve_one_active(battle) -> bool:
 			"thorn_gore":
 				_area_attack(battle, intent)
 			"molt_lunge":
-				_shadow_raid(battle, intent)
+				_area_attack(battle, intent)
 			"thousand_gaze", "root_spread", "reversed_sun":
 				_area_attack(battle, intent)
 			"lock_on", "sun_mark":
@@ -297,7 +297,7 @@ static func _tile_locked_attack(battle, intent) -> void:
 static func _area_attack(battle, intent) -> void:
 	var actors = battle.actors
 	var source = actors.get(intent.source_actor_id)
-	if intent.action_id in ["charged_strike", "aimed_shot", "ground_pulse", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse", "thousand_gaze", "root_spread", "reversed_sun", "thorn_gore"] and source != null:
+	if intent.action_id in ["charged_strike", "aimed_shot", "ground_pulse", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse", "thousand_gaze", "root_spread", "reversed_sun", "thorn_gore", "molt_lunge"] and source != null:
 		source.skill_charge = 0
 	var hit_any := false
 	var targets: Array[String] = []

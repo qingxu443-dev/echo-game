@@ -8,6 +8,7 @@ extends RefCounted
 ## controller because tests and the view read them from there.
 
 const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
+const BeaconPlacementScript = preload("res://scripts/battle/beacon_placement.gd")
 const BattleActorScript = preload("res://scripts/actors/battle_actor.gd")
 const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
 const EnemyCatalogScript = preload("res://scripts/battle/enemy_catalog.gd")
@@ -203,7 +204,7 @@ static func start_encounter(
 	if battle.single_active_party: PartyRotation.setup(battle, roster)
 
 	# Spawn 2 Relic Beacons as stationary defense objectives on the board
-	_spawn_default_beacons(battle, spawn_cells, enemy_cells, candidate_blockers, chest_items)
+	BeaconPlacementScript.spawn_default_beacons(battle, spawn_cells, enemy_cells, candidate_blockers, chest_items)
 	# After the chests, so a node never lands on one and the fight still has the
 	# loot the player expects.
 	if ward_nodes > 0:
@@ -250,128 +251,6 @@ static func _apply_fragment_modules(unit, character_id: String) -> void:
 	unit.crit_damage = 150.0 + store.total_bonus(character_id, "crit_damage")
 	unit.healing_efficiency = store.total_bonus(character_id, "healing_efficiency")
 
-
-static func _spawn_default_beacons(
-	battle,
-	spawn_cells: Array[Vector2i],
-	enemy_cells: Array[Vector2i],
-	blockers: Dictionary,
-	fixed_items: Array[StringName] = []
-) -> void:
-	var preferred: Array[Vector2i] = [
-		Vector2i(1, 5),
-		Vector2i(3, 1),
-		Vector2i(5, 2),
-		Vector2i(2, 6),
-		Vector2i(1, 2),
-		Vector2i(4, 1),
-	]
-	var used: Dictionary = {}
-	for c in spawn_cells:
-		used[c] = true
-	for c in enemy_cells:
-		used[c] = true
-	for c in blockers:
-		used[c] = true
-	# Large units reserve their complete footprint; relic chests must not spawn
-	# inside the visual or collision area of the 3x3 mushroom boss.
-	for occupied_cell in battle.get_occupied_cells():
-		used[occupied_cell] = true
-	var owned_mods: Array[StringName] = []
-	var excluded_upgrades: Array[StringName] = []
-	if battle.run_state != null:
-		owned_mods = battle.run_state.mods.duplicate()
-		for bag_item in battle.run_state.backpack:
-			if str(bag_item.get("kind", "")) == LootCatalogScript.KIND_SKILL_UPGRADE:
-				excluded_upgrades.append(StringName(str(bag_item.get("id", ""))))
-	var roster: Array[String] = (battle.party_order if battle.single_active_party else battle.deploy_order).duplicate()
-	var placed: int = 0
-	for c in preferred:
-		if placed >= 2:
-			break
-		if not GridRulesScript.is_inside_bounds(c, battle.grid_size) or used.has(c):
-			continue
-		if _would_seal_enemy_exit(battle, c, enemy_cells, blockers, used):
-			continue
-		if _blocks_enemy_spawn_sightline(battle, c, enemy_cells, spawn_cells):
-			continue
-		placed += 1
-		used[c] = true
-		var loot: Dictionary = {}
-		if placed <= fixed_items.size():
-			var fixed_id: StringName = fixed_items[placed - 1]
-			loot = LootCatalogScript.get_item(fixed_id)
-			if loot.is_empty():
-				push_error("LevelCatalog: unknown chest item id '%s', falling back to a random roll" % str(fixed_id))
-			elif not LootCatalogScript.is_item_usable_by_roster(loot, roster):
-				loot = {}
-		if loot.is_empty():
-			loot = LootCatalogScript.roll_item_for_roster(roster, owned_mods, excluded_upgrades)
-		if str(loot.get("kind", "")) == LootCatalogScript.KIND_SKILL_UPGRADE:
-			excluded_upgrades.append(StringName(str(loot.get("id", ""))))
-		battle.beacons[c] = {
-			"id": "beacon_%02d" % placed,
-			"cell": c,
-			"health": 2,
-			"max_health": 2,
-			"opened": false,
-			# A chest is a solid box: it blocks both movement and sight, unlike the
-			# 结界 nodes, which §15.2 limits to movement.
-			"blocks_sight": true,
-			"loot": loot,
-		}
-
-
-## A chest may sit beside an enemy only when it does not take away that
-## enemy's final legal orthogonal exit. This matters for ranged units deployed
-## against the top edge with their neighbours already occupying both sides.
-static func _would_seal_enemy_exit(
-	battle,
-	candidate: Vector2i,
-	enemy_cells: Array[Vector2i],
-	blockers: Dictionary,
-	used: Dictionary
-) -> bool:
-	for enemy_cell in enemy_cells:
-		if GridRulesScript.manhattan_distance(candidate, enemy_cell) != 1:
-			continue
-		var has_alternative_exit := false
-		for direction in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
-			var neighbour: Vector2i = enemy_cell + direction
-			if neighbour == candidate:
-				continue
-			if not GridRulesScript.is_inside_bounds(neighbour, battle.grid_size):
-				continue
-			if blockers.has(neighbour) or used.has(neighbour):
-				continue
-			has_alternative_exit = true
-			break
-		if not has_alternative_exit:
-			return true
-	return false
-
-## Do not put a solid relic chest directly on an enemy's initial firing ray
-## toward a deployed player. The chest would otherwise suppress an intended
-## opening mark/shot before either side has had a chance to reposition.
-static func _blocks_enemy_spawn_sightline(
-	battle,
-	candidate: Vector2i,
-	enemy_cells: Array[Vector2i],
-	spawn_cells: Array[Vector2i]
-) -> bool:
-	for enemy_cell in enemy_cells:
-		for player_cell in spawn_cells:
-			var dx: int = player_cell.x - enemy_cell.x
-			var dy: int = player_cell.y - enemy_cell.y
-			if not (dx == 0 or dy == 0 or absi(dx) == absi(dy)):
-				continue
-			var step := Vector2i(signi(dx), signi(dy))
-			var cursor: Vector2i = enemy_cell + step
-			while cursor != player_cell:
-				if cursor == candidate:
-					return true
-				cursor += step
-	return false
 
 static func start_enemy_phase_stepped(battle) -> bool:
 	if battle.phase != battle.BattlePhase.PLAYER:

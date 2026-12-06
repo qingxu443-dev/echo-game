@@ -127,7 +127,7 @@ func _test_unknown_action_is_rejected_loudly() -> void:
 ## 有执行没数值 = 一条永远不会被调用的死代码。
 func _test_elite_executors_cover_the_catalog() -> void:
 	var table: Dictionary = EliteSkillsScript.executors()
-	_check(table.size() == 13, "十三条专属技都登记了，多一条少一条都会让分派漏掉")
+	_check(table.size() == 23, "十三条专属技都登记了，多一条少一条都会让分派漏掉")
 	var orphan: Array[String] = []
 	for action_id in table:
 		if not EnemySkillCatalogScript.has(action_id):

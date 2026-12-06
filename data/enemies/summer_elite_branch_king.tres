@@ -11,6 +11,6 @@ health = 3450
 attack = 900
 defense = 360
 magic_resistance = 260
-actions = Array[StringName]([&"summer_dash", &"basic_melee", &"pursuit"])
+actions = Array[StringName]([&"root_seed", &"thorn_gore", &"crown_ward", &"basic_melee", &"pursuit"])
 move_steps = 2
 tier = 1

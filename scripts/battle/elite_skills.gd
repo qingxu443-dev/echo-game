@@ -526,7 +526,7 @@ static func molt_lunge(battle, enemy, target):
 			var landing: Vector2i = decoy_cell + direction
 			if not GridRulesScript.is_inside_bounds(landing, battle.grid_size) or occupied.has(landing) or battle.blocked_cells.has(landing):
 				continue
-			var path: Array[Vector2i] = IntentSupportScript.pursuit_path(battle, enemy.cell, landing, enemy.actor_id, spec.move_steps)
+			var path: Array[Vector2i] = GridRulesScript.find_path(enemy.cell, landing, battle.grid_size, battle.blocked_cells, occupied, spec.move_steps)
 			if path.is_empty() or path.size() > spec.move_steps or path[path.size() - 1] != landing:
 				continue
 			var affected: Array[Vector2i] = []

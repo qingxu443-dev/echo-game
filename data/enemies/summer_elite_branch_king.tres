@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"summer_elite_branch_king"
+display_name_zh = "百枝鹿王"
+glyph = "鹿"
+health = 3450
+attack = 900
+defense = 360
+magic_resistance = 260
+actions = Array[StringName]([&"summer_dash", &"basic_melee", &"pursuit"])
+move_steps = 2
+tier = 1

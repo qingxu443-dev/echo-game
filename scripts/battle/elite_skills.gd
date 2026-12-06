@@ -627,8 +627,16 @@ static func root_spread(battle, enemy, target):
 		)
 	var multiplier: float = 0.8 if phase == 1 else 0.9
 	var damage := IntentSupportScript.signature_damage(enemy, multiplier)
-	var hazard_cells: Array[Vector2i] = cells if phase == 3 else []
-	var hazard_damage: int = IntentSupportScript.hazard_damage_of(enemy, damage, spec.hazard_multiplier) if phase == 3 else 0
+	var ecology_nodes_alive: int = 0
+	if phase == 3:
+		for cell in battle.beacons:
+			var node: Dictionary = battle.beacons[cell]
+			if str(node.get("owner_id", "")) == String(enemy.actor_id) \
+					and str(node.get("kind", "")) in ["summer_flower_node", "summer_rot_node", "summer_mycelium_node"] \
+					and int(node.get("health", 0)) > 0:
+				ecology_nodes_alive += 1
+	var hazard_cells: Array[Vector2i] = cells if phase == 3 and ecology_nodes_alive > 0 else []
+	var hazard_damage: int = IntentSupportScript.hazard_damage_of(enemy, damage, spec.hazard_multiplier) if not hazard_cells.is_empty() else 0
 	return BattleIntentScript.new(
 		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "root_spread",
 		BattleIntentScript.TargetMode.AREA_LOCKED, "", target.cell, cells, damage, spec.execution_priority, spec.damage_type,

@@ -148,7 +148,7 @@ func _test_summer_group_pressure_is_visible() -> void:
 	var bees = _spawn_group([Vector2i(7, 7), Vector2i(1, 0), Vector2i(1, 6)], ["summer_mantis", "summer_sunbee", "summer_sunbee"])
 	_fill_enemy_charges(bees)
 	var bee_a = _intent_for_actor(bees, "summer_sunbee_01")
-	var bee_b = _intent_for_actor(bees, "summer_sunbee_01")
+	var bee_b = _intent_for_actor(bees, "summer_sunbee_02")
 	_check(bee_a != null and bee_a.action_id == "sun_mark", "S005 first sun-bee telegraphs its mark")
 	_check(bee_b != null and bee_b.action_id == "sun_mark", "S005 second sun-bee telegraphs its mark")
 	var hero_id: String = bees.get_defender().actor_id
@@ -166,7 +166,7 @@ func _test_summer_group_pressure_is_visible() -> void:
 	var cicadas = _spawn_group([Vector2i(7, 7), Vector2i(1, 0), Vector2i(1, 6)], ["summer_sunbee", "summer_cicada", "summer_cicada"])
 	_fill_enemy_charges(cicadas)
 	var pulse_a = _intent_for_actor(cicadas, "summer_cicada_01")
-	var pulse_b = _intent_for_actor(cicadas, "summer_cicada_01")
+	var pulse_b = _intent_for_actor(cicadas, "summer_cicada_02")
 	_check(pulse_a != null and pulse_a.action_id == "thunder_pulse", "S004 first cicada telegraphs thunder pulse")
 	_check(pulse_b != null and pulse_b.action_id == "thunder_pulse", "S004 second cicada telegraphs thunder pulse")
 	var overlap := 0

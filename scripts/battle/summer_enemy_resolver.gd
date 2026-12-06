@@ -23,6 +23,7 @@ static func configure_boss(battle) -> void:
 		"rotbloom_heals": {},
 		"molt_core_destroyed": false,
 		"molt_core_spawned": false,
+		"molt_core_permanently_broken": false,
 		"reversed_stacks": 0,
 		"molt_pending": false,
 		"molt_form": 0,
@@ -403,6 +404,7 @@ static func on_beacon_destroyed(battle, cell: Vector2i, beacon: Dictionary, sour
 	elif kind == "summer_molt_core":
 		var state: Dictionary = battle.summer_content_state
 		state["molt_core_destroyed"] = true
+		state["molt_core_permanently_broken"] = true
 		battle.summer_content_state = state
 		if owner != null and owner.is_alive():
 			owner.skill_charge = 0
@@ -459,6 +461,11 @@ static func reveal_pending_molt(battle) -> void:
 		return
 	var boss = battle.actors.get(String(state.get("boss_id", "")))
 	if boss == null or not boss.is_alive():
+		return
+	if bool(state.get("molt_core_permanently_broken", false)):
+		state["molt_core_spawned"] = true
+		battle.summer_content_state = state
+		battle._emit_event("summer_molt_core_unavailable", boss.actor_id, "", "reason=permanently_destroyed")
 		return
 	var spawned: bool = _spawn_boss_node(battle, boss, "summer_molt_core", "蜕变核心", 900, 0)
 	if spawned:

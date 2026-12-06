@@ -44,6 +44,7 @@ func _run() -> void:
 	_test_summer_sunbee_mark_cancels_out_of_range()
 	_test_summer_sunbee_shot_tracks_the_marked_actor()
 	_test_summer_aftershock_expires_after_one_full_player_turn()
+	_test_summer_signature_actions_consume_charge()
 	_test_move_steps_come_from_the_profile()
 	_test_elite_and_boss_movement_matches_the_document()
 	_test_bosses_are_not_statues()
@@ -159,7 +160,8 @@ func _test_summer_signature_actions_execute() -> void:
 	_check(guard != null and guard.action_id == "shell_guard", "the shellback telegraphs its unique shell guard")
 	shell.end_player_turn()
 	var shell_actor = shell.get_actor("summer_shellback_00")
-	_check(shell_actor.shield > 0, "the shellback receives a real shield when the stance resolves")
+	_check(shell_actor.shield == roundi(float(shell_actor.max_health) * 0.10),
+		"the shellback receives exactly ten percent of max health as shield")
 	_check(shell_actor.shield > 0, "the shell guard remains active during the following player turn")
 	shell.end_player_turn()
 	_check(shell_actor.shield == 0, "the shell guard expires when that complete player turn ends")
@@ -288,6 +290,29 @@ func _test_summer_aftershock_expires_after_one_full_player_turn() -> void:
 	_check(HazardFieldScript.cells_of_kind(battle, "aftershock").is_empty(),
 		"the aftershock expires after that complete player turn")
 	battle.queue_free()
+
+
+func _test_summer_signature_actions_consume_charge() -> void:
+	var cases := [
+		{"archetype": "summer_mantis", "hero": Vector2i(1, 3), "enemy": Vector2i(4, 3), "action": "summer_dash"},
+		{"archetype": "summer_cicada", "hero": Vector2i(3, 3), "enemy": Vector2i(5, 3), "action": "thunder_pulse"},
+		{"archetype": "summer_shellback", "hero": Vector2i(1, 3), "enemy": Vector2i(2, 3), "action": "shell_guard"},
+		{"archetype": "summer_sunbee", "hero": Vector2i(1, 3), "enemy": Vector2i(5, 3), "action": "sun_mark"},
+	]
+	for case in cases:
+		var battle = _spawn(case["archetype"], case["hero"], case["enemy"])
+		_fill_enemy_charges(battle)
+		var actor_id := String(case["archetype"]) + "_00"
+		var source = battle.get_actor(actor_id)
+		var intent = _intent_for_actor(battle, actor_id)
+		_check(intent != null and intent.action_id == case["action"],
+			"%s produces its charged signature action" % case["archetype"])
+		if intent != null and source != null:
+			battle.intents = [intent]
+			ResolverScript.resolve_one_active(battle)
+			_check(source.skill_charge == 0,
+				"%s spends its full charge when %s resolves" % [case["archetype"], case["action"]])
+		battle.queue_free()
 
 
 func _fill_enemy_charges(battle) -> void:

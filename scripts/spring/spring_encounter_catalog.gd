@@ -185,7 +185,7 @@ const OBSTACLE_SLOTS: Array[Vector2i] = [
 	Vector2i(0, 4), Vector2i(7, 4), Vector2i(0, 2), Vector2i(7, 2), Vector2i(3, 4), Vector2i(4, 5),
 ]
 
-const RANGED_ACTIONS: Array[String] = ["light_shot", "aimed_shot", "echo_bolt"]
+const RANGED_ACTIONS: Array[String] = ["light_shot", "aimed_shot", "echo_bolt", "rot_curse", "mycelium_link", "rotbloom_mend", "thousand_gaze", "root_spread", "reversed_sun"]
 
 
 static func has_encounter(encounter_id: StringName) -> bool:

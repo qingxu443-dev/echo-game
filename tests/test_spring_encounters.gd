@@ -523,6 +523,7 @@ func _test_summer_boss_nodes_and_phase_changes() -> void:
 				corpse.health = 0
 				corpse._is_defeated = true
 				root_boss.health = roundi(float(root_boss.max_health) * 0.50)
+				SummerEnemyResolverScript.on_enemy_hit(root_battle, root_boss)
 				root_boss.skill_charge = root_boss.skill_charge_max
 				var consume_intent = EliteSkillsScript.root_spread(root_battle, root_boss, hero)
 				_check(consume_intent != null and consume_intent.action_id == "root_consume", "phase two consumes a defeated escort in the announced area")

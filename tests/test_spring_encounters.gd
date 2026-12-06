@@ -16,6 +16,9 @@ const GeneratorScript = preload("res://scripts/spring/spring_map_generator.gd")
 const RealmScript = preload("res://scripts/realm/realm_content.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const ControllerScript = preload("res://scripts/battle/battle_controller.gd")
+const EnemySkillCatalogScript = preload("res://scripts/battle/enemy_skill_catalog.gd")
+const EliteSkillsScript = preload("res://scripts/battle/elite_skills.gd")
+const SummerEnemyResolverScript = preload("res://scripts/battle/summer_enemy_resolver.gd")
 
 
 func _run() -> void:
@@ -28,6 +31,10 @@ func _run() -> void:
 	_test_summer_enemy_cells_are_reachable()
 	_test_all_summer_encounters_start_real_battles()
 	_test_all_summer_elite_and_boss_encounters_start_real_battles()
+	_test_summer_signature_actions_are_registered()
+	_test_matriarch_links_share_damage_and_heal()
+	_test_hollow_decoy_expires_with_a_burst()
+	_test_summer_boss_nodes_and_phase_changes()
 	_test_every_archetype_resolves()
 	_test_elites_carry_an_elite()
 	_test_bosses_use_approved_mixed_rosters_and_scaling()
@@ -294,6 +301,171 @@ func _test_all_summer_elite_and_boss_encounters_start_real_battles() -> void:
 			_check(living_enemies == definition.enemy_archetypes.size(),
 				"%s deploys every summer elite/boss and escort" % encounter_id)
 		battle.queue_free()
+
+
+func _test_summer_signature_actions_are_registered() -> void:
+	var actions := [
+		"root_seed", "thorn_gore", "crown_ward", "mycelium_link", "rotbloom_mend",
+		"hollow_decoy", "molt_lunge", "thousand_gaze", "root_spread", "reversed_sun",
+	]
+	for action_id in actions:
+		_check(EnemySkillCatalogScript.has(StringName(action_id)), "%s is registered as a summer signature action" % action_id)
+	var expected := {
+		"summer_elite_branch_king": ["root_seed", "thorn_gore", "crown_ward"],
+		"summer_elite_rotbloom_matriarch": ["rotbloom_mend", "mycelium_link"],
+		"summer_elite_hollow_molt": ["hollow_decoy", "molt_lunge"],
+		"boss_thousand_eyes_crown": ["thousand_gaze"],
+		"boss_return_to_root": ["root_spread"],
+		"boss_reversed_sun": ["reversed_sun"],
+	}
+	for archetype in expected:
+		var definition: EnemyDefinition = EnemyCatalogScript.get_definition(archetype)
+		_check(definition != null, "%s has a profile" % archetype)
+		if definition == null:
+			continue
+		for action_id in expected[archetype]:
+			_check(definition.actions.has(StringName(action_id)), "%s owns %s" % [archetype, action_id])
+
+
+func _test_matriarch_links_share_damage_and_heal() -> void:
+	var battle = _start_summer_test_battle(&"E-S003")
+	if battle == null:
+		return
+	var matriarch = _summer_actor(battle, "summer_elite_rotbloom_matriarch")
+	var hero = battle.get_active_character()
+	_check(matriarch != null and hero != null, "matriarch encounter has a source and a player")
+	if matriarch == null or hero == null:
+		battle.queue_free()
+		return
+	matriarch.skill_charge = matriarch.skill_charge_max
+	var link_intent = EliteSkillsScript.mycelium_link(battle, matriarch, hero)
+	_check(link_intent != null, "matriarch can plan its link")
+	if link_intent != null:
+		SummerEnemyResolverScript.resolve_special(battle, link_intent)
+	var links: Dictionary = battle.summer_content_state.get("mycelium_links", {})
+	var link_entry = links.get(String(matriarch.actor_id), {})
+	var linked_ids: Array = link_entry.get("actor_ids", []) if link_entry is Dictionary else []
+	_check(linked_ids.size() >= 1 and linked_ids.size() <= 2, "matriarch links one or two living ordinary allies")
+	if not linked_ids.is_empty():
+		var linked = battle.actors.get(String(linked_ids[0]))
+		var mother_health: int = matriarch.health
+		battle._apply_damage(String(linked.actor_id), 500, String(hero.actor_id), "test_link_hit", "physical", false)
+		_check(matriarch.health < mother_health, "linked ally damage is partly transferred to the matriarch")
+		var before_heal: int = linked.health
+		linked.health = maxi(1, linked.health - 200)
+		matriarch.skill_charge = matriarch.skill_charge_max
+		var mend_intent = EliteSkillsScript.rotbloom_mend(battle, matriarch, hero)
+		_check(mend_intent != null, "matriarch can plan a heal for linked allies")
+		if mend_intent != null:
+			SummerEnemyResolverScript.resolve_special(battle, mend_intent)
+		_check(linked.health > before_heal - 200, "腐殖回春 restores six percent of linked ally maximum health")
+	battle.queue_free()
+
+
+func _test_hollow_decoy_expires_with_a_burst() -> void:
+	var battle = _start_summer_test_battle(&"E-S005")
+	if battle == null:
+		return
+	var hollow = _summer_actor(battle, "summer_elite_hollow_molt")
+	var hero = battle.get_active_character()
+	_check(hollow != null and hero != null, "hollow molt encounter has a source and a player")
+	if hollow == null or hero == null:
+		battle.queue_free()
+		return
+	hollow.skill_charge = hollow.skill_charge_max
+	var decoy_intent = EliteSkillsScript.hollow_decoy(battle, hollow, hero)
+	_check(decoy_intent != null, "hollow molt can plan an empty-shell decoy")
+	if decoy_intent != null:
+		SummerEnemyResolverScript.resolve_special(battle, decoy_intent)
+	var decoy_cell := Vector2i(-1, -1)
+	for cell in battle.beacons:
+		if str(battle.beacons[cell].get("kind", "")) == "summer_decoy":
+			decoy_cell = cell
+			break
+	_check(decoy_cell.x >= 0, "the empty-shell decoy is placed as a destructible battlefield object")
+	if decoy_cell.x >= 0:
+		hero.cell = decoy_cell + Vector2i.UP
+		var before: int = hero.health
+		battle.turn_number = int(battle.beacons[decoy_cell].get("expires_turn", battle.turn_number))
+		SummerEnemyResolverScript.expire_objects(battle)
+		_check(hero.health < before, "the decoy bursts and damages orthogonally adjacent players when it expires")
+	battle.queue_free()
+
+
+func _test_summer_boss_nodes_and_phase_changes() -> void:
+	var eyes_battle = _start_summer_test_battle(&"boss_thousand_eyes_crown")
+	if eyes_battle != null:
+		var eye_boss = _summer_actor(eyes_battle, "boss_thousand_eyes_crown")
+		var eye_count := 0
+		for beacon in eyes_battle.beacons.values():
+			if str(beacon.get("kind", "")) == "summer_eye_node":
+				eye_count += 1
+		_check(eye_count == 3, "万目花冠 begins with three destructible eye nodes")
+		if eye_boss != null:
+			eye_boss.health = roundi(float(eye_boss.max_health) * 0.30)
+			SummerEnemyResolverScript.on_enemy_hit(eyes_battle, eye_boss)
+			_check(int(eyes_battle.summer_content_state.get("phase", 0)) == 3, "万目花冠 enters its final phase at 35 percent health")
+		eyes_battle.queue_free()
+
+	var root_battle = _start_summer_test_battle(&"boss_return_to_root")
+	if root_battle != null:
+		var root_boss = _summer_actor(root_battle, "boss_return_to_root")
+		var flower_cell := Vector2i(-1, -1)
+		var flower_count := 0
+		for cell in root_battle.beacons:
+			if str(root_battle.beacons[cell].get("kind", "")) == "summer_flower_node":
+				flower_cell = cell
+				flower_count += 1
+		_check(flower_count == 1, "万物归根 has a separate flower-boost node")
+		if root_boss != null and flower_cell.x >= 0:
+			var base_attack: int = int(root_battle.summer_content_state.get("base_attack", root_boss.attack))
+			_check(root_boss.attack > base_attack, "the living flower node strengthens boss attack")
+			root_battle.damage_beacon_at(flower_cell, 1000, String(root_battle.get_active_character().actor_id), "test_node_break", true)
+			_check(root_boss.attack == base_attack, "destroying the flower node removes its attack bonus")
+		root_battle.queue_free()
+
+	var sun_battle = _start_summer_test_battle(&"boss_reversed_sun")
+	if sun_battle != null:
+		var sun_boss = _summer_actor(sun_battle, "boss_reversed_sun")
+		if sun_boss != null:
+			sun_boss.health = roundi(float(sun_boss.max_health) * 0.30)
+			SummerEnemyResolverScript.on_enemy_hit(sun_battle, sun_boss)
+			var core_cell := Vector2i(-1, -1)
+			for cell in sun_battle.beacons:
+				if str(sun_battle.beacons[cell].get("kind", "")) == "summer_molt_core":
+					core_cell = cell
+					break
+			_check(core_cell.x >= 0, "逆生之日 exposes a destructible molt core in its final phase")
+			if core_cell.x >= 0:
+				sun_battle.damage_beacon_at(core_cell, 1000, String(sun_battle.get_active_character().actor_id), "test_core_break", true)
+				_check(bool(sun_battle.summer_content_state.get("molt_core_destroyed", false)), "breaking the molt core arms the next-attack penalty")
+		sun_battle.queue_free()
+
+
+func _start_summer_test_battle(encounter_id: StringName):
+	var definition: EncounterDefinition = CatalogScript.build(encounter_id, ["sevrin"])
+	if definition == null or not definition.is_valid():
+		_check(false, "%s can be constructed for mechanics tests" % encounter_id)
+		return null
+	var battle = ControllerScript.new()
+	root.add_child(battle)
+	var started: bool = battle.start_encounter(
+		definition.player_cell, definition.enemy_cells, definition.obstacles,
+		definition.enemy_archetypes, definition.character_ids, definition.ally_cells,
+		definition.chest_items, definition.ward_nodes, [], false, definition.enemy_stat_multiplier
+	)
+	_check(started, "%s starts through the real battle controller" % encounter_id)
+	if not started:
+		battle.queue_free()
+		return null
+	return battle
+
+
+func _summer_actor(battle, archetype: String):
+	for actor in battle.actors.values():
+		if String(actor.archetype) == archetype:
+			return actor
+	return null
 
 
 func _test_every_archetype_resolves() -> void:

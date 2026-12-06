@@ -463,7 +463,8 @@ static func rotbloom_mend(battle, enemy, _target):
 	if not IntentSupportScript.charge_ready(enemy, spec):
 		return null
 	var links: Dictionary = battle.summer_content_state.get("mycelium_links", {})
-	var linked_ids: Array = links.get(String(enemy.actor_id), [])
+	var link_entry = links.get(String(enemy.actor_id), [])
+	var linked_ids: Array = link_entry.get("actor_ids", []) if link_entry is Dictionary else link_entry
 	var targets: Array[String] = []
 	for actor_id in linked_ids:
 		var ally = battle.actors.get(String(actor_id))

@@ -11,6 +11,6 @@ health = 6600
 attack = 1100
 defense = 380
 magic_resistance = 480
-actions = Array[StringName]([&"spring_bloom", &"shadow_raid", &"basic_melee", &"pursuit"])
+actions = Array[StringName]([&"reversed_sun", &"molt_lunge", &"basic_melee", &"pursuit"])
 move_steps = 2
 tier = 2

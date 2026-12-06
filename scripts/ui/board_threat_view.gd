@@ -254,6 +254,9 @@ static func draw_telegraphs(canvas: CanvasItem, controller, fx_state: Dictionary
 			"crown_ward":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(source.cell) + Vector2(0.0, -28.0), P.cell_center(aim_cell), Color("#9bdc8a"), 5.0, dim)
+			"root_consume":
+				if source != null and source.is_alive():
+					draw_aim_arc(canvas, P.cell_center(source.cell) + Vector2(0.0, -28.0), P.cell_center(aim_cell), Color("#b7d88d"), 5.0, dim)
 			"wait":
 				if source != null and source.is_alive():
 					P.draw_polyline_closed(canvas, P.cell_diamond(source.cell, 6.0), Color(P.RING_WAIT.r, P.RING_WAIT.g, P.RING_WAIT.b, dim), 1.5)

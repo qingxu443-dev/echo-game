@@ -23,6 +23,21 @@ const ACTOR_SPRITE_DIR: String = "res://assets/actors/"
 static func draw_depth_sorted_objects(canvas: CanvasItem, controller, fx_state: Dictionary) -> void:
 	var items: Array = []
 
+	# Visible mycelium tethers make linked allies readable before the enemy phase.
+	var mycelium_links: Dictionary = controller.summer_content_state.get("mycelium_links", {})
+	for source_id in mycelium_links:
+		var source = controller.actors.get(String(source_id))
+		if source == null or not source.is_alive():
+			continue
+		for target_id in mycelium_links[source_id]:
+			var target = controller.actors.get(String(target_id))
+			if target == null or not target.is_alive():
+				continue
+			var start_pos: Vector2 = P.cell_center(source.cell) + Vector2(0.0, -20.0)
+			var end_pos: Vector2 = P.cell_center(target.cell) + Vector2(0.0, -20.0)
+			canvas.draw_line(start_pos, end_pos, Color("#9bdc8a", 0.78), 3.0, true)
+			canvas.draw_circle(start_pos.lerp(end_pos, 0.5), 4.0, Color("#d6f0a5", 0.95))
+
 	for cell in controller.blocked_cells:
 		if not P.is_inside_board(cell, controller.grid_size):
 			continue
@@ -69,8 +84,11 @@ static func draw_depth_sorted_objects(canvas: CanvasItem, controller, fx_state: 
 		if item["kind"] == "obstacle":
 			_draw_obstacle_pillar(canvas, item["cell"])
 		elif item["kind"] == "beacon":
-			if str(item["beacon"].get("kind", "")) == "ward_node":
+			var beacon_kind: String = str(item["beacon"].get("kind", ""))
+			if beacon_kind == "ward_node":
 				_draw_ward_node(canvas, controller, item["cell"], item["beacon"], fx_state)
+			elif beacon_kind.begins_with("summer_"):
+				_draw_summer_object(canvas, item["cell"], item["beacon"], fx_state)
 			else:
 				_draw_relic_beacon(canvas, controller, item["cell"], item["beacon"], fx_state)
 		else:
@@ -233,6 +251,64 @@ static func _draw_ward_node(canvas: CanvasItem, controller, cell: Vector2i, node
 	canvas.draw_rect(tag_box, Color(0.06, 0.14, 0.12, 0.86), true)
 	canvas.draw_rect(tag_box, glow, false, 1.1)
 	canvas.draw_string(font, tag_box.position + Vector2(0.0, 12.5), tag, HORIZONTAL_ALIGNMENT_CENTER, tag_box.size.x, 10, tag_col)
+
+
+## Seasonal battlefield objects have their own silhouette and label; they are
+## never drawn as treasure chests or spring ward crystals.
+static func _draw_summer_object(canvas: CanvasItem, cell: Vector2i, beacon: Dictionary, fx_state: Dictionary) -> void:
+	var kind: String = str(beacon.get("kind", ""))
+	var center: Vector2 = P.cell_center(cell)
+	var t: float = float(fx_state.get("time", 0.0))
+	var pulse: float = 0.5 + 0.5 * sin(t * 3.0)
+	var fill := Color("#648d4f")
+	var edge := Color("#c7e18a")
+	var glyph := "根"
+	match kind:
+		"summer_root":
+			fill = Color("#526b3e")
+			edge = Color("#b7d17b")
+			glyph = "根"
+		"summer_decoy":
+			fill = Color("#9a693d")
+			edge = Color("#f0cb7b")
+			glyph = "壳"
+		"summer_eye_node":
+			fill = Color("#397b76")
+			edge = Color("#a8f0df")
+			glyph = "目"
+		"summer_flower_node":
+			fill = Color("#a85f73")
+			edge = Color("#ffd0a4")
+			glyph = "花"
+		"summer_rot_node":
+			fill = Color("#776044")
+			edge = Color("#d9b57a")
+			glyph = "腐"
+		"summer_mycelium_node":
+			fill = Color("#567c61")
+			edge = Color("#b6edbd")
+			glyph = "菌"
+		"summer_molt_core":
+			fill = Color("#9b4d35")
+			edge = Color("#ffce77")
+			glyph = "核"
+	var base := P.cell_diamond(cell, 11.0)
+	canvas.draw_colored_polygon(base, Color(fill, 0.72))
+	P.draw_polyline_closed(canvas, base, edge, 2.0)
+	canvas.draw_circle(center + Vector2(0.0, -25.0), 13.0 + pulse * 2.0, Color(edge, 0.16 + pulse * 0.12))
+	var font := ThemeDB.fallback_font
+	canvas.draw_string(font, center + Vector2(-7.0, -20.0), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, edge)
+	var max_health: int = maxi(1, int(beacon.get("max_health", 1)))
+	var health: int = clampi(int(beacon.get("health", 0)), 0, max_health)
+	var bar := Rect2(center.x - 19.0, center.y + 10.0, 38.0, 5.0)
+	canvas.draw_rect(bar, P.HP_BG, true)
+	if health > 0:
+		canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(health) / float(max_health), bar.size.y)), edge, true)
+	var label: String = str(beacon.get("label", glyph))
+	var width: float = 66.0
+	var tag := Rect2(center.x - width * 0.5, center.y - 53.0, width, 15.0)
+	canvas.draw_rect(tag, Color("#101914", 0.88), true)
+	canvas.draw_string(font, tag.position + Vector2(0.0, 11.0), label, HORIZONTAL_ALIGNMENT_CENTER, width, 9, edge)
 
 
 # --- standee actors ----------------------------------------------------------------

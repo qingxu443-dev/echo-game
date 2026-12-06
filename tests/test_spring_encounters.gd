@@ -482,7 +482,7 @@ func _test_hollow_decoy_expires_with_a_burst() -> void:
 			battle.intents = [lunge_intent]
 			battle.phase = battle.BattlePhase.ENEMY
 			IntentResolverScript.resolve_one_active(battle)
-			_check(lunge_intent.state == BattleIntentScript.IntentState.CANCELLED and hollow.cell == source_cell, "destroying the decoy before resolution cancels the lunge before movement")
+			_check(lunge_intent.state == BattleIntentScript.IntentState.CANCELED and hollow.cell == source_cell, "destroying the decoy before resolution cancels the lunge before movement")
 		# A second shell tests natural expiry independently from manual destruction.
 		hollow.skill_charge = hollow.skill_charge_max
 		var second_decoy_intent = EliteSkillsScript.hollow_decoy(battle, hollow, hero)

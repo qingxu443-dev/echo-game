@@ -30,6 +30,11 @@ static func configure_boss(battle) -> void:
 		"base_defense": boss.defense,
 	}
 	battle.summer_content_state = state
+	var opening_phase := {
+		"boss_thousand_eyes_crown": "初次凝视",
+		"boss_return_to_root": "丰饶残骸",
+		"boss_reversed_sun": "向阳生长",
+	}
 	match String(boss.archetype):
 		"boss_thousand_eyes_crown":
 			for index in range(3):
@@ -39,8 +44,9 @@ static func configure_boss(battle) -> void:
 			_spawn_boss_node(battle, boss, "summer_rot_node", "腐殖节点", 700, 1)
 			_spawn_boss_node(battle, boss, "summer_mycelium_node", "菌丝节点", 700, 2)
 			_recalculate_root_boss_stats(battle, boss)
-		"boss_reversed_sun":
-			battle._emit_event("summer_boss_ready", boss.actor_id, "", "boss=逆生之日")
+	battle._emit_event("summer_boss_ready", boss.actor_id, "",
+		"boss=%s phase=%s" % [String(boss.archetype), opening_phase.get(String(boss.archetype), "第一阶段")],
+		{"phase_name": opening_phase.get(String(boss.archetype), "第一阶段")})
 
 
 static func _spawn_boss_node(battle, boss, kind: String, label: String, health: int, index: int) -> bool:
@@ -105,10 +111,15 @@ static func on_enemy_hit(battle, enemy) -> void:
 		return
 	state["phase"] = next_phase
 	battle.summer_content_state = state
-	var labels := {2: "第二阶段", 3: "最终阶段"}
+	var labels: Dictionary = {
+		"boss_thousand_eyes_crown": {2: "百目齐开", 3: "无法闭合"},
+		"boss_return_to_root": {2: "腐殖循环", 3: "万物归根"},
+		"boss_reversed_sun": {2: "逆光蜕皮", 3: "日落倒悬"},
+	}
+	var phase_name: String = str(labels.get(String(enemy.archetype), {}).get(next_phase, "阶段变化"))
 	battle._emit_event("summer_boss_phase_changed", enemy.actor_id, "",
-		"phase=%d label=%s health=%d/%d" % [next_phase, labels[next_phase], enemy.health, enemy.max_health],
-		{"phase": next_phase, "phase_name": labels[next_phase]})
+		"phase=%d label=%s health=%d/%d" % [next_phase, phase_name, enemy.health, enemy.max_health],
+		{"phase": next_phase, "phase_name": phase_name})
 	if String(enemy.archetype) == "boss_return_to_root" and _has_node(battle, enemy.actor_id, "summer_mycelium_node"):
 		var healed: int = mini(enemy.max_health - enemy.health, roundi(float(enemy.max_health) * 0.04))
 		if healed > 0:

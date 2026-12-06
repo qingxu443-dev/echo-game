@@ -6,6 +6,8 @@
 script = ExtResource("1_def")
 archetype_id = &"summer_mantis"
 display_name_zh = "逐日螳骑"
+lore_zh = "炎叶伏行的猎手，擅长借地形接近猎物。"
+mechanics_zh = "留意它的突进路径；保持距离并利用障碍限制其落点。"
 glyph = "螳"
 health = 1750
 attack = 1000

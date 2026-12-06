@@ -21,6 +21,7 @@ const HazardFieldScript = preload("res://scripts/battle/hazard_field.gd")
 const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 const EnemyCatalogScript = preload("res://scripts/battle/enemy_catalog.gd")
 const SpringEncounterCatalogScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
+const SummerEnemyResolverScript = preload("res://scripts/battle/summer_enemy_resolver.gd")
 
 ## The fourteen archetypes the spring templates can field (§13-§15).
 const SPRING_ARCHETYPES := [
@@ -39,6 +40,7 @@ func _run() -> void:
 	_test_every_enemy_advances_or_strikes()
 	_test_summer_enemies_advance_or_strike()
 	_test_summer_signature_actions_execute()
+	_test_summer_elite_object_caps()
 	_test_summer_group_pressure_is_visible()
 	_test_s004_two_cicadas_apply_two_real_pulses()
 	_test_s004_real_catalog_board_produces_two_pulse_telegraphs()
@@ -1268,3 +1270,55 @@ func _test_move_steps_must_be_positive() -> void:
 	_check(definition.is_valid(), "the default movement budget is valid")
 	definition.tier = 3
 	_check(not definition.is_valid(), "a tier outside ordinary/elite/boss is invalid")
+
+
+func _test_summer_elite_object_caps() -> void:
+	var root_battle = _spawn("summer_elite_branch_king", Vector2i(1, 3), Vector2i(6, 3))
+	var king = root_battle.get_actor("summer_elite_branch_king_00")
+	for index in range(2):
+		var cell := Vector2i(4 + index, 2)
+		var intent := BattleIntentScript.new(
+			"root_cap_%d" % index, king.actor_id, "root_seed",
+			BattleIntentScript.TargetMode.TILE_LOCKED, "", cell, [cell], 650, 0
+		)
+		SummerEnemyResolverScript._spawn_temporary_object(root_battle, king, cell, "summer_root", "根系", 650, 2, intent)
+		_check(intent.state == BattleIntentScript.IntentState.RESOLVED, "the branch king may place root %d of 2" % (index + 1))
+	var third_root := Vector2i(4, 4)
+	var blocked_root := BattleIntentScript.new(
+		"root_cap_3", king.actor_id, "root_seed",
+		BattleIntentScript.TargetMode.TILE_LOCKED, "", third_root, [third_root], 650, 0
+	)
+	SummerEnemyResolverScript._spawn_temporary_object(root_battle, king, third_root, "summer_root", "根系", 650, 2, blocked_root)
+	_check(blocked_root.state == BattleIntentScript.IntentState.CANCELED and blocked_root.cancel_reason == "summer_object_limit",
+		"the branch king cannot exceed two simultaneous roots")
+	var root_count := 0
+	for beacon in root_battle.beacons.values():
+		if str(beacon.get("owner_id", "")) == king.actor_id and str(beacon.get("kind", "")) == "summer_root" and int(beacon.get("health", 0)) > 0:
+			root_count += 1
+	_check(root_count == 2, "the branch king's live root count remains exactly two")
+	root_battle.queue_free()
+
+	var decoy_battle = _spawn("summer_elite_hollow_molt", Vector2i(1, 3), Vector2i(6, 3))
+	var hollow = decoy_battle.get_actor("summer_elite_hollow_molt_00")
+	for index in range(2):
+		var cell := Vector2i(5, 2 + index * 2)
+		var intent := BattleIntentScript.new(
+			"decoy_cap_%d" % index, hollow.actor_id, "hollow_decoy",
+			BattleIntentScript.TargetMode.TILE_LOCKED, "", cell, [cell], 450, 0
+		)
+		SummerEnemyResolverScript._spawn_temporary_object(decoy_battle, hollow, cell, "summer_decoy", "空壳诱饵", 450, 2, intent)
+		_check(intent.state == BattleIntentScript.IntentState.RESOLVED, "the hollow molt may place decoy %d of 2" % (index + 1))
+	var third_decoy := Vector2i(4, 3)
+	var blocked_decoy := BattleIntentScript.new(
+		"decoy_cap_3", hollow.actor_id, "hollow_decoy",
+		BattleIntentScript.TargetMode.TILE_LOCKED, "", third_decoy, [third_decoy], 450, 0
+	)
+	SummerEnemyResolverScript._spawn_temporary_object(decoy_battle, hollow, third_decoy, "summer_decoy", "空壳诱饵", 450, 2, blocked_decoy)
+	_check(blocked_decoy.state == BattleIntentScript.IntentState.CANCELED and blocked_decoy.cancel_reason == "summer_object_limit",
+		"the hollow molt cannot exceed two simultaneous decoys")
+	var decoy_count := 0
+	for beacon in decoy_battle.beacons.values():
+		if str(beacon.get("owner_id", "")) == hollow.actor_id and str(beacon.get("kind", "")) == "summer_decoy" and int(beacon.get("health", 0)) > 0:
+			decoy_count += 1
+	_check(decoy_count == 2, "the hollow molt's live decoy count remains exactly two")
+	decoy_battle.queue_free()

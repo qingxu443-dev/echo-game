@@ -346,7 +346,10 @@ static func shell_guard(battle, enemy, _target):
 ## 百枝鹿王：在玩家附近的空格播下可破坏根种，封锁移动两回合。
 static func root_seed(battle, enemy, target):
 	var spec = EnemySkillCatalogScript.get_skill(&"root_seed")
-	if not IntentSupportScript.charge_ready(enemy, spec):
+	if not IntentSupportScript.charge_ready(enemy, spec) or target == null or target is Dictionary:
+		return null
+	var target_distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
+	if target_distance < spec.min_range or target_distance > spec.max_range:
 		return null
 	var occupied: Dictionary = battle.get_occupied_cells()
 	var candidates: Array[Vector2i] = []
@@ -472,7 +475,7 @@ static func rotbloom_mend(battle, enemy, _target):
 ## 空蜕之主：放置一具会占格、可被摧毁的空壳诱饵。
 static func hollow_decoy(battle, enemy, target):
 	var spec = EnemySkillCatalogScript.get_skill(&"hollow_decoy")
-	if not IntentSupportScript.charge_ready(enemy, spec):
+	if not IntentSupportScript.charge_ready(enemy, spec) or target == null or target is Dictionary:
 		return null
 	var occupied: Dictionary = battle.get_occupied_cells()
 	var candidates: Array[Vector2i] = []
@@ -538,7 +541,7 @@ static func _summer_cross_cells(battle, enemy, target, length: int) -> Array[Vec
 ## 万目花冠：阶段越高，凝视射线覆盖越广；摧毁全部眼花节点后终阶段退化为单线。
 static func thousand_gaze(battle, enemy, target):
 	var spec = EnemySkillCatalogScript.get_skill(&"thousand_gaze")
-	if not IntentSupportScript.charge_ready(enemy, spec):
+	if target == null or target is Dictionary or not IntentSupportScript.charge_ready(enemy, spec):
 		return null
 	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
 	if distance < spec.min_range or distance > spec.max_range:
@@ -563,7 +566,7 @@ static func thousand_gaze(battle, enemy, target):
 ## 万物归根：根系蔓延随阶段扩大，并留下短暂根蚀地格。
 static func root_spread(battle, enemy, target):
 	var spec = EnemySkillCatalogScript.get_skill(&"root_spread")
-	if not IntentSupportScript.charge_ready(enemy, spec):
+	if target == null or target is Dictionary or not IntentSupportScript.charge_ready(enemy, spec):
 		return null
 	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
 	if distance < spec.min_range or distance > spec.max_range:
@@ -584,7 +587,7 @@ static func root_spread(battle, enemy, target):
 ## 逆生之日：阶段越高，逆生攻击覆盖越广；其范围与预告共用同一份格子快照。
 static func reversed_sun(battle, enemy, target):
 	var spec = EnemySkillCatalogScript.get_skill(&"reversed_sun")
-	if not IntentSupportScript.charge_ready(enemy, spec):
+	if target == null or target is Dictionary or not IntentSupportScript.charge_ready(enemy, spec):
 		return null
 	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
 	if distance < spec.min_range or distance > spec.max_range:

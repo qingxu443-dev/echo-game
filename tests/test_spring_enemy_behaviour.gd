@@ -39,6 +39,7 @@ func _run() -> void:
 	_test_every_enemy_advances_or_strikes()
 	_test_summer_enemies_advance_or_strike()
 	_test_summer_signature_actions_execute()
+	_test_cicada_reposition_requires_clear_sight()
 	_test_summer_intents_cancel_when_the_source_dies()
 	_test_summer_mantis_cancels_after_target_moves()
 	_test_summer_mantis_cancels_when_its_path_is_blocked()
@@ -125,6 +126,20 @@ func _test_summer_enemies_advance_or_strike() -> void:
 				"distance=%d health=%d->%d" % [distance, start_health, hero.health])
 		battle.queue_free()
 	_check(checked == SUMMER_ARCHETYPES.size(), "all four summer archetypes are exercised")
+
+
+func _test_cicada_reposition_requires_clear_sight() -> void:
+	var battle = _spawn("summer_cicada", Vector2i(1, 3), Vector2i(5, 3))
+	battle.blocked_cells[Vector2i(4, 3)] = true
+	var enemy = battle.get_actor("summer_cicada_00")
+	var hero = battle.get_defender()
+	var path: Array[Vector2i] = PlannerScript._compute_move_path(battle, enemy, hero)
+	_check(not path.is_empty(), "a blocked cicada finds a reposition route")
+	if not path.is_empty():
+		var destination: Vector2i = path[path.size() - 1]
+		_check(GridRulesScript.has_clear_line_of_sight(destination, hero.cell, battle.blocked_cells, battle.get_sight_blockers(enemy.actor_id)),
+			"the cicada repositions to a tile with clear sight for thunder pulse")
+	battle.queue_free()
 
 
 func _test_summer_signature_actions_execute() -> void:

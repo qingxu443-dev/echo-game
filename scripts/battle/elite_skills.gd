@@ -627,11 +627,14 @@ static func reversed_sun(battle, enemy, target):
 	if not GridRulesScript.has_clear_line_of_sight(enemy.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers(enemy.actor_id)):
 		return null
 	var phase: int = _summer_boss_phase(enemy)
+	var form: int = int(state.get("molt_form", 0))
 	var cells: Array[Vector2i] = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)
-	if phase == 2:
+	if phase == 1 and form % 2 == 1:
 		cells = _summer_cross_cells(battle, enemy, target, 3)
+	elif phase == 2:
+		cells = _summer_cross_cells(battle, enemy, target, 3 if form % 2 == 0 else 5)
 	elif phase == 3:
-		cells = _summer_cross_cells(battle, enemy, target, 5)
+		cells = _summer_cross_cells(battle, enemy, target, 5 if form % 2 == 0 else 3)
 	var damage_multiplier: float = spec.damage_multiplier * (1.0 if phase == 1 else (0.9 if phase == 2 else 1.1))
 	if bool(state.get("molt_core_destroyed", false)):
 		damage_multiplier *= 0.65

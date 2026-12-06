@@ -634,7 +634,7 @@ static func root_spread(battle, enemy, target):
 		return null
 	if not GridRulesScript.has_clear_line_of_sight(enemy.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers(enemy.actor_id)):
 		return null
-	var phase: int = _summer_boss_phase(enemy)
+	var phase: int = _summer_boss_phase(battle, enemy)
 	var cells: Array[Vector2i] = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)
 	if phase == 2:
 		# A nearby defeated enemy is food. If there is no remains in the
@@ -687,7 +687,7 @@ static func reversed_sun(battle, enemy, target):
 		return null
 	if not GridRulesScript.has_clear_line_of_sight(enemy.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers(enemy.actor_id)):
 		return null
-	var phase: int = _summer_boss_phase(enemy)
+	var phase: int = _summer_boss_phase(battle, enemy)
 	var form: int = int(state.get("molt_form", 0))
 	var cells: Array[Vector2i] = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)
 	if phase == 1 and form % 2 == 1:

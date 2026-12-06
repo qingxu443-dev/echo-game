@@ -44,6 +44,7 @@ func _run() -> void:
 	_test_summer_elite_object_caps()
 	_test_rotbloom_wither_recoil()
 	_test_hollow_molt_requires_decoy_and_telegraphs_landing_area()
+	_test_summer_boss_controller_skill_loops()
 	_test_summer_group_pressure_is_visible()
 	_test_s004_two_cicadas_apply_two_real_pulses()
 	_test_s004_real_catalog_board_produces_two_pulse_telegraphs()
@@ -1273,6 +1274,114 @@ func _test_move_steps_must_be_positive() -> void:
 	_check(definition.is_valid(), "the default movement budget is valid")
 	definition.tier = 3
 	_check(not definition.is_valid(), "a tier outside ordinary/elite/boss is invalid")
+
+
+## Summer bosses must exercise their controller-created battle state,
+## dedicated skill planners and production intent resolver.
+func _begin_summer_boss_fight(encounter_id: StringName):
+	var definition = SpringEncounterCatalogScript.build(encounter_id, [])
+	var battle = ControllerScript.new()
+	root.add_child(battle)
+	var started: bool = battle.start_encounter(
+		definition.player_cell, definition.enemy_cells, definition.obstacles,
+		definition.enemy_archetypes, definition.character_ids,
+		definition.ally_cells, definition.chest_items, definition.ward_nodes
+	)
+	_check(started, "%s summer boss encounter starts from the production catalog" % String(encounter_id))
+	return battle
+
+
+func _move_summer_boss_target_into_range(battle, boss) -> void:
+	var hero = battle.get_defender()
+	var candidates: Array[Vector2i] = [
+		boss.cell + Vector2i(0, 2), boss.cell + Vector2i(2, 0),
+		boss.cell + Vector2i(0, -2), boss.cell + Vector2i(-2, 0),
+	]
+	for cell in candidates:
+		if not GridRulesScript.is_inside_bounds(cell, battle.grid_size):
+			continue
+		var occupied: Dictionary = battle.get_occupied_cells(hero.actor_id)
+		if occupied.has(cell) or battle.blocked_cells.has(cell):
+			continue
+		hero.cell = cell
+		return
+
+
+func _summer_owned_node_count(battle, owner_id: String, kind: String) -> int:
+	var count := 0
+	for beacon in battle.beacons.values():
+		if str(beacon.get("owner_id", "")) == owner_id and str(beacon.get("kind", "")) == kind and int(beacon.get("health", 0)) > 0:
+			count += 1
+	return count
+
+
+func _test_summer_boss_controller_skill_loops() -> void:
+	var eyes = _begin_summer_boss_fight(&"boss_thousand_eyes_crown")
+	var eye_boss = eyes.get_actor("boss_thousand_eyes_crown_00")
+	_check(eye_boss != null, "thousand-eyes boss is deployed")
+	if eye_boss != null:
+		_check(_summer_owned_node_count(eyes, eye_boss.actor_id, "summer_eye_node") == 3, "thousand-eyes deploys all three eye nodes")
+		_move_summer_boss_target_into_range(eyes, eye_boss)
+		eye_boss.skill_charge = eye_boss.skill_charge_max
+		var gaze = EliteSkillsScript.thousand_gaze(eyes, eye_boss, eyes.get_defender())
+		_check(gaze != null and gaze.action_id == "thousand_gaze", "thousand-eyes planner produces its dedicated gaze intent")
+		if gaze != null:
+			_check(gaze.target_mode == BattleIntentScript.TargetMode.AREA_LOCKED and not gaze.affected_cells.is_empty(), "gaze telegraph locks a visible area")
+			var before: int = eyes.get_defender().health
+			eyes.phase = eyes.BattlePhase.ENEMY
+			eyes.intents = [gaze]
+			ResolverScript.resolve_one_active(eyes)
+			_check(gaze.state == BattleIntentScript.IntentState.RESOLVED, "gaze resolves through the production intent resolver")
+			_check(eyes.get_defender().health < before, "gaze damages the player inside its telegraphed area")
+	eyes.queue_free()
+
+	var roots = _begin_summer_boss_fight(&"boss_return_to_root")
+	var root_boss = roots.get_actor("boss_return_to_root_00")
+	_check(root_boss != null, "return-to-root boss is deployed")
+	if root_boss != null:
+		_check(_summer_owned_node_count(roots, root_boss.actor_id, "summer_flower_node") == 1, "root boss deploys its flower node")
+		_check(_summer_owned_node_count(roots, root_boss.actor_id, "summer_rot_node") == 1, "root boss deploys its rot node")
+		_check(_summer_owned_node_count(roots, root_boss.actor_id, "summer_mycelium_node") == 1, "root boss deploys its mycelium node")
+		_move_summer_boss_target_into_range(roots, root_boss)
+		root_boss.skill_charge = root_boss.skill_charge_max
+		var state: Dictionary = roots.summer_content_state
+		state["phase"] = 2
+		roots.summer_content_state = state
+		var spread = EliteSkillsScript.root_spread(roots, root_boss, roots.get_defender())
+		_check(spread != null and spread.action_id == "root_spread", "root boss phase-two planner creates a root-spread pulse")
+		if spread != null:
+			_check(spread.damage_type == "magical" and spread.target_mode == BattleIntentScript.TargetMode.AREA_LOCKED, "empty remains patch becomes a telegraphed magical pulse")
+			var before: int = roots.get_defender().health
+			roots.phase = roots.BattlePhase.ENEMY
+			roots.intents = [spread]
+			ResolverScript.resolve_one_active(roots)
+			_check(spread.state == BattleIntentScript.IntentState.RESOLVED, "root spread resolves through the production intent resolver")
+			_check(roots.get_defender().health < before, "root spread pulse damages the marked player")
+	roots.queue_free()
+
+	var sun = _begin_summer_boss_fight(&"boss_reversed_sun")
+	var sun_boss = sun.get_actor("boss_reversed_sun_00")
+	_check(sun_boss != null, "reversed-sun boss is deployed")
+	if sun_boss != null:
+		_move_summer_boss_target_into_range(sun, sun_boss)
+		sun_boss.skill_charge = sun_boss.skill_charge_max
+		var state: Dictionary = sun.summer_content_state
+		state["reversed_stacks"] = 2
+		sun.summer_content_state = state
+		var eclipse = EliteSkillsScript.reversed_sun(sun, sun_boss, sun.get_defender())
+		_check(eclipse != null and eclipse.action_id == "reversed_sun", "reversed-sun planner creates its dedicated attack")
+		if eclipse != null:
+			_check(eclipse.target_mode == BattleIntentScript.TargetMode.AREA_LOCKED and not eclipse.affected_cells.is_empty(), "reversed-sun telegraph locks its transformed area")
+			sun.phase = sun.BattlePhase.ENEMY
+			sun.intents = [eclipse]
+			ResolverScript.resolve_one_active(sun)
+			_check(eclipse.state == BattleIntentScript.IntentState.RESOLVED, "reversed-sun attack resolves through the production intent resolver")
+			_check(int(sun.summer_content_state.get("reversed_stacks", 0)) == 3 and bool(sun.summer_content_state.get("molt_pending", false)), "third attack queues the visible transformation")
+			sun.turn_number += 1
+			SummerEnemyResolverScript.reveal_pending_molt(sun)
+			_check(bool(sun.summer_content_state.get("molt_core_spawned", false)), "the next player window reveals the transformation core")
+			_check(_summer_owned_node_count(sun, sun_boss.actor_id, "summer_molt_core") == 1, "the transformation core is a destructible owned board object")
+	sun.queue_free()
 
 
 func _test_summer_elite_object_caps() -> void:

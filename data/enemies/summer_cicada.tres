@@ -6,6 +6,8 @@
 script = ExtResource("1_def")
 archetype_id = &"summer_cicada"
 display_name_zh = "雷鸣蝉"
+lore_zh = "栖于热风中的雷鸣蝉，以回声聚集电势。"
+mechanics_zh = "充能后会释放雷鸣脉冲；击杀或打断其行动可阻止蓄势。"
 glyph = "蝉"
 health = 1750
 attack = 950

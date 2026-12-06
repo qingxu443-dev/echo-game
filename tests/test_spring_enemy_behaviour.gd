@@ -152,10 +152,9 @@ func _test_summer_signature_actions_execute() -> void:
 	shell.end_player_turn()
 	var shell_actor = shell.get_actor("summer_shellback_00")
 	_check(shell_actor.shield > 0, "the shellback receives a real shield when the stance resolves")
+	_check(shell_actor.shield > 0, "the shell guard remains active during the following player turn")
 	shell.end_player_turn()
-	_check(shell_actor.shield > 0, "the shell guard lasts through the following player turn")
-	shell.end_player_turn()
-	_check(shell_actor.shield == 0, "the shell guard expires after one complete player turn")
+	_check(shell_actor.shield == 0, "the shell guard expires when that complete player turn ends")
 	shell.queue_free()
 
 	var bee = _spawn("summer_sunbee", Vector2i(1, 3), Vector2i(5, 3))

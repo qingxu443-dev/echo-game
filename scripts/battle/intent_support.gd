@@ -275,10 +275,16 @@ static func _find_ranged_detour_path(
 	var start: Vector2i = enemy.cell
 	var queue: Array[Vector2i] = [start]
 	var came_from := {start: start}
+	var distance_from_start := {start: 0}
 	var goal_cell := start
 	var found := false
 	while not queue.is_empty():
 		var cur: Vector2i = queue.pop_front()
+		# A valid firing tile beyond this actor's movement budget is not a
+		# valid destination for THIS turn. Returning only the first max_steps
+		# of its route would stop on an occluded intermediate tile.
+		if int(distance_from_start[cur]) > max_steps:
+			continue
 		if cur != start and not reserved_cells.has(cur):
 			var dist: int = maxi(absi(cur.x - target.cell.x), absi(cur.y - target.cell.y)) if require_line else GridRulesScript.manhattan_distance(cur, target.cell)
 			if dist >= eff_min and dist <= max_range:
@@ -299,6 +305,7 @@ static func _find_ranged_detour_path(
 			if battle.blocked_cells.has(nxt) or occupied.has(nxt) or came_from.has(nxt):
 				continue
 			came_from[nxt] = cur
+			distance_from_start[nxt] = int(distance_from_start[cur]) + 1
 			queue.append(nxt)
 	if not found:
 		return []

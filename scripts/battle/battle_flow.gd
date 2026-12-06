@@ -266,6 +266,7 @@ static func start_enemy_phase_stepped(battle) -> bool:
 	battle.ap.clear()
 	TacticalPressureScript.reset_turn_tolerance(battle)
 	battle.phase = battle.BattlePhase.ENEMY
+	SummerEnemyResolverScript.begin_enemy_phase(battle)
 	battle._emit_event("turn_ended", battle.active_character_id, "", "turn=%d" % battle.turn_number, {"ap_remaining": ap_remaining})
 	return true
 
@@ -380,6 +381,7 @@ static func end_player_turn(battle) -> bool:
 	battle.ap.clear()
 	TacticalPressureScript.reset_turn_tolerance(battle)
 	battle.phase = battle.BattlePhase.ENEMY
+	SummerEnemyResolverScript.begin_enemy_phase(battle)
 	battle._emit_event("turn_ended", battle.active_character_id, "", "turn=%d" % battle.turn_number, {"ap_remaining": ap_remaining})
 	IntentResolverScript.resolve_phase(battle)
 	return true
@@ -421,6 +423,7 @@ static func begin_player_turn(battle) -> void:
 	if expired_statuses > 0:
 		battle._emit_event("statuses_expired", "", "", "boundary=player_phase_start count=%d" % expired_statuses)
 	battle.turn_number += 1
+	SummerEnemyResolverScript.expire_links(battle)
 	SupplyFoodEffects.tick(battle)
 	battle.ap.reset()
 	_expire_enemy_stance_shields(battle)

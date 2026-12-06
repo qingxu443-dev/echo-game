@@ -253,6 +253,12 @@ func _test_s005_one_ap_move_does_not_break_two_actor_locks() -> void:
 	var bee_b = battle.get_actor("summer_sunbee_02")
 	_check(bee_a.lock_target_id == hero_id and bee_b.lock_target_id == hero_id,
 		"S005 both actor locks survive the mark phase")
+	var shot_a = _intent_for_actor(battle, "summer_sunbee_01")
+	var shot_b = _intent_for_actor(battle, "summer_sunbee_02")
+	_check(shot_a != null and shot_a.action_id == "sun_pierce",
+		"S005 first bee telegraphs its tracking shot for the response turn")
+	_check(shot_b != null and shot_b.action_id == "sun_pierce",
+		"S005 second bee telegraphs its tracking shot for the response turn")
 
 	var one_step: Array[Vector2i] = [Vector2i(2, 3)]
 	var moved: bool = battle.request_player_move(one_step)
@@ -261,8 +267,12 @@ func _test_s005_one_ap_move_does_not_break_two_actor_locks() -> void:
 	var before: int = hero.health
 	battle.end_player_turn()
 	_check(hero.health < before,
-		"S005 at least one tracking shot still hits after a one-AP move",
+		"S005 tracking shots still hit after a one-AP move",
 		"health=%d->%d" % [before, hero.health])
+	_check(shot_a != null and shot_a.state == BattleIntentScript.IntentState.RESOLVED,
+		"S005 first tracking shot resolves against the moved actor")
+	_check(shot_b != null and shot_b.state == BattleIntentScript.IntentState.RESOLVED,
+		"S005 second tracking shot resolves against the moved actor")
 	_check(bee_a.lock_target_id.is_empty() and bee_b.lock_target_id.is_empty(),
 		"S005 each resolved or broken shot clears its own lock")
 	battle.queue_free()

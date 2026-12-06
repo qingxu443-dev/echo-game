@@ -214,7 +214,8 @@ func _test_s004_real_catalog_board_produces_two_pulse_telegraphs() -> void:
 	if not started:
 		battle.queue_free()
 		return
-	battle.beacons.clear()
+	# Keep the production encounter chests: they are real sight blockers and
+	# must participate in the cicadas' approach and telegraph planning.
 	_check(
 		definition.enemy_cells == [Vector2i(3, 0), Vector2i(2, 0), Vector2i(4, 0)],
 		"S004 keeps its deterministic back-rank deployment slots",

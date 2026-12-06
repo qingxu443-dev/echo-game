@@ -41,6 +41,7 @@ func _run() -> void:
 	_test_summer_enemies_advance_or_strike()
 	_test_summer_signature_actions_execute()
 	_test_summer_elite_object_caps()
+	_test_rotbloom_wither_recoil()
 	_test_summer_group_pressure_is_visible()
 	_test_s004_two_cicadas_apply_two_real_pulses()
 	_test_s004_real_catalog_board_produces_two_pulse_telegraphs()
@@ -1322,3 +1323,37 @@ func _test_summer_elite_object_caps() -> void:
 			decoy_count += 1
 	_check(decoy_count == 2, "the hollow molt's live decoy count remains exactly two")
 	decoy_battle.queue_free()
+
+
+func _test_rotbloom_wither_recoil() -> void:
+	var battle = _spawn_group(
+		[Vector2i(6, 3), Vector2i(5, 2)],
+		["summer_elite_rotbloom_matriarch", "summer_shellback"]
+	)
+	var matriarch = battle.get_actor("summer_elite_rotbloom_matriarch_00")
+	var linked = battle.get_actor("summer_shellback_01")
+	_check(matriarch != null and linked != null, "rotbloom recoil test creates a matriarch and linked ally")
+	if matriarch == null or linked == null:
+		battle.queue_free()
+		return
+	var hero = battle.get_defender()
+	battle.summer_content_state = {
+		"mycelium_links": {
+			String(matriarch.actor_id): {"actor_ids": [String(linked.actor_id)], "expires_turn": battle.turn_number + 2}
+		},
+		"rotbloom_heals": {String(matriarch.actor_id): 0},
+		"wither_recoil_pending": [],
+	}
+	linked.health = 1
+	battle._apply_damage(String(linked.actor_id), 999999, String(hero.actor_id), "test_kill_linked_ally", "physical")
+	var queued: Array = battle.summer_content_state.get("wither_recoil_pending", [])
+	_check(linked.is_defeated(), "the linked ally is defeated by the player's attack")
+	_check(queued.has(String(matriarch.actor_id)), "defeating a linked ally queues one delayed wither recoil")
+	var before: int = matriarch.health
+	SummerEnemyResolverScript.begin_enemy_phase(battle)
+	_check(matriarch.health < before, "the next enemy-phase boundary damages the living matriarch")
+	_check(int(battle.summer_content_state.get("rotbloom_heals", {}).get(String(matriarch.actor_id), 0)) == 1,
+		"the recoil consumes one of the matriarch's three healing uses")
+	_check(battle.summer_content_state.get("wither_recoil_pending", []).is_empty(),
+		"the pending recoil is consumed exactly once")
+	battle.queue_free()

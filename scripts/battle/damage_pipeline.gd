@@ -163,6 +163,7 @@ static func apply(
 		for intent in battle.intents:
 			if intent.source_actor_id == target_actor_id and intent.intent_id != resolving_intent_id:
 				intent.cancel("source_defeated")
+		SummerEnemyResolverScript.on_linked_ally_defeated(battle, target)
 		battle._emit_event("actor_defeated", target_actor_id, "", "enemy", {
 			"had_oathkeeper_mark": had_oathkeeper_mark,
 			"had_chain_mark": had_chain_mark,

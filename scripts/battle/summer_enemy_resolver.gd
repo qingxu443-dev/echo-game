@@ -105,28 +105,26 @@ static func on_enemy_hit(battle, enemy) -> void:
 	var state: Dictionary = battle.summer_content_state
 	if String(state.get("boss_id", "")) != String(enemy.actor_id):
 		return
-	var target_phase: int = boss_phase(enemy)
+	var next_phase: int = boss_phase(enemy)
 	var old_phase: int = int(state.get("phase", 1))
-	if target_phase <= old_phase:
+	if next_phase <= old_phase:
 		return
+	state["phase"] = next_phase
+	battle.summer_content_state = state
 	var labels: Dictionary = {
 		"boss_thousand_eyes_crown": {2: "百目齐开", 3: "无法闭合"},
 		"boss_return_to_root": {2: "腐殖循环", 3: "万物归根"},
 		"boss_reversed_sun": {2: "逆光蜕皮", 3: "日落倒悬"},
 	}
-	for next_phase in range(old_phase + 1, target_phase + 1):
-		state["phase"] = next_phase
-		battle.summer_content_state = state
-		var phase_name: String = str(labels.get(String(enemy.archetype), {}).get(next_phase, "阶段变化"))
-		battle._emit_event("summer_boss_phase_changed", enemy.actor_id, "",
-			"phase=%d label=%s health=%d/%d" % [next_phase, phase_name, enemy.health, enemy.max_health],
-			{"phase": next_phase, "phase_name": phase_name})
-		if String(enemy.archetype) == "boss_return_to_root" and _has_node(battle, enemy.actor_id, "summer_mycelium_node"):
-			var healed: int = mini(enemy.max_health - enemy.health, roundi(float(enemy.max_health) * 0.04))
-			if healed > 0:
-				enemy.health += healed
-				battle._emit_event("summer_root_phase_heal", enemy.actor_id, enemy.actor_id,
-					"healed=%d" % healed, {"healed": healed})
+	var phase_name: String = str(labels.get(String(enemy.archetype), {}).get(next_phase, "阶段变化"))
+	battle._emit_event("summer_boss_phase_changed", enemy.actor_id, "",
+		"phase=%d label=%s health=%d/%d" % [next_phase, phase_name, enemy.health, enemy.max_health],
+		{"phase": next_phase, "phase_name": phase_name})
+	if String(enemy.archetype) == "boss_return_to_root" and _has_node(battle, enemy.actor_id, "summer_mycelium_node"):
+		var healed: int = mini(enemy.max_health - enemy.health, roundi(float(enemy.max_health) * 0.04))
+		if healed > 0:
+			enemy.health += healed
+			battle._emit_event("summer_root_phase_heal", enemy.actor_id, enemy.actor_id, "healed=%d" % healed, {"healed": healed})
 
 
 static func _has_node(battle, owner_id: String, kind: String) -> bool:
@@ -155,6 +153,39 @@ static func expire_links(battle) -> void:
 		battle._emit_event("summer_mycelium_link_expired", owner_id, "", "reason=duration")
 	state["mycelium_links"] = links
 	battle.summer_content_state = state
+
+
+static func on_linked_ally_defeated(battle, target) -> void:
+	if target == null:
+		return
+	var state: Dictionary = battle.summer_content_state
+	var links: Dictionary = state.get("mycelium_links", {})
+	var pending: Array = state.get("wither_recoil_pending", [])
+	var changed := false
+	for owner_id in links.keys():
+		var entry = links[owner_id]
+		var linked_ids: Array = entry.get("actor_ids", []) if entry is Dictionary else entry
+		if not linked_ids.has(String(target.actor_id)):
+			continue
+		var owner = battle.actors.get(String(owner_id))
+		if owner != null and owner.is_alive() and String(owner.archetype) == "summer_elite_rotbloom_matriarch":
+			if not pending.has(String(owner_id)):
+				pending.append(String(owner_id))
+			linked_ids.erase(String(target.actor_id))
+			if linked_ids.is_empty():
+				links.erase(owner_id)
+			elif entry is Dictionary:
+				entry["actor_ids"] = linked_ids
+				links[owner_id] = entry
+			else:
+				links[owner_id] = linked_ids
+			changed = true
+	if changed:
+		state["mycelium_links"] = links
+		state["wither_recoil_pending"] = pending
+		battle.summer_content_state = state
+		battle._emit_event("summer_wither_recoil_queued", String(target.actor_id), "",
+			"next_enemy_phase=true", {"defeated_linked_actor_id": String(target.actor_id)})
 
 
 static func on_linked_ally_damaged(battle, target, applied: int, attacker) -> void:

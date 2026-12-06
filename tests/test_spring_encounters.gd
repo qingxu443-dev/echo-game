@@ -20,6 +20,8 @@ const EnemySkillCatalogScript = preload("res://scripts/battle/enemy_skill_catalo
 const EliteSkillsScript = preload("res://scripts/battle/elite_skills.gd")
 const SummerEnemyResolverScript = preload("res://scripts/battle/summer_enemy_resolver.gd")
 const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
+const IntentResolverScript = preload("res://scripts/battle/intent_resolver.gd")
+const HazardFieldScript = preload("res://scripts/battle/hazard_field.gd")
 
 
 func _run() -> void:
@@ -524,6 +526,14 @@ func _test_summer_boss_nodes_and_phase_changes() -> void:
 			root_boss.skill_charge = root_boss.skill_charge_max
 			var root_pulse = EliteSkillsScript.root_spread(root_battle, root_boss, hero)
 			_check(root_pulse != null and root_pulse.action_id == "root_spread" and root_pulse.damage_type == "magical", "phase two without remains uses the weaker magical pulse")
+			root_boss.health = roundi(float(root_boss.max_health) * 0.30)
+			SummerEnemyResolverScript.on_enemy_hit(root_battle, root_boss)
+			root_boss.skill_charge = root_boss.skill_charge_max
+			var final_roots = EliteSkillsScript.root_spread(root_battle, root_boss, hero)
+			_check(final_roots != null and final_roots.hazard_kind == "summer_root_rot" and not final_roots.hazard_cells.is_empty(), "phase three previews a temporary root-rot ground hazard")
+			if final_roots != null:
+				IntentResolverScript._area_attack(root_battle, final_roots)
+				_check(HazardFieldScript.cells_of_kind(root_battle, "summer_root_rot").size() > 0, "phase three creates the visible root-rot hazard")
 		root_battle.queue_free()
 
 	var sun_battle = _start_summer_test_battle(&"boss_reversed_sun")

@@ -163,7 +163,7 @@ func _test_summer_group_pressure_is_visible() -> void:
 	_check(marked_count == 2, "S005 both marks persist independently after resolution", "marked=%d" % marked_count)
 	bees.queue_free()
 
-	var cicadas = _spawn_group([Vector2i(1, 3), Vector2i(5, 3)], ["summer_cicada", "summer_cicada"])
+	var cicadas = _spawn_group([Vector2i(1, 6), Vector2i(5, 6)], ["summer_cicada", "summer_cicada"])
 	_fill_enemy_charges(cicadas)
 	var pulse_a = _intent_for_actor(cicadas, "summer_cicada_00")
 	var pulse_b = _intent_for_actor(cicadas, "summer_cicada_01")

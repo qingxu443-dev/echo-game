@@ -76,7 +76,7 @@ static func resolve_one_active(battle) -> bool:
 			"root_seed", "hollow_decoy", "crown_ward", "mycelium_link", "rotbloom_mend":
 				SummerEnemyResolverScript.resolve_special(battle, intent)
 			"thorn_gore", "molt_lunge":
-				_actor_locked_attack(battle, intent)
+				_shadow_raid(battle, intent)
 			"thousand_gaze", "root_spread", "reversed_sun":
 				_area_attack(battle, intent)
 			"lock_on", "sun_mark":

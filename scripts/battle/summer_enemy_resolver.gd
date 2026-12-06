@@ -349,6 +349,7 @@ static func on_boss_attack_resolved(battle, boss, action_id: String) -> void:
 		battle._emit_event("summer_reversed_sun_weakened", boss.actor_id, "", "core_break_consumed=true")
 	var stacks: int = int(state.get("reversed_stacks", 0)) + 1
 	state["reversed_stacks"] = stacks
+	battle._emit_event("summer_reversed_stack_changed", boss.actor_id, "", "stacks=%d/3" % mini(stacks, 3), {"stacks": mini(stacks, 3)})
 	if stacks >= 3 and not bool(state.get("molt_pending", false)):
 		state["molt_pending"] = true
 		battle._emit_event("summer_reversed_molt_telegraph", boss.actor_id, "",
@@ -403,6 +404,7 @@ static func resolve_reversed_molt(battle, intent) -> void:
 	state["molt_pending"] = false
 	state["molt_core_spawned"] = false
 	state["reversed_stacks"] = 0
+	battle._emit_event("summer_reversed_stack_changed", boss.actor_id, "", "stacks=0/3", {"stacks": 0})
 	state["molt_form"] = int(state.get("molt_form", 0)) + 1
 	battle.summer_content_state = state
 	boss.skill_charge = 0

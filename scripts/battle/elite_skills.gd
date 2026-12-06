@@ -573,6 +573,25 @@ static func _summer_cross_cells(battle, enemy, target, length: int) -> Array[Vec
 
 
 ## 万目花冠：阶段越高，凝视射线覆盖越广；摧毁全部眼花节点后终阶段退化为单线。
+static func _summer_straight_line(start_cell: Vector2i, target_cell: Vector2i, battle) -> Array[Vector2i]:
+	var delta: Vector2i = target_cell - start_cell
+	var dx: int = absi(delta.x)
+	var dy: int = absi(delta.y)
+	if start_cell == target_cell or (dx != 0 and dy != 0 and dx != dy):
+		return []
+	var step := Vector2i(signi(delta.x), signi(delta.y))
+	var cells: Array[Vector2i] = []
+	var cursor: Vector2i = start_cell + step
+	while cursor != target_cell:
+		if not GridRulesScript.is_inside_bounds(cursor, battle.grid_size) or battle.blocked_cells.has(cursor):
+			return []
+		cells.append(cursor)
+		cursor += step
+	if GridRulesScript.is_inside_bounds(target_cell, battle.grid_size):
+		cells.append(target_cell)
+	return cells
+
+
 static func thousand_gaze(battle, enemy, target):
 	var spec = EnemySkillCatalogScript.get_skill(&"thousand_gaze")
 	if target == null or target is Dictionary or not IntentSupportScript.charge_ready(enemy, spec):
@@ -580,48 +599,56 @@ static func thousand_gaze(battle, enemy, target):
 	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
 	if distance < spec.min_range or distance > spec.max_range:
 		return null
-	if not GridRulesScript.has_clear_line_of_sight(enemy.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers(enemy.actor_id)):
+	var blockers: Dictionary = battle.get_sight_blockers(enemy.actor_id)
+	if not GridRulesScript.has_clear_line_of_sight(enemy.cell, target.cell, battle.blocked_cells, blockers):
 		return null
 	var phase: int = _summer_boss_phase(battle, enemy)
-	var cells: Array[Vector2i] = []
+	var primary_cells: Array[Vector2i] = _summer_straight_line(enemy.cell, target.cell, battle)
+	if primary_cells.is_empty():
+		return null
+	var cells: Array[Vector2i] = primary_cells.duplicate()
 	var secondary_cells: Array[Vector2i] = []
-	var eyes_alive: int = 0
+	var eyes: Array[Vector2i] = []
 	for cell in battle.beacons:
-		if str(battle.beacons[cell].get("kind", "")) == "summer_eye_node" and int(battle.beacons[cell].get("health", 0)) > 0:
-			eyes_alive += 1
-	var forward := Vector2i(signi(target.cell.x - enemy.cell.x), signi(target.cell.y - enemy.cell.y))
-	if forward == Vector2i.ZERO:
-		forward = Vector2i.DOWN
-	var side := Vector2i(-forward.y, forward.x)
-	if phase == 1:
-		cells = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)
-	elif phase == 2 and eyes_alive > 0:
-		cells = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)
-		for offset in [-1, 0, 1]:
-			var cell: Vector2i = target.cell + forward * offset
-			if GridRulesScript.is_inside_bounds(cell, battle.grid_size) and not battle.blocked_cells.has(cell) and not cells.has(cell):
-				secondary_cells.append(cell)
-		cells.append_array(secondary_cells)
-	elif phase == 3 and eyes_alive > 0:
-		cells = [target.cell]
-		for direction in [forward, side]:
-			for offset in [-2, -1, 1, 2]:
-				var cell: Vector2i = target.cell + direction * offset
-				if GridRulesScript.is_inside_bounds(cell, battle.grid_size) and not battle.blocked_cells.has(cell) and not cells.has(cell):
+		var beacon: Dictionary = battle.beacons[cell]
+		if str(beacon.get("kind", "")) == "summer_eye_node" and int(beacon.get("health", 0)) > 0:
+			eyes.append(cell)
+	eyes.sort_custom(func(a, b):
+		return GridRulesScript.manhattan_distance(a, target.cell) < GridRulesScript.manhattan_distance(b, target.cell)
+	)
+	if phase == 2 and not eyes.is_empty():
+		for eye_cell in eyes:
+			if not GridRulesScript.has_clear_line_of_sight(eye_cell, target.cell, battle.blocked_cells, blockers):
+				continue
+			var refracted: Array[Vector2i] = _summer_straight_line(eye_cell, target.cell, battle)
+			for cell in refracted:
+				if not cells.has(cell):
 					secondary_cells.append(cell)
-		cells.append_array(secondary_cells)
-	else:
-		cells = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)
+					cells.append(cell)
+			if not secondary_cells.is_empty():
+				var intent := BattleIntentScript.new(
+					IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "thousand_gaze",
+					BattleIntentScript.TargetMode.AREA_LOCKED, "", target.cell, cells,
+					IntentSupportScript.signature_damage(enemy, 0.75), spec.execution_priority, spec.damage_type
+				)
+				intent.metadata["secondary_cells"] = secondary_cells
+				intent.metadata["secondary_damage"] = IntentSupportScript.signature_damage(enemy, 0.45)
+				intent.metadata["refraction_source_cell"] = eye_cell
+				return intent
+	elif phase == 3 and not eyes.is_empty():
+		cells = _summer_cross_cells(battle, enemy, target, 5)
+		for cell in cells:
+			if cell != target.cell:
+				secondary_cells.append(cell)
 	var primary_multiplier: float = 0.75 if phase <= 2 else 0.9
-	var damage := IntentSupportScript.signature_damage(enemy, primary_multiplier)
 	var intent := BattleIntentScript.new(
 		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "thousand_gaze",
-		BattleIntentScript.TargetMode.AREA_LOCKED, "", target.cell, cells, damage, spec.execution_priority, spec.damage_type
+		BattleIntentScript.TargetMode.AREA_LOCKED, "", target.cell, cells,
+		IntentSupportScript.signature_damage(enemy, primary_multiplier), spec.execution_priority, spec.damage_type
 	)
 	if not secondary_cells.is_empty():
-		var secondary_multiplier: float = 0.45 if phase == 2 else 0.55
 		intent.metadata["secondary_cells"] = secondary_cells
-		intent.metadata["secondary_damage"] = IntentSupportScript.signature_damage(enemy, secondary_multiplier)
+		intent.metadata["secondary_damage"] = IntentSupportScript.signature_damage(enemy, 0.55)
 	return intent
 
 ## 万物归根：根系蔓延随阶段扩大，并留下短暂根蚀地格。

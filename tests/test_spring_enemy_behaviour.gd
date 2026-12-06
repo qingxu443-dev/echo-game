@@ -219,7 +219,6 @@ func _test_summer_intents_cancel_when_the_source_dies() -> void:
 		battle._apply_damage(source.actor_id, 999999, hero.actor_id, "test_kill", "physical")
 		_check(source.is_defeated(), "%s is actually defeated before resolution" % case["archetype"])
 		battle.intents = [intent]
-		battle.intents = [intent]
 		ResolverScript.resolve_one_active(battle)
 		_check(intent.state == BattleIntentScript.IntentState.CANCELED and intent.cancel_reason == "source_defeated",
 			"%s signature action cancels when its source dies" % case["archetype"])

@@ -268,6 +268,68 @@ func _test_s004_real_catalog_board_produces_two_pulse_telegraphs() -> void:
 	)
 	battle.queue_free()
 
+## S005 uses the production deployment, obstacles and relic chests. The first
+## bee marks from the back rank while the second advances into a firing lane.
+func _test_s005_real_catalog_board_preserves_bee_mark_and_advance() -> void:
+	var definition = SpringEncounterCatalogScript.build(&"S005", ["sevrin"])
+	_check(definition != null and definition.is_valid(), "S005 builds its real encounter definition")
+	if definition == null:
+		return
+	var battle = ControllerScript.new()
+	root.add_child(battle)
+	var started: bool = battle.start_encounter(
+		definition.player_cell,
+		definition.enemy_cells,
+		definition.obstacles,
+		definition.enemy_archetypes,
+		definition.character_ids,
+		definition.ally_cells,
+		definition.chest_items,
+		definition.ward_nodes,
+		[],
+		false,
+		definition.enemy_stat_multiplier
+	)
+	_check(started, "S005 starts through the production battle controller")
+	if not started:
+		battle.queue_free()
+		return
+	_check(
+		definition.enemy_cells == [Vector2i(3, 2), Vector2i(3, 0), Vector2i(2, 0)],
+		"S005 keeps its deterministic mantis-and-two-bee deployment"
+	)
+	_check(
+		not battle.beacons.has(Vector2i(3, 1)),
+		"S005 chest placement preserves the bees' opening line of sight"
+	)
+	_fill_enemy_charges(battle)
+	var hero = battle.get_defender()
+	var hero_id: String = hero.actor_id
+	var bee_a = battle.get_actor("summer_sunbee_00")
+	var bee_b = battle.get_actor("summer_sunbee_01")
+	var mark = _intent_for_actor(battle, "summer_sunbee_00")
+	var advance = _intent_for_actor(battle, "summer_sunbee_01")
+	_check(mark != null and mark.action_id == "sun_mark",
+		"S005 first bee telegraphs its opening mark on the real board")
+	_check(advance != null and advance.action_id == "pursuit" and not advance.affected_cells.is_empty(),
+		"S005 second bee advances instead of waiting outside mark range",
+		"action=%s" % (str(advance.action_id) if advance != null else "no intent"))
+	battle.end_player_turn()
+	_check(bee_a.lock_target_id == hero_id,
+		"S005 first bee's real-board mark establishes its actor lock")
+	_check(bee_b.cell == Vector2i(3, 1),
+		"S005 second bee uses its movement budget to reach a clear firing lane",
+		"cell=%s" % str(bee_b.cell))
+	_fill_enemy_charges(battle)
+	var shot = _intent_for_actor(battle, "summer_sunbee_00")
+	var second_mark = _intent_for_actor(battle, "summer_sunbee_01")
+	_check(shot != null and shot.action_id == "sun_pierce",
+		"S005 first bee telegraphs its tracking shot on the response turn")
+	_check(second_mark != null and second_mark.action_id == "sun_mark",
+		"S005 second bee telegraphs its mark after advancing on the real board")
+	battle.queue_free()
+
+
 ## S004 pressure regression: both cicadas can place the same hero cell inside
 ## their real three-cell pulse and both hits must be resolved by the controller.
 func _test_s004_two_cicadas_apply_two_real_pulses() -> void:

@@ -423,6 +423,7 @@ static func begin_player_turn(battle) -> void:
 	if expired_statuses > 0:
 		battle._emit_event("statuses_expired", "", "", "boundary=player_phase_start count=%d" % expired_statuses)
 	battle.turn_number += 1
+	SummerEnemyResolverScript.reveal_pending_molt(battle)
 	SummerEnemyResolverScript.expire_links(battle)
 	SupplyFoodEffects.tick(battle)
 	battle.ap.reset()

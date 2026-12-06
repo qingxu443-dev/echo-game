@@ -697,6 +697,23 @@ func _test_built_boards_are_legal() -> void:
 		_check(definition.describe_layout_error().is_empty(), "%s has a self-consistent layout (%s)" % [encounter_id, definition.describe_layout_error()])
 		_check(definition.enemy_cells.size() == CatalogScript.roster_of(key).size(), "%s places one cell per enemy" % encounter_id)
 		_check(not definition.enemy_cells.has(definition.player_cell), "%s never puts an enemy on the hero" % encounter_id)
+		var occupied_footprint_cells: Dictionary = {}
+		var roster: Array[String] = CatalogScript.roster_of(key)
+		for index in range(roster.size()):
+			var enemy_definition: EnemyDefinition = EnemyCatalogScript.get_definition(roster[index])
+			var center: Vector2i = definition.enemy_cells[index]
+			var half_x: int = int(enemy_definition.footprint_size.x / 2)
+			var half_y: int = int(enemy_definition.footprint_size.y / 2)
+			for y in range(center.y - half_y, center.y + half_y + 1):
+				for x in range(center.x - half_x, center.x + half_x + 1):
+					var occupied_cell := Vector2i(x, y)
+					_check(x >= 0 and y >= 0 and x < CatalogScript.BOARD_SIZE.x and y < CatalogScript.BOARD_SIZE.y,
+						"%s keeps %s footprint inside the board" % [encounter_id, roster[index]])
+					_check(not occupied_footprint_cells.has(occupied_cell),
+						"%s has no overlapping enemy footprints at %s" % [encounter_id, str(occupied_cell)])
+					occupied_footprint_cells[occupied_cell] = true
+					_check(occupied_cell != definition.player_cell,
+						"%s does not cover the player's deployment cell" % encounter_id)
 		if key == CatalogScript.MUSHROOM_SECRET_ENCOUNTER or CatalogScript.SUMMER_BOSSES.has(key):
 			_check(definition.obstacles.is_empty(), "the large boss arena leaves obstacle cells clear")
 		else:

@@ -6,6 +6,8 @@
 script = ExtResource("1_def")
 archetype_id = &"boss_reversed_sun"
 display_name_zh = "逆生之日"
+lore_zh = "逆生之日让生命的生长与凋亡倒转。"
+mechanics_zh = "专属攻击积累逆生层数；三层后开放蜕变窗口。击破核心可削弱下一次攻击，核心此后不再生成。"
 glyph = "逆"
 footprint_size = Vector2i(3, 3)
 health = 6600

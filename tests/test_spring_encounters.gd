@@ -22,6 +22,8 @@ func _run() -> void:
 	_test_pool_sizes()
 	_test_rosters_match_the_document()
 	_test_summer_rosters_are_season_specific()
+	_test_summer_profiles_match_documented_stat_bands()
+	_test_summer_ranged_units_start_in_back_rank()
 	_test_all_summer_encounters_start_real_battles()
 	_test_every_archetype_resolves()
 	_test_elites_carry_an_elite()
@@ -96,6 +98,47 @@ func _test_summer_rosters_are_season_specific() -> void:
 	var comprehensive: Array[String] = CatalogScript.roster_of(&"S009")
 	for archetype in summer_ids:
 		_check(comprehensive.has(archetype), "S009 includes the summer archetype %s" % archetype)
+
+
+func _test_summer_profiles_match_documented_stat_bands() -> void:
+	var expected := {
+		"summer_mantis": {"health": Vector2i(1600, 1800), "attack": Vector2i(900, 1000), "defense": Vector2i(200, 260), "magic": Vector2i(140, 200), "move": 3},
+		"summer_cicada": {"health": Vector2i(1650, 1850), "attack": Vector2i(900, 980), "defense": Vector2i(180, 240), "magic": Vector2i(340, 420), "move": 2},
+		"summer_shellback": {"health": Vector2i(2000, 2300), "attack": Vector2i(780, 900), "defense": Vector2i(420, 500), "magic": Vector2i(180, 240), "move": 1},
+		"summer_sunbee": {"health": Vector2i(1350, 1550), "attack": Vector2i(1000, 1100), "defense": Vector2i(150, 210), "magic": Vector2i(220, 280), "move": 2},
+	}
+	for archetype in expected:
+		var definition: EnemyDefinition = EnemyCatalogScript.get_definition(archetype)
+		_check(definition != null, "%s has a registered EnemyDefinition" % archetype)
+		if definition == null:
+			continue
+		var bands: Dictionary = expected[archetype]
+		_check(definition.health >= bands["health"].x and definition.health <= bands["health"].y,
+			"%s health stays inside the approved band" % archetype)
+		_check(definition.attack >= bands["attack"].x and definition.attack <= bands["attack"].y,
+			"%s attack stays inside the approved band" % archetype)
+		_check(definition.defense >= bands["defense"].x and definition.defense <= bands["defense"].y,
+			"%s defense stays inside the approved band" % archetype)
+		_check(definition.magic_resistance >= bands["magic"].x and definition.magic_resistance <= bands["magic"].y,
+			"%s magic resistance stays inside the approved band" % archetype)
+		_check(definition.move_steps == bands["move"], "%s movement matches its approved role" % archetype)
+
+
+func _test_summer_ranged_units_start_in_back_rank() -> void:
+	for encounter_id in CatalogScript.SUMMER_ENCOUNTERS:
+		var definition: EncounterDefinition = CatalogScript.build(StringName(encounter_id), ["sevrin"])
+		var deepest_melee_row: int = -1
+		var ranged_rows: Array[int] = []
+		for index in range(definition.enemy_archetypes.size()):
+			var archetype: String = definition.enemy_archetypes[index]
+			var row: int = definition.enemy_cells[index].y
+			if CatalogScript.prefers_back_rank(archetype):
+				ranged_rows.append(row)
+			else:
+				deepest_melee_row = maxi(deepest_melee_row, row)
+		for row in ranged_rows:
+			_check(row < deepest_melee_row or deepest_melee_row < 0,
+				"%s places ranged Summer units behind its melee screen" % encounter_id)
 
 
 func _test_all_summer_encounters_start_real_battles() -> void:

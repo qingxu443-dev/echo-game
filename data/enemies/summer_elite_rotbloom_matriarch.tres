@@ -6,6 +6,8 @@
 script = ExtResource("1_def")
 archetype_id = &"summer_elite_rotbloom_matriarch"
 display_name_zh = "腐花母株"
+lore_zh = "以腐花和菌丝维系族群的母株。"
+mechanics_zh = "链接至多两名普通盟友；链接单位仍承受完整伤害，母株额外分担伤害并治疗。目标倒下会触发枯萎反噬。"
 glyph = "母"
 health = 3200
 attack = 760

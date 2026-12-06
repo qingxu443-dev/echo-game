@@ -214,7 +214,7 @@ func _test_summer_enemy_cells_are_reachable() -> void:
 
 
 func _summer_cell_is_reachable(start: Vector2i, goal: Vector2i, obstacles: Dictionary, occupied: Dictionary = {}) -> bool:
-	var queue: Array[Vector2i] = []
+	var queue := Array[Vector2i]()
 	queue.append(start)
 	var visited: Dictionary = {start: true}
 	var directions: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
@@ -539,7 +539,7 @@ func _test_summer_boss_nodes_and_phase_changes() -> void:
 			eye_boss.skill_charge = eye_boss.skill_charge_max
 			var phase_three = EliteSkillsScript.thousand_gaze(eyes_battle, eye_boss, hero)
 			_check(phase_three != null and phase_three.metadata.get("secondary_cells", []).size() > 0, "phase three previews a cross-shaped gaze")
-			var eye_cells: Array[Vector2i] = []
+			var eye_cells := Array[Vector2i]()
 			for cell in eyes_battle.beacons:
 				if str(eyes_battle.beacons[cell].get("kind", "")) == "summer_eye_node":
 					eye_cells.append(cell)
@@ -600,7 +600,7 @@ func _test_summer_boss_nodes_and_phase_changes() -> void:
 			if final_roots != null:
 				IntentResolverScript._area_attack(root_battle, final_roots)
 				_check(HazardFieldScript.cells_of_kind(root_battle, "summer_root_rot").size() > 0, "phase three creates the visible root-rot hazard")
-			var remaining_nodes: Array[Vector2i] = []
+			var remaining_nodes := Array[Vector2i]()
 			for cell in root_battle.beacons:
 				var kind: String = str(root_battle.beacons[cell].get("kind", ""))
 				if kind in ["summer_rot_node", "summer_mycelium_node"]:

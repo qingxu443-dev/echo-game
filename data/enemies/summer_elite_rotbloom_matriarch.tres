@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"summer_elite_rotbloom_matriarch"
+display_name_zh = "腐花母株"
+glyph = "母"
+health = 3200
+attack = 760
+defense = 300
+magic_resistance = 420
+actions = Array[StringName]([&"ward_ally", &"rot_curse", &"basic_melee", &"pursuit"])
+move_steps = 1
+tier = 1
+ward_shield = 384
+curse_defense_down = 180

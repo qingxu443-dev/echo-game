@@ -302,7 +302,7 @@ func _test_built_boards_are_legal() -> void:
 
 func _test_build_is_deterministic() -> void:
 	# A resumed run must not see a different board, so two builds have to match.
-	for encounter_id in ["B010", "E-B005", "boss_spring_echo"]:
+	for encounter_id in ["B010", "E-B005", "boss_spring_echo", "S001", "S004", "S009"]:
 		var key := StringName(encounter_id)
 		var first: EncounterDefinition = CatalogScript.build(key, ["sevrin"])
 		var second: EncounterDefinition = CatalogScript.build(key, ["sevrin"])

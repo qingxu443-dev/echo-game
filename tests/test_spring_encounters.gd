@@ -368,6 +368,16 @@ func _test_branch_king_root_seed_and_crown_ward() -> void:
 		if ward_intent != null:
 			SummerEnemyResolverScript.resolve_special(battle, ward_intent)
 			_check(ally.shield > 0, "crown ward grants its twelve-percent shield")
+	battle.beacons.clear()
+	king.cell = hero.cell + Vector2i(0, -3)
+	ally.cell = Vector2i(0, 0)
+	for actor in battle.actors.values():
+		if actor.team == "enemy" and actor != king and actor != ally:
+			actor.cell = Vector2i(7, 0)
+	king.skill_charge = king.skill_charge_max
+	var gore_intent = EliteSkillsScript.thorn_gore(battle, king, hero)
+	_check(gore_intent != null and gore_intent.move_path.size() == 2, "thorn gore plans its two-step telegraphed charge")
+	_check(gore_intent != null and gore_intent.affected_cells.has(hero.cell), "thorn gore previews the target's orthogonal landing sweep")
 	battle.queue_free()
 
 

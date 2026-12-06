@@ -122,7 +122,7 @@ func _test_summer_signature_actions_execute() -> void:
 	_check(dash != null and dash.action_id == "summer_dash", "the sun-mantis telegraphs its path raid")
 	_check(dash != null and not dash.move_path.is_empty(), "the sun-mantis telegraph includes its actual movement path")
 	var mantis_hero = mantis.get_defender()
-	var mantis_health := mantis_hero.health
+	var mantis_health: int = mantis_hero.health
 	mantis.end_player_turn()
 	_check(mantis_hero.health < mantis_health, "the telegraphed mantis raid resolves against its marked target")
 	mantis.queue_free()
@@ -168,7 +168,7 @@ func _test_summer_signature_actions_execute() -> void:
 	var shot = _intent_for_actor(bee, "summer_sunbee_00")
 	_check(shot != null and shot.action_id == "sun_pierce", "the marked target receives a separate next-turn shot telegraph")
 	var bee_hero = bee.get_defender()
-	var bee_health := bee_hero.health
+	var bee_health: int = bee_hero.health
 	bee.end_player_turn()
 	_check(bee_hero.health < bee_health, "the delayed shot resolves after the response turn")
 	bee.queue_free()

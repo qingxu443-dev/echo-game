@@ -316,10 +316,10 @@ func _test_s005_real_catalog_board_preserves_bee_mark_and_advance() -> void:
 	_fill_enemy_charges(battle)
 	var hero = battle.get_defender()
 	var hero_id: String = hero.actor_id
-	var bee_a = battle.get_actor("summer_sunbee_00")
-	var bee_b = battle.get_actor("summer_sunbee_01")
-	var mark = _intent_for_actor(battle, "summer_sunbee_00")
-	var advance = _intent_for_actor(battle, "summer_sunbee_01")
+	var bee_a = battle.get_actor("summer_sunbee_01")
+	var bee_b = battle.get_actor("summer_sunbee_02")
+	var mark = _intent_for_actor(battle, "summer_sunbee_01")
+	var advance = _intent_for_actor(battle, "summer_sunbee_02")
 	_check(mark != null and mark.action_id == "sun_mark",
 		"S005 first bee telegraphs its opening mark on the real board")
 	_check(advance != null and advance.action_id == "pursuit" and not advance.affected_cells.is_empty(),
@@ -332,8 +332,8 @@ func _test_s005_real_catalog_board_preserves_bee_mark_and_advance() -> void:
 		"S005 second bee uses its movement budget to reach a clear firing lane",
 		"cell=%s" % str(bee_b.cell))
 	_fill_enemy_charges(battle)
-	var shot = _intent_for_actor(battle, "summer_sunbee_00")
-	var second_mark = _intent_for_actor(battle, "summer_sunbee_01")
+	var shot = _intent_for_actor(battle, "summer_sunbee_01")
+	var second_mark = _intent_for_actor(battle, "summer_sunbee_02")
 	_check(shot != null and shot.action_id == "sun_pierce",
 		"S005 first bee telegraphs its tracking shot on the response turn")
 	_check(second_mark != null and second_mark.action_id == "sun_mark",

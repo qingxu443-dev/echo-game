@@ -32,6 +32,7 @@ func _run() -> void:
 	_test_all_summer_encounters_start_real_battles()
 	_test_all_summer_elite_and_boss_encounters_start_real_battles()
 	_test_summer_signature_actions_are_registered()
+	_test_branch_king_root_seed_and_crown_ward()
 	_test_matriarch_links_share_damage_and_heal()
 	_test_hollow_decoy_expires_with_a_burst()
 	_test_summer_boss_nodes_and_phase_changes()
@@ -327,6 +328,44 @@ func _test_summer_signature_actions_are_registered() -> void:
 			_check(definition.actions.has(StringName(action_id)), "%s owns %s" % [archetype, action_id])
 
 
+func _test_branch_king_root_seed_and_crown_ward() -> void:
+	var battle = _start_summer_test_battle(&"E-S001")
+	if battle == null:
+		return
+	var king = _summer_actor(battle, "summer_elite_branch_king")
+	var hero = battle.get_active_character()
+	_check(king != null and hero != null, "branch king encounter has a source and a player")
+	if king == null or hero == null:
+		battle.queue_free()
+		return
+	king.skill_charge = king.skill_charge_max
+	var root_intent = EliteSkillsScript.root_seed(battle, king, hero)
+	_check(root_intent != null, "branch king can plan a root seed in range")
+	if root_intent != null:
+		SummerEnemyResolverScript.resolve_special(battle, root_intent)
+	var root_found := false
+	for cell in battle.beacons:
+		if str(battle.beacons[cell].get("kind", "")) == "summer_root":
+			root_found = true
+			_check(battle.get_occupied_cells().has(cell), "root seed reserves its cell and blocks movement")
+			_check(not bool(battle.beacons[cell].get("blocks_sight", true)), "root seed does not block sight")
+	_check(root_found, "root seed is created as a destructible battlefield object")
+	var ally = null
+	for actor in battle.actors.values():
+		if actor.team == "enemy" and actor != king and int(actor.tier) == 0:
+			ally = actor
+			break
+	if ally != null:
+		ally.health = maxi(1, roundi(float(ally.max_health) * 0.5))
+		king.skill_charge = king.skill_charge_max
+		var ward_intent = EliteSkillsScript.crown_ward(battle, king, hero)
+		_check(ward_intent != null, "branch king can plan a crown ward for a nearby ally")
+		if ward_intent != null:
+			SummerEnemyResolverScript.resolve_special(battle, ward_intent)
+			_check(ally.shield > 0, "crown ward grants its twelve-percent shield")
+	battle.queue_free()
+
+
 func _test_matriarch_links_share_damage_and_heal() -> void:
 	var battle = _start_summer_test_battle(&"E-S003")
 	if battle == null:
@@ -384,7 +423,14 @@ func _test_hollow_decoy_expires_with_a_burst() -> void:
 			break
 	_check(decoy_cell.x >= 0, "the empty-shell decoy is placed as a destructible battlefield object")
 	if decoy_cell.x >= 0:
-		hero.cell = decoy_cell + Vector2i.UP
+		var adjacent := Vector2i(-1, -1)
+		for direction in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+			var candidate: Vector2i = decoy_cell + direction
+			if CatalogScript.BOARD_SIZE.x > candidate.x and candidate.x >= 0 and CatalogScript.BOARD_SIZE.y > candidate.y and candidate.y >= 0:
+				adjacent = candidate
+				break
+		if adjacent.x >= 0:
+			hero.cell = adjacent
 		var before: int = hero.health
 		battle.turn_number = int(battle.beacons[decoy_cell].get("expires_turn", battle.turn_number))
 		SummerEnemyResolverScript.expire_objects(battle)

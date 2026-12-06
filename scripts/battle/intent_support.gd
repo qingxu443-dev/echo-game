@@ -335,8 +335,7 @@ static func melee_tactical_path(
 	max_steps: int,
 	prefer_ortho_range2: bool,
 	reserved_cells: Dictionary = {},
-	formation: Dictionary = {},
-	strict_destination: bool = false
+	formation: Dictionary = {}
 ) -> Array[Vector2i]:
 	var occupied: Dictionary = battle.get_occupied_cells(enemy.actor_id)
 	var sight_blockers: Dictionary = battle.get_sight_blockers(enemy.actor_id)
@@ -411,7 +410,8 @@ static func ranged_reposition_path(
 	max_steps: int,
 	need_sight: bool = false,
 	reserved_cells: Dictionary = {},
-	formation: Dictionary = {}
+	formation: Dictionary = {},
+	strict_destination: bool = false
 ) -> Array[Vector2i]:
 	var occupied: Dictionary = battle.get_occupied_cells(enemy.actor_id)
 	var sight_blockers: Dictionary = battle.get_sight_blockers(enemy.actor_id)
@@ -497,10 +497,8 @@ static func ranged_reposition_path(
 		var detour := _find_ranged_detour_path(battle, enemy, target, eff_min, max_range, require_line, need_sight, max_steps, occupied, sight_blockers, reserved_cells, strict_destination)
 		if not detour.is_empty():
 			return detour
-		# Never return a merely reachable tile when the action requires a firing
-		# lane or sightline. The previous fallback returned best_path even when
-		# every candidate was occluded, so the enemy could reposition to a tile
-		# from which its promised action still could not legally resolve.
+		# Strict seasonal actions must not return a merely reachable tile when
+		# every candidate is occluded; legacy ranged units keep their pursuit fallback.
 		if strict_destination and (require_line or need_sight):
 			return []
 	return best_path

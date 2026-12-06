@@ -55,6 +55,12 @@ static func _spawn_boss_node(battle, boss, kind: String, label: String, health: 
 		Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1),
 		Vector2i(-3, 0), Vector2i(3, 0), Vector2i(0, -3), Vector2i(0, 3),
 	]
+	if kind == "summer_eye_node":
+		offsets = [
+			Vector2i(-2, 2), Vector2i(2, 2), Vector2i(0, -2),
+			Vector2i(-2, -2), Vector2i(2, -2), Vector2i(0, 2),
+			Vector2i(-3, 1), Vector2i(3, 1), Vector2i(-3, -1), Vector2i(3, -1),
+		]
 	var occupied: Dictionary = battle.get_occupied_cells()
 	for offset in offsets:
 		var cell: Vector2i = boss.cell + offset

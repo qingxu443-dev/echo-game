@@ -237,8 +237,8 @@ func _test_s004_real_catalog_board_produces_two_pulse_telegraphs() -> void:
 	_check(first_b != null and not first_b.affected_cells.is_empty(),
 		"S004 second cicada has a real approach path")
 
+	# The resolver automatically begins the next player turn after enemy actions.
 	battle.end_player_turn()
-	battle._begin_player_turn()
 	_fill_enemy_charges(battle)
 	var pulse_a = _intent_for_actor(battle, "summer_cicada_00")
 	var pulse_b = _intent_for_actor(battle, "summer_cicada_01")

@@ -374,6 +374,8 @@ func _test_matriarch_links_share_damage_and_heal() -> void:
 		return
 	var matriarch = _summer_actor(battle, "summer_elite_rotbloom_matriarch")
 	var hero = battle.get_active_character()
+	battle.blocked_cells.clear()
+	battle.beacons.clear()
 	_check(matriarch != null and hero != null, "matriarch encounter has a source and a player")
 	if matriarch == null or hero == null:
 		battle.queue_free()

@@ -137,7 +137,50 @@ static func _has_node(battle, owner_id: String, kind: String) -> bool:
 static func begin_enemy_phase(battle) -> void:
 	var state: Dictionary = battle.summer_content_state
 	state["mycelium_absorbed"] = {}
+	var pending: Dictionary = state.get("wither_pending", {})
+	var heal_counts: Dictionary = state.get("rotbloom_heals", {})
+	for owner_id in pending:
+		var mother = battle.actors.get(String(owner_id))
+		if mother == null or not mother.is_alive():
+			continue
+		var damage: int = roundi(float(mother.max_health) * 0.05)
+		battle._apply_damage(String(mother.actor_id), damage, String(mother.actor_id), "wither_recoil", "magical", false)
+		var used: int = int(heal_counts.get(String(owner_id), 0))
+		heal_counts[String(owner_id)] = mini(3, used + 1)
+		battle._emit_event("summer_wither_recoil", String(owner_id), "",
+			"damage=%d heal_uses=%d/3" % [damage, int(heal_counts[String(owner_id)])],
+			{"damage": damage, "heal_uses_used": int(heal_counts[String(owner_id)])})
+	state["wither_pending"] = {}
+	state["rotbloom_heals"] = heal_counts
 	battle.summer_content_state = state
+
+
+static func on_linked_ally_defeated(battle, defeated_actor) -> void:
+	var state: Dictionary = battle.summer_content_state
+	var links: Dictionary = state.get("mycelium_links", {})
+	var pending: Dictionary = state.get("wither_pending", {})
+	var changed := false
+	for owner_id in links.keys():
+		var entry = links[owner_id]
+		var linked_ids: Array = entry.get("actor_ids", []) if entry is Dictionary else entry
+		if not linked_ids.has(String(defeated_actor.actor_id)):
+			continue
+		linked_ids.erase(String(defeated_actor.actor_id))
+		var mother = battle.actors.get(String(owner_id))
+		if mother != null and mother.is_alive() and String(mother.archetype) == "summer_elite_rotbloom_matriarch":
+			pending[String(owner_id)] = true
+			battle._emit_event("summer_mycelium_link_broken", String(owner_id), String(defeated_actor.actor_id),
+				"reason=linked_target_defeated")
+		if linked_ids.is_empty():
+			links.erase(owner_id)
+		else:
+			entry["actor_ids"] = linked_ids
+			links[owner_id] = entry
+		changed = true
+	if changed:
+		state["mycelium_links"] = links
+		state["wither_pending"] = pending
+		battle.summer_content_state = state
 
 
 static func expire_links(battle) -> void:

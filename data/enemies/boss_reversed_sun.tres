@@ -7,6 +7,7 @@ script = ExtResource("1_def")
 archetype_id = &"boss_reversed_sun"
 display_name_zh = "逆生之日"
 glyph = "逆"
+footprint_size = Vector2i(3, 3)
 health = 6600
 attack = 1100
 defense = 380

@@ -6,6 +6,8 @@
 script = ExtResource("1_def")
 archetype_id = &"summer_elite_branch_king"
 display_name_zh = "百枝鹿王"
+lore_zh = "根冠盘踞的林地统领，能将战场化为荆棘迷阵。"
+mechanics_zh = "播种根系封锁移动，荆棘冲锋扫击四周，并为普通盟友施加护盾。"
 glyph = "鹿"
 health = 3450
 attack = 900

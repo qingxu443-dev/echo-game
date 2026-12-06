@@ -595,7 +595,11 @@ static func reversed_sun(battle, enemy, target):
 		cells = _summer_cross_cells(battle, enemy, target, 3)
 	elif phase == 3:
 		cells = _summer_cross_cells(battle, enemy, target, 5)
-	var damage := IntentSupportScript.signature_damage(enemy, spec.damage_multiplier * (1.0 if phase == 1 else (0.9 if phase == 2 else 1.1)))
+	var core_broken: bool = bool(battle.summer_content_state.get("molt_core_destroyed", false))
+	var damage_multiplier: float = spec.damage_multiplier * (1.0 if phase == 1 else (0.9 if phase == 2 else 1.1))
+	if core_broken:
+		damage_multiplier *= 0.65
+	var damage := IntentSupportScript.signature_damage(enemy, damage_multiplier)
 	return BattleIntentScript.new(
 		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "reversed_sun",
 		BattleIntentScript.TargetMode.AREA_LOCKED, "", target.cell, cells, damage, spec.execution_priority, spec.damage_type

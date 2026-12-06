@@ -105,26 +105,28 @@ static func on_enemy_hit(battle, enemy) -> void:
 	var state: Dictionary = battle.summer_content_state
 	if String(state.get("boss_id", "")) != String(enemy.actor_id):
 		return
-	var next_phase: int = boss_phase(enemy)
+	var target_phase: int = boss_phase(enemy)
 	var old_phase: int = int(state.get("phase", 1))
-	if next_phase <= old_phase:
+	if target_phase <= old_phase:
 		return
-	state["phase"] = next_phase
-	battle.summer_content_state = state
 	var labels: Dictionary = {
 		"boss_thousand_eyes_crown": {2: "百目齐开", 3: "无法闭合"},
 		"boss_return_to_root": {2: "腐殖循环", 3: "万物归根"},
 		"boss_reversed_sun": {2: "逆光蜕皮", 3: "日落倒悬"},
 	}
-	var phase_name: String = str(labels.get(String(enemy.archetype), {}).get(next_phase, "阶段变化"))
-	battle._emit_event("summer_boss_phase_changed", enemy.actor_id, "",
-		"phase=%d label=%s health=%d/%d" % [next_phase, phase_name, enemy.health, enemy.max_health],
-		{"phase": next_phase, "phase_name": phase_name})
-	if String(enemy.archetype) == "boss_return_to_root" and _has_node(battle, enemy.actor_id, "summer_mycelium_node"):
-		var healed: int = mini(enemy.max_health - enemy.health, roundi(float(enemy.max_health) * 0.04))
-		if healed > 0:
-			enemy.health += healed
-			battle._emit_event("summer_root_phase_heal", enemy.actor_id, enemy.actor_id, "healed=%d" % healed, {"healed": healed})
+	for next_phase in range(old_phase + 1, target_phase + 1):
+		state["phase"] = next_phase
+		battle.summer_content_state = state
+		var phase_name: String = str(labels.get(String(enemy.archetype), {}).get(next_phase, "阶段变化"))
+		battle._emit_event("summer_boss_phase_changed", enemy.actor_id, "",
+			"phase=%d label=%s health=%d/%d" % [next_phase, phase_name, enemy.health, enemy.max_health],
+			{"phase": next_phase, "phase_name": phase_name})
+		if String(enemy.archetype) == "boss_return_to_root" and _has_node(battle, enemy.actor_id, "summer_mycelium_node"):
+			var healed: int = mini(enemy.max_health - enemy.health, roundi(float(enemy.max_health) * 0.04))
+			if healed > 0:
+				enemy.health += healed
+				battle._emit_event("summer_root_phase_heal", enemy.actor_id, enemy.actor_id,
+					"healed=%d" % healed, {"healed": healed})
 
 
 static func _has_node(battle, owner_id: String, kind: String) -> bool:

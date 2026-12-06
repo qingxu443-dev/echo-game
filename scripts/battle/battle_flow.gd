@@ -258,13 +258,16 @@ static func _spawn_default_beacons(
 	blockers: Dictionary,
 	fixed_items: Array[StringName] = []
 ) -> void:
+	# Prefer chest cells away from the enemy back-rank approach lanes.
+	# In particular, (3, 1) can seal the only exit of a ranged unit deployed
+	# at (3, 0) when its neighbours are occupied by the rest of the formation.
 	var preferred: Array[Vector2i] = [
 		Vector2i(1, 5),
-		Vector2i(3, 1),
-		Vector2i(2, 6),
 		Vector2i(5, 2),
 		Vector2i(1, 2),
 		Vector2i(4, 1),
+		Vector2i(3, 1),
+		Vector2i(2, 6),
 	]
 	var used: Dictionary = {}
 	for c in spawn_cells:

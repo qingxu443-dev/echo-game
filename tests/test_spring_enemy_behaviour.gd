@@ -196,25 +196,33 @@ func _test_summer_signature_actions_execute() -> void:
 
 
 func _test_summer_intents_cancel_when_the_source_dies() -> void:
-	var battle = _spawn_group([Vector2i(4, 3), Vector2i(7, 7)], ["summer_mantis", "petal_warrior"])
-	_fill_enemy_charges(battle)
-	var intent = _intent_for_actor(battle, "summer_mantis_00")
-	var source = battle.get_actor("summer_mantis_00")
-	var hero = battle.get_defender()
-	_check(intent != null and source != null, "the summer mantis has a live telegraphed action")
-	if intent == null or source == null:
+	var cases := [
+		{"archetype": "summer_mantis", "hero": Vector2i(1, 3), "enemy": Vector2i(4, 3), "action": "summer_dash"},
+		{"archetype": "summer_cicada", "hero": Vector2i(3, 3), "enemy": Vector2i(5, 3), "action": "thunder_pulse"},
+		{"archetype": "summer_shellback", "hero": Vector2i(1, 3), "enemy": Vector2i(2, 3), "action": "shell_guard"},
+		{"archetype": "summer_sunbee", "hero": Vector2i(1, 3), "enemy": Vector2i(5, 3), "action": "sun_mark"},
+	]
+	for case in cases:
+		var battle = _spawn(case["archetype"], case["hero"], case["enemy"])
+		_fill_enemy_charges(battle)
+		var actor_id := String(case["archetype"]) + "_00"
+		var intent = _intent_for_actor(battle, actor_id)
+		var source = battle.get_actor(actor_id)
+		var hero = battle.get_defender()
+		_check(intent != null and intent.action_id == case["action"],
+			"%s creates its signature intent before the lethal interruption" % case["archetype"])
+		if intent == null or source == null:
+			battle.queue_free()
+			continue
+		source.shield = 0
+		source.health = 1
+		battle._apply_damage(source.actor_id, 999999, hero.actor_id, "test_kill", "physical")
+		_check(source.is_defeated(), "%s is actually defeated before resolution" % case["archetype"])
+		battle.intents = [intent]
+		ResolverScript.resolve_phase(battle)
+		_check(intent.state == BattleIntentScript.IntentState.CANCELED and intent.cancel_reason == "source_defeated",
+			"%s signature action cancels when its source dies" % case["archetype"])
 		battle.queue_free()
-		return
-	# Use a lethal test hit that remains lethal after every mitigation layer.
-	source.shield = 0
-	source.health = 1
-	battle._apply_damage(source.actor_id, 999999, hero.actor_id, "test_kill", "physical")
-	_check(source.is_defeated(), "the setup hit actually defeats the summer enemy")
-	battle.intents = [intent]
-	ResolverScript.resolve_phase(battle)
-	_check(intent.state == BattleIntentScript.IntentState.CANCELED and intent.cancel_reason == "source_defeated",
-		"a summer action is canceled when its source dies before execution")
-	battle.queue_free()
 
 
 func _test_summer_mantis_cancels_after_target_moves() -> void:

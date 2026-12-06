@@ -44,6 +44,12 @@ const BOSS_THOUSAND_BOUGHS_DEFINITION = preload("res://data/enemies/boss_thousan
 const BOSS_SPRING_ECHO_DEFINITION = preload("res://data/enemies/boss_spring_echo.tres")
 const MUSHROOM_BOSS_DEFINITION = preload("res://data/enemies/mushroom_boss.tres")
 const MUSHROOM_SPORE_DEFINITION = preload("res://data/enemies/mushroom_spore.tres")
+const SUMMER_BRANCH_KING_DEFINITION = preload("res://data/enemies/summer_elite_branch_king.tres")
+const SUMMER_ROTBLOOM_MATRIARCH_DEFINITION = preload("res://data/enemies/summer_elite_rotbloom_matriarch.tres")
+const SUMMER_HOLLOW_MOLT_DEFINITION = preload("res://data/enemies/summer_elite_hollow_molt.tres")
+const SUMMER_THOUSAND_EYES_DEFINITION = preload("res://data/enemies/boss_thousand_eyes_crown.tres")
+const SUMMER_RETURN_TO_ROOT_DEFINITION = preload("res://data/enemies/boss_return_to_root.tres")
+const SUMMER_REVERSED_SUN_DEFINITION = preload("res://data/enemies/boss_reversed_sun.tres")
 
 const DEFAULT_ARCHETYPE: String = "vanguard"
 
@@ -67,6 +73,12 @@ const SPRING_ELITE_DEFINITIONS: Array = [
 const SPRING_BOSS_DEFINITIONS: Array = [
 	BOSS_PETALFALL_DEFINITION, BOSS_THOUSAND_BOUGHS_DEFINITION, BOSS_SPRING_ECHO_DEFINITION,
 ]
+const SUMMER_ELITE_DEFINITIONS: Array = [
+	SUMMER_BRANCH_KING_DEFINITION, SUMMER_ROTBLOOM_MATRIARCH_DEFINITION, SUMMER_HOLLOW_MOLT_DEFINITION,
+]
+const SUMMER_BOSS_DEFINITIONS: Array = [
+	SUMMER_THOUSAND_EYES_DEFINITION, SUMMER_RETURN_TO_ROOT_DEFINITION, SUMMER_REVERSED_SUN_DEFINITION,
+]
 const MUSHROOM_DEFINITIONS: Array = [MUSHROOM_BOSS_DEFINITION, MUSHROOM_SPORE_DEFINITION]
 
 
@@ -77,6 +89,8 @@ static func definitions() -> Array:
 	all.append_array(SUMMER_COMMON_DEFINITIONS)
 	all.append_array(SPRING_ELITE_DEFINITIONS)
 	all.append_array(SPRING_BOSS_DEFINITIONS)
+	all.append_array(SUMMER_ELITE_DEFINITIONS)
+	all.append_array(SUMMER_BOSS_DEFINITIONS)
 	return all
 
 

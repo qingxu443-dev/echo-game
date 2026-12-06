@@ -273,7 +273,14 @@ static func _has_ready_ortho_cleave(enemy, actions: Array[StringName]) -> bool:
 	return false
 
 
-static func _compute_move_path(battle, enemy, target, reserved_cells: Dictionary = {}, formation: Dictionary = {}) -> Array[Vector2i]:
+static func _compute_move_path(
+	battle,
+	enemy,
+	target,
+	reserved_cells: Dictionary = {},
+	formation: Dictionary = {},
+	strict_destination: bool = true
+) -> Array[Vector2i]:
 	var steps: int = _move_steps_of(enemy)
 	var actions: Array[StringName] = actions_for(enemy)
 	# Hybrid bruisers carrying basic_melee (e.g. 千枝神将 with mid-range quake)
@@ -287,7 +294,14 @@ static func _compute_move_path(battle, enemy, target, reserved_cells: Dictionary
 			var spec_id: StringName = &"thunder_pulse" if actions.has(&"thunder_pulse") else (&"spring_bloom" if actions.has(&"spring_bloom") else (&"ground_pulse" if actions.has(&"ground_pulse") else &"echo_bolt"))
 			var pulse = EnemySkillCatalogScript.get_skill(spec_id)
 			var need_sight: bool = actions.has(&"rot_curse") or actions.has(&"spring_bloom") or actions.has(&"thunder_pulse")
-			return IntentSupportScript.ranged_reposition_path(battle, enemy, target, pulse.min_range, pulse.max_range, false, steps, need_sight, reserved_cells, formation, actions.has(&"thunder_pulse"))
+			# During a pursuit, a cicada may need more than one turn to reach
+			# its firing band. Allow a useful partial path; strict destination
+			# validation is only for a same-turn reposition-and-fire attempt.
+			var strict_firing_tile: bool = strict_destination and actions.has(&"thunder_pulse")
+			return IntentSupportScript.ranged_reposition_path(
+				battle, enemy, target, pulse.min_range, pulse.max_range,
+				false, steps, need_sight, reserved_cells, formation, strict_firing_tile
+			)
 	return IntentSupportScript.melee_tactical_path(battle, enemy, target, steps, _has_ready_ortho_cleave(enemy, actions), reserved_cells, formation)
 
 
@@ -365,7 +379,9 @@ static func _basic_melee(battle, enemy, target):
 
 
 static func _pursuit(battle, enemy, target, reserved_cells: Dictionary = {}, formation: Dictionary = {}):
-	var pursuit_path: Array[Vector2i] = _compute_move_path(battle, enemy, target, reserved_cells, formation)
+	# Pursuit is allowed to close distance incrementally. Requiring a firing
+	# tile within this one movement budget makes distant seasonal casters wait.
+	var pursuit_path: Array[Vector2i] = _compute_move_path(battle, enemy, target, reserved_cells, formation, false)
 	if pursuit_path.is_empty():
 		return null
 	return BattleIntentScript.new(IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "pursuit", BattleIntentScript.TargetMode.NONE, "", pursuit_path[pursuit_path.size() - 1], pursuit_path, 0, 2)

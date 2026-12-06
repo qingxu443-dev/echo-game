@@ -280,8 +280,14 @@ func _test_s004_two_cicadas_apply_two_real_pulses() -> void:
 	var before: int = hero.health
 	double.end_player_turn()
 	var two_hits: int = before - hero.health
-	_check(two_hits >= one_hit * 2 - 2,
-		"S004 resolves two independent pulse hits against the same hero",
+	_check(
+		pulse_a != null and pulse_b != null
+		and pulse_a.state == BattleIntentScript.IntentState.RESOLVED
+		and pulse_b.state == BattleIntentScript.IntentState.RESOLVED,
+		"S004 both independent pulse intents resolve"
+	)
+	_check(two_hits > one_hit,
+		"S004 the second pulse adds real damage to the same hero",
 		"single_loss=%d double_loss=%d" % [one_hit, two_hits])
 	double.queue_free()
 

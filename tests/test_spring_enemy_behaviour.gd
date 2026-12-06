@@ -42,6 +42,7 @@ func _run() -> void:
 	_test_summer_enemies_advance_or_strike()
 	_test_summer_signature_actions_execute()
 	_test_summer_elite_object_caps()
+	_test_branch_king_root_and_gore_loop()
 	_test_rotbloom_wither_recoil()
 	_test_rotbloom_link_and_heal_loop()
 	_test_summer_objects_expire_once_and_release_caps()
@@ -1384,6 +1385,59 @@ func _test_summer_boss_controller_skill_loops() -> void:
 			_check(bool(sun.summer_content_state.get("molt_core_spawned", false)), "the next player window reveals the transformation core")
 			_check(_summer_owned_node_count(sun, sun_boss.actor_id, "summer_molt_core") == 1, "the transformation core is a destructible owned board object")
 	sun.queue_free()
+
+
+func _test_branch_king_root_and_gore_loop() -> void:
+	var roots = _spawn("summer_elite_branch_king", Vector2i(1, 3), Vector2i(6, 3))
+	var king = roots.get_actor("summer_elite_branch_king_00")
+	king.skill_charge = king.skill_charge_max
+	var seed = EliteSkillsScript.root_seed(roots, king, roots.get_defender())
+	_check(seed != null and seed.action_id == "root_seed", "branch king plans a dedicated root seed")
+	if seed != null:
+		roots.phase = roots.BattlePhase.ENEMY
+		roots.intents = [seed]
+		ResolverScript.resolve_one_active(roots)
+		var root_cell := seed.target_cell
+		_check(seed.state == BattleIntentScript.IntentState.RESOLVED, "root seed resolves through the production resolver")
+		_check(str(roots.beacons.get(root_cell, {}).get("kind", "")) == "summer_root", "root seed creates a real blocking root object")
+		roots.damage_beacon_at(root_cell, 650, roots.get_defender().actor_id, "test_destroy_root")
+		_check(int(roots.beacons.get(root_cell, {}).get("health", 0)) == 0, "the summoned root can be destroyed by player damage")
+	roots.queue_free()
+
+	var gore = _spawn("summer_elite_branch_king", Vector2i(1, 3), Vector2i(6, 3))
+	var gore_king = gore.get_actor("summer_elite_branch_king_00")
+	var hero = gore.get_defender()
+	hero.cell = Vector2i(3, 3)
+	gore_king.skill_charge = gore_king.skill_charge_max
+	var charge = EliteSkillsScript.thorn_gore(gore, gore_king, hero)
+	_check(charge != null and charge.action_id == "thorn_gore", "branch king plans its path-locked thorn gore")
+	if charge != null:
+		_check(not charge.move_path.is_empty() and charge.move_path.size() <= 2, "thorn gore telegraphs a path within its two-cell movement limit")
+		_check(charge.target_mode == BattleIntentScript.TargetMode.AREA_LOCKED and charge.affected_cells.has(hero.cell), "thorn gore marks the landing-adjacent strike area")
+		var before: int = hero.health
+		gore.phase = gore.BattlePhase.ENEMY
+		gore.intents = [charge]
+		ResolverScript.resolve_one_active(gore)
+		_check(charge.state == BattleIntentScript.IntentState.RESOLVED, "thorn gore resolves through the production area resolver")
+		_check(hero.health < before, "thorn gore hits a hero inside its marked area")
+	gore.queue_free()
+
+	var ward = _spawn_group(
+		[Vector2i(6, 3), Vector2i(5, 2)],
+		["summer_elite_branch_king", "summer_shellback"]
+	)
+	var ward_king = ward.get_actor("summer_elite_branch_king_00")
+	var ally = ward.get_actor("summer_shellback_00")
+	ally.health -= 500
+	ward_king.skill_charge = ward_king.skill_charge_max
+	var protection = EliteSkillsScript.crown_ward(ward, ward_king, ward.get_defender())
+	_check(protection != null and protection.action_id == "crown_ward", "branch king plans a crown ward for a wounded ally")
+	if protection != null:
+		ward.phase = ward.BattlePhase.ENEMY
+		ward.intents = [protection]
+		ResolverScript.resolve_one_active(ward)
+		_check(protection.state == BattleIntentScript.IntentState.RESOLVED and ally.shield > 0, "crown ward grants a real shield through the resolver")
+	ward.queue_free()
 
 
 func _test_summer_elite_object_caps() -> void:

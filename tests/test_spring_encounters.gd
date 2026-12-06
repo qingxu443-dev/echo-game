@@ -627,6 +627,14 @@ func _test_summer_boss_nodes_and_phase_changes() -> void:
 				sun_boss.skill_charge = sun_boss.skill_charge_max
 				var normal_attack = EliteSkillsScript.reversed_sun(sun_battle, sun_boss, hero)
 				_check(weakened_attack != null and normal_attack != null and weakened_attack.damage < normal_attack.damage, "breaking the core weakens the next reverse-sun attack by thirty-five percent")
+				for _next_cycle in range(3):
+					SummerEnemyResolverScript.on_boss_attack_resolved(sun_battle, sun_boss, "reversed_sun")
+				SummerEnemyResolverScript.reveal_pending_molt(sun_battle)
+				var regenerated_core := false
+				for beacon in sun_battle.beacons.values():
+					if str(beacon.get("kind", "")) == "summer_molt_core" and int(beacon.get("health", 0)) > 0:
+						regenerated_core = true
+				_check(not regenerated_core and bool(sun_battle.summer_content_state.get("molt_core_permanently_broken", false)), "a destroyed molt core can never be regenerated")
 		sun_battle.queue_free()
 
 

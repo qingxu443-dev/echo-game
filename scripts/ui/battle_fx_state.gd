@@ -251,6 +251,39 @@ func on_event(
 			if target != null:
 				append_popup(Palette.cell_center(target.cell) + Vector2(-24.0, -60.0), "减速", Color("#a7c9ee"), 0.9)
 			return true
+		"summer_boss_phase_changed":
+			var boss = controller.get_actor(str(event.get("actor_id", "")))
+			var phase_name: String = str(event.get("phase_name", "阶段变化"))
+			if boss != null:
+				append_popup(Palette.cell_center(boss.cell) + Vector2(-52.0, -132.0), phase_name, Color("#f3cf78"), 1.7)
+			out_status.append("%s进入%s。" % [boss.display_name_zh if boss != null else "夏季首领", phase_name])
+			return true
+		"summer_mycelium_linked":
+			for target_id in event.get("target_ids", []):
+				var linked = controller.get_actor(str(target_id))
+				if linked != null:
+					append_popup(Palette.cell_center(linked.cell) + Vector2(-34.0, -66.0), "菌丝链接", Color("#a9e5a1"), 1.0)
+			out_status.append("腐花母株连接了场上的普通敌人；链接目标受到攻击时会分担部分伤害。")
+			return true
+		"summer_rotbloom_heal":
+			var healed = controller.get_actor(str(event.get("target_id", "")))
+			if healed != null:
+				append_popup(Palette.cell_center(healed.cell) + Vector2(-26.0, -58.0), "+%d" % int(event.get("healed", 0)), Color("#91e2a4"), 1.0)
+			return true
+		"summer_root_phase_heal":
+			var rooted_boss = controller.get_actor(str(event.get("actor_id", "")))
+			if rooted_boss != null:
+				append_popup(Palette.cell_center(rooted_boss.cell) + Vector2(-36.0, -130.0), "腐殖回生 +%d" % int(event.get("healed", 0)), Color("#a9d18b"), 1.25)
+			return true
+		"summer_molt_core_destroyed":
+			var sun_boss = controller.get_actor(str(event.get("target_id", "")))
+			if sun_boss != null:
+				append_popup(Palette.cell_center(sun_boss.cell) + Vector2(-46.0, -132.0), "蜕变被打断", Color("#ffd28a"), 1.35)
+			out_status.append("逆生之日的蜕变核心被摧毁，下一次逆生日蚀将被削弱。")
+			return true
+		"summer_husk_burst":
+			out_status.append("空壳震裂：四向相邻格受到爆裂伤害。")
+			return true
 		"damage_applied":
 			trigger_damage_fx(event, controller)
 			return true

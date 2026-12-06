@@ -214,7 +214,8 @@ func _test_summer_enemy_cells_are_reachable() -> void:
 
 
 func _summer_cell_is_reachable(start: Vector2i, goal: Vector2i, obstacles: Dictionary, occupied: Dictionary = {}) -> bool:
-	var queue: Array[Vector2i] = [start]
+	var queue: Array[Vector2i] = []
+	queue.append(start)
 	var visited: Dictionary = {start: true}
 	var directions: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
 	var cursor: int = 0

@@ -512,44 +512,59 @@ static func molt_lunge(battle, enemy, target):
 	var spec = EnemySkillCatalogScript.get_skill(&"molt_lunge")
 	if not IntentSupportScript.charge_ready(enemy, spec) or target == null or target is Dictionary:
 		return null
-	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
-	if distance < spec.min_range or distance > spec.max_range:
-		return null
-	# The shell is the destination anchor. Without a live owned decoy this is
-	# not a lunge at all; it must never silently degrade into an ordinary dash.
-	var decoy_cells: Array[Vector2i] = []
-	for cell in battle.beacons:
-		var beacon: Dictionary = battle.beacons[cell]
-		if str(beacon.get("kind", "")) == "summer_decoy" \
-				and str(beacon.get("owner_id", "")) == String(enemy.actor_id) \
-				and int(beacon.get("health", 0)) > 0:
-			decoy_cells.append(cell)
-	decoy_cells.sort_custom(func(a, b):
-		return GridRulesScript.manhattan_distance(enemy.cell, a) < GridRulesScript.manhattan_distance(enemy.cell, b)
-	)
-	for decoy_cell in decoy_cells:
-		var path: Array[Vector2i] = IntentSupportScript.pursuit_path(battle, enemy.cell, decoy_cell, enemy.actor_id, spec.move_steps)
-		if path.is_empty():
+	var occupied: Dictionary = battle.get_occupied_cells(enemy.actor_id)
+	var best_score: int = 999999
+	var best_path: Array[Vector2i] = []
+	var best_landing := Vector2i(-1, -1)
+	var best_decoy := Vector2i(-1, -1)
+	var best_decoy_id := ""
+	for decoy_cell in battle.beacons:
+		var decoy: Dictionary = battle.beacons[decoy_cell]
+		if str(decoy.get("kind", "")) != "summer_decoy" or str(decoy.get("owner_id", "")) != String(enemy.actor_id) or int(decoy.get("health", 0)) <= 0:
 			continue
-		var landing: Vector2i = path[path.size() - 1]
-		if GridRulesScript.manhattan_distance(landing, decoy_cell) != 1:
-			continue
-		var affected: Array[Vector2i] = []
 		for direction in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
-			var cell: Vector2i = landing + direction
-			if GridRulesScript.is_inside_bounds(cell, battle.grid_size) and not battle.blocked_cells.has(cell):
+			var landing: Vector2i = decoy_cell + direction
+			if not GridRulesScript.is_inside_bounds(landing, battle.grid_size) or occupied.has(landing) or battle.blocked_cells.has(landing):
+				continue
+			var path: Array[Vector2i] = IntentSupportScript.pursuit_path(battle, enemy.cell, landing, enemy.actor_id, spec.move_steps)
+			if path.is_empty() or path.size() > spec.move_steps or path[path.size() - 1] != landing:
+				continue
+			var affected: Array[Vector2i] = []
+			for blast_direction in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+				var cell: Vector2i = landing + blast_direction
+				if cell == decoy_cell or not GridRulesScript.is_inside_bounds(cell, battle.grid_size) or battle.blocked_cells.has(cell):
+					continue
 				affected.append(cell)
-		if not affected.has(target.cell):
-			continue
-		var intent := BattleIntentScript.new(
-			IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "molt_lunge",
-			BattleIntentScript.TargetMode.AREA_LOCKED, "", landing, affected,
-			IntentSupportScript.signature_damage(enemy, spec.damage_multiplier), spec.execution_priority
-		)
-		intent.move_path = path
-		return intent
-	return null
-
+			var can_hit_player := false
+			for actor in battle.actors.values():
+				if actor.team == "player" and actor.is_alive() and affected.has(actor.cell):
+					can_hit_player = true
+					break
+			if not can_hit_player:
+				continue
+			var score: int = GridRulesScript.manhattan_distance(landing, target.cell) * 10 + path.size()
+			if score < best_score:
+				best_score = score
+				best_path = path
+				best_landing = landing
+				best_decoy = decoy_cell
+				best_decoy_id = str(decoy.get("id", ""))
+	if best_path.is_empty():
+		return null
+	var affected_cells: Array[Vector2i] = []
+	for direction in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+		var cell: Vector2i = best_landing + direction
+		if cell != best_decoy and GridRulesScript.is_inside_bounds(cell, battle.grid_size) and not battle.blocked_cells.has(cell):
+			affected_cells.append(cell)
+	var intent := BattleIntentScript.new(
+		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "molt_lunge",
+		BattleIntentScript.TargetMode.AREA_LOCKED, "", best_decoy, affected_cells,
+		IntentSupportScript.signature_damage(enemy, spec.damage_multiplier), spec.execution_priority, spec.damage_type
+	)
+	intent.move_path = best_path
+	intent.metadata["decoy_id"] = best_decoy_id
+	intent.metadata["landing_cell"] = best_landing
+	return intent
 
 static func _summer_boss_phase(battle, enemy) -> int:
 	var state: Dictionary = battle.summer_content_state

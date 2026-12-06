@@ -17,6 +17,7 @@ const IntentSupportScript = preload("res://scripts/battle/intent_support.gd")
 const TacticalPressureScript = preload("res://scripts/battle/tactical_pressure.gd")
 const DestLeeSkillEffectsScript = preload("res://scripts/battle/dest_lee_skill_effects.gd")
 const MushroomBossResolverScript = preload("res://scripts/battle/mushroom_boss_resolver.gd")
+const SummerEnemyResolverScript = preload("res://scripts/battle/summer_enemy_resolver.gd")
 
 const ABSOLUTE_GUARD_COUNTER_MULTIPLIER: float = 1.5
 ## Same six-cell reach the planner uses for 百花锁命. Kept here because the shot
@@ -71,7 +72,7 @@ static func resolve_one_active(battle) -> bool:
 			"ward_stance":
 				_ward_stance(battle, intent)
 			"shell_guard":
-				_summer_shell_guard(battle, intent)
+				SummerEnemyResolverScript.resolve_shell_guard(battle, intent)
 			"lock_on", "sun_mark":
 				_lock_on(battle, intent)
 			"locked_shot", "sun_pierce":
@@ -364,24 +365,6 @@ static func _ward_stance(battle, intent) -> void:
 	)
 
 
-## 夏之境蜕甲：护盾只覆盖接下来一个完整玩家回合。
-static func _summer_shell_guard(battle, intent) -> void:
-	var source = battle.actors.get(intent.source_actor_id)
-	if source == null or not source.is_alive():
-		intent.cancel("source_defeated")
-		return
-	if source.shield > 0:
-		intent.cancel("shell_already_guarded")
-		return
-	var granted: int = source.grant_shield(intent.damage)
-	source.shield_expiry_turn = battle.turn_number + 2
-	if source.skill_charge_max > 0:
-		source.skill_charge = 0
-	intent.mark_resolved()
-	battle._emit_event("enemy_shell_guard_raised", intent.source_actor_id, intent.source_actor_id,
-		"requested=%d shield=%d expires=%d" % [intent.damage, granted, source.shield_expiry_turn])
-
-
 ## 百花锁命 第一段: record the mark on the archer and spend its charge. The mark
 ## is not a status on the hero - it is the archer's own intent, so a dead archer
 ## takes the threat with it and nothing has to sweep the hero's status list.
@@ -509,7 +492,6 @@ static func rot_curse_position_failure(battle, source_id: String, origin: Vector
 	if not GridRulesScript.has_clear_line_of_sight(origin, target_cell, battle.blocked_cells, battle.get_sight_blockers(source_id)):
 		return "curse_line_blocked"
 	return ""
-
 
 
 ## Finds a living player standing on `cell`, or null if none.

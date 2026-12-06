@@ -39,6 +39,7 @@ func _run() -> void:
 	_test_every_enemy_advances_or_strikes()
 	_test_summer_enemies_advance_or_strike()
 	_test_summer_signature_actions_execute()
+	_test_summer_group_pressure_is_visible()
 	_test_cicada_reposition_requires_clear_sight()
 	_test_summer_intents_cancel_when_the_source_dies()
 	_test_summer_mantis_cancels_after_target_moves()
@@ -140,6 +141,47 @@ func _test_cicada_reposition_requires_clear_sight() -> void:
 		"the cicada only repositions to a tile with clear sight for its thunder pulse",
 		"path=%s destination=%s" % [str(path), str(destination)])
 	battle.queue_free()
+
+
+
+func _test_summer_group_pressure_is_visible() -> void:
+	var bees = _spawn_group([Vector2i(1, 3), Vector2i(5, 3)], ["summer_sunbee", "summer_sunbee"])
+	_fill_enemy_charges(bees)
+	var bee_a = _intent_for_actor(bees, "summer_sunbee_00")
+	var bee_b = _intent_for_actor(bees, "summer_sunbee_01")
+	_check(bee_a != null and bee_a.action_id == "sun_mark", "S005 first sun-bee telegraphs its mark")
+	_check(bee_b != null and bee_b.action_id == "sun_mark", "S005 second sun-bee telegraphs its mark")
+	var hero_id: String = bees.get_defender().actor_id
+	_check(bee_a != null and bee_b != null and bee_a.target_actor_id == hero_id and bee_b.target_actor_id == hero_id,
+		"S005 reveals whether both sun-bees independently mark the same hero")
+	bees.end_player_turn()
+	var marked_count := 0
+	for actor_id in ["summer_sunbee_00", "summer_sunbee_01"]:
+		var bee = bees.get_actor(actor_id)
+		if bee != null and bee.lock_target_id == hero_id:
+			marked_count += 1
+	_check(marked_count == 2, "S005 both marks persist independently after resolution", "marked=%d" % marked_count)
+	bees.queue_free()
+
+	var cicadas = _spawn_group([Vector2i(1, 3), Vector2i(5, 3)], ["summer_cicada", "summer_cicada"])
+	_fill_enemy_charges(cicadas)
+	var pulse_a = _intent_for_actor(cicadas, "summer_cicada_00")
+	var pulse_b = _intent_for_actor(cicadas, "summer_cicada_01")
+	_check(pulse_a != null and pulse_a.action_id == "thunder_pulse", "S004 first cicada telegraphs thunder pulse")
+	_check(pulse_b != null and pulse_b.action_id == "thunder_pulse", "S004 second cicada telegraphs thunder pulse")
+	var overlap := 0
+	if pulse_a != null and pulse_b != null:
+		for cell in pulse_a.affected_cells:
+			if pulse_b.affected_cells.has(cell):
+				overlap += 1
+	_check(overlap > 0, "S004 overlapping pulse cells are measured", "overlap=%d" % overlap)
+	cicadas.end_player_turn()
+	var aftershock_count := 0
+	for cell in cicadas.hazards:
+		if str(cicadas.hazards[cell].get("kind", "")) == "aftershock":
+			aftershock_count += 1
+	_check(aftershock_count > 0, "S004 pulse execution leaves its telegraphed aftershock hazards")
+	cicadas.queue_free()
 
 
 func _test_summer_signature_actions_execute() -> void:

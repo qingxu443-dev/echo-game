@@ -19,6 +19,7 @@ const ControllerScript = preload("res://scripts/battle/battle_controller.gd")
 const EnemySkillCatalogScript = preload("res://scripts/battle/enemy_skill_catalog.gd")
 const EliteSkillsScript = preload("res://scripts/battle/elite_skills.gd")
 const SummerEnemyResolverScript = preload("res://scripts/battle/summer_enemy_resolver.gd")
+const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
 
 
 func _run() -> void:
@@ -480,15 +481,25 @@ func _test_summer_boss_nodes_and_phase_changes() -> void:
 		if sun_boss != null:
 			sun_boss.health = roundi(float(sun_boss.max_health) * 0.30)
 			SummerEnemyResolverScript.on_enemy_hit(sun_battle, sun_boss)
+			_check(int(sun_battle.summer_content_state.get("phase", 0)) == 3, "逆生之日 enters its final health phase")
+			for _stack in range(3):
+				SummerEnemyResolverScript.on_boss_attack_resolved(sun_battle, sun_boss, "reversed_sun")
+			_check(bool(sun_battle.summer_content_state.get("molt_pending", false)), "three reversed-sun attacks announce a molt")
+			SummerEnemyResolverScript.reveal_pending_molt(sun_battle)
 			var core_cell := Vector2i(-1, -1)
 			for cell in sun_battle.beacons:
 				if str(sun_battle.beacons[cell].get("kind", "")) == "summer_molt_core":
 					core_cell = cell
 					break
-			_check(core_cell.x >= 0, "逆生之日 exposes a destructible molt core in its final phase")
+			_check(core_cell.x >= 0, "逆生之日 reveals a destructible molt core during the player window")
 			if core_cell.x >= 0:
 				sun_battle.damage_beacon_at(core_cell, 1000, String(sun_battle.get_active_character().actor_id), "test_core_break", true)
 				_check(bool(sun_battle.summer_content_state.get("molt_core_destroyed", false)), "breaking the molt core arms the next-attack penalty")
+				var molt_intent = BattleIntentScript.new("test_molt", String(sun_boss.actor_id), "reversed_molt",
+					BattleIntentScript.TargetMode.NONE, "", sun_boss.cell, [], 0, 0)
+				SummerEnemyResolverScript.resolve_reversed_molt(sun_battle, molt_intent)
+				_check(not bool(sun_battle.summer_content_state.get("molt_pending", true)), "the enemy phase resolves the announced molt")
+				_check(int(sun_battle.summer_content_state.get("molt_form", 0)) == 1, "the boss advances to its next form without healing or reviving")
 		sun_battle.queue_free()
 
 

@@ -272,6 +272,20 @@ static func resolve_special(battle, intent) -> void:
 
 
 static func _spawn_temporary_object(battle, source, cell: Vector2i, kind: String, label: String, health: int, duration: int, intent) -> void:
+	# The design caps each creator at two simultaneous objects. Count only live
+	# objects owned by this actor; another elite's roots/decoys do not consume
+	# this creator's allowance, and expired/destroyed objects free a slot.
+	var owned_live_objects: int = 0
+	for beacon in battle.beacons.values():
+		if str(beacon.get("owner_id", "")) == String(source.actor_id) \
+				and str(beacon.get("kind", "")) == kind \
+				and int(beacon.get("health", 0)) > 0:
+			owned_live_objects += 1
+	if owned_live_objects >= 2:
+		intent.cancel("summer_object_limit")
+		battle._emit_event("summer_object_spawn_canceled", source.actor_id, "",
+			"kind=%s reason=owner_limit count=%d limit=2" % [kind, owned_live_objects])
+		return
 	if not GridRulesScript.is_inside_bounds(cell, battle.grid_size) or battle.get_occupied_cells().has(cell) or battle.blocked_cells.has(cell):
 		intent.cancel("summer_object_cell_blocked")
 		battle._emit_event("summer_object_spawn_canceled", source.actor_id, "", "kind=%s cell=%s" % [kind, str(cell)])

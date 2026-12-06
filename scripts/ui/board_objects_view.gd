@@ -304,9 +304,9 @@ static func _draw_summer_object(canvas: CanvasItem, controller, cell: Vector2i, 
 				canvas.draw_colored_polygon(danger_diamond, Color("#d86b42", 0.22))
 				P.draw_polyline_closed(canvas, danger_diamond, Color("#f0a16e", 0.78), 1.2)
 	var base := P.cell_diamond(cell, 11.0)
-	canvas.draw_colored_polygon(base, Color(fill, 0.72))
+	canvas.draw_colored_polygon(base, Color(fill.r, fill.g, fill.b, 0.72))
 	P.draw_polyline_closed(canvas, base, edge, 2.0)
-	canvas.draw_circle(center + Vector2(0.0, -25.0), 13.0 + pulse * 2.0, Color(edge, 0.16 + pulse * 0.12))
+	canvas.draw_circle(center + Vector2(0.0, -25.0), 13.0 + pulse * 2.0, Color(edge.r, edge.g, edge.b, 0.16 + pulse * 0.12))
 	var font := ThemeDB.fallback_font
 	canvas.draw_string(font, center + Vector2(-7.0, -20.0), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, edge)
 	var max_health: int = maxi(1, int(beacon.get("max_health", 1)))

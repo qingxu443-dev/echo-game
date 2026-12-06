@@ -258,16 +258,13 @@ static func _spawn_default_beacons(
 	blockers: Dictionary,
 	fixed_items: Array[StringName] = []
 ) -> void:
-	# Prefer chest cells away from the enemy back-rank approach lanes.
-	# In particular, (3, 1) can seal the only exit of a ranged unit deployed
-	# at (3, 0) when its neighbours are occupied by the rest of the formation.
 	var preferred: Array[Vector2i] = [
 		Vector2i(1, 5),
+		Vector2i(3, 1),
 		Vector2i(5, 2),
+		Vector2i(2, 6),
 		Vector2i(1, 2),
 		Vector2i(4, 1),
-		Vector2i(3, 1),
-		Vector2i(2, 6),
 	]
 	var used: Dictionary = {}
 	for c in spawn_cells:
@@ -293,6 +290,8 @@ static func _spawn_default_beacons(
 		if placed >= 2:
 			break
 		if not GridRulesScript.is_inside_bounds(c, battle.grid_size) or used.has(c):
+			continue
+		if _would_seal_enemy_exit(battle, c, enemy_cells, blockers, used):
 			continue
 		placed += 1
 		used[c] = true
@@ -320,6 +319,34 @@ static func _spawn_default_beacons(
 			"loot": loot,
 		}
 
+
+## A chest may sit beside an enemy only when it does not take away that
+## enemy's final legal orthogonal exit. This matters for ranged units deployed
+## against the top edge with their neighbours already occupying both sides.
+static func _would_seal_enemy_exit(
+	battle,
+	candidate: Vector2i,
+	enemy_cells: Array[Vector2i],
+	blockers: Dictionary,
+	used: Dictionary
+) -> bool:
+	for enemy_cell in enemy_cells:
+		if GridRulesScript.manhattan_distance(candidate, enemy_cell) != 1:
+			continue
+		var has_alternative_exit := false
+		for direction in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+			var neighbour: Vector2i = enemy_cell + direction
+			if neighbour == candidate:
+				continue
+			if not GridRulesScript.is_inside_bounds(neighbour, battle.grid_size):
+				continue
+			if blockers.has(neighbour) or used.has(neighbour):
+				continue
+			has_alternative_exit = true
+			break
+		if not has_alternative_exit:
+			return true
+	return false
 
 static func start_enemy_phase_stepped(battle) -> bool:
 	if battle.phase != battle.BattlePhase.PLAYER:

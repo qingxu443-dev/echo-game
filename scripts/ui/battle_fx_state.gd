@@ -258,6 +258,30 @@ func on_event(
 				append_popup(Palette.cell_center(boss.cell) + Vector2(-52.0, -132.0), phase_name, Color("#f3cf78"), 1.7)
 			out_status.append("%s进入%s。" % [boss.display_name_zh if boss != null else "夏季首领", phase_name])
 			return true
+		"summer_object_spawned":
+			var object_id: String = str(event.get("target_id", ""))
+			for cell in controller.beacons:
+				if str(controller.beacons[cell].get("id", "")) == object_id:
+					var label: String = str(controller.beacons[cell].get("label", "场地目标"))
+					append_popup(Palette.cell_center(cell) + Vector2(-28.0, -48.0), label, Color("#c7e18a"), 1.0)
+					break
+			return true
+		"summer_node_spawned":
+			out_status.append("首领场地装置已出现：可攻击并摧毁其节点，削弱对应机制。")
+			return true
+		"summer_crown_ward":
+			var warded = controller.get_actor(str(event.get("target_id", "")))
+			if warded != null:
+				append_popup(Palette.cell_center(warded.cell) + Vector2(-32.0, -68.0), "护盾 +%d" % int(event.get("shield", 0)), Color("#a9d8f2"), 1.0)
+			return true
+		"summer_ecology_node_destroyed":
+			out_status.append("万物归根的生态节点被摧毁，对应强化效果已解除。")
+			return true
+		"summer_mycelium_absorb":
+			var mother = controller.get_actor(str(event.get("actor_id", "")))
+			if mother != null:
+				append_popup(Palette.cell_center(mother.cell) + Vector2(-40.0, -118.0), "分担 +%d" % int(event.get("transferred", 0)), Color("#c5e7a5"), 1.0)
+			return true
 		"summer_mycelium_linked":
 			for target_id in event.get("target_ids", []):
 				var linked = controller.get_actor(str(target_id))

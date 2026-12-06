@@ -40,6 +40,8 @@ const START_DISTANCE := 6
 func _run() -> void:
 	_test_every_enemy_advances_or_strikes()
 	_test_summer_enemies_advance_or_strike()
+	_test_summer_sunbee_does_not_retarget_when_marked_actor_is_down()
+	_test_s005_real_catalog_board_preserves_bee_mark_and_advance()
 	_test_summer_signature_actions_execute()
 	_test_summer_elite_object_caps()
 	_test_branch_king_root_and_gore_loop()

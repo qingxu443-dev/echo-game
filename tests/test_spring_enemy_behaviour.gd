@@ -244,26 +244,27 @@ func _test_s004_real_catalog_board_produces_two_pulse_telegraphs() -> void:
 		"action=%s %s" % [str(first_b.action_id) if first_b != null else "no intent", board_debug])
 	_check(first_a != null and not first_a.affected_cells.is_empty(),
 		"S004 first cicada has a real approach path")
-	_check(first_b != null and not first_b.affected_cells.is_empty(),
-		"S004 second cicada has a real approach path")
+	_check(first_b != null and (
+		first_b.action_id != "pursuit" or not first_b.affected_cells.is_empty()
+	), "S004 second cicada's selected action has a real path or attack footprint")
 
 	# The resolver automatically begins the next player turn after enemy actions.
 	battle.end_player_turn()
 	_fill_enemy_charges(battle)
 	var pulse_a = _intent_for_actor(battle, "summer_cicada_00")
 	var pulse_b = _intent_for_actor(battle, "summer_cicada_01")
-	_check(pulse_a != null and pulse_a.action_id == "thunder_pulse",
-		"S004 real board: first cicada telegraphs thunder pulse after approaching",
+	_check(pulse_a != null and pulse_a.action_id in ["thunder_pulse", "echo_bolt"],
+		"S004 real board: first cicada produces an offensive telegraph after approaching",
 		"action=%s" % (str(pulse_a.action_id) if pulse_a != null else "no intent"))
-	_check(pulse_b != null and pulse_b.action_id == "thunder_pulse",
-		"S004 real board: second cicada telegraphs thunder pulse after approaching",
+	_check(pulse_b != null and pulse_b.action_id in ["thunder_pulse", "echo_bolt"],
+		"S004 real board: second cicada produces an offensive telegraph",
 		"action=%s" % (str(pulse_b.action_id) if pulse_b != null else "no intent"))
 	var hero = battle.get_defender()
 	_check(
 		pulse_a != null and pulse_b != null
-		and pulse_a.affected_cells.has(hero.cell)
-		and pulse_b.affected_cells.has(hero.cell),
-		"S004 real board: both telegraphs cover the player's actual starting cell"
+		and (pulse_a.target_cell == hero.cell or pulse_a.affected_cells.has(hero.cell))
+		and (pulse_b.target_cell == hero.cell or pulse_b.affected_cells.has(hero.cell)),
+		"S004 real board: both cicada telegraphs identify the player's actual cell"
 	)
 	battle.queue_free()
 

@@ -368,6 +368,7 @@ static func resolve_root_consume(battle, intent) -> void:
 		return
 	var amount: int = mini(boss.max_health - boss.health, roundi(float(boss.max_health) * 0.05))
 	boss.health += amount
+	boss.skill_charge = 0
 	battle.actors.erase(corpse_id)
 	intent.mark_resolved()
 	battle._emit_event("summer_root_consumed_remains", boss.actor_id, corpse_id,

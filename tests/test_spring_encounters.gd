@@ -422,6 +422,14 @@ func _test_matriarch_links_share_damage_and_heal() -> void:
 		if mend_intent != null:
 			SummerEnemyResolverScript.resolve_special(battle, mend_intent)
 		_check(linked.health > before_heal - 200, "腐殖回春 restores six percent of linked ally maximum health")
+		linked.health = 0
+		linked._is_defeated = true
+		SummerEnemyResolverScript.on_linked_ally_defeated(battle, linked)
+		_check(bool(battle.summer_content_state.get("wither_pending", {}).get(String(matriarch.actor_id), false)), "defeating a linked ally queues wither recoil")
+		var mother_before_recoil: int = matriarch.health
+		SummerEnemyResolverScript.begin_enemy_phase(battle)
+		_check(matriarch.health < mother_before_recoil, "wither recoil deals five percent maximum-health magical damage at the next enemy phase")
+		_check(int(battle.summer_content_state.get("rotbloom_heals", {}).get(String(matriarch.actor_id), 0)) == 2, "wither recoil consumes one of the matriarch's three healing uses")
 	battle.queue_free()
 
 

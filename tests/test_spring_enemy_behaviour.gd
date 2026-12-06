@@ -1332,12 +1332,13 @@ func _test_summer_boss_controller_skill_loops() -> void:
 		_check(gaze != null and gaze.action_id == "thousand_gaze", "thousand-eyes planner produces its dedicated gaze intent")
 		if gaze != null:
 			_check(gaze.target_mode == BattleIntentScript.TargetMode.AREA_LOCKED and not gaze.affected_cells.is_empty(), "gaze telegraph locks a visible area")
-			var before: int = eyes.get_defender().health
+			var hero = eyes.get_defender()
+			var before: int = hero.health
 			eyes.phase = eyes.BattlePhase.ENEMY
 			eyes.intents = [gaze]
 			ResolverScript.resolve_one_active(eyes)
 			_check(gaze.state == BattleIntentScript.IntentState.RESOLVED, "gaze resolves through the production intent resolver")
-			_check(eyes.get_defender().health < before, "gaze damages the player inside its telegraphed area")
+			_check(hero.health < before, "gaze damages the player inside its telegraphed area")
 	eyes.queue_free()
 
 	var roots = _begin_summer_boss_fight(&"boss_return_to_root")
@@ -1356,12 +1357,13 @@ func _test_summer_boss_controller_skill_loops() -> void:
 		_check(spread != null and spread.action_id == "root_spread", "root boss phase-two planner creates a root-spread pulse")
 		if spread != null:
 			_check(spread.damage_type == "magical" and spread.target_mode == BattleIntentScript.TargetMode.AREA_LOCKED, "empty remains patch becomes a telegraphed magical pulse")
-			var before: int = roots.get_defender().health
+			var hero = roots.get_defender()
+			var before: int = hero.health
 			roots.phase = roots.BattlePhase.ENEMY
 			roots.intents = [spread]
 			ResolverScript.resolve_one_active(roots)
 			_check(spread.state == BattleIntentScript.IntentState.RESOLVED, "root spread resolves through the production intent resolver")
-			_check(roots.get_defender().health < before, "root spread pulse damages the marked player")
+			_check(hero.health < before, "root spread pulse damages the marked player")
 	roots.queue_free()
 
 	var sun = _begin_summer_boss_fight(&"boss_reversed_sun")

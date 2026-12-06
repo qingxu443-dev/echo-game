@@ -205,39 +205,6 @@ static func expire_links(battle) -> void:
 	battle.summer_content_state = state
 
 
-static func on_linked_ally_defeated(battle, target) -> void:
-	if target == null:
-		return
-	var state: Dictionary = battle.summer_content_state
-	var links: Dictionary = state.get("mycelium_links", {})
-	var pending: Array = state.get("wither_recoil_pending", [])
-	var changed := false
-	for owner_id in links.keys():
-		var entry = links[owner_id]
-		var linked_ids: Array = entry.get("actor_ids", []) if entry is Dictionary else entry
-		if not linked_ids.has(String(target.actor_id)):
-			continue
-		var owner = battle.actors.get(String(owner_id))
-		if owner != null and owner.is_alive() and String(owner.archetype) == "summer_elite_rotbloom_matriarch":
-			if not pending.has(String(owner_id)):
-				pending.append(String(owner_id))
-			linked_ids.erase(String(target.actor_id))
-			if linked_ids.is_empty():
-				links.erase(owner_id)
-			elif entry is Dictionary:
-				entry["actor_ids"] = linked_ids
-				links[owner_id] = entry
-			else:
-				links[owner_id] = linked_ids
-			changed = true
-	if changed:
-		state["mycelium_links"] = links
-		state["wither_recoil_pending"] = pending
-		battle.summer_content_state = state
-		battle._emit_event("summer_wither_recoil_queued", String(target.actor_id), "",
-			"next_enemy_phase=true", {"defeated_linked_actor_id": String(target.actor_id)})
-
-
 static func on_linked_ally_damaged(battle, target, applied: int, attacker) -> void:
 	if applied <= 0 or target == null or attacker == null or attacker.team != "player":
 		return

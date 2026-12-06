@@ -216,17 +216,37 @@ func _test_s004_real_catalog_board_produces_two_pulse_telegraphs() -> void:
 		return
 	battle.beacons.clear()
 	_check(
-		definition.enemy_cells == [Vector2i(3, 2), Vector2i(2, 2), Vector2i(3, 0)],
-		"S004 keeps the catalog's deterministic cicada and sun-bee deployment slots",
+		definition.enemy_cells == [Vector2i(3, 0), Vector2i(2, 0), Vector2i(4, 0)],
+		"S004 keeps its deterministic back-rank deployment slots",
 		"cells=%s" % str(definition.enemy_cells)
 	)
+
+	# Both cicadas begin seven/six cells from Sevrin, outside thunder_pulse's
+	# range. The real first enemy phase is therefore an approach, not an attack.
+	_fill_enemy_charges(battle)
+	var first_a = _intent_for_actor(battle, "summer_cicada_00")
+	var first_b = _intent_for_actor(battle, "summer_cicada_01")
+	_check(first_a != null and first_a.action_id == "pursuit",
+		"S004 first cicada approaches before its pulse is in range",
+		"action=%s" % (str(first_a.action_id) if first_a != null else "no intent"))
+	_check(first_b != null and first_b.action_id == "pursuit",
+		"S004 second cicada approaches before its pulse is in range",
+		"action=%s" % (str(first_b.action_id) if first_b != null else "no intent"))
+	_check(first_a != null and not first_a.move_path.is_empty(),
+		"S004 first cicada has a real approach path")
+	_check(first_b != null and not first_b.move_path.is_empty(),
+		"S004 second cicada has a real approach path")
+
+	battle.end_player_turn()
+	battle._begin_player_turn()
 	_fill_enemy_charges(battle)
 	var pulse_a = _intent_for_actor(battle, "summer_cicada_00")
 	var pulse_b = _intent_for_actor(battle, "summer_cicada_01")
 	_check(pulse_a != null and pulse_a.action_id == "thunder_pulse",
-		"S004 real board: first cicada can telegraph thunder pulse")
+		"S004 real board: first cicada telegraphs thunder pulse after approaching",
+		"action=%s" % (str(pulse_a.action_id) if pulse_a != null else "no intent"))
 	_check(pulse_b != null and pulse_b.action_id == "thunder_pulse",
-		"S004 real board: second cicada can telegraph thunder pulse",
+		"S004 real board: second cicada telegraphs thunder pulse after approaching",
 		"action=%s" % (str(pulse_b.action_id) if pulse_b != null else "no intent"))
 	var hero = battle.get_defender()
 	_check(
@@ -236,7 +256,6 @@ func _test_s004_real_catalog_board_produces_two_pulse_telegraphs() -> void:
 		"S004 real board: both telegraphs cover the player's actual starting cell"
 	)
 	battle.queue_free()
-
 
 ## S004 pressure regression: both cicadas can place the same hero cell inside
 ## their real three-cell pulse and both hits must be resolved by the controller.

@@ -41,6 +41,7 @@ func _run() -> void:
 	_test_summer_signature_actions_execute()
 	_test_summer_intents_cancel_when_the_source_dies()
 	_test_summer_mantis_cancels_after_target_moves()
+	_test_summer_mantis_cancels_when_its_path_is_blocked()
 	_test_summer_sunbee_mark_cancels_out_of_range()
 	_test_summer_sunbee_shot_tracks_the_marked_actor()
 	_test_summer_aftershock_expires_after_one_full_player_turn()
@@ -232,6 +233,28 @@ func _test_summer_mantis_cancels_after_target_moves() -> void:
 	_check(intent.state == BattleIntentScript.IntentState.CANCELED and intent.cancel_reason == "raid_missed",
 		"the mantis raid cancels when its marked target leaves the landing threat")
 	_check(hero.health == health_before, "a canceled mantis raid does not hit the moved target")
+	battle.queue_free()
+
+
+func _test_summer_mantis_cancels_when_its_path_is_blocked() -> void:
+	var battle = _spawn("summer_mantis", Vector2i(1, 3), Vector2i(4, 3))
+	_fill_enemy_charges(battle)
+	var intent = _intent_for_actor(battle, "summer_mantis_00")
+	var source = battle.get_actor("summer_mantis_00")
+	var hero = battle.get_defender()
+	var source_cell: Vector2i = source.cell
+	var hero_health: int = hero.health
+	_check(intent != null and not intent.move_path.is_empty(), "the mantis commits to a visible raid path")
+	if intent == null or intent.move_path.is_empty():
+		battle.queue_free()
+		return
+	battle.blocked_cells[intent.move_path[0]] = true
+	battle.intents = [intent]
+	ResolverScript.resolve_one_active(battle)
+	_check(intent.state == BattleIntentScript.IntentState.CANCELED and intent.cancel_reason == "raid_path_blocked",
+		"a newly blocked raid path cancels instead of inventing a detour")
+	_check(source.cell == source_cell, "a canceled raid does not move along an untelegraphed route")
+	_check(hero.health == hero_health, "a blocked raid does not deal hidden damage")
 	battle.queue_free()
 
 

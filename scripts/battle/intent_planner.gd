@@ -188,9 +188,15 @@ static func _choose_intent(battle, enemy, target, occupied: Dictionary, claimed_
 	if locked_intent != null:
 		return locked_intent
 	var actions: Array[StringName] = actions_for(enemy)
-	if "lock_target_id" in enemy and not String(enemy.lock_target_id).is_empty() and actions.has(&"pursuit") and battle.turn_number > 1:
+	if "lock_target_id" in enemy and not String(enemy.lock_target_id).is_empty():
 		var lock_target = battle.actors.get(String(enemy.lock_target_id))
-		if lock_target != null and lock_target.is_alive():
+		# A tracking attack belongs to the actor who was marked. If that actor
+		# is gone, or no legal shot can be recovered around cover, do not silently
+		# fall through to a normal attack against a different party member.
+		if lock_target == null or not lock_target.is_alive():
+			enemy.lock_target_id = ""
+			return _wait_intent(battle, enemy)
+		if actions.has(&"pursuit") and battle.turn_number > 1:
 			var lock_path: Array[Vector2i] = IntentSupportScript.ranged_reposition_path(battle, enemy, lock_target, 1, 6, true, _move_steps_of(enemy), true, reserved_cells, formation)
 			if not lock_path.is_empty():
 				var origin_l: Vector2i = enemy.cell
@@ -205,6 +211,7 @@ static func _choose_intent(battle, enemy, target, occupied: Dictionary, claimed_
 				if moved_lock != null:
 					moved_lock.move_path = lock_path
 					return moved_lock
+		return _wait_intent(battle, enemy)
 
 	# 1. Try any non-movement attack from the current tile first.
 	var area_mask: Dictionary = formation.get("threatened_cells", claimed_cells)

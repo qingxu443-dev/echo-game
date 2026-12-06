@@ -714,7 +714,7 @@ func _test_built_boards_are_legal() -> void:
 					occupied_footprint_cells[occupied_cell] = true
 					_check(occupied_cell != definition.player_cell,
 						"%s does not cover the player's deployment cell" % encounter_id)
-		if key == CatalogScript.MUSHROOM_SECRET_ENCOUNTER or CatalogScript.SUMMER_BOSSES.has(key):
+		if key == CatalogScript.MUSHROOM_SECRET_ENCOUNTER or CatalogScript.SUMMER_BOSSES.has(String(key)):
 			_check(definition.obstacles.is_empty(), "the large boss arena leaves obstacle cells clear")
 		else:
 			_check(definition.obstacles.size() == 2, "%s places two obstacles" % encounter_id)

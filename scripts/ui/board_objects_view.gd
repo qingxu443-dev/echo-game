@@ -29,7 +29,9 @@ static func draw_depth_sorted_objects(canvas: CanvasItem, controller, fx_state: 
 		var source = controller.actors.get(String(source_id))
 		if source == null or not source.is_alive():
 			continue
-		for target_id in mycelium_links[source_id]:
+		var link_entry = mycelium_links[source_id]
+		var linked_ids: Array = link_entry.get("actor_ids", []) if link_entry is Dictionary else link_entry
+		for target_id in linked_ids:
 			var target = controller.actors.get(String(target_id))
 			if target == null or not target.is_alive():
 				continue

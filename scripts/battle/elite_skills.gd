@@ -639,9 +639,10 @@ static func root_spread(battle, enemy, target):
 static func reversed_sun(battle, enemy, target):
 	var spec = EnemySkillCatalogScript.get_skill(&"reversed_sun")
 	var state: Dictionary = battle.summer_content_state
-	if bool(state.get("molt_pending", false)) and bool(state.get("molt_core_spawned", false)):
+	if bool(state.get("molt_pending", false)):
+		var pending_action: String = "reversed_molt" if bool(state.get("molt_core_spawned", false)) else "wait"
 		return BattleIntentScript.new(
-			IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "reversed_molt",
+			IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, pending_action,
 			BattleIntentScript.TargetMode.NONE, "", enemy.cell, [], 0, spec.execution_priority
 		)
 	if target == null or target is Dictionary or not IntentSupportScript.charge_ready(enemy, spec):

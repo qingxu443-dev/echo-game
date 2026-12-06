@@ -35,6 +35,8 @@ const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_coll
 ## 樱华蓄斩 alone: the telegraph can be broken by control before it resolves.
 ## A cancelled intent keeps this flag so the log explains why it fizzled.
 var interruptible: bool = false
+## Small immutable payload for seasonal mechanics that need more than one target or a scene object.
+var metadata: Dictionary = {}
 
 
 func _init(

@@ -526,7 +526,10 @@ static func molt_lunge(battle, enemy, target):
 	return intent
 
 
-static func _summer_boss_phase(enemy) -> int:
+static func _summer_boss_phase(battle, enemy) -> int:
+	var state: Dictionary = battle.summer_content_state
+	if String(state.get("boss_id", "")) == String(enemy.actor_id):
+		return maxi(1, int(state.get("phase", 1)))
 	var ratio: float = float(enemy.health) / float(maxi(1, enemy.max_health))
 	return 3 if ratio <= 0.35 else (2 if ratio <= 0.70 else 1)
 
@@ -555,7 +558,7 @@ static func thousand_gaze(battle, enemy, target):
 		return null
 	if not GridRulesScript.has_clear_line_of_sight(enemy.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers(enemy.actor_id)):
 		return null
-	var phase: int = _summer_boss_phase(enemy)
+	var phase: int = _summer_boss_phase(battle, enemy)
 	var cells: Array[Vector2i] = []
 	var secondary_cells: Array[Vector2i] = []
 	var eyes_alive: int = 0

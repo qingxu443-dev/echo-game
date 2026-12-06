@@ -141,6 +141,8 @@ static func draw_hazard_tiles(canvas: CanvasItem, controller, fx_state: Dictiona
 				_draw_blight_tile(canvas, cell, pulse)
 			HazardFieldScript.KIND_LINGERING_SPRING:
 				_draw_lingering_tile(canvas, cell, pulse)
+			HazardFieldScript.KIND_SUMMER_ROOT_ROT:
+				_draw_summer_root_rot_tile(canvas, cell, pulse)
 
 
 static func _draw_blight_tile(canvas: CanvasItem, cell: Vector2i, pulse: float) -> void:
@@ -151,6 +153,18 @@ static func _draw_blight_tile(canvas: CanvasItem, cell: Vector2i, pulse: float) 
 	for angle in [-0.9, 0.2, 1.5]:
 		var dir := Vector2(cos(angle), sin(angle))
 		canvas.draw_line(center - dir * 12.0, center + dir * 17.0, Color(P.HAZARD_BLIGHT_LINE.r, P.HAZARD_BLIGHT_LINE.g, P.HAZARD_BLIGHT_LINE.b, 0.85), 2.0, true)
+
+
+static func _draw_summer_root_rot_tile(canvas: CanvasItem, cell: Vector2i, pulse: float) -> void:
+	var diamond := P.cell_diamond(cell, 6.0)
+	var fill := Color("#6f5938")
+	var line := Color("#c0a46b")
+	canvas.draw_colored_polygon(diamond, Color(fill.r, fill.g, fill.b, 0.32 + 0.12 * pulse))
+	P.draw_polyline_closed(canvas, diamond, Color(line.r, line.g, line.b, 0.55 + 0.25 * pulse), 1.7)
+	var center := P.cell_center(cell)
+	for offset in [-1, 0, 1]:
+		var x: float = float(offset) * 10.0
+		canvas.draw_line(center + Vector2(x - 5.0, 13.0), center + Vector2(x + 5.0, -13.0), Color("#d0b17b", 0.72), 2.0, true)
 
 
 static func _draw_lingering_tile(canvas: CanvasItem, cell: Vector2i, pulse: float) -> void:

@@ -23,6 +23,9 @@ static func configure_boss(battle) -> void:
 		"rotbloom_heals": {},
 		"molt_core_destroyed": false,
 		"molt_core_spawned": false,
+		"reversed_stacks": 0,
+		"molt_pending": false,
+		"molt_form": 0,
 		"base_attack": boss.attack,
 		"base_defense": boss.defense,
 	}
@@ -111,10 +114,6 @@ static func on_enemy_hit(battle, enemy) -> void:
 		if healed > 0:
 			enemy.health += healed
 			battle._emit_event("summer_root_phase_heal", enemy.actor_id, enemy.actor_id, "healed=%d" % healed, {"healed": healed})
-	if String(enemy.archetype) == "boss_reversed_sun" and next_phase == 3:
-		state["molt_core_spawned"] = true
-		battle.summer_content_state = state
-		_spawn_boss_node(battle, enemy, "summer_molt_core", "蜕变核心", 900, 0)
 
 
 static func _has_node(battle, owner_id: String, kind: String) -> bool:
@@ -336,8 +335,69 @@ static func on_boss_attack_resolved(battle, boss, action_id: String) -> void:
 	var state: Dictionary = battle.summer_content_state
 	if bool(state.get("molt_core_destroyed", false)):
 		state["molt_core_destroyed"] = false
-		battle.summer_content_state = state
 		battle._emit_event("summer_reversed_sun_weakened", boss.actor_id, "", "core_break_consumed=true")
+	var stacks: int = int(state.get("reversed_stacks", 0)) + 1
+	state["reversed_stacks"] = stacks
+	if stacks >= 3 and not bool(state.get("molt_pending", false)):
+		state["molt_pending"] = true
+		battle._emit_event("summer_reversed_molt_telegraph", boss.actor_id, "",
+			"stacks=3/3 next=逆生蜕变", {"stacks": 3})
+	battle.summer_content_state = state
+
+
+static func reveal_pending_molt(battle) -> void:
+	var state: Dictionary = battle.summer_content_state
+	if not bool(state.get("molt_pending", false)) or bool(state.get("molt_core_spawned", false)):
+		return
+	var boss = battle.actors.get(String(state.get("boss_id", "")))
+	if boss == null or not boss.is_alive():
+		return
+	var spawned: bool = _spawn_boss_node(battle, boss, "summer_molt_core", "蜕变核心", 900, 0)
+	if spawned:
+		state["molt_core_spawned"] = true
+		battle.summer_content_state = state
+		battle._emit_event("summer_molt_core_revealed", boss.actor_id, "", "player_window=1_turn")
+
+
+static func resolve_root_consume(battle, intent) -> void:
+	var boss = battle.actors.get(intent.source_actor_id)
+	var corpse_id: String = str(intent.metadata.get("corpse_id", ""))
+	var corpse = battle.actors.get(corpse_id)
+	if boss == null or not boss.is_alive() or corpse == null or corpse.team != "enemy" or not corpse.is_defeated():
+		intent.cancel("root_consume_corpse_missing")
+		return
+	var amount: int = mini(boss.max_health - boss.health, roundi(float(boss.max_health) * 0.05))
+	boss.health += amount
+	battle.actors.erase(corpse_id)
+	intent.mark_resolved()
+	battle._emit_event("summer_root_consumed_remains", boss.actor_id, corpse_id,
+		"healed=%d" % amount, {"healed": amount})
+
+
+static func resolve_reversed_molt(battle, intent) -> void:
+	var boss = battle.actors.get(intent.source_actor_id)
+	if boss == null or not boss.is_alive() or String(boss.archetype) != "boss_reversed_sun":
+		intent.cancel("reversed_molt_source_missing")
+		return
+	var state: Dictionary = battle.summer_content_state
+	if not bool(state.get("molt_pending", false)):
+		intent.cancel("reversed_molt_not_pending")
+		return
+	for cell in battle.beacons.keys():
+		var beacon: Dictionary = battle.beacons[cell]
+		if str(beacon.get("kind", "")) == "summer_molt_core" and str(beacon.get("owner_id", "")) == String(boss.actor_id):
+			beacon["health"] = 0
+			battle.beacons[cell] = beacon
+	state["molt_pending"] = false
+	state["molt_core_spawned"] = false
+	state["reversed_stacks"] = 0
+	state["molt_form"] = int(state.get("molt_form", 0)) + 1
+	battle.summer_content_state = state
+	boss.skill_charge = 0
+	intent.mark_resolved()
+	battle._emit_event("summer_reversed_molt_resolved", boss.actor_id, "",
+		"form=%d core_broken=%s" % [int(state["molt_form"]), str(bool(state.get("molt_core_destroyed", false)))],
+		{"form": int(state["molt_form"]), "core_broken": bool(state.get("molt_core_destroyed", false))})
 
 
 static func on_boss_defeated(battle, boss) -> void:

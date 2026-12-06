@@ -182,3 +182,4 @@ static func apply(
 	elif was_hit and target.team == "enemy" and target.is_alive():
 		TacticalPressureScript.on_enemy_hit(battle, attacker, target, action_id)
 		SummerEnemyResolverScript.on_enemy_hit(battle, target)
+		SummerEnemyResolverScript.on_linked_ally_damaged(battle, target, applied, attacker)

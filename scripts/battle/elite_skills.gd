@@ -584,20 +584,41 @@ static func root_spread(battle, enemy, target):
 		return null
 	var phase: int = _summer_boss_phase(enemy)
 	var cells: Array[Vector2i] = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)
-	if phase >= 2:
-		cells = _summer_cross_cells(battle, enemy, target, 3 if phase == 2 else 5)
-	var damage := IntentSupportScript.signature_damage(enemy, spec.damage_multiplier * (1.0 if phase == 1 else 1.05))
-	var hazard_damage := IntentSupportScript.hazard_damage_of(enemy, damage, spec.hazard_multiplier)
+	if phase == 2:
+		# A nearby defeated enemy is food. If there is no remains in the
+		# announced patch, the same action becomes a weaker magical pulse.
+		for actor in battle.actors.values():
+			if actor != enemy and actor.team == "enemy" and actor.is_defeated() and cells.has(actor.cell):
+				var consume := BattleIntentScript.new(
+					IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "root_consume",
+					BattleIntentScript.TargetMode.NONE, "", actor.cell, [actor.cell], 0, spec.execution_priority
+				)
+				consume.metadata["corpse_id"] = String(actor.actor_id)
+				return consume
+		var pulse_damage: int = IntentSupportScript.signature_damage(enemy, 0.65)
+		return BattleIntentScript.new(
+			IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "root_spread",
+			BattleIntentScript.TargetMode.AREA_LOCKED, "", target.cell, cells, pulse_damage, spec.execution_priority, "magical"
+		)
+	var multiplier: float = 0.8 if phase == 1 else 0.9
+	var damage := IntentSupportScript.signature_damage(enemy, multiplier)
+	var hazard_cells: Array[Vector2i] = cells if phase == 3 else []
+	var hazard_damage: int = IntentSupportScript.hazard_damage_of(enemy, damage, spec.hazard_multiplier) if phase == 3 else 0
 	return BattleIntentScript.new(
 		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "root_spread",
 		BattleIntentScript.TargetMode.AREA_LOCKED, "", target.cell, cells, damage, spec.execution_priority, spec.damage_type,
-		cells, spec.hazard_kind, hazard_damage, spec.hazard_duration_turns
+		hazard_cells, spec.hazard_kind if phase == 3 else "", hazard_damage, spec.hazard_duration_turns if phase == 3 else 0
 	)
-
 
 ## 逆生之日：阶段越高，逆生攻击覆盖越广；其范围与预告共用同一份格子快照。
 static func reversed_sun(battle, enemy, target):
 	var spec = EnemySkillCatalogScript.get_skill(&"reversed_sun")
+	var state: Dictionary = battle.summer_content_state
+	if bool(state.get("molt_pending", false)):
+		return BattleIntentScript.new(
+			IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "reversed_molt",
+			BattleIntentScript.TargetMode.NONE, "", enemy.cell, [], 0, spec.execution_priority
+		)
 	if target == null or target is Dictionary or not IntentSupportScript.charge_ready(enemy, spec):
 		return null
 	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
@@ -611,16 +632,14 @@ static func reversed_sun(battle, enemy, target):
 		cells = _summer_cross_cells(battle, enemy, target, 3)
 	elif phase == 3:
 		cells = _summer_cross_cells(battle, enemy, target, 5)
-	var core_broken: bool = bool(battle.summer_content_state.get("molt_core_destroyed", false))
 	var damage_multiplier: float = spec.damage_multiplier * (1.0 if phase == 1 else (0.9 if phase == 2 else 1.1))
-	if core_broken:
+	if bool(state.get("molt_core_destroyed", false)):
 		damage_multiplier *= 0.65
 	var damage := IntentSupportScript.signature_damage(enemy, damage_multiplier)
 	return BattleIntentScript.new(
 		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "reversed_sun",
 		BattleIntentScript.TargetMode.AREA_LOCKED, "", target.cell, cells, damage, spec.execution_priority, spec.damage_type
 	)
-
 
 static func executors() -> Dictionary:
 	return {

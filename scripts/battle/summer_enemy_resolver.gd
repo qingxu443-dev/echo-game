@@ -222,7 +222,7 @@ static func _spawn_temporary_object(battle, source, cell: Vector2i, kind: String
 		"max_health": health,
 		"blocks_sight": false,
 		"owner_id": String(source.actor_id),
-		"expires_turn": battle.turn_number + duration,
+		"expires_turn": battle.turn_number + duration + 1,
 	}
 	source.skill_charge = 0
 	intent.mark_resolved()
@@ -275,6 +275,16 @@ static func expire_objects(battle) -> void:
 		if str(beacon.get("kind", "")) == "summer_decoy":
 			_husk_burst(battle, cell, battle.actors.get(str(beacon.get("owner_id", ""))), "", "expired")
 		battle._emit_event("summer_object_expired", str(beacon.get("owner_id", "")), str(beacon.get("id", "")), "kind=%s cell=%s" % [str(beacon.get("kind", "")), str(cell)])
+
+
+static func on_boss_attack_resolved(battle, boss, action_id: String) -> void:
+	if String(boss.archetype) != "boss_reversed_sun" or action_id != "reversed_sun":
+		return
+	var state: Dictionary = battle.summer_content_state
+	if bool(state.get("molt_core_destroyed", false)):
+		state["molt_core_destroyed"] = false
+		battle.summer_content_state = state
+		battle._emit_event("summer_reversed_sun_weakened", boss.actor_id, "", "core_break_consumed=true")
 
 
 static func on_boss_defeated(battle, boss) -> void:

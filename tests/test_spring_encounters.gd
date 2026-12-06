@@ -334,6 +334,8 @@ func _test_branch_king_root_seed_and_crown_ward() -> void:
 		return
 	var king = _summer_actor(battle, "summer_elite_branch_king")
 	var hero = battle.get_active_character()
+	battle.beacons.clear()
+	battle.blocked_cells.clear()
 	_check(king != null and hero != null, "branch king encounter has a source and a player")
 	if king == null or hero == null:
 		battle.queue_free()

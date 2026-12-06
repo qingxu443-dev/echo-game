@@ -27,6 +27,7 @@ func _run() -> void:
 	_test_summer_ranged_units_start_in_back_rank()
 	_test_summer_enemy_cells_are_reachable()
 	_test_all_summer_encounters_start_real_battles()
+	_test_all_summer_elite_and_boss_encounters_start_real_battles()
 	_test_every_archetype_resolves()
 	_test_elites_carry_an_elite()
 	_test_bosses_use_approved_mixed_rosters_and_scaling()
@@ -256,6 +257,42 @@ func _test_all_summer_encounters_start_real_battles() -> void:
 				"%s deploys every summer enemy without dropping a unit" % encounter_id)
 			_check(battle.phase != battle.BattlePhase.FINISHED,
 				"%s starts without immediately ending or soft-locking" % encounter_id)
+		battle.queue_free()
+
+
+func _test_all_summer_elite_and_boss_encounters_start_real_battles() -> void:
+	var ids: Array = []
+	ids.append_array(CatalogScript.SUMMER_ELITES.keys())
+	ids.append_array(CatalogScript.SUMMER_BOSSES.keys())
+	for encounter_id in ids:
+		var key := StringName(encounter_id)
+		var definition: EncounterDefinition = CatalogScript.build(key, ["sevrin"])
+		_check(definition != null and definition.is_valid(), "%s builds a valid summer elite/boss battle" % encounter_id)
+		if definition == null:
+			continue
+		var battle = ControllerScript.new()
+		root.add_child(battle)
+		var started: bool = battle.start_encounter(
+			definition.player_cell,
+			definition.enemy_cells,
+			definition.obstacles,
+			definition.enemy_archetypes,
+			definition.character_ids,
+			definition.ally_cells,
+			definition.chest_items,
+			definition.ward_nodes,
+			[],
+			false,
+			definition.enemy_stat_multiplier
+		)
+		_check(started, "%s opens through the real battle controller" % encounter_id)
+		if started:
+			var living_enemies: int = 0
+			for actor in battle.actors.values():
+				if actor.team == "enemy" and actor.is_alive():
+					living_enemies += 1
+			_check(living_enemies == definition.enemy_archetypes.size(),
+				"%s deploys every summer elite/boss and escort" % encounter_id)
 		battle.queue_free()
 
 

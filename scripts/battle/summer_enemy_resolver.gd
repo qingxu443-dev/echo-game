@@ -124,6 +124,57 @@ static func _has_node(battle, owner_id: String, kind: String) -> bool:
 	return false
 
 
+static func begin_enemy_phase(battle) -> void:
+	var state: Dictionary = battle.summer_content_state
+	state["mycelium_absorbed"] = {}
+	battle.summer_content_state = state
+
+
+static func expire_links(battle) -> void:
+	var state: Dictionary = battle.summer_content_state
+	var links: Dictionary = state.get("mycelium_links", {})
+	var expired: Array[String] = []
+	for owner_id in links:
+		var expiry: int = int(links[owner_id].get("expires_turn", -1)) if links[owner_id] is Dictionary else -1
+		if expiry > 0 and battle.turn_number >= expiry:
+			expired.append(String(owner_id))
+	for owner_id in expired:
+		links.erase(owner_id)
+		battle._emit_event("summer_mycelium_link_expired", owner_id, "", "reason=duration")
+	state["mycelium_links"] = links
+	battle.summer_content_state = state
+
+
+static func on_linked_ally_damaged(battle, target, applied: int, attacker) -> void:
+	if applied <= 0 or target == null or attacker == null or attacker.team != "player":
+		return
+	var state: Dictionary = battle.summer_content_state
+	var links: Dictionary = state.get("mycelium_links", {})
+	var absorbed: Dictionary = state.get("mycelium_absorbed", {})
+	for owner_id in links:
+		var owner = battle.actors.get(String(owner_id))
+		if owner == null or not owner.is_alive() or String(owner.archetype) != "summer_elite_rotbloom_matriarch":
+			continue
+		var entry = links[owner_id]
+		var linked_ids: Array = entry.get("actor_ids", []) if entry is Dictionary else entry
+		if not linked_ids.has(String(target.actor_id)):
+			continue
+		var used: int = int(absorbed.get(String(owner_id), 0))
+		var cap: int = roundi(float(owner.max_health) * 0.08)
+		var remaining: int = maxi(0, cap - used)
+		var transfer: int = mini(remaining, roundi(float(applied) * 0.12))
+		if transfer <= 0:
+			continue
+		absorbed[String(owner_id)] = used + transfer
+		state["mycelium_absorbed"] = absorbed
+		battle.summer_content_state = state
+		battle._apply_damage(String(owner.actor_id), transfer, String(attacker.actor_id), "mycelium_absorb", "magical", false)
+		battle._emit_event("summer_mycelium_absorb", String(owner.actor_id), String(target.actor_id),
+			"transferred=%d cap=%d/%d" % [transfer, used + transfer, cap],
+			{"transferred": transfer, "absorbed_total": used + transfer, "absorbed_cap": cap})
+		break
+
+
 static func resolve_shell_guard(battle, intent) -> void:
 	var source = battle.actors.get(intent.source_actor_id)
 	if source == null or not source.is_alive():
@@ -172,7 +223,7 @@ static func resolve_special(battle, intent) -> void:
 				return
 			var state: Dictionary = battle.summer_content_state
 			var all_links: Dictionary = state.get("mycelium_links", {})
-			all_links[String(source.actor_id)] = links
+			all_links[String(source.actor_id)] = {"actor_ids": links, "expires_turn": battle.turn_number + 2}
 			state["mycelium_links"] = all_links
 			battle.summer_content_state = state
 			source.skill_charge = 0

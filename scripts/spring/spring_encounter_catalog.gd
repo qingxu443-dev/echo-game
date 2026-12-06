@@ -334,6 +334,8 @@ static func _default_hint(encounter_id: StringName) -> String:
 	var key := String(encounter_id)
 	if ENCOUNTERS.has(key):
 		return "敌人从上风处压来，读准预告再落子。"
+	if not _seasonal_entry(key).is_empty():
+		return "夏日热浪与骤雨交替来袭，留意敌人的专属行动预告。"
 	if ELITES.has(key):
 		return "精英带队：先拆掉随行的小兵，还是直接压精英，由你决定。"
 	if BOSSES.has(key):

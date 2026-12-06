@@ -440,7 +440,15 @@ func _handle_tap(position: Vector2) -> void:
 
 	if controller.beacons.has(cell) and int(controller.beacons[cell].get("health", 0)) > 0:
 		var b: Dictionary = controller.beacons[cell]
-		if str(b.get("kind", "")) == "ward_node":
+		var beacon_kind: String = str(b.get("kind", ""))
+		if beacon_kind.begins_with("summer_"):
+			if selected_skill >= 0:
+				_use_skill_on(str(b.get("id", "")))
+			else:
+				status_message = _summer_beacon_status(b)
+				queue_redraw()
+			return
+		if beacon_kind == "ward_node":
 			if selected_skill >= 0: _use_skill_on(str(b["id"]))
 			else: status_message = "春之结界：为首领提供 +80 防御！请先选攻击技能再点击击破。"; queue_redraw()
 			return
@@ -525,6 +533,25 @@ func _handle_settlement_tap(position: Vector2) -> void:
 
 func _on_skill_pressed(index: int) -> void:
 	SkillInput.select(self, index)
+
+func _summer_beacon_status(beacon: Dictionary) -> String:
+	var kind: String = str(beacon.get("kind", ""))
+	var hp: int = int(beacon.get("health", 0))
+	var expiry: int = int(beacon.get("expires_turn", -1))
+	var remaining: String = "永久" if expiry <= 0 else "%d 个玩家回合" % maxi(0, expiry - controller.turn_number)
+	var details := {
+		"summer_root": "根系障碍：阻挡移动但不阻挡视线，可被攻击摧毁。",
+		"summer_decoy": "空壳诱饵：摧毁或到期时，对四向相邻格造成爆裂伤害。",
+		"summer_eye_node": "眼花节点：存活时允许万目花冠折射凝视射线；摧毁可削弱后续凝视。",
+		"summer_flower_node": "花化节点：使万物归根攻击提高 8%；摧毁后解除该强化。",
+		"summer_rot_node": "腐殖节点：使万物归根防御提高 8%；摧毁后解除该强化。",
+		"summer_mycelium_node": "菌丝节点：存活时，万物归根每次阶段转换恢复 4% 最大生命。",
+		"summer_molt_core": "蜕变核心：摧毁后使逆生之日下一次专属攻击伤害降低 35%，且核心永久不再生成。",
+	}
+	return "%s  HP %d  存续：%s  %s 选择攻击技能后点击此目标可将其摧毁。" % [
+		str(beacon.get("label", "夏之境装置")), hp, remaining, str(details.get(kind, "可被攻击摧毁。"))
+	]
+
 
 func _use_skill_on(actor_id: String) -> void:
 	SkillInput.cast(self, skill_bar[selected_skill], actor_id)

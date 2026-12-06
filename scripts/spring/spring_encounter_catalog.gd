@@ -349,9 +349,6 @@ static func all_ids() -> Array[String]:
 	var ids: Array[String] = []
 	for key in ENCOUNTERS.keys():
 		ids.append(String(key))
-	for table in SEASONAL_ENCOUNTERS:
-		for key in table.keys():
-			ids.append(String(key))
 	for key in ELITES.keys():
 		ids.append(String(key))
 	for key in BOSSES.keys():

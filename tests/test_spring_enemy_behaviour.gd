@@ -41,6 +41,7 @@ func _run() -> void:
 	_test_summer_signature_actions_execute()
 	_test_summer_group_pressure_is_visible()
 	_test_s004_two_cicadas_apply_two_real_pulses()
+	_test_s004_real_catalog_board_produces_two_pulse_telegraphs()
 	_test_s005_one_ap_move_does_not_break_two_actor_locks()
 	_test_cicada_reposition_requires_clear_sight()
 	_test_summer_intents_cancel_when_the_source_dies()
@@ -184,6 +185,57 @@ func _test_summer_group_pressure_is_visible() -> void:
 			aftershock_count += 1
 	_check(aftershock_count > 0, "S004 pulse execution leaves its telegraphed aftershock hazards")
 	cicadas.queue_free()
+
+
+## Use the actual S004 catalog definition, including its real deployment slots and
+## deterministic obstacles. The hand-built geometry test above remains a separate
+## resolver probe; this one guards the encounter players actually enter.
+func _test_s004_real_catalog_board_produces_two_pulse_telegraphs() -> void:
+	var definition = SpringEncounterCatalogScript.build(&"S004", ["sevrin"])
+	_check(definition != null and definition.is_valid(), "S004 builds its real encounter definition")
+	if definition == null:
+		return
+	var battle = ControllerScript.new()
+	root.add_child(battle)
+	var started: bool = battle.start_encounter(
+		definition.player_cell,
+		definition.enemy_cells,
+		definition.obstacles,
+		definition.enemy_archetypes,
+		definition.character_ids,
+		definition.ally_cells,
+		definition.chest_items,
+		definition.ward_nodes,
+		[],
+		false,
+		definition.enemy_stat_multiplier
+	)
+	_check(started, "S004 starts through the production battle controller")
+	if not started:
+		battle.queue_free()
+		return
+	battle.beacons.clear()
+	_check(
+		definition.enemy_cells == [Vector2i(3, 2), Vector2i(2, 2), Vector2i(3, 0)],
+		"S004 keeps the catalog's deterministic cicada and sun-bee deployment slots",
+		"cells=%s" % str(definition.enemy_cells)
+	)
+	_fill_enemy_charges(battle)
+	var pulse_a = _intent_for_actor(battle, "summer_cicada_00")
+	var pulse_b = _intent_for_actor(battle, "summer_cicada_01")
+	_check(pulse_a != null and pulse_a.action_id == "thunder_pulse",
+		"S004 real board: first cicada can telegraph thunder pulse")
+	_check(pulse_b != null and pulse_b.action_id == "thunder_pulse",
+		"S004 real board: second cicada can telegraph thunder pulse",
+		"action=%s" % (str(pulse_b.action_id) if pulse_b != null else "no intent"))
+	var hero = battle.get_defender()
+	_check(
+		pulse_a != null and pulse_b != null
+		and pulse_a.affected_cells.has(hero.cell)
+		and pulse_b.affected_cells.has(hero.cell),
+		"S004 real board: both telegraphs cover the player's actual starting cell"
+	)
+	battle.queue_free()
 
 
 ## S004 pressure regression: both cicadas can place the same hero cell inside

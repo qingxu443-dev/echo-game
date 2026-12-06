@@ -96,6 +96,8 @@ var run_state: RunStateScript = null
 var collectible_dispatching: bool = false
 ## Empty outside the special mushroom encounter. Runtime state is encounter-local and never saved.
 var mushroom_boss_state: Dictionary = {}
+## Encounter-local Summer elite/Boss state; never serialized into run saves.
+var summer_content_state: Dictionary = {}
 
 
 func _ready() -> void:

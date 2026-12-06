@@ -286,7 +286,7 @@ static func _compute_move_path(battle, enemy, target, reserved_cells: Dictionary
 		if actions.has(&"ground_pulse") or actions.has(&"echo_bolt") or actions.has(&"spring_bloom") or actions.has(&"thunder_pulse"):
 			var spec_id: StringName = &"thunder_pulse" if actions.has(&"thunder_pulse") else (&"spring_bloom" if actions.has(&"spring_bloom") else (&"ground_pulse" if actions.has(&"ground_pulse") else &"echo_bolt"))
 			var pulse = EnemySkillCatalogScript.get_skill(spec_id)
-			var need_sight: bool = actions.has(&"rot_curse") or actions.has(&"spring_bloom")
+			var need_sight: bool = actions.has(&"rot_curse") or actions.has(&"spring_bloom") or actions.has(&"thunder_pulse")
 			return IntentSupportScript.ranged_reposition_path(battle, enemy, target, pulse.min_range, pulse.max_range, false, steps, need_sight, reserved_cells, formation)
 	return IntentSupportScript.melee_tactical_path(battle, enemy, target, steps, _has_ready_ortho_cleave(enemy, actions), reserved_cells, formation)
 

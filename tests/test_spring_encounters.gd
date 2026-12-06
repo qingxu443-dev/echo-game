@@ -397,6 +397,13 @@ func _test_matriarch_links_share_damage_and_heal() -> void:
 		var mother_health: int = matriarch.health
 		battle._apply_damage(String(linked.actor_id), 500, String(hero.actor_id), "test_link_hit", "physical", false)
 		_check(matriarch.health < mother_health, "linked ally damage is partly transferred to the matriarch")
+		SummerEnemyResolverScript.begin_enemy_phase(battle)
+		var before_cap: int = matriarch.health
+		for _hit in range(5):
+			SummerEnemyResolverScript.on_linked_ally_damaged(battle, linked, 1000, hero)
+		var cap_damage: int = before_cap - matriarch.health
+		var cap: int = roundi(float(matriarch.max_health) * 0.08)
+		_check(cap_damage <= cap, "mycelium transfer is capped at eight percent of matriarch maximum health per enemy phase")
 		var before_heal: int = linked.health
 		linked.health = maxi(1, linked.health - 200)
 		matriarch.skill_charge = matriarch.skill_charge_max

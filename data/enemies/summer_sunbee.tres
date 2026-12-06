@@ -6,6 +6,8 @@
 script = ExtResource("1_def")
 archetype_id = &"summer_sunbee"
 display_name_zh = "炽针蜂"
+lore_zh = "以炽针标记猎物的蜂群猎手。"
+mechanics_zh = "标记后追射锁定角色；被标记者倒下时不会擅自转移目标。"
 glyph = "蜂"
 health = 1450
 attack = 1050

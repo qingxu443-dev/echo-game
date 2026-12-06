@@ -716,20 +716,47 @@ static func reversed_sun(battle, enemy, target):
 		return null
 	var phase: int = _summer_boss_phase(battle, enemy)
 	var form: int = int(state.get("molt_form", 0))
-	var cells: Array[Vector2i] = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell)
-	if phase == 1 and form % 2 == 1:
-		cells = _summer_cross_cells(battle, enemy, target, 3)
-	elif phase == 2:
-		cells = _summer_cross_cells(battle, enemy, target, 3 if form % 2 == 0 else 5)
-	elif phase == 3:
-		cells = _summer_cross_cells(battle, enemy, target, 5 if form % 2 == 0 else 3)
-	var damage_multiplier: float = spec.damage_multiplier * (1.0 if phase == 1 else (0.9 if phase == 2 else 1.1))
+	var forward := Vector2i(signi(target.cell.x - enemy.cell.x), signi(target.cell.y - enemy.cell.y))
+	if forward == Vector2i.ZERO:
+		forward = Vector2i.DOWN
+	var side := Vector2i(-forward.y, forward.x)
+	var cells: Array[Vector2i] = []
+	var damage_multiplier: float = 0.8
+	var damage_type: String = "magical"
+	match phase:
+		1:
+			if form % 2 == 0:
+				cells.append(target.cell)
+				for direction in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+					var cell: Vector2i = target.cell + direction
+					if GridRulesScript.is_inside_bounds(cell, battle.grid_size) and not battle.blocked_cells.has(cell):
+						cells.append(cell)
+			else:
+				for offset in [-1, 0, 1]:
+					var cell: Vector2i = target.cell + side * offset
+					if GridRulesScript.is_inside_bounds(cell, battle.grid_size) and not battle.blocked_cells.has(cell):
+						cells.append(cell)
+			damage_multiplier = 0.8
+			damage_type = "magical"
+		2:
+			var adjacent: Vector2i = target.cell + (forward if form % 2 == 0 else side)
+			if not GridRulesScript.is_inside_bounds(adjacent, battle.grid_size) or battle.blocked_cells.has(adjacent):
+				adjacent = target.cell + (side if form % 2 == 0 else forward)
+			cells = [target.cell]
+			if GridRulesScript.is_inside_bounds(adjacent, battle.grid_size) and not battle.blocked_cells.has(adjacent):
+				cells.append(adjacent)
+			damage_multiplier = 0.7
+			damage_type = "physical"
+		_:
+			cells = IntentSupportScript.three_cell_band(battle, enemy.cell, target.cell, enemy.cell) if form % 2 == 0 else _summer_cross_cells(battle, enemy, target, 3)
+			damage_multiplier = 0.9
+			damage_type = "magical"
 	if bool(state.get("molt_core_destroyed", false)):
 		damage_multiplier *= 0.65
 	var damage := IntentSupportScript.signature_damage(enemy, damage_multiplier)
 	return BattleIntentScript.new(
 		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "reversed_sun",
-		BattleIntentScript.TargetMode.AREA_LOCKED, "", target.cell, cells, damage, spec.execution_priority, spec.damage_type
+		BattleIntentScript.TargetMode.AREA_LOCKED, "", target.cell, cells, damage, spec.execution_priority, damage_type
 	)
 
 static func executors() -> Dictionary:

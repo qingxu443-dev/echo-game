@@ -265,7 +265,7 @@ static func _choose_intent(battle, enemy, target, occupied: Dictionary, claimed_
 static func _is_ranged_kit(actions: Array[StringName]) -> bool:
 	if actions.has(&"basic_melee"):
 		return false
-	for a in [&"aimed_shot", &"lock_on", &"light_shot", &"ground_pulse", &"echo_bolt", &"spring_bloom", &"thunder_pulse", &"sun_mark"]:
+	for a in [&"aimed_shot", &"lock_on", &"light_shot", &"ground_pulse", &"echo_bolt", &"spring_bloom", &"thunder_pulse", &"sun_mark", &"rot_curse", &"thousand_gaze", &"root_spread", &"reversed_sun"]:
 		if actions.has(a):
 			return true
 	return false
@@ -297,10 +297,10 @@ static func _compute_move_path(
 			var shot = EnemySkillCatalogScript.get_skill(&"aimed_shot")
 			var keep: int = shot.reposition_min_range if shot.reposition_min_range > 0 else shot.min_range
 			return IntentSupportScript.ranged_reposition_path(battle, enemy, target, keep, shot.max_range, true, steps, true, reserved_cells, formation)
-		if actions.has(&"ground_pulse") or actions.has(&"echo_bolt") or actions.has(&"spring_bloom") or actions.has(&"thunder_pulse"):
-			var spec_id: StringName = &"thunder_pulse" if actions.has(&"thunder_pulse") else (&"spring_bloom" if actions.has(&"spring_bloom") else (&"ground_pulse" if actions.has(&"ground_pulse") else &"echo_bolt"))
+		if actions.has(&"ground_pulse") or actions.has(&"echo_bolt") or actions.has(&"spring_bloom") or actions.has(&"thunder_pulse") or actions.has(&"rot_curse") or actions.has(&"thousand_gaze") or actions.has(&"root_spread") or actions.has(&"reversed_sun"):
+			var spec_id: StringName = &"thousand_gaze" if actions.has(&"thousand_gaze") else (&"root_spread" if actions.has(&"root_spread") else (&"reversed_sun" if actions.has(&"reversed_sun") else (&"rot_curse" if actions.has(&"rot_curse") else (&"thunder_pulse" if actions.has(&"thunder_pulse") else (&"spring_bloom" if actions.has(&"spring_bloom") else (&"ground_pulse" if actions.has(&"ground_pulse") else &"echo_bolt"))))))
 			var pulse = EnemySkillCatalogScript.get_skill(spec_id)
-			var need_sight: bool = actions.has(&"rot_curse") or actions.has(&"spring_bloom") or actions.has(&"thunder_pulse")
+			var need_sight: bool = actions.has(&"rot_curse") or actions.has(&"spring_bloom") or actions.has(&"thunder_pulse") or actions.has(&"thousand_gaze") or actions.has(&"reversed_sun")
 			# During a pursuit, a cicada may need more than one turn to reach
 			# its firing band. Allow a useful partial path; strict destination
 			# validation is only for a same-turn reposition-and-fire attempt.

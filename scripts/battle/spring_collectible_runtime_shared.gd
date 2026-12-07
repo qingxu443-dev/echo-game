@@ -78,6 +78,23 @@ static func _grant_shield(battle, actor, amount: int, collectible_id: String) ->
 	return granted
 
 
+## 藏品以生命为代价：不能致死，且要计入本场承伤。
+##
+## 过去燃命契约直接 `attacker.health -= cost`，战后统计会少算这笔代价，玩家
+## 看到的"本场承伤"与实际掉血对不上。所有"以血换效果"的藏品都走这里。
+static func _pay_health(battle, actor, amount: int, collectible_id: String) -> int:
+	if actor == null or amount <= 0:
+		return 0
+	var paid: int = mini(amount, maxi(0, actor.health - 1))
+	if paid <= 0:
+		return 0
+	actor.health -= paid
+	battle.damage_taken += paid
+	battle._emit_event("collectible_effect_resolved", actor.actor_id, actor.actor_id,
+		"collectible=%s effect=health_cost amount=%d" % [collectible_id, paid], {"amount": paid})
+	return paid
+
+
 static func _is_controlled(battle, actor_id: String) -> bool:
 	var statuses: Dictionary = battle.statuses._statuses_by_actor.get(actor_id, {})
 	for raw_id in statuses.keys():
@@ -93,7 +110,12 @@ static func _has_damage_over_time(battle, actor_id: String) -> bool:
 	var actor_statuses: Dictionary = battle.statuses._statuses_by_actor.get(actor_id, {})
 	for raw_status_id in actor_statuses.keys():
 		var status_id: String = String(raw_status_id).to_lower()
-		if status_id.contains("burn") or status_id.contains("poison") or status_id.contains("bleed") or status_id.contains("rot") or status_id.contains("toxin") or status_id.contains("decay"):
+		# `dest_lee_ignition` 是游戏里唯一实际存在的持续伤害状态，但它的 id 里
+		# 没有 burn/poison 这些词。少了 ignition，燃命契约这类"攻击带持续伤害
+		# 的敌人"的藏品在实战里永远不会触发。
+		if status_id.contains("burn") or status_id.contains("poison") or status_id.contains("bleed") \
+				or status_id.contains("rot") or status_id.contains("toxin") or status_id.contains("decay") \
+				or status_id.contains("ignition"):
 			return true
 	return false
 

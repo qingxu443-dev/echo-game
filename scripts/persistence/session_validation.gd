@@ -110,7 +110,12 @@ static func map_ui_error(ui: Variant, run: SpringRun) -> String:
 	var node_id := StringName(str(ui.get("selected_node", "")))
 	if node_id != &"" and (run == null or run.map == null or run.map.node(node_id) == null):
 		return "selected_node: unknown node"
-	if int(ui.get("shop_tab", 0)) not in [0, 1, 2]: return "shop_tab: out of range"
+	# 页签数量跟着商店界面走：写死 [0,1,2] 时，加第四个页签会让玩家停在那个
+	# 页签上存不了档，而且报错只说"out of range"。
+	var shop_view: Script = load("res://scripts/spring/spring_shop_view.gd")
+	var tab_count: int = shop_view.TAB_LABELS.size() if shop_view != null else 3
+	var shop_tab: int = int(ui.get("shop_tab", 0))
+	if shop_tab < 0 or shop_tab >= tab_count: return "shop_tab: out of range"
 	if int(ui.get("shop_sell_page", 0)) < 0: return "shop_sell_page: negative"
 	return ""
 

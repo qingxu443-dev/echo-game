@@ -20,6 +20,7 @@ func _run() -> void:
 	_test_pool_shape()
 	_test_every_option_resolves_when_affordable()
 	_test_unaffordable_option_touches_nothing()
+	_test_unknown_effect_refuses_the_whole_option()
 	_test_logs_report_actual_changes()
 	_test_traded_collectible_is_named()
 	_test_named_effects_land_where_the_document_says()
@@ -465,3 +466,30 @@ func _test_false_star_turns_one_hidden_hoard_collectible_into_three_choices() ->
 		"false star never offers duplicate choices")
 	var second: Dictionary = CatalogScript.resolve(run, &"hidden_hoard", 0)
 	_check(not bool(second.get("false_star_reward", false)), "false star cannot trigger a second time in the same run")
+
+
+## 数据里写错一个效果 kind 时，过去只在日志里留一句「未知效果，已跳过」，
+## 同一选项里其它效果照常生效——玩家扣了钱却没拿到东西。现在整条选项在动手
+## 之前就被拒绝，资源一分不动。
+func _test_unknown_effect_refuses_the_whole_option() -> void:
+	var run := SpringRun.begin(17)
+	run.add_coins(100)
+	var option := {
+		"label": "坏掉的选项",
+		"effects": [
+			{"kind": CatalogScript.EFFECT_COINS, "amount": -30},
+			{"kind": "collectible_typo"},
+		],
+	}
+	var result := CatalogScript.resolve_option(run, &"test_event", 0, option)
+	_check(not bool(result["ok"]), "an option carrying an unknown effect is refused")
+	_check(run.coins == 100, "and it spends nothing")
+	_check(str(result["log"][0]).contains("未消耗"), "the message tells the player nothing was spent")
+	# 嵌套在风险事件里的拼写错误同样要拦。
+	var nested := {
+		"label": "坏掉的风险",
+		"effects": [{"kind": CatalogScript.EFFECT_RISK, "chance": 1.0, "effects": [{"kind": "nope"}]}],
+	}
+	var nested_result := CatalogScript.resolve_option(run, &"test_event", 0, nested)
+	_check(not bool(nested_result["ok"]), "an unknown nested risk effect is refused too")
+	_check(run.coins == 100, "the nested refusal also spends nothing")

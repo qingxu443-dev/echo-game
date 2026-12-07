@@ -20,6 +20,9 @@ func _run() -> void:
 	_test_battle_bridge_carries_collectible_snapshot()
 	_test_shared_cup_heals_the_lowest_other_teammate_once_per_turn()
 	_test_undying_stoneheart_converts_actual_healing_and_overflow()
+	_test_stoneheart_shield_ignores_skill_multipliers()
+	_test_burning_contract_cost_counts_as_damage_taken()
+	_test_skill_upgrade_items_are_validated_before_consumption()
 	_test_moon_bandage_requires_a_clean_victory_and_heals_all_living_members()
 	_test_rare_and_epic_entries_reach_real_battle_reward_rolls()
 	_test_cracked_porcelain_reduces_one_heavy_hit_and_weakens_later_healing()
@@ -976,3 +979,51 @@ func _test_capped_sources_share_their_caps_as_a_sum() -> void:
 	_check(CollectibleBattleRuntimeScript.apply_outgoing_damage(plain, plain_hero, plain_enemy, "test_attack", 5000) == 5600,
 		"an uncapped source keeps its full percentage bonus on a large hit")
 	plain.queue_free()
+
+
+## 镜税那类技能增幅会把 `skill_non_damage_multiplier` 拉到 1.25，藏品护盾是
+## 固定数值，不该被再乘一遍（直接 grant_shield 会让「上限 260」变成 325）。
+func _test_stoneheart_shield_ignores_skill_multipliers() -> void:
+	var battle = _new_battle([&"col_undying_stoneheart"])
+	var target = _add_player(battle, "target", 400)
+	target.skill_non_damage_multiplier = 1.25
+	battle._emit_event("healing_applied", "healer", "target", "taxed heal",
+		{"applied": 200, "scaled": 200, "health": target.health, "max_health": target.max_health})
+	_check(target.shield == 80, "the fixed 40% shield is not multiplied by the skill buff")
+	battle.queue_free()
+
+
+## 燃命契约以生命为代价：这笔血要进本场承伤，否则战后统计会少算。
+func _test_burning_contract_cost_counts_as_damage_taken() -> void:
+	var battle = _new_battle([&"col_burning_contract"])
+	var hero = _add_player(battle, "hero", 1000)
+	var enemy = _add_enemy(battle, "enemy", 5000)
+	battle.statuses.apply_status(&"dest_lee_ignition", hero.actor_id, enemy.actor_id, 1, 2)
+	var before: int = battle.damage_taken
+	battle._apply_damage(enemy.actor_id, 1000, hero.actor_id, "contract_probe", "physical")
+	_check(hero.health == 960, "burning contract pays 4% of the holder's max health")
+	_check(battle.damage_taken == before + 40, "the price is counted in the run's damage taken")
+	battle.queue_free()
+
+
+## 技能铭文：过去先 `remove_at` 再判断 mod_id，空 id 或已拥有的铭文会被吃掉
+## 却什么也不做；`actor == null` 时专属检查又被跳过。现在先校验后消耗。
+func _test_skill_upgrade_items_are_validated_before_consumption() -> void:
+	var battle = _new_battle([])
+	var state = battle.run_state
+	state.mods.append(&"probe_mod")
+	state.add_to_backpack({"id": &"upgrade_owned", "kind": "skill_upgrade", "name": "已拥有铭文", "mod_id": &"probe_mod"})
+	var owned_message: String = state.use_backpack_item(0, battle, null)
+	_check(state.backpack.size() == 1 and owned_message.contains("未消耗"),
+		"an already-owned upgrade is not consumed")
+	state.backpack.clear()
+	state.add_to_backpack({"id": &"upgrade_empty", "kind": "skill_upgrade", "name": "空铭文"})
+	var empty_message: String = state.use_backpack_item(0, battle, null)
+	_check(state.backpack.size() == 1 and empty_message.contains("未消耗"),
+		"an upgrade without a mod id is not consumed")
+	state.backpack.clear()
+	state.add_to_backpack({"id": &"upgrade_bound", "kind": "skill_upgrade", "name": "专属铭文",
+		"mod_id": &"bound_mod", "character_id": &"sakura"})
+	state.use_backpack_item(0, battle, null)
+	_check(state.backpack.size() == 1, "a character-bound upgrade is refused when there is no acting character")
+	battle.queue_free()

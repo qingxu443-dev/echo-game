@@ -238,12 +238,16 @@ func use_backpack_item(index: int, battle, actor) -> String:
 
 	if kind == LootCatalogScript.KIND_SKILL_UPGRADE:
 		var req_char := String(item.get("character_id", &""))
-		if not req_char.is_empty() and actor != null and String(actor.character_id) != req_char:
+		# actor 为空时也要拒绝专属铭文：过去 `actor != null` 让这个检查被跳过，
+		# 任何角色都能用别人的专属铭文。
+		if not req_char.is_empty() and (actor == null or String(actor.character_id) != req_char):
 			return "「%s」为其他角色专属技能铭文，当前角色无法激活。" % str(item.get("name", ""))
 		var mid: StringName = item.get("mod_id", &"")
+		# 先校验再消耗：没有 mod_id 或已经拥有时，过去会把道具吃掉却什么也不做。
+		if mid == &"" or mods.has(mid):
+			return "「%s」没有可激活的技能升级，未消耗道具。" % str(item.get("name", ""))
 		backpack.remove_at(index)
-		if mid != &"" and not mods.has(mid):
-			mods.append(mid)
+		mods.append(mid)
 		return "已激活技能升级「%s」！" % str(item.get("name", ""))
 
 	if kind == LootCatalogScript.KIND_CONSUMABLE:

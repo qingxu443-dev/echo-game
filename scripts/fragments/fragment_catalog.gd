@@ -125,7 +125,12 @@ static func generate_mail_bundle(rng: RandomNumberGenerator, ordinary_large_main
 	}
 
 
-static func validate_module(module: Dictionary) -> bool:
+## 结构是否成立：形状、词条集合、容量与尺寸一致，数值是正的有限数。
+##
+## 读档走这一层，不比对当前数值表。词条数值以存档为准：`VALUES` 只是生成新
+## 模块时的取值表，不是"合法值"的白名单——否则上线后调一次平衡，含该模块的
+## 存档就会整档不可读（`from_dict` 曾经是"任一模块失败 → 整个库存返回 null"）。
+static func is_loadable_module(module: Dictionary) -> bool:
 	var instance_id := str(module.get("instance_id", ""))
 	var size := str(module.get("size", ""))
 	var attrs: Variant = module.get("attributes", null)
@@ -141,13 +146,28 @@ static func validate_module(module: Dictionary) -> bool:
 			return false
 	match size:
 		SIZE_SMALL:
-			if attrs.size() != 1:
-				return false
-			var key := str(attrs.keys()[0])
-			return is_equal_approx(float(attrs[key]), float(VALUES[SIZE_SMALL][key])) and str(module.get("main_stat", "")) == key and str(module.get("sub_stat", "")).is_empty()
+			return attrs.size() == 1 and str(module.get("main_stat", "")) == str(attrs.keys()[0]) and str(module.get("sub_stat", "")).is_empty()
 		SIZE_MEDIUM:
-			if attrs.size() != 2 or not str(module.get("main_stat", "")).is_empty() or not str(module.get("sub_stat", "")).is_empty():
-				return false
+			return attrs.size() == 2 and str(module.get("main_stat", "")).is_empty() and str(module.get("sub_stat", "")).is_empty()
+		SIZE_LARGE:
+			var main := str(module.get("main_stat", ""))
+			var sub := str(module.get("sub_stat", ""))
+			return attrs.size() == 2 and STAT_KEYS.has(main) and STAT_KEYS.has(sub) and main != sub and attrs.has(main) and attrs.has(sub)
+	return false
+
+
+## 结构成立**且**数值与当前生成表一致。生成、领取与测试用这一层：它能挡住
+## 手改存档塞进来的 `attack: 999`，但不该拿来判读旧存档是否可读。
+static func validate_module(module: Dictionary) -> bool:
+	if not is_loadable_module(module):
+		return false
+	var size := str(module.get("size", ""))
+	var attrs: Dictionary = module.get("attributes", {})
+	match size:
+		SIZE_SMALL:
+			var key := str(attrs.keys()[0])
+			return is_equal_approx(float(attrs[key]), float(VALUES[SIZE_SMALL][key]))
+		SIZE_MEDIUM:
 			for key in attrs:
 				if not is_equal_approx(float(attrs[key]), float(VALUES[SIZE_MEDIUM][str(key)])):
 					return false
@@ -155,7 +175,7 @@ static func validate_module(module: Dictionary) -> bool:
 		SIZE_LARGE:
 			var main := str(module.get("main_stat", ""))
 			var sub := str(module.get("sub_stat", ""))
-			return attrs.size() == 2 and STAT_KEYS.has(main) and STAT_KEYS.has(sub) and main != sub and attrs.has(main) and attrs.has(sub) and is_equal_approx(float(attrs[main]), float(VALUES[SIZE_LARGE_MAIN][main])) and is_equal_approx(float(attrs[sub]), float(VALUES[SIZE_LARGE_SUB][sub]))
+			return is_equal_approx(float(attrs[main]), float(VALUES[SIZE_LARGE_MAIN][main])) and is_equal_approx(float(attrs[sub]), float(VALUES[SIZE_LARGE_SUB][sub]))
 	return false
 
 

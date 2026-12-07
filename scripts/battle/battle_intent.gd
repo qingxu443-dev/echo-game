@@ -32,6 +32,7 @@ var hazard_kind: String = ""
 var hazard_damage: int = 0
 var hazard_duration_turns: int = 0
 const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
+const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 const EnemySkillCatalogScript = preload("res://scripts/battle/enemy_skill_catalog.gd")
 const EnemySkillDefinitionScript = preload("res://scripts/battle/enemy_skill_definition.gd")
 ## 樱华蓄斩 alone: the telegraph can be broken by control before it resolves.
@@ -84,6 +85,39 @@ func is_attack_payload() -> bool:
 			or spec.payload == EnemySkillDefinitionScript.PAYLOAD_DEFENCE_CUT
 	# 目录外的特殊动作（召唤、吞噬残骸、蜕皮）没有载荷声明，按有没有伤害判断。
 	return damage > 0
+
+
+## 意图改写的合法入口。位移（击退）、换人、堵路三处过去各自直接写
+## `target_cell` / `target_actor_id`，没有任何一处校验改写后的落点还合不合法：
+## 击退到棋盘边缘时，意图会被推到界外或留下一个空范围，然后照常"结算"成一次
+## 什么也没打中的攻击。三个函数返回 false 表示这次改写不合法，调用方应当取消
+## 该意图，而不是让它带着坏落点继续跑。
+func translate(battle, delta: Vector2i) -> bool:
+	var next: Vector2i = target_cell + delta
+	if not GridRulesScript.is_inside_bounds(next, battle.grid_size):
+		return false
+	target_cell = next
+	for index in range(hazard_cells.size()):
+		var shifted: Vector2i = hazard_cells[index] + delta
+		if GridRulesScript.is_inside_bounds(shifted, battle.grid_size):
+			hazard_cells[index] = shifted
+	return true
+
+
+func retarget_actor(battle, actor_id: String) -> bool:
+	var actor = battle.actors.get(actor_id)
+	if actor == null or not actor.is_alive():
+		return false
+	target_actor_id = actor_id
+	target_cell = actor.cell
+	return true
+
+
+func retarget_cell(battle, cell: Vector2i) -> bool:
+	if not GridRulesScript.is_inside_bounds(cell, battle.grid_size) or battle.blocked_cells.has(cell):
+		return false
+	target_cell = cell
+	return true
 
 
 ## 把意图改指向某个守护者：目标、落点、范围一起换，避免只改一半。

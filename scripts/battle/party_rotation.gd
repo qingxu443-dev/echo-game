@@ -56,7 +56,8 @@ static func activate(battle, actor_id: String, automatic: bool) -> void:
 	# Actor-locked attacks follow the deployed role at the same cell. Fixed
 	# ground telegraphs keep their original area and charge, without rerolling.
 	for intent in battle.intents:
-		if intent.target_actor_id == previous: intent.target_actor_id = actor_id
+		if intent.target_actor_id == previous:
+			intent.retarget_actor(battle, actor_id)
 	for enemy in battle.actors.values():
 		if enemy.team == "enemy" and enemy.lock_target_id == previous: enemy.lock_target_id = actor_id
 	if not automatic: battle.ledger.manual_switch_used = true

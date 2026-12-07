@@ -300,12 +300,12 @@ func is_completed(node_id: StringName) -> bool:
 	return completed.has(node_id)
 
 
-## Called after a one-shot node resolves. The boss ends the run (§1.2).
-func complete_node(node_id: StringName) -> void:
-	if node_id == &"":
-		return
-	completed[node_id] = true
+## Called after a one-shot node resolves. The boss ends the run (§1.2) - on a win only: a lost boss node stays open for the retry.
+func complete_node(node_id: StringName, won := true) -> void:
+	if node_id == &"": return
 	var node: SpringPlace = map.node(node_id) if map != null else null
+	if not won and node != null and node.kind == SpringPlace.Kind.BOSS: return
+	completed[node_id] = true
 	CollectibleRulesScript.on_node_completed(self, node)
 	if node != null and node.kind == SpringPlace.Kind.BOSS:
 		finish_run("cleared")

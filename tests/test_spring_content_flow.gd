@@ -40,6 +40,7 @@ func _run() -> void:
 	_test_continue_is_one_shot()
 	_test_elite_drops_without_a_choice()
 	_test_boss_closes_the_region()
+	_test_boss_defeat_keeps_the_node_open()
 	_test_finished_spring_does_not_restart_implicitly()
 	_test_region_unlock_persistence()
 	_test_save_keeps_the_fight_results()
@@ -403,6 +404,44 @@ func _test_boss_closes_the_region() -> void:
 			has_epic = true
 	_check(has_epic, "the boss pool reaches epic (§15.4)")
 
+
+
+func _test_boss_defeat_keeps_the_node_open() -> void:
+	# 首领败北与其它节点的败北同构：本局不结束，首领节点也不算完成——续行之后
+	# 玩家要能回到地图上再挑战它一次。
+	var run := _fresh_run()
+	var boss_node: SpringPlace = run.map.boss()
+	var defeat := _result({"result": "defeat", "kind": BridgeScript.KIND_BOSS, "place": String(boss_node.id), "hero_health": 1})
+	BridgeScript.last_result = defeat
+	var outcome: Dictionary = BridgeScript.settle(run)
+	_check(not run.finished, "首领败北不结束本局")
+	_check(run.finish_reason != "cleared", "首领败北不会被记成通关")
+	_check(run.revive_prompt, "首领败北给出本区域的续行提示")
+	_check(BridgeScript.can_continue(run), "首领败北后续行是允许的")
+	_check(not run.completed.has(boss_node.id), "首领败北不把节点标记为完成")
+	_check(not SpringOutro.is_complete(run), "首领败北不会送进通关收尾")
+	_check(bool(outcome.get("needs_revive", false)), "结算结果要求玩家做续行决定")
+	_check(not bool(outcome.get("finished_run", false)), "结算结果不报告本局结束")
+
+	# 续行：扣补给、回到 30% 血、用掉本区域唯一一次，之后仍能对首领开战。
+	var supplies_before: int = run.supplies
+	var continued: Dictionary = BridgeScript.continue_run(run)
+	_check(bool(continued["ok"]), "首领败北后真的能续行")
+	_check(run.supplies == supplies_before - BridgeScript.CONTINUE_SUPPLY_COST, "续行扣掉补给")
+	_check(run.hero_health == int(round(float(run.effective_max_health()) * BridgeScript.CONTINUE_HEALTH_FRACTION)),
+		"续行把血量回复到 30%")
+	_check(run.revive_used, "续行用掉本区域的唯一一次")
+	_check(not run.is_completed(boss_node.id), "续行后首领节点仍未完成")
+	_check(BridgeScript.prepare(run, boss_node.payload, boss_node.id, BridgeScript.KIND_BOSS),
+		"续行后还能对首领节点发起战斗")
+
+	# 续行用过之后再败北，才算真的结束。
+	BridgeScript.last_result = defeat
+	var second: Dictionary = BridgeScript.settle(run)
+	_check(run.finished, "续行用完后再败北，本局结束")
+	_check(run.finish_reason == "defeat", "收尾原因是败北而不是通关")
+	_check(not bool(second.get("needs_revive", true)), "第二次败北不再给续行")
+	_check(bool(second.get("finished_run", false)), "结算结果报告本局结束")
 
 
 func _test_finished_spring_does_not_restart_implicitly() -> void:

@@ -4,6 +4,7 @@ extends RefCounted
 const RegionProgressionScript = preload("res://scripts/spring/spring_region_progression.gd")
 const SquadLoadoutStoreScript = preload("res://scripts/meta/squad_loadout_store.gd")
 const CharacterCatalogScript = preload("res://scripts/battle/character_catalog.gd")
+const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 
 ## Carries one fight between the map scene and the battle scene.
 ##
@@ -411,7 +412,7 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 			if not bool(run.collectible_state.get(ticket_key, false)):
 				run.collectible_state[ticket_key] = true
 				if run.reward_choices.is_empty():
-					run.reward_choices.assign([&"ashen_ticket_coins", &"ashen_ticket_supplies"])
+					run.reward_choices.assign(CollectibleCatalogScript.choice_ids())
 					outcome["reward_choices"] = run.reward_choices.duplicate()
 				else:
 					run.collectible_state["ashen_ticket_offer_pending"] = true

@@ -58,7 +58,12 @@ static func draw_reward_choices(view) -> void:
 	var panel := Rect2(180.0, 140.0, 920.0, 420.0)
 	view.draw_rect(panel, P.OVERLAY_BG, true)
 	view.draw_rect(panel, P.GOLD, false, 2.0)
-	var is_ashen_ticket: bool = view.run.reward_choices.has(&"ashen_ticket_coins") or view.run.reward_choices.has(&"ashen_ticket_supplies")
+	# 「选择项」不是藏品，标题与描述都从目录取，和结算逻辑共用一份数据。
+	var is_ashen_ticket: bool = false
+	for choice_id in view.run.reward_choices:
+		if CollectibleCatalogScript.is_choice(choice_id):
+			is_ashen_ticket = true
+			break
 	var is_hidden_choice: bool = view.run.collectible_state.has("false_star_pending_place")
 	var heading: String = "灰烬车票 · 二选一" if is_ashen_ticket else ("隐藏回响 · 三选一" if is_hidden_choice else "首领战利品 · 三选一")
 	var subheading: String = "选择 50 花钿或 1 份补给；本区域下一场战斗敌人生命 +8%。" if is_ashen_ticket else ("本次藏品奖励总量不变，只把随机奖励改为三选一。" if is_hidden_choice else "击败首领后从中挑一件。被动藏品不重复，已拥有的不会出现。")
@@ -68,12 +73,11 @@ static func draw_reward_choices(view) -> void:
 		var rect := reward_card_rect(index)
 		var collectible_id: StringName = view.run.reward_choices[index]
 		view.draw_rect(rect, P.PANEL, true)
-		if collectible_id == &"ashen_ticket_coins" or collectible_id == &"ashen_ticket_supplies":
+		if CollectibleCatalogScript.is_choice(collectible_id):
+			var choice: Dictionary = CollectibleCatalogScript.choice_of(collectible_id)
 			view.draw_rect(rect, P.GOLD, false, 2.2)
-			var title: String = "50 花钿" if collectible_id == &"ashen_ticket_coins" else "1 份补给"
-			var desc: String = "立即获得 50 花钿；灰烬车票将强化本区域下一场战斗。" if collectible_id == &"ashen_ticket_coins" else "立即获得 1 份补给；灰烬车票将强化本区域下一场战斗。"
-			view.draw_string(font, rect.position + Vector2(18.0, 38.0), title, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36.0, 22, P.GOLD_LIGHT)
-			view.draw_multiline_string(font, rect.position + Vector2(18.0, 82.0), desc, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36.0, 14, 4, P.TEXT_BODY)
+			view.draw_string(font, rect.position + Vector2(18.0, 38.0), str(choice.get("label", "")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36.0, 22, P.GOLD_LIGHT)
+			view.draw_multiline_string(font, rect.position + Vector2(18.0, 82.0), str(choice.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36.0, 14, 4, P.TEXT_BODY)
 			continue
 		var rarity: String = CollectibleCatalogScript.rarity_of(collectible_id)
 		# 稀有度以上给卡片描边：不用读字，扫一眼就知道哪张更值钱。

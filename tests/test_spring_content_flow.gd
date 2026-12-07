@@ -31,6 +31,7 @@ func _run() -> void:
 	_test_trading_a_stat_collectible_lowers_the_ceiling()
 	_test_trading_a_page_cap_collectible_clamps_pages()
 	_test_the_boss_reward_is_picked_on_the_settlement_screen()
+	_test_ashen_ticket_choices_settle_and_save()
 	_test_the_bag_can_be_paged()
 	_test_map_bag_only_lists_owned_collectibles()
 	_test_payload_maps_vitals_and_stat_collectibles()
@@ -663,6 +664,87 @@ func _test_the_boss_reward_is_picked_on_the_settlement_screen() -> void:
 	_check(run.reward_choices.is_empty(), "picking a card clears the hand")
 	_check(run.collectibles.has(picked), "the picked collectible is granted")
 	view.free()
+
+
+## 地图路径的领奖只需要这几个成员：卡片矩形、状态文案和落盘。
+class _RewardMapStub:
+	extends RefCounted
+	var run: SpringRun
+	var status_message := ""
+	var saves := 0
+
+	func reward_card_rect(index: int) -> Rect2:
+		return OverlayViewScript.reward_card_rect(index)
+
+	func _save() -> void:
+		saves += 1
+
+	func _reveal_hidden_place() -> void:
+		pass
+
+
+## 灰烬车票的二选一是「选择项」而不是藏品：它们出现在 `reward_choices` 里，
+## 但不进背包。旧代码里结算页对这两个 id 直接 `grant_collectible`，返回 false，
+## 玩家点了什么也拿不到；地图路径则手写一份 +50 花钿 / +1 补给。两条路径现在
+## 共用 `resolve_reward_choice`，这里把两边都钉住，连同「选完能存档」。
+func _test_ashen_ticket_choices_settle_and_save() -> void:
+	var run := _fresh_run(31)
+	_check(run.grant_collectible(&"col_ashen_ticket"), "the fixture owns the ashen ticket")
+	var battle_places = run.map.places_of(SpringPlace.Kind.BATTLE)
+	_check(not battle_places.is_empty(), "the fixture map has a battle node")
+	if battle_places.is_empty():
+		return
+	var place = battle_places[0]
+	run.current_node = place.id
+	BridgeScript.settle_result(run, _result({
+		"place": String(place.id),
+		"seed": 31,
+		"hero_health": run.hero_health,
+		"hero_max_health": run.effective_max_health(),
+	}))
+	_check(run.reward_choices.size() == 2 and run.reward_choices.has(&"ashen_ticket_coins")
+		and run.reward_choices.has(&"ashen_ticket_supplies"),
+		"a victory with the ticket offers its two choices")
+	_check(SpringSaveValidation.invalid_field(run.to_dict()).is_empty(),
+		"a run holding choice ids passes save validation")
+	var path := "user://spring_ashen_choice_%d.json" % OS.get_process_id()
+	_check(run.save_to_file(path), "a run holding choice ids can be saved before picking")
+	var restored := SpringRun.load_from_file(path)
+	_check(restored != null and restored.reward_choices.size() == 2,
+		"the choice hand survives save/load")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+	# 结算页路径：选花钿必须恰好 +50，并清空候选；第二次点击无效。
+	var view = SettlementViewScript.new()
+	view.run = run
+	var coin_index: int = run.reward_choices.find(&"ashen_ticket_coins")
+	var coins_before: int = run.coins
+	view._pick_reward(SettlementViewScript.OverlayViewScript.reward_card_rect(coin_index).get_center())
+	_check(run.coins == coins_before + 50, "the settlement screen pays exactly 50 coins for the choice",
+		"%d -> %d" % [coins_before, run.coins])
+	_check(run.reward_choices.is_empty(), "the hand clears after the pick")
+	_check(not run.has_collectible(&"ashen_ticket_coins"), "a choice never becomes an owned collectible")
+	_check(run.has_collectible(&"col_ashen_ticket"), "the ticket itself stays owned")
+	_check(is_equal_approx(float(run.collectible_state.get("ashen_ticket_enemy_health_bonus", 0.0)), 0.08),
+		"the ticket bonus is queued for the next battle")
+	view._pick_reward(SettlementViewScript.OverlayViewScript.reward_card_rect(coin_index).get_center())
+	_check(run.coins == coins_before + 50, "a second tap on the settlement screen does nothing")
+	view.free()
+
+	# 地图路径：选补给必须恰好 +1，同样清空候选、第二次点击无效。
+	var map_run := _fresh_run(32)
+	_check(map_run.grant_collectible(&"col_ashen_ticket"), "the map fixture owns the ashen ticket")
+	map_run.reward_choices.assign(CollectibleCatalogScript.choice_ids())
+	var stub := _RewardMapStub.new()
+	stub.run = map_run
+	var supply_index: int = map_run.reward_choices.find(&"ashen_ticket_supplies")
+	var supplies_before: int = map_run.supplies
+	MapFlowScript.new().handle_reward_tap(stub, OverlayViewScript.reward_card_rect(supply_index).get_center())
+	_check(map_run.supplies == supplies_before + 1, "the map pays exactly one supply for the choice",
+		"%d -> %d" % [supplies_before, map_run.supplies])
+	_check(map_run.reward_choices.is_empty(), "the map hand clears after the pick")
+	MapFlowScript.new().handle_reward_tap(stub, OverlayViewScript.reward_card_rect(supply_index).get_center())
+	_check(map_run.supplies == supplies_before + 1, "a second tap on the map does nothing")
 
 
 ## 藏品面板一页 8 件，翻页按钮画了却没人处理点击——第 9 件之后的藏品永远看不到。

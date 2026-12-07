@@ -27,8 +27,11 @@ static func invalid_field(data: Dictionary) -> String:
 	if not _is_text(region) or not SpringRegionProgression.has_region(StringName(region)):
 		return "region"
 
+	# 候选里既可能是真藏品，也可能是资源型「选择项」（灰烬车票二选一）。
+	# 两者之外仍然是未知 id，一律拒绝。
 	for choice in data.get("reward_choices", []):
-		if not SpringCollectibleCatalog.has_collectible(StringName(choice)):
+		var choice_id := StringName(choice)
+		if not SpringCollectibleCatalog.has_collectible(choice_id) and not SpringCollectibleCatalog.is_choice(choice_id):
 			return "reward_choices"
 	# §6.1 keeps passives as a set: one entry per collectible. A save that names an
 	# id the catalog does not define would sit in the bag invisible to the overlay

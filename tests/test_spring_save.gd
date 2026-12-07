@@ -12,6 +12,7 @@ extends "res://tests/framework/test_case.gd"
 const GeneratorScript = preload("res://scripts/spring/spring_map_generator.gd")
 const SpringRunMigrationScript = preload("res://scripts/spring/spring_run_migration.gd")
 const SpringItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
+const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const TEST_PATH := "user://spring_run_save_test.json"
 
 
@@ -33,6 +34,7 @@ func _run() -> void:
 	_test_json_file_round_trip()
 	_test_the_map_rebuilds_identically()
 	_test_collectibles_are_a_set()
+	_test_reward_choices_accept_choices_but_not_unknown_ids()
 	_test_v6_relics_become_collectibles()
 	_test_v7_consumables_become_items()
 	_test_v8_single_shop_migrates_to_its_node()
@@ -470,6 +472,35 @@ func _test_collectibles_are_a_set() -> void:
 	base["collectibles"] = ["col_petal_purse", "col_old_map"]
 	_check(SpringSaveValidation.invalid_field(base).is_empty(), "two distinct passives still pass")
 	_check(SpringRun.from_dict(base) != null, "the distinct pair restores")
+
+
+## 奖励候选里允许「选择项」（灰烬车票二选一）：它们出现在 `reward_choices`
+## 里，但不是藏品、不进背包。旧校验要求每个候选都在 `COLLECTIBLES` 里，
+## 于是持有车票的胜利一存档就被判 `reward_choices` 无效——选奖励前退出必丢档。
+func _test_reward_choices_accept_choices_but_not_unknown_ids() -> void:
+	_check(not CollectibleCatalogScript.has_collectible(&"ashen_ticket_coins")
+		and CollectibleCatalogScript.is_choice(&"ashen_ticket_coins"),
+		"choice ids are choices, never collectibles")
+	var run := SpringRun.begin(13)
+	run.reward_choices.assign([&"ashen_ticket_coins", &"ashen_ticket_supplies"])
+	_check(SpringSaveValidation.invalid_field(run.to_dict()).is_empty(),
+		"choice ids are valid reward entries")
+	var path := "user://spring_reward_choice_%d.json" % OS.get_process_id()
+	_check(run.save_to_file(path), "a run holding choice ids saves")
+	var loaded := SpringRun.load_from_file(path)
+	_check(loaded != null and loaded.reward_choices.size() == 2,
+		"the choice hand loads back")
+	if loaded != null:
+		_check(loaded.reward_choices.has(&"ashen_ticket_coins") and loaded.reward_choices.has(&"ashen_ticket_supplies"),
+			"both choice ids survive the JSON round trip")
+		_check(not loaded.has_collectible(&"ashen_ticket_coins"),
+			"restoring a choice never puts it in the bag")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var unknown := SpringRun.begin(13).to_dict()
+	unknown["reward_choices"] = ["ashen_ticket_coins", "not_a_reward"]
+	_check(SpringSaveValidation.invalid_field(unknown) == "reward_choices",
+		"an unknown reward id is still refused")
+	_check(SpringRun.from_dict(unknown) == null, "and a save naming it restores nothing")
 
 
 ## v7 把「遗物」并进「藏品」。v6 档里它们还在 `resources.relics` 这个独立数组里，

@@ -6,6 +6,7 @@ const StorageScript = preload("res://scripts/spring/spring_run_storage.gd")
 const RegionProgressionScript = preload("res://scripts/spring/spring_region_progression.gd")
 const SpringOutroScript = preload("res://scripts/spring/spring_outro.gd")
 const OverlayViewScript = preload("res://scripts/spring/spring_collectible_overlay_view.gd")
+const CollectibleRulesScript = preload("res://scripts/spring/spring_run_collectible_rules.gd")
 
 const VIEW := Vector2(1280.0, 720.0)
 const RETURN_BUTTON := Rect2(1000.0, 632.0, 232.0, 54.0)
@@ -200,17 +201,16 @@ func _handle_confirm(point: Vector2) -> void:
 		_confirm_and_return()
 
 
-## 取走一张卡片。和地图上的同名流程一致：先授予，再清空候选；授予失败（已经
-## 拥有之类）也清空，避免玩家对着一个再也领不到的选项反复点。
+## 取走一张卡片。和地图上的同名流程共用 `resolve_reward_choice`：藏品与资源型
+## 选择项（灰烬车票二选一）都在那里结算，这里不再另写一份。授予失败（已经拥有
+## 之类）也清空，避免玩家对着一个再也领不到的选项反复点。
 func _pick_reward(point: Vector2) -> void:
 	for index in range(run.reward_choices.size()):
 		if not OverlayViewScript.reward_card_rect(index).has_point(point):
 			continue
 		var collectible_id: StringName = run.reward_choices[index]
-		if run.grant_collectible(collectible_id):
-			status_message = ""
-		else:
-			status_message = "这件藏品已不再可领取。"
+		var resolved: Dictionary = CollectibleRulesScript.resolve_reward_choice(run, collectible_id)
+		status_message = str(resolved.get("message", ""))
 		run.reward_choices.clear()
 		# 褪色旧图这类藏品只是把"欠一次揭示"记在 run 上；地图上的领奖路径会立刻
 		# 兑现，结算页这条也得兑，否则它要等到下一次事件或战斗才生效。

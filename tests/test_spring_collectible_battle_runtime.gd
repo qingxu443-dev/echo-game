@@ -36,6 +36,8 @@ func _run() -> void:
 	_test_silent_judgment_cancels_empowered_intent_or_weakens_next_attack()
 	_test_warmth_flask_triggers_only_on_natural_dot_expiry()
 	_test_warmth_flask_is_emitted_by_natural_ignition_expiration()
+	_test_collectible_extra_damage_respects_its_cap()
+	_test_capped_sources_share_their_caps_as_a_sum()
 	_test_black_sun_fragment_transfers_and_subtracts_dot_damage()
 	_test_cinder_rebirth_converts_remaining_dot_on_death()
 	_test_outside_mirror_repeats_damage_to_another_enemy_or_grants_fallback_shield()
@@ -437,8 +439,9 @@ func _test_legacy_vulnerability_key_still_consumes() -> void:
 	var mid_target = _add_enemy(mid, "target", 5000)
 	mid.ledger.collectible_flags["collectible_vulnerability:col_broken_mask:target"] = 0.20
 	var mid_before: int = mid_target.health
-	mid._apply_damage(mid_target.actor_id, 1000, "hero", "mid_hit", "physical")
-	_check(mid_before - mid_target.health == 1200, "无回合段的两段旧键仍能正常消费")
+	# 500 的 20% 只有 100，仍在裂面具 160 的上限内，所以这里量的是易伤本身。
+	mid._apply_damage(mid_target.actor_id, 500, "hero", "mid_hit", "physical")
+	_check(mid_before - mid_target.health == 600, "无回合段的两段旧键仍能正常消费")
 	mid.queue_free()
 
 
@@ -461,8 +464,9 @@ func _test_vulnerability_sources_stack_without_clobbering_chain_record() -> void
 	_check(is_equal_approx(float(battle.ledger.collectible_flags.get("collectible_vulnerability:col_broken_mask:stacked:%d" % battle.turn_number, 0.0)), 0.20),
 		"裂面具的 +20% 与连环印的 +18% 并存，不互相覆盖")
 	var before_hit: int = stacked.health
-	battle._apply_damage(stacked.actor_id, 1000, "hero", "stacked_hit", "physical")
-	_check(before_hit - stacked.health == 1380, "一次队伍攻击同时吃到裂面具 +20% 与连环印 +18%")
+	# 700 的 20% 与 18% 分别是 140 与 126，都在各自上限内，量的是叠加本身。
+	battle._apply_damage(stacked.actor_id, 700, "hero", "stacked_hit", "physical")
+	_check(before_hit - stacked.health == 966, "一次队伍攻击同时吃到裂面具 +20% 与连环印 +18%")
 	_check(not battle.ledger.collectible_flags.has("collectible_vulnerability:col_broken_mask:stacked:%d" % battle.turn_number),
 		"裂面具那一份易伤被消费")
 	_check(not battle.ledger.collectible_flags.has("collectible_vulnerability:col_chain_of_marks:stacked:%d" % battle.turn_number),
@@ -925,3 +929,50 @@ func _test_echo_shell_copies_dest_lee_ultimate_ignition_to_one_other_enemy() -> 
 	_check(bool(battle.ledger.collectible_triggered.get("echo_shell", false)),
 		"the copied ultimate side effect consumes Echo Shell's once-per-battle trigger")
 	battle.queue_free()
+
+
+## 描述里的「额外伤害上限 N」：约束的是这件藏品额外贡献的伤害，不是总伤害。
+## 改前一次 5000 的命中会被「+12%，上限 120」放大成 5600，多打 600。
+func _test_collectible_extra_damage_respects_its_cap() -> void:
+	var battle = _new_battle([&"col_hunters_lens"])
+	var hero = _add_player(battle, "hero", 1000)
+	var enemy = _add_enemy(battle, "enemy", 20000)
+	enemy.skill_charge = 1
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(battle, hero, enemy, "test_attack"), 1.12),
+		"the lens still reports its 12% bonus")
+	battle.queue_free()
+	# 镜片每回合只有两次预算，所以大伤害与小伤害各用一场。
+	var heavy = _new_battle([&"col_hunters_lens"])
+	var heavy_hero = _add_player(heavy, "hero", 1000)
+	var heavy_enemy = _add_enemy(heavy, "enemy", 20000)
+	heavy_enemy.skill_charge = 1
+	_check(CollectibleBattleRuntimeScript.apply_outgoing_damage(heavy, heavy_hero, heavy_enemy, "test_heavy", 5000) == 5120,
+		"a 5000 hit gains only 120 from the capped collectible instead of 600")
+	heavy.queue_free()
+	var light = _new_battle([&"col_hunters_lens"])
+	var light_hero = _add_player(light, "hero", 1000)
+	var light_enemy = _add_enemy(light, "enemy", 20000)
+	light_enemy.skill_charge = 1
+	_check(CollectibleBattleRuntimeScript.apply_outgoing_damage(light, light_hero, light_enemy, "test_light", 100) == 112,
+		"a small hit keeps its full percentage bonus because it is under the cap")
+	light.queue_free()
+
+
+## 两件有上限的藏品同时生效：各自按自己的上限截断，再相加。
+func _test_capped_sources_share_their_caps_as_a_sum() -> void:
+	var battle = _new_battle([&"col_hunters_lens", &"col_silent_spur"])
+	var hero = _add_player(battle, "hero", 1000)
+	var enemy = _add_enemy(battle, "enemy", 20000)
+	enemy.skill_charge = 1
+	battle.ledger.collectible_flags["silent_spur_ready:%s" % hero.actor_id] = true
+	# 5000 * 12% = 600，两件各自截到 120，合计 240。
+	_check(CollectibleBattleRuntimeScript.apply_outgoing_damage(battle, hero, enemy, "test_attack", 5000) == 5240,
+		"two capped sources each take their own cap, then add up")
+	battle.queue_free()
+	# 没有上限的来源不受影响：饥饿之刃 +12% 仍按比例放大。
+	var plain = _new_battle([&"col_hungry_blade"])
+	var plain_hero = _add_player(plain, "hero", 1000)
+	var plain_enemy = _add_enemy(plain, "enemy", 20000)
+	_check(CollectibleBattleRuntimeScript.apply_outgoing_damage(plain, plain_hero, plain_enemy, "test_attack", 5000) == 5600,
+		"an uncapped source keeps its full percentage bonus on a large hit")
+	plain.queue_free()

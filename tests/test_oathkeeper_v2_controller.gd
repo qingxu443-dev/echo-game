@@ -271,6 +271,18 @@ func _test_guard_taunt_redirects_single_target_ranged_intents() -> void:
 	var sweep = IntentScript.new("taunt_area", "vanguard_00", "charged_strike", IntentScript.TargetMode.AREA_LOCKED, "", Vector2i(1, 1), [Vector2i(1, 1)], 100)
 	IntentResolverScript.redirect_to_guardian(battle, sweep, guardian.actor_id)
 	_check(sweep.affected_cells == [Vector2i(1, 1)] and sweep.target_actor_id.is_empty(), "area attacks retain their telegraphed geometry")
+	# 嘲讽只拉攻击。召唤把落点当目标：改到守护者脚下会让出生格非法，整次召唤
+	# 静默取消——这正是"绝对防御把菌王核心机制抵消掉"的成因。
+	var summon = IntentScript.new("taunt_summon", "vanguard_00", "mushroom_summon", IntentScript.TargetMode.TILE_LOCKED, "", Vector2i(4, 2), [Vector2i(4, 2)], 0)
+	IntentResolverScript.redirect_to_guardian(battle, summon, guardian.actor_id)
+	_check(summon.target_cell == Vector2i(4, 2) and summon.target_actor_id.is_empty(),
+		"a summon keeps its spawn tile instead of being pulled onto the guardian")
+	var ward = IntentScript.new("taunt_ward", "vanguard_00", "ward_ally", IntentScript.TargetMode.ACTOR_LOCKED, "vanguard_00", Vector2i(4, 2), [Vector2i(4, 2)], 0)
+	IntentResolverScript.redirect_to_guardian(battle, ward, guardian.actor_id)
+	_check(ward.target_actor_id == "vanguard_00", "a shield cast is not taunted away from its ally")
+	var curse = IntentScript.new("taunt_curse", "vanguard_00", "rot_curse", IntentScript.TargetMode.ACTOR_LOCKED, "sevrin", guardian.cell, [guardian.cell], 0)
+	IntentResolverScript.redirect_to_guardian(battle, curse, guardian.actor_id)
+	_check(curse.target_actor_id == guardian.actor_id, "an attack-like curse is still pulled onto the guardian")
 	battle.queue_free()
 
 

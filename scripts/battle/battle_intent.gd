@@ -32,6 +32,8 @@ var hazard_kind: String = ""
 var hazard_damage: int = 0
 var hazard_duration_turns: int = 0
 const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
+const EnemySkillCatalogScript = preload("res://scripts/battle/enemy_skill_catalog.gd")
+const EnemySkillDefinitionScript = preload("res://scripts/battle/enemy_skill_definition.gd")
 ## 樱华蓄斩 alone: the telegraph can be broken by control before it resolves.
 ## A cancelled intent keeps this flag so the log explains why it fizzled.
 var interruptible: bool = false
@@ -67,6 +69,30 @@ func _init(
 	hazard_kind = p_hazard_kind
 	hazard_damage = maxi(0, p_hazard_damage)
 	hazard_duration_turns = maxi(0, p_hazard_duration_turns)
+
+
+## 嘲讽能改写哪些意图：只有「打人」的载荷。
+##
+## 召唤、种根、空壳诱饵、加护、标记这类技能把**落点**当作目标，被挪到守护者
+## 身上会直接失效——菌王的召唤落在被守护者占住的格子上，`_is_spawn_cell_legal`
+## 返回 false，整次召唤静默取消。所以判断依据是载荷类型，不是一份排除名单：
+## 名单每加一个技能就要改一次，而且漏一个就是一条只有玩家能发现的 bug。
+func is_attack_payload() -> bool:
+	var spec = EnemySkillCatalogScript.get_skill(StringName(action_id))
+	if spec != null:
+		return spec.payload == EnemySkillDefinitionScript.PAYLOAD_DAMAGE \
+			or spec.payload == EnemySkillDefinitionScript.PAYLOAD_DEFENCE_CUT
+	# 目录外的特殊动作（召唤、吞噬残骸、蜕皮）没有载荷声明，按有没有伤害判断。
+	return damage > 0
+
+
+## 把意图改指向某个守护者：目标、落点、范围一起换，避免只改一半。
+## 嘲讽是唯一调用点；位移、换人、堵路仍各自直接写字段（审计报告里的遗留项）。
+func redirect_to(actor_id: String, cell: Vector2i) -> void:
+	target_actor_id = actor_id
+	target_cell = cell
+	var cells: Array[Vector2i] = [cell]
+	affected_cells = cells
 
 
 func cancel(reason: String) -> bool:

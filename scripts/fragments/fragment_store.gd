@@ -2,6 +2,9 @@ class_name FragmentStore
 extends RefCounted
 
 const SAVE_PATH := "user://save_slots/default/fragments.json"
+## 格式没有变，只是读档从「数值必须等于当前生成表」改成「结构合法即可」，
+## 词条数值以存档为准（见 FragmentCatalog.is_loadable_module）。所以版本号不动：
+## 旧档照读，写回去仍是同一份结构。
 const VERSION := 1
 const SLOT_COUNT := FragmentCatalog.SLOT_COUNT
 const CAPACITY_LIMIT := FragmentCatalog.CAPACITY_LIMIT
@@ -50,7 +53,9 @@ static func from_dict(parsed: Dictionary, path: String = "") -> FragmentStore:
 		return null
 	store.modules = []
 	for item in parsed.get("modules", []):
-		if not item is Dictionary or not FragmentCatalog.validate_module(item):
+		# 结构不成立（尺寸不认识、容量与尺寸不符、词条类型错）仍是损坏，整份拒绝，
+		# 保留现场；只有"结构对、数值来自旧表"才放行——那是调平衡的形状，不是损坏。
+		if not item is Dictionary or not FragmentCatalog.is_loadable_module(item):
 			return null
 		store.modules.append(item.duplicate(true))
 	store.equipped_by_character = parsed.get("equipped", {}).duplicate(true)
@@ -94,7 +99,8 @@ func save() -> bool:
 func validate_equipment() -> bool:
 	var ids := {}
 	for module in modules:
-		if not FragmentCatalog.validate_module(module):
+		# 结构合法即可：数值来自旧表不该让一份可读的存档变成不可写。
+		if not FragmentCatalog.is_loadable_module(module):
 			return false
 		var instance_id := str(module.instance_id)
 		if ids.has(instance_id):

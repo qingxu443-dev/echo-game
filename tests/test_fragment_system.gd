@@ -18,6 +18,7 @@ const FragmentFilterBarScript = preload("res://scripts/ui/fragment_filter_bar.gd
 func _run() -> void:
 	_test_module_badge_mapping()
 	_test_fixed_module_generation()
+	_test_stale_module_values_still_load_and_save()
 	_test_medium_pool_contains_all_pairs()
 	_test_fixed_large_distribution()
 	_test_inventory_slots_capacity_and_transfer()
@@ -486,3 +487,24 @@ func _find_script_node(node: Node, script: Script):
 		if found != null:
 			return found
 	return null
+
+
+## 词条数值以存档为准：调一次生成表，不该让含该模块的存档变成"损坏"。
+func _test_stale_module_values_still_load_and_save() -> void:
+	var path := "user://fragment_stale_%d.json" % OS.get_process_id()
+	var store = Store.load_store(path)
+	var stale := {
+		"instance_id": "stale_small", "size": Catalog.SIZE_SMALL, "capacity": 1,
+		"main_stat": "attack", "sub_stat": "", "attributes": {"attack": 4.5}, "created_seed": 1,
+	}
+	# 4.5 不等于当前表的 4.0：这是"上线后调过平衡"的形状。
+	_check(not Catalog.validate_module(stale), "the exact-value validator still rejects a stale roll")
+	_check(Catalog.is_loadable_module(stale), "but the structural validator accepts its shape")
+	# 旧档里的模块不是"新生成"的，绕过 add_modules 的严格校验直接写进去。
+	store.modules.append(stale.duplicate(true))
+	_check(store.save(), "the store with a stale module is writable")
+	var loaded = Store.load_store(path)
+	_check(loaded != null, "a save containing a stale module loads instead of reporting corruption")
+	_check(loaded != null and is_equal_approx(float(loaded.module_by_id("stale_small")["attributes"]["attack"]), 4.5),
+		"the stored value is kept as-is, not rewritten to the current table")
+	DirAccess.remove_absolute(path)

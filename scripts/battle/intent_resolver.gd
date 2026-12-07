@@ -174,13 +174,12 @@ static func redirect_to_guardian(battle, intent, guardian_id: String) -> void:
 	# geometry; moving an entire blast would silently change the enemy skill.
 	if intent.target_mode != BattleIntentScript.TargetMode.ACTOR_LOCKED and intent.target_mode != BattleIntentScript.TargetMode.TILE_LOCKED:
 		return
-	if intent.action_id in ["wait", "pursuit", "ward_ally", "ward_stance", "lock_on"]:
+	# 只拉攻击：召唤、种根、加护、标记这些把落点当目标的技能，被挪到守护者
+	# 身上会直接失效（菌王的召唤会落在被占的格子上，然后静默取消）。
+	if not intent.is_attack_payload():
 		return
 	var target = actors[guardian_id]
-	intent.target_actor_id = guardian_id
-	intent.target_cell = target.cell
-	var redirected_cells: Array[Vector2i] = [target.cell]
-	intent.affected_cells = redirected_cells
+	intent.redirect_to(guardian_id, target.cell)
 	battle._emit_event("absolute_guard_taunt", intent.source_actor_id, guardian_id, "intent=%s action=%s" % [intent.intent_id, intent.action_id])
 
 

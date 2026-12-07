@@ -9,10 +9,48 @@ static func owns(battle, collectible_id: StringName) -> bool:
 	return battle.run_state != null and battle.run_state.collectible_ids.has(collectible_id)
 
 
-## 易伤按「来源藏品 + 目标」分键：多件藏品同时挂在同一目标上时互不覆盖，
-## 消费时由 battle runtime 把同一目标的所有来源累加后再统一结算。
-static func vulnerability_key(collectible_id: String, target_id: String) -> String:
-	return "collectible_vulnerability:%s:%s" % [collectible_id, target_id]
+## 易伤按「来源藏品 + 目标 + 回合」分键：多件藏品同时挂在同一目标上时互不覆盖，
+## 消费时由 battle runtime 把同一目标、同一回合的所有来源累加后再统一结算。
+## 键里带回合号，未消费的窗口在回合结束后自然失效（见 prune_turn_scoped_flags）。
+static func vulnerability_key(collectible_id: String, target_id: String, turn: int) -> String:
+	return "collectible_vulnerability:%s:%s:%d" % [collectible_id, target_id, turn]
+
+
+## 解析易伤键，兼容三代格式：
+##   collectible_vulnerability:<target>                 旧档，无来源与回合
+##   collectible_vulnerability:<collectible>:<target>   b1d380d，无回合
+##   collectible_vulnerability:<collectible>:<target>:<turn>  当前格式
+## 旧键的 turn 返回 -1，消费时按「当前回合」处理。
+static func parse_vulnerability_key(key: String) -> Dictionary:
+	var parts: PackedStringArray = key.trim_prefix("collectible_vulnerability:").split(":")
+	if parts.size() >= 3 and parts[2].is_valid_int():
+		return {"collectible": parts[0], "target": parts[1], "turn": int(parts[2]), "legacy": false}
+	if parts.size() >= 2:
+		return {"collectible": parts[0], "target": parts[1], "turn": -1, "legacy": false}
+	return {"collectible": "", "target": parts[0], "turn": -1, "legacy": true}
+
+
+## 移除一份过期易伤；连环印的「本次待结算」标记跟着一起清，永久记录不动。
+static func expire_vulnerability(battle, key: String, parsed: Dictionary) -> void:
+	battle.ledger.collectible_flags.erase(key)
+	if str(parsed.get("collectible", "")) == "col_chain_of_marks":
+		battle.ledger.collectible_flags.erase("chain_marks_target:%s" % str(parsed.get("target", "")))
+
+
+## 玩家回合开始时清掉上一回合的一次性记录，避免单场战斗里键无限增长。
+## 只清理带回合号、且与本回合不匹配的键；旧档易伤键没有回合信息，按当前回合保留。
+static func prune_turn_scoped_flags(battle) -> void:
+	for raw_key in battle.ledger.collectible_flags.keys():
+		var key: String = str(raw_key)
+		if key.begins_with("red_thread_applied:") or key.begins_with("red_thread_attackers:"):
+			var parts: PackedStringArray = key.split(":")
+			if parts.size() >= 3 and parts[1].is_valid_int() and int(parts[1]) != battle.turn_number:
+				battle.ledger.collectible_flags.erase(raw_key)
+		elif key.begins_with("collectible_vulnerability:"):
+			var parsed: Dictionary = parse_vulnerability_key(key)
+			var key_turn: int = int(parsed.get("turn", -1))
+			if key_turn >= 0 and key_turn != battle.turn_number:
+				expire_vulnerability(battle, key, parsed)
 
 
 static func _team_actors(battle) -> Array:

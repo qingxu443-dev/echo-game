@@ -55,7 +55,7 @@ static func _apply_red_thread_engine(battle, event: Dictionary) -> void:
 	if bool(battle.ledger.collectible_flags.get(applied_key, false)):
 		return
 	battle.ledger.collectible_flags[applied_key] = true
-	battle.ledger.collectible_flags[Shared.vulnerability_key("col_red_thread_engine", target.actor_id)] = 0.18
+	battle.ledger.collectible_flags[Shared.vulnerability_key("col_red_thread_engine", target.actor_id, battle.turn_number)] = 0.18
 
 
 static func _apply_broken_mask(battle, event: Dictionary) -> void:
@@ -68,7 +68,7 @@ static func _apply_broken_mask(battle, event: Dictionary) -> void:
 	if int(battle.ledger.collectible_flags.get(key, 0)) > 0:
 		return
 	battle.ledger.collectible_flags[key] = 1
-	battle.ledger.collectible_flags[Shared.vulnerability_key("col_broken_mask", target.actor_id)] = 0.20
+	battle.ledger.collectible_flags[Shared.vulnerability_key("col_broken_mask", target.actor_id, battle.turn_number)] = 0.20
 
 
 static func _apply_opening_theatre(battle, event: Dictionary) -> void:
@@ -81,7 +81,7 @@ static func _apply_opening_theatre(battle, event: Dictionary) -> void:
 	if bool(battle.ledger.collectible_flags.get(key, false)):
 		return
 	battle.ledger.collectible_flags[key] = true
-	battle.ledger.collectible_flags[Shared.vulnerability_key("col_opening_theatre", target_id)] = 0.25
+	battle.ledger.collectible_flags[Shared.vulnerability_key("col_opening_theatre", target_id, battle.turn_number)] = 0.25
 
 
 static func _apply_downed_collectibles(battle, event: Dictionary) -> void:

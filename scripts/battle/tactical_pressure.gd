@@ -270,14 +270,14 @@ static func try_reactive_melee_target(battle, source, intent) -> String:
 			continue
 		var step := reactive_step_for_cell(battle, source, source.cell, candidate.cell)
 		if step == source.cell:
-			intent.target_cell = candidate.cell
+			intent.retarget_cell(battle, candidate.cell)
 			return String(actor_id)
 		if step != Vector2i(-1, -1) and chase_id.is_empty():
 			chase_id = String(actor_id)
 			chase_step = step
 	if not chase_id.is_empty():
 		source.cell = chase_step
-		intent.target_cell = battle.actors[chase_id].cell
+		intent.retarget_cell(battle, battle.actors[chase_id].cell)
 		battle._emit_event("actor_moved", source.actor_id, "", "reactive_step dest=%s" % str(chase_step))
 	return chase_id
 

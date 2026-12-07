@@ -74,7 +74,10 @@ static func shift_intents(battle, actor_id: String, delta: Vector2i) -> void:
 			continue
 		if intent.action_id not in ["charged_strike", "aimed_shot", "light_shot", "ground_pulse", "echo_bolt", "basic_melee"]:
 			continue
-		intent.target_cell = intent.target_cell + delta
+		# 推到界外时整条意图作废：留着它会让结算去读一个棋盘外的格子。
+		if not intent.translate(battle, delta):
+			intent.cancel("knockback_out_of_bounds")
+			continue
 		if intent.action_id == "charged_strike" and source != null:
 			var forward := Vector2i(signi(intent.target_cell.x - source.cell.x), signi(intent.target_cell.y - source.cell.y))
 			var perp := Vector2i(-forward.y, forward.x)

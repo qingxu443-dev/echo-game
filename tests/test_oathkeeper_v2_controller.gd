@@ -7,9 +7,11 @@ const IntentPlannerScript = preload("res://scripts/battle/intent_planner.gd")
 const IntentResolverScript = preload("res://scripts/battle/intent_resolver.gd")
 const SkillEffectsScript = preload("res://scripts/battle/skill_effects.gd")
 const SkillDefinitionScript = preload("res://scripts/battle/skill_definition.gd")
+const KnockbackServiceScript = preload("res://scripts/battle/knockback_service.gd")
 
 
 func _run() -> void:
+	_test_intent_rewrites_are_checked()
 	_test_oath_vow_passive_and_shield_application()
 	_test_oath_vow_counts_once_per_intent_and_caps_at_three()
 	_test_v2_judgment_mark_damage_replacement_and_expiry()
@@ -454,4 +456,32 @@ func _test_guard_taunt_pulls_a_dodged_melee_within_two_cells() -> void:
 	battle.end_player_turn()
 	_check(sevrin.health < health_before, "the redirected melee lands on the guardian from two cells")
 	_check(melee.state == IntentScript.IntentState.RESOLVED, "the pulled melee resolves instead of cancelling")
+	battle.queue_free()
+
+
+## 意图改写的三个调用点（击退、换人、堵路）过去各自直接写字段，没有一处校验
+## 改写后的落点还合不合法。这里钉住三个入口的拒绝分支，以及"推到界外就作废"。
+func _test_intent_rewrites_are_checked() -> void:
+	var battle = ControllerScript.new()
+	root.add_child(battle)
+	_check(battle.start_encounter(Vector2i(1, 1), [Vector2i(2, 1)]), "rewrite probe encounter starts")
+	battle.beacons.clear()
+	var enemy = battle.get_actor("vanguard_00")
+	var intent = IntentScript.new("rewrite_probe", enemy.actor_id, "light_shot",
+		IntentScript.TargetMode.TILE_LOCKED, "", Vector2i(1, 1), [Vector2i(1, 1)], 100)
+	battle.intents.clear()
+	battle.intents.append(intent)
+	_check(not intent.translate(battle, Vector2i(-50, 0)), "a shift that leaves the board is refused")
+	_check(intent.target_cell == Vector2i(1, 1), "a refused shift leaves the intent untouched")
+	_check(not intent.retarget_actor(battle, "nobody"), "retargeting a missing actor is refused")
+	_check(intent.target_actor_id.is_empty(), "a refused retarget leaves the actor untouched")
+	_check(not intent.retarget_cell(battle, Vector2i(99, 99)), "retargeting an off-board cell is refused")
+	# 击退把意图推到界外：整条作废，而不是带着棋盘外的落点去结算。
+	enemy.cell = Vector2i(7, 1)
+	intent.target_cell = Vector2i(7, 1)
+	var cells: Array[Vector2i] = [Vector2i(7, 1)]
+	intent.affected_cells = cells
+	KnockbackServiceScript.shift_intents(battle, enemy.actor_id, Vector2i(1, 0))
+	_check(intent.state == IntentScript.IntentState.CANCELED,
+		"a telegraph pushed off the board is canceled instead of resolving off-grid")
 	battle.queue_free()

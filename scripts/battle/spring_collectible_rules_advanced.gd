@@ -83,7 +83,8 @@ static func _apply_chain_of_marks(battle, event: Dictionary) -> void:
 		var candidate = battle.actors[actor_id]
 		if candidate.team != "enemy" or not candidate.is_alive() or candidate.actor_id == str(event.get("actor_id", "")):
 			continue
-		if bool(battle.ledger.collectible_flags.get("chain_marks_target:%s" % candidate.actor_id, false)):
+		if bool(battle.ledger.collectible_flags.get("chain_marks_received:%s" % candidate.actor_id, false)) \
+			or bool(battle.ledger.collectible_flags.get("chain_marks_target:%s" % candidate.actor_id, false)):
 			continue
 		candidates.append(candidate)
 	if candidates.is_empty():
@@ -93,13 +94,14 @@ static func _apply_chain_of_marks(battle, event: Dictionary) -> void:
 	var vulnerability: float = 0.18 if transfers == 0 else 0.10
 	var mark_key: String = "chain_marks_target:%s" % next_target.actor_id
 	battle.ledger.collectible_flags[mark_key] = true
-	battle.ledger.collectible_flags["collectible_vulnerability:%s" % next_target.actor_id] = vulnerability
+	# 「本场已承受过」永久保留，防止同一目标在待结算标记被消费后再次被选中。
+	battle.ledger.collectible_flags["chain_marks_received:%s" % next_target.actor_id] = true
+	battle.ledger.collectible_flags[Shared.vulnerability_key("col_chain_of_marks", next_target.actor_id, battle.turn_number)] = vulnerability
 	battle.ledger.collectible_flags["chain_of_marks_transfers"] = transfers + 1
 	battle._emit_event("collectible_effect_resolved", str(event.get("actor_id", "")), next_target.actor_id,
 		"collectible=col_chain_of_marks effect=mark_transfer vulnerability=%.2f" % vulnerability,
 		{"vulnerability": vulnerability, "transfer": transfers + 1})
 	RulesEndless._record_endless_equation_tag(battle, "status_chain")
-
 
 
 ## Called immediately after the next enemy intent set is planned.

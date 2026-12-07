@@ -16,6 +16,28 @@ const CatalogExpansion = preload("res://scripts/spring/spring_collectible_catalo
 ## 两个数据文件的合并视图。只读：目录条目在运行时不应被改写。
 static var COLLECTIBLES: Dictionary = _merged_catalog()
 
+## 「选择项」：会出现在 `reward_choices` 里，但不是藏品——不进背包、不进图鉴，
+## 也不参与掉落池。和 COLLECTIBLES 分开，是为了让「奖励候选」与「能收进背包的
+## 东西」各自成立：灰烬车票的二选一发的是一次性资源，收进背包反而无处可用。
+const CHOICES: Dictionary = {
+	"ashen_ticket_coins": {
+		"label": "50 花钿",
+		"desc": "立即获得 50 花钿；灰烬车票将强化本区域下一场战斗。",
+		"message": "灰烬车票：获得 50 花钿。下一场战斗敌人最大生命 +8%。",
+		"effect": {"kind": "coins", "amount": 50},
+		"state": {"ashen_ticket_enemy_health_bonus": 0.08},
+		"state_region_key": "ashen_ticket_enemy_health_bonus_region",
+	},
+	"ashen_ticket_supplies": {
+		"label": "1 份补给",
+		"desc": "立即获得 1 份补给；灰烬车票将强化本区域下一场战斗。",
+		"message": "灰烬车票：获得 1 份补给。下一场战斗敌人最大生命 +8%。",
+		"effect": {"kind": "supplies", "amount": 1},
+		"state": {"ashen_ticket_enemy_health_bonus": 0.08},
+		"state_region_key": "ashen_ticket_enemy_health_bonus_region",
+	},
+}
+
 
 static func _merged_catalog() -> Dictionary:
 	var merged: Dictionary = CatalogBase.ENTRIES.duplicate(true)
@@ -31,6 +53,25 @@ static func all_ids() -> Array[String]:
 
 static func has_collectible(collectible_id: StringName) -> bool:
 	return COLLECTIBLES.has(String(collectible_id))
+
+
+## 奖励候选里的资源型选项。存档校验与两条领奖路径都问这里，避免再各写一份
+## 伪 ID 名单。
+static func is_choice(choice_id: StringName) -> bool:
+	return CHOICES.has(String(choice_id))
+
+
+static func choice_of(choice_id: StringName) -> Dictionary:
+	return CHOICES.get(String(choice_id), {}).duplicate(true)
+
+
+## 全部选择项 id，按名字排序；顺序稳定，奖励卡从左到右固定。
+static func choice_ids() -> Array[StringName]:
+	var result: Array[StringName] = []
+	for key in CHOICES.keys():
+		result.append(StringName(key))
+	result.sort()
+	return result
 
 static func is_consumable(collectible_id: StringName) -> bool:
 	return str(COLLECTIBLES.get(String(collectible_id), {}).get("type", "passive")) == "consumable"

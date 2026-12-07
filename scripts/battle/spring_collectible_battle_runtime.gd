@@ -138,6 +138,7 @@ static func on_event(battle, event: Dictionary) -> void:
 			RulesAdvanced._restore_final_moment_ap_cap(battle)
 			RulesEndless._expire_endless_equation_bonus(battle)
 		"player_turn_started":
+			Shared.prune_turn_scoped_flags(battle)
 			RulesDefense._resolve_pierced_coin(battle)
 			RulesAdvanced._apply_final_moment_ap_penalty(battle)
 			RulesAction._apply_stillwater_formation(battle)
@@ -217,12 +218,33 @@ static func outgoing_damage_multiplier(battle, attacker, target, action_id: Stri
 	if Shared.owns(battle, &"col_skewed_astrolabe") and bool(battle.ledger.collectible_flags.get(skewed_key, false)):
 		multiplier *= 1.20
 		battle.ledger.collectible_flags[skewed_key] = false
-	var vulnerable_key: String = "collectible_vulnerability:%s" % target.actor_id
-	var vulnerability: float = float(battle.ledger.collectible_flags.get(vulnerable_key, 0.0))
+	# 易伤按来源分键、键里带回合号：只结算本回合的键，过期键顺手清掉。
+	# 旧档键没有回合段，按当前回合处理，保证旧存档仍能正常消费。
+	# 只删除真正参与本次结算的键，连环印的「本次待结算」记录也只随它自己那份一起清。
+	var vulnerability: float = 0.0
+	var consumed_vulnerabilities: Array[String] = []
+	var consumed_chain: bool = false
+	for raw_key in battle.ledger.collectible_flags.keys():
+		var key: String = str(raw_key)
+		if not key.begins_with("collectible_vulnerability:"):
+			continue
+		var parsed: Dictionary = Shared.parse_vulnerability_key(key)
+		if str(parsed.get("target", "")) != target.actor_id:
+			continue
+		var key_turn: int = int(parsed.get("turn", -1))
+		if key_turn >= 0 and key_turn != battle.turn_number:
+			Shared.expire_vulnerability(battle, key, parsed)
+			continue
+		vulnerability += float(battle.ledger.collectible_flags[raw_key])
+		consumed_vulnerabilities.append(key)
+		if str(parsed.get("collectible", "")) == "col_chain_of_marks" or bool(parsed.get("legacy", false)):
+			consumed_chain = true
 	if vulnerability > 0.0:
 		multiplier *= 1.0 + vulnerability
-		battle.ledger.collectible_flags.erase(vulnerable_key)
-		battle.ledger.collectible_flags.erase("chain_marks_target:%s" % target.actor_id)
+		for key in consumed_vulnerabilities:
+			battle.ledger.collectible_flags.erase(key)
+		if consumed_chain:
+			battle.ledger.collectible_flags.erase("chain_marks_target:%s" % target.actor_id)
 	if Shared.owns(battle, &"col_hunters_lens") and target.skill_charge > 0:
 		var action_key: String = "%s:%s:%d" % [attacker.actor_id, action_id, battle.turn_number]
 		var actions: Dictionary = battle.ledger.collectible_flags.get("hunters_lens_actions", {})

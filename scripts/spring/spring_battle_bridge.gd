@@ -4,6 +4,7 @@ extends RefCounted
 const RegionProgressionScript = preload("res://scripts/spring/spring_region_progression.gd")
 const SquadLoadoutStoreScript = preload("res://scripts/meta/squad_loadout_store.gd")
 const CharacterCatalogScript = preload("res://scripts/battle/character_catalog.gd")
+const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 
 ## Carries one fight between the map scene and the battle scene.
 ##
@@ -232,8 +233,9 @@ static func pack_carry(run_state) -> Dictionary:
 ## Applies `last_result` to the run. Returns a player-facing summary.
 ##
 ## Every branch keeps §16.1's promise: the place is finished either way (a lost
-## fight is greyed out and cannot be retried), a win keeps the map position and
-## the remaining stamina untouched, and only a win pays.
+## fight is greyed out and cannot be retried) - except the boss, whose node stays
+## open on a loss so the revival can walk back in. A win keeps the map position
+## and the remaining stamina untouched, and only a win pays.
 static func settle(run) -> Dictionary:
 	var outcome := {"message": "", "battle": &"", "finished_run": false, "reward_choices": [], "needs_revive": false}
 	if not has_result():
@@ -278,7 +280,8 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 	if carry.get("single_active_party", false) and int(result.get("hero_health", 1)) <= 0: run.hero_health = 0
 
 	if place_id != &"":
-		run.complete_node(place_id)
+		# 首领败北不算完成：本局不结束，续行后玩家回到地图还能再挑战它。
+		run.complete_node(place_id, won)
 
 	if not won:
 		var pity_shards: int = 20
@@ -409,7 +412,7 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 			if not bool(run.collectible_state.get(ticket_key, false)):
 				run.collectible_state[ticket_key] = true
 				if run.reward_choices.is_empty():
-					run.reward_choices.assign([&"ashen_ticket_coins", &"ashen_ticket_supplies"])
+					run.reward_choices.assign(CollectibleCatalogScript.choice_ids())
 					outcome["reward_choices"] = run.reward_choices.duplicate()
 				else:
 					run.collectible_state["ashen_ticket_offer_pending"] = true

@@ -61,6 +61,44 @@ static func grant_random_collectible(run, rng: RandomNumberGenerator, source: St
 	return picked if grant_collectible(run, picked) else &""
 
 
+## 奖励卡片的唯一结算入口。地图与战斗结算页都走这里：以前两条路径各写一份
+## 伪 ID 分支，结算页对「灰烬车票」直接调 `grant_collectible`，两个 id 都不是
+## 藏品，玩家点了什么也拿不到；地图路径则手写 +50 花钿 / +1 补给。
+##
+## 选择项按目录里的 effect 发资源，并把灰烬车票的下场战斗加成记在 run 上；
+## 真实藏品走原来的授予 + 效果结算。
+static func resolve_reward_choice(run, choice_id: StringName) -> Dictionary:
+	if CollectibleCatalogScript.is_choice(choice_id):
+		var entry: Dictionary = CollectibleCatalogScript.choice_of(choice_id)
+		var applied: Dictionary = apply_effect(run, entry.get("effect", {}), str(entry.get("message", "")))
+		if not bool(applied.get("ok", false)):
+			return {"ok": false, "message": "这个奖励暂时无法领取。"}
+		var state: Dictionary = entry.get("state", {})
+		for key in state:
+			run.collectible_state[str(key)] = state[key]
+		var region_key: String = str(entry.get("state_region_key", ""))
+		if not region_key.is_empty():
+			run.collectible_state[region_key] = String(run.region_id)
+		return {"ok": true, "message": str(applied.get("message", ""))}
+	if not grant_collectible(run, choice_id):
+		return {"ok": false, "message": "这件藏品已不再可领取。"}
+	return {
+		"ok": true,
+		"message": "获得藏品「%s」：%s" % [collectible_name(choice_id), collectible_acquisition_note(run, choice_id)],
+	}
+
+
+## 领完一张卡后取下一手：首领三选一和灰烬车票二选一同场时，车票被
+## `ashen_ticket_offer_pending` 挂起，等当前这一手选完再顶上。地图与结算页
+## 都调用这里，两边各自写一份就会有一边忘了把候选放回来（结算页此前正是如此，
+## 车票的二选一被无限期推迟）。没有挂起项时返回空数组，调用方不必先判断。
+static func take_pending_choices(run) -> Array[StringName]:
+	if not bool(run.collectible_state.get("ashen_ticket_offer_pending", false)):
+		return []
+	run.collectible_state.erase("ashen_ticket_offer_pending")
+	return CollectibleCatalogScript.choice_ids()
+
+
 static func consume_collectible(run) -> StringName:
 	if run.collectibles.is_empty():
 		return &""

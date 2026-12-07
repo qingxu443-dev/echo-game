@@ -6,6 +6,7 @@ const RegionProgressionScript = preload("res://scripts/spring/spring_region_prog
 const EventCatalogScript = preload("res://scripts/spring/spring_event_catalog.gd")
 const EncounterCatalogScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
 const RouteOverlayScript = preload("res://scripts/spring/spring_route_overlay.gd")
+const CollectibleRulesScript = preload("res://scripts/spring/spring_run_collectible_rules.gd")
 
 static func should_start_fresh_run(requested_mode: String, restored_run, has_battle_result: bool = false) -> bool:
 	if has_battle_result:
@@ -228,37 +229,24 @@ func handle_reward_tap(view, point: Vector2) -> void:
 		if not view.reward_card_rect(index).has_point(point):
 			continue
 		var collectible_id: StringName = view.run.reward_choices[index]
-		if collectible_id == &"ashen_ticket_coins" or collectible_id == &"ashen_ticket_supplies":
-			if collectible_id == &"ashen_ticket_coins":
-				view.run.add_coins(50)
-				view.status_message = "灰烬车票：获得 50 花钿。下一场战斗敌人最大生命 +8%。"
-			else:
-				view.run.add_supplies(1)
-				view.status_message = "灰烬车票：获得 1 份补给。下一场战斗敌人最大生命 +8%。"
-			view.run.collectible_state["ashen_ticket_enemy_health_bonus"] = 0.08
-			view.run.collectible_state["ashen_ticket_enemy_health_bonus_region"] = String(view.run.region_id)
-			view.run.reward_choices.clear()
-			view._save()
-			return
-		if not view.run.grant_collectible(collectible_id):
-			view.status_message = "这件藏品已不再可领取。"
-			view.run.reward_choices.clear()
+		# 藏品与「选择项」都由规则层统一结算，这里不再区分伪 ID。
+		var resolved: Dictionary = CollectibleRulesScript.resolve_reward_choice(view.run, collectible_id)
+		view.status_message = str(resolved.get("message", ""))
+		view.run.reward_choices.clear()
+		if not bool(resolved.get("ok", false)):
 			var stale_choice_place: String = str(view.run.collectible_state.get("false_star_pending_place", ""))
 			if not stale_choice_place.is_empty():
 				view.run.collectible_state.erase("false_star_pending_place")
 				view.run.complete_node(StringName(stale_choice_place))
 			view._save()
 			return
-		var effect_note: String = view.run.collectible_acquisition_note(collectible_id)
-		view.status_message = "获得藏品「%s」：%s" % [view.run.collectible_name(collectible_id), effect_note]
-		view.run.reward_choices.clear()
 		var false_star_place: String = str(view.run.collectible_state.get("false_star_pending_place", ""))
 		if not false_star_place.is_empty():
 			view.run.collectible_state.erase("false_star_pending_place")
 			view.run.complete_node(StringName(false_star_place))
-		if bool(view.run.collectible_state.get("ashen_ticket_offer_pending", false)):
-			view.run.collectible_state.erase("ashen_ticket_offer_pending")
-			view.run.reward_choices.assign([&"ashen_ticket_coins", &"ashen_ticket_supplies"])
+		var pending_choices: Array[StringName] = CollectibleRulesScript.take_pending_choices(view.run)
+		if not pending_choices.is_empty():
+			view.run.reward_choices.assign(pending_choices)
 			view.status_message += " 灰烬车票：再选择 +50 花钿或 +1 补给。"
 		if view.run.pending_hidden_reveal:
 			view.run.pending_hidden_reveal = false

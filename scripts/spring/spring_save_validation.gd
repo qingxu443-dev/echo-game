@@ -5,7 +5,7 @@ const SpringItemCatalog = preload("res://scripts/spring/spring_item_catalog.gd")
 
 const SECTIONS := [
 	"map", "resources", "hero", "battle_carry",
-	"event_choices", "pending_event", "event_log", "price", "shop", "route_plan", "party_vitals", "pending_battle_settlement", "collectible_state",
+	"event_choices", "pending_event", "event_log", "price", "shop", "shops", "route_plan", "party_vitals", "pending_battle_settlement", "collectible_state",
 ]
 
 
@@ -27,8 +27,11 @@ static func invalid_field(data: Dictionary) -> String:
 	if not _is_text(region) or not SpringRegionProgression.has_region(StringName(region)):
 		return "region"
 
+	# 候选里既可能是真藏品，也可能是资源型「选择项」（灰烬车票二选一）。
+	# 两者之外仍然是未知 id，一律拒绝。
 	for choice in data.get("reward_choices", []):
-		if not SpringCollectibleCatalog.has_collectible(StringName(choice)):
+		var choice_id := StringName(choice)
+		if not SpringCollectibleCatalog.has_collectible(choice_id) and not SpringCollectibleCatalog.is_choice(choice_id):
 			return "reward_choices"
 	# §6.1 keeps passives as a set: one entry per collectible. A save that names an
 	# id the catalog does not define would sit in the bag invisible to the overlay
@@ -57,6 +60,23 @@ static func invalid_field(data: Dictionary) -> String:
 	var layer: int = int(map.get("layer", -1))
 	if layer < -1 or layer >= SpringMapGenerator.LAYER_COUNT:
 		return "map.layer"
+
+	# v9 起商店按节点 id 存。键必须是当前地图上真实存在的节点，值必须是字典；
+	# 空键只可能来自"还没迈出第一步"时打开的商店（入口预览/测试），没有节点
+	# 可校验。图形版本不同的旧档保留原键，读档时会按层重放位置，不能拿新图
+	# 的 id 去否定它。
+	var shops: Dictionary = data.get("shops", {})
+	var same_graph: bool = int(map.get("graph_version", SpringMapGenerator.GRAPH_VERSION)) == SpringMapGenerator.GRAPH_VERSION
+	var rebuilt: SpringRunMap = null
+	if same_graph and not shops.is_empty():
+		rebuilt = SpringMapGenerator.generate(int(data.get("seed", 0)), StringName(str(region)))
+	for raw_key in shops:
+		if not _is_text(raw_key) or not shops[raw_key] is Dictionary:
+			return "shops." + str(raw_key)
+		if str(raw_key).is_empty() or not same_graph:
+			continue
+		if rebuilt == null or rebuilt.node(StringName(str(raw_key))) == null:
+			return "shops." + str(raw_key)
 
 	var resources: Dictionary = data.get("resources", {})
 	for key in ["coins", "supplies", "dew_cap", "memory_pages"]:

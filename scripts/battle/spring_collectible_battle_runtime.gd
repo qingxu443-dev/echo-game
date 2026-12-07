@@ -185,43 +185,74 @@ static func on_event(battle, event: Dictionary) -> void:
 
 
 
-static func outgoing_damage_multiplier(battle, attacker, target, action_id: String) -> float:
+## 描述里写了「额外伤害上限 N」的藏品，这里登记同一份数字。
+##
+## 上限约束的是**这件藏品额外贡献的那部分伤害**，不是总伤害：伤害管线先按倍率
+## 放大，再把超出基础值的部分截到上限之和。多件藏品同时生效时按各自上限相加，
+## 与乘区是乘积还是和无关，也不会因为结算顺序不同而变。
+##
+## 只登记描述明确给了上限的来源。没写上限的（终结时刻、无尽算式、空王座、失冠
+## 遗嘱、零之冠、铁雨仪、饥饿之刃、借来的太阳、镜税）保持无上限，不要在这里
+## 替设计补数字。
+const OUTGOING_DAMAGE_CAPS: Dictionary = {
+	&"col_silent_spur": 120,
+	&"col_hunters_lens": 120,
+	&"col_broken_mask": 160,
+	&"col_flaw_theater": 220,
+	&"col_red_thread_engine": 180,
+	&"col_skewed_astrolabe": 180,
+	&"col_burning_contract": 240,
+}
+
+## 旧存档的易伤键没有来源段，认不出是哪一件；按四件里最大的上限兜底，
+## 既不让旧档绕过上限，也不至于把一次正常命中截得太狠。
+const LEGACY_VULNERABILITY_CAP: int = 220
+
+
+## 本击所有藏品加成的「额外比例」清单。每项形如 `{extra: 0.12, cap: 120}`，
+## `cap == 0` 表示这一项没有上限。
+##
+## 一次性标记的消费都发生在这里（马刺、星盘、易伤、猎手镜片预算、燃命契约的
+## 扣血），所以每击只能调用一次；下面的两个入口各调一次，不要在同一击里都调。
+static func _outgoing_extras(battle, attacker, target, action_id: String) -> Array[Dictionary]:
+	var extras: Array[Dictionary] = []
 	if action_id.begins_with("collectible:"):
-		return 1.0
+		return extras
 	if attacker == null or target == null or attacker.team != "player" or target.team != "enemy":
-		return 1.0
-	var multiplier: float = 1.0
+		return extras
 	if Shared.owns(battle, &"col_final_moment") and int(battle.ledger.collectible_flags.get("final_moment_damage_turn", -1)) == battle.turn_number:
-		multiplier *= 1.25
+		extras.append({"extra": 0.25, "cap": 0})
 	if Shared.owns(battle, &"col_endless_equation") and int(battle.ledger.collectible_flags.get("endless_equation_damage_bonus_turn", -1)) == battle.turn_number:
-		multiplier *= 1.12
+		extras.append({"extra": 0.12, "cap": 0})
 	var mirror_skill: String = str(battle.ledger.collectible_flags.get("mirror_tax_active_skill_id", ""))
 	if Shared.owns(battle, &"col_mirror_tax") and bool(battle.ledger.collectible_flags.get("mirror_tax_boosted", false)) and not mirror_skill.is_empty() and (action_id == mirror_skill or action_id.contains(mirror_skill)):
-		multiplier *= 1.15
+		extras.append({"extra": 0.15, "cap": 0})
 	if Shared.owns(battle, &"col_hungry_blade"):
-		multiplier *= 1.12
+		extras.append({"extra": 0.12, "cap": 0})
 	if Shared.owns(battle, &"col_borrowed_sun") and battle.turn_number <= 2:
-		multiplier *= 1.20
+		extras.append({"extra": 0.20, "cap": 0})
 	if Shared.owns(battle, &"col_empty_throne"):
-		multiplier *= 1.0 + 0.12 * mini(2, int(battle.ledger.collectible_flags.get("empty_throne_stacks", 0)))
+		var stacks: int = mini(2, int(battle.ledger.collectible_flags.get("empty_throne_stacks", 0)))
+		if stacks > 0:
+			extras.append({"extra": 0.12 * stacks, "cap": 0})
 	if Shared.owns(battle, &"col_disgraced_will") and int(battle.ledger.collectible_flags.get("disgraced_will_until", -1)) >= battle.turn_number:
-		multiplier *= 1.18
+		extras.append({"extra": 0.18, "cap": 0})
 	if Shared.owns(battle, &"col_crown_of_zero") and int(battle.ledger.collectible_flags.get("crown_zero_until", -1)) >= battle.turn_number:
-		multiplier *= 1.25
+		extras.append({"extra": 0.25, "cap": 0})
 	if Shared.owns(battle, &"col_iron_weather") and int(battle.ledger.collectible_flags.get("iron_weather_buff_turn", -1)) == battle.turn_number:
-		multiplier *= 1.10
+		extras.append({"extra": 0.10, "cap": 0})
 	var spur_key: String = "silent_spur_ready:%s" % attacker.actor_id
 	if Shared.owns(battle, &"col_silent_spur") and bool(battle.ledger.collectible_flags.get(spur_key, false)):
-		multiplier *= 1.12
+		extras.append({"extra": 0.12, "cap": int(OUTGOING_DAMAGE_CAPS[&"col_silent_spur"])})
 		battle.ledger.collectible_flags[spur_key] = false
 	var skewed_key: String = "skewed_astrolabe_ready:%s" % attacker.actor_id
 	if Shared.owns(battle, &"col_skewed_astrolabe") and bool(battle.ledger.collectible_flags.get(skewed_key, false)):
-		multiplier *= 1.20
+		extras.append({"extra": 0.20, "cap": int(OUTGOING_DAMAGE_CAPS[&"col_skewed_astrolabe"])})
 		battle.ledger.collectible_flags[skewed_key] = false
 	# 易伤按来源分键、键里带回合号：只结算本回合的键，过期键顺手清掉。
 	# 旧档键没有回合段，按当前回合处理，保证旧存档仍能正常消费。
-	# 只删除真正参与本次结算的键，连环印的「本次待结算」记录也只随它自己那份一起清。
-	var vulnerability: float = 0.0
+	# 每个来源单独成项，这样「每件藏品各自的上限」才有意义：两件同时生效时
+	# 各自截各自的，而不是把两份加成加起来再套一个上限。
 	var consumed_vulnerabilities: Array[String] = []
 	var consumed_chain: bool = false
 	for raw_key in battle.ledger.collectible_flags.keys():
@@ -235,12 +266,13 @@ static func outgoing_damage_multiplier(battle, attacker, target, action_id: Stri
 		if key_turn >= 0 and key_turn != battle.turn_number:
 			Shared.expire_vulnerability(battle, key, parsed)
 			continue
-		vulnerability += float(battle.ledger.collectible_flags[raw_key])
+		var source_id: StringName = StringName(str(parsed.get("collectible", "")))
+		var source_cap: int = int(OUTGOING_DAMAGE_CAPS.get(source_id, LEGACY_VULNERABILITY_CAP if bool(parsed.get("legacy", false)) else 0))
+		extras.append({"extra": float(battle.ledger.collectible_flags[raw_key]), "cap": source_cap})
 		consumed_vulnerabilities.append(key)
-		if str(parsed.get("collectible", "")) == "col_chain_of_marks" or bool(parsed.get("legacy", false)):
+		if source_id == &"col_chain_of_marks" or bool(parsed.get("legacy", false)):
 			consumed_chain = true
-	if vulnerability > 0.0:
-		multiplier *= 1.0 + vulnerability
+	if not consumed_vulnerabilities.is_empty():
 		for key in consumed_vulnerabilities:
 			battle.ledger.collectible_flags.erase(key)
 		if consumed_chain:
@@ -249,12 +281,12 @@ static func outgoing_damage_multiplier(battle, attacker, target, action_id: Stri
 		var action_key: String = "%s:%s:%d" % [attacker.actor_id, action_id, battle.turn_number]
 		var actions: Dictionary = battle.ledger.collectible_flags.get("hunters_lens_actions", {})
 		if actions.has(action_key):
-			multiplier *= 1.12
+			extras.append({"extra": 0.12, "cap": int(OUTGOING_DAMAGE_CAPS[&"col_hunters_lens"])})
 		elif int(battle.ledger.collectible_flags.get("hunters_lens_count:%d" % battle.turn_number, 0)) < 2:
 			actions[action_key] = true
 			battle.ledger.collectible_flags["hunters_lens_actions"] = actions
 			battle.ledger.collectible_flags["hunters_lens_count:%d" % battle.turn_number] = int(battle.ledger.collectible_flags.get("hunters_lens_count:%d" % battle.turn_number, 0)) + 1
-			multiplier *= 1.12
+			extras.append({"extra": 0.12, "cap": int(OUTGOING_DAMAGE_CAPS[&"col_hunters_lens"])})
 	if Shared.owns(battle, &"col_burning_contract") and Shared._has_damage_over_time(battle, target.actor_id):
 		var cost_key: String = "burning_contract_turn:%d" % battle.turn_number
 		if int(battle.ledger.collectible_flags.get(cost_key, 0)) == 0:
@@ -262,12 +294,35 @@ static func outgoing_damage_multiplier(battle, attacker, target, action_id: Stri
 			if attacker.health > cost:
 				attacker.health -= cost
 				battle.ledger.collectible_flags[cost_key] = 1
-				multiplier *= 1.30
+				extras.append({"extra": 0.30, "cap": int(OUTGOING_DAMAGE_CAPS[&"col_burning_contract"])})
 				battle._emit_event("collectible_effect_resolved", attacker.actor_id, attacker.actor_id,
 					"collectible=col_burning_contract effect=health_cost amount=%d" % cost, {"amount": cost})
-	return multiplier
+	return extras
 
 
+## 本击的加成比例之和，给只关心倍率的调用方。加成是**相加**的：每件藏品的
+## 描述都是一个独立百分比，相加后每件都能单独套自己的上限（见 apply_outgoing_damage）。
+static func outgoing_damage_multiplier(battle, attacker, target, action_id: String) -> float:
+	var total: float = 1.0
+	for entry in _outgoing_extras(battle, attacker, target, action_id):
+		total += float(entry.get("extra", 0.0))
+	return total
+
+
+## 把加成结算到具体伤害上：每一项先按基础伤害换算成绝对增量，再按它自己的
+## 上限截断，最后逐项相加。这样「+12%，上限 120」在一次 5000 的命中里只多打
+## 120，而不会多打 600。
+static func apply_outgoing_damage(battle, attacker, target, action_id: String, base_amount: int) -> int:
+	var total: int = base_amount
+	for entry in _outgoing_extras(battle, attacker, target, action_id):
+		var bonus: int = roundi(float(base_amount) * float(entry.get("extra", 0.0)))
+		if bonus <= 0:
+			continue
+		var cap: int = int(entry.get("cap", 0))
+		if cap > 0:
+			bonus = mini(bonus, cap)
+		total += bonus
+	return total
 
 ## 兼容入口：实现分布在 shared 与 rules_*，外部仍通过本脚本调用。
 static func owns(battle, collectible_id: StringName) -> bool:

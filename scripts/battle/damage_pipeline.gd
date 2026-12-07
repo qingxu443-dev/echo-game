@@ -69,7 +69,11 @@ static func apply(
 		battle._emit_event("status_consumed", source_actor_id, target_actor_id, "status=oathkeeper_mark mult=%.2f" % vuln_mult)
 
 	effective_amount = TacticalPressureScript.adjust_incoming_damage(battle, target, effective_amount, action_id)
-	effective_amount = roundi(float(effective_amount) * CollectibleBattleRuntimeScript.outgoing_damage_multiplier(battle, actors.get(source_actor_id), target, action_id))
+	# 藏品加伤：每件藏品按自己的百分比加到基础伤害上，再按它自己的「额外伤害
+	# 上限」截断。不截断的话，一次 5000 的命中会让「+12%，上限 120」的马刺
+	# 多打 600；而把上限套在总和上，两件同时生效时又会把没触顶的那件一起压掉。
+	effective_amount = CollectibleBattleRuntimeScript.apply_outgoing_damage(
+		battle, actors.get(source_actor_id), target, action_id, effective_amount)
 	var attacker = actors.get(source_actor_id)
 	# The war spirit multiplies outgoing player damage from the second attack
 	# onward. All segments in the same action see the same pre-action stack count.

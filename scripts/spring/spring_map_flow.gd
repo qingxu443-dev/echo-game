@@ -7,7 +7,6 @@ const EventCatalogScript = preload("res://scripts/spring/spring_event_catalog.gd
 const EncounterCatalogScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
 const RouteOverlayScript = preload("res://scripts/spring/spring_route_overlay.gd")
 const CollectibleRulesScript = preload("res://scripts/spring/spring_run_collectible_rules.gd")
-const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 
 static func should_start_fresh_run(requested_mode: String, restored_run, has_battle_result: bool = false) -> bool:
 	if has_battle_result:
@@ -245,9 +244,9 @@ func handle_reward_tap(view, point: Vector2) -> void:
 		if not false_star_place.is_empty():
 			view.run.collectible_state.erase("false_star_pending_place")
 			view.run.complete_node(StringName(false_star_place))
-		if bool(view.run.collectible_state.get("ashen_ticket_offer_pending", false)):
-			view.run.collectible_state.erase("ashen_ticket_offer_pending")
-			view.run.reward_choices.assign(CollectibleCatalogScript.choice_ids())
+		var pending_choices: Array[StringName] = CollectibleRulesScript.take_pending_choices(view.run)
+		if not pending_choices.is_empty():
+			view.run.reward_choices.assign(pending_choices)
 			view.status_message += " 灰烬车票：再选择 +50 花钿或 +1 补给。"
 		if view.run.pending_hidden_reveal:
 			view.run.pending_hidden_reveal = false

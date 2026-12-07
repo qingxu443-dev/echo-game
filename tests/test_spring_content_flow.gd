@@ -32,6 +32,7 @@ func _run() -> void:
 	_test_trading_a_page_cap_collectible_clamps_pages()
 	_test_the_boss_reward_is_picked_on_the_settlement_screen()
 	_test_ashen_ticket_choices_settle_and_save()
+	_test_the_ticket_choice_queued_behind_the_boss_reward_is_not_lost()
 	_test_the_bag_can_be_paged()
 	_test_map_bag_only_lists_owned_collectibles()
 	_test_payload_maps_vitals_and_stat_collectibles()
@@ -727,6 +728,9 @@ func _test_ashen_ticket_choices_settle_and_save() -> void:
 	_check(run.has_collectible(&"col_ashen_ticket"), "the ticket itself stays owned")
 	_check(is_equal_approx(float(run.collectible_state.get("ashen_ticket_enemy_health_bonus", 0.0)), 0.08),
 		"the ticket bonus is queued for the next battle")
+	# 结算页把状态文案画成错误色、并按它把返回按钮切成「重试保存并返回」，
+	# 所以成功领奖必须不留文案，否则一次正常领奖看起来像失败。
+	_check(view.status_message.is_empty(), "a successful settlement pick leaves no error text")
 	view._pick_reward(SettlementViewScript.OverlayViewScript.reward_card_rect(coin_index).get_center())
 	_check(run.coins == coins_before + 50, "a second tap on the settlement screen does nothing")
 	view.free()
@@ -745,6 +749,50 @@ func _test_ashen_ticket_choices_settle_and_save() -> void:
 	_check(map_run.reward_choices.is_empty(), "the map hand clears after the pick")
 	MapFlowScript.new().handle_reward_tap(stub, OverlayViewScript.reward_card_rect(supply_index).get_center())
 	_check(map_run.supplies == supplies_before + 1, "a second tap on the map does nothing")
+
+
+## 首领胜利时三选一先占住 `reward_choices`，灰烬车票的二选一被挂进
+## `ashen_ticket_offer_pending`。而首领胜利同时 `finish_run`，结算页就是本局
+## 最后一面——领完首领奖励必须把车票候选接上，否则这张票无声作废。
+func _test_the_ticket_choice_queued_behind_the_boss_reward_is_not_lost() -> void:
+	var run := _fresh_run(41)
+	_check(run.grant_collectible(&"col_ashen_ticket"), "the boss fixture owns the ashen ticket")
+	var boss: SpringPlace = run.map.boss()
+	BridgeScript.settle_result(run, _result({
+		"kind": BridgeScript.KIND_BOSS,
+		"place": String(boss.id),
+		"seed": 41,
+	}))
+	_check(run.finished, "the boss victory ends the run")
+	_check(run.reward_choices.size() == BridgeScript.BOSS_CHOICE_COUNT,
+		"the boss hand is what the settlement screen shows first")
+	_check(bool(run.collectible_state.get("ashen_ticket_offer_pending", false)),
+		"the ticket choice waits behind the boss hand")
+
+	var view = SettlementViewScript.new()
+	view.run = run
+	var boss_pick: StringName = run.reward_choices[0]
+	view._pick_reward(SettlementViewScript.OverlayViewScript.reward_card_rect(0).get_center())
+	_check(run.collectibles.has(boss_pick), "the boss card is still granted")
+	_check(not bool(run.collectible_state.get("ashen_ticket_offer_pending", false)),
+		"picking the boss card releases the queued ticket choice")
+	_check(run.reward_choices.size() == 2 and run.reward_choices.has(&"ashen_ticket_coins")
+		and run.reward_choices.has(&"ashen_ticket_supplies"),
+		"the settlement screen goes on to show the ticket's two choices")
+	_check(view.status_message.is_empty(), "the boss pick leaves no error text")
+	# 车票还没选完，返回按钮不能把玩家带走。
+	view._handle_confirm(SettlementViewScript.RETURN_BUTTON.get_center())
+	_check(not bool(view.get("leaving")) and run.reward_choices.size() == 2,
+		"the return button stays blocked until the ticket choice is made")
+	var supplies_before: int = run.supplies
+	var supply_index: int = run.reward_choices.find(&"ashen_ticket_supplies")
+	view._pick_reward(SettlementViewScript.OverlayViewScript.reward_card_rect(supply_index).get_center())
+	_check(run.supplies == supplies_before + 1, "the ticket choice pays exactly one supply")
+	_check(run.reward_choices.is_empty(), "the ticket hand clears after the pick")
+	_check(view.status_message.is_empty(), "the ticket pick leaves no error text either")
+	view._pick_reward(SettlementViewScript.OverlayViewScript.reward_card_rect(supply_index).get_center())
+	_check(run.supplies == supplies_before + 1, "a second tap on the ticket card does nothing")
+	view.free()
 
 
 ## 藏品面板一页 8 件，翻页按钮画了却没人处理点击——第 9 件之后的藏品永远看不到。

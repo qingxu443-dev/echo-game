@@ -88,6 +88,17 @@ static func resolve_reward_choice(run, choice_id: StringName) -> Dictionary:
 	}
 
 
+## 领完一张卡后取下一手：首领三选一和灰烬车票二选一同场时，车票被
+## `ashen_ticket_offer_pending` 挂起，等当前这一手选完再顶上。地图与结算页
+## 都调用这里，两边各自写一份就会有一边忘了把候选放回来（结算页此前正是如此，
+## 车票的二选一被无限期推迟）。没有挂起项时返回空数组，调用方不必先判断。
+static func take_pending_choices(run) -> Array[StringName]:
+	if not bool(run.collectible_state.get("ashen_ticket_offer_pending", false)):
+		return []
+	run.collectible_state.erase("ashen_ticket_offer_pending")
+	return CollectibleCatalogScript.choice_ids()
+
+
 static func consume_collectible(run) -> StringName:
 	if run.collectibles.is_empty():
 		return &""

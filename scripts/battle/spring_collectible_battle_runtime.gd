@@ -217,12 +217,23 @@ static func outgoing_damage_multiplier(battle, attacker, target, action_id: Stri
 	if Shared.owns(battle, &"col_skewed_astrolabe") and bool(battle.ledger.collectible_flags.get(skewed_key, false)):
 		multiplier *= 1.20
 		battle.ledger.collectible_flags[skewed_key] = false
-	var vulnerable_key: String = "collectible_vulnerability:%s" % target.actor_id
-	var vulnerability: float = float(battle.ledger.collectible_flags.get(vulnerable_key, 0.0))
+	# 易伤按来源分键存放：同一目标身上的所有来源在这里累加，命中一次全部消费。
+	# 只删除真正参与本次结算的键，连环印的「每目标一次」记录也只随它自己那份一起清。
+	var vulnerability: float = 0.0
+	var consumed_vulnerabilities: Array[String] = []
+	var target_suffix: String = ":%s" % target.actor_id
+	for raw_key in battle.ledger.collectible_flags.keys():
+		var vulnerability_key: String = str(raw_key)
+		if not vulnerability_key.begins_with("collectible_vulnerability:") or not vulnerability_key.ends_with(target_suffix):
+			continue
+		vulnerability += float(battle.ledger.collectible_flags[raw_key])
+		consumed_vulnerabilities.append(vulnerability_key)
 	if vulnerability > 0.0:
 		multiplier *= 1.0 + vulnerability
-		battle.ledger.collectible_flags.erase(vulnerable_key)
-		battle.ledger.collectible_flags.erase("chain_marks_target:%s" % target.actor_id)
+		for vulnerability_key in consumed_vulnerabilities:
+			battle.ledger.collectible_flags.erase(vulnerability_key)
+		if consumed_vulnerabilities.has(Shared.vulnerability_key("col_chain_of_marks", target.actor_id)):
+			battle.ledger.collectible_flags.erase("chain_marks_target:%s" % target.actor_id)
 	if Shared.owns(battle, &"col_hunters_lens") and target.skill_charge > 0:
 		var action_key: String = "%s:%s:%d" % [attacker.actor_id, action_id, battle.turn_number]
 		var actions: Dictionary = battle.ledger.collectible_flags.get("hunters_lens_actions", {})

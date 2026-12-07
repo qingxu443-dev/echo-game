@@ -9,6 +9,12 @@ static func owns(battle, collectible_id: StringName) -> bool:
 	return battle.run_state != null and battle.run_state.collectible_ids.has(collectible_id)
 
 
+## 易伤按「来源藏品 + 目标」分键：多件藏品同时挂在同一目标上时互不覆盖，
+## 消费时由 battle runtime 把同一目标的所有来源累加后再统一结算。
+static func vulnerability_key(collectible_id: String, target_id: String) -> String:
+	return "collectible_vulnerability:%s:%s" % [collectible_id, target_id]
+
+
 static func _team_actors(battle) -> Array:
 	var result: Array = []
 	for actor_id in battle.actors:

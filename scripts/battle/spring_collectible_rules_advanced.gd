@@ -93,7 +93,7 @@ static func _apply_chain_of_marks(battle, event: Dictionary) -> void:
 	var vulnerability: float = 0.18 if transfers == 0 else 0.10
 	var mark_key: String = "chain_marks_target:%s" % next_target.actor_id
 	battle.ledger.collectible_flags[mark_key] = true
-	battle.ledger.collectible_flags["collectible_vulnerability:%s" % next_target.actor_id] = vulnerability
+	battle.ledger.collectible_flags[Shared.vulnerability_key("col_chain_of_marks", next_target.actor_id)] = vulnerability
 	battle.ledger.collectible_flags["chain_of_marks_transfers"] = transfers + 1
 	battle._emit_event("collectible_effect_resolved", str(event.get("actor_id", "")), next_target.actor_id,
 		"collectible=col_chain_of_marks effect=mark_transfer vulnerability=%.2f" % vulnerability,

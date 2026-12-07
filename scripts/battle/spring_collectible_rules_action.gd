@@ -47,8 +47,15 @@ static func _apply_red_thread_engine(battle, event: Dictionary) -> void:
 	if not attackers.has(attacker.actor_id):
 		attackers.append(attacker.actor_id)
 		battle.ledger.collectible_flags[key] = attackers
-	if attackers.size() >= 2:
-		battle.ledger.collectible_flags["collectible_vulnerability:%s" % target.actor_id] = 0.18
+	if attackers.size() < 2:
+		return
+	# 每目标每回合只挂一次：键里带回合号，下一回合自然重新可触发；
+	# 否则同回合第三、四次命中会反复重写易伤，把「下一次攻击 +18%」变成常驻。
+	var applied_key: String = "red_thread_applied:%d:%s" % [battle.turn_number, target.actor_id]
+	if bool(battle.ledger.collectible_flags.get(applied_key, false)):
+		return
+	battle.ledger.collectible_flags[applied_key] = true
+	battle.ledger.collectible_flags[Shared.vulnerability_key("col_red_thread_engine", target.actor_id)] = 0.18
 
 
 static func _apply_broken_mask(battle, event: Dictionary) -> void:
@@ -61,7 +68,7 @@ static func _apply_broken_mask(battle, event: Dictionary) -> void:
 	if int(battle.ledger.collectible_flags.get(key, 0)) > 0:
 		return
 	battle.ledger.collectible_flags[key] = 1
-	battle.ledger.collectible_flags["collectible_vulnerability:%s" % target.actor_id] = 0.20
+	battle.ledger.collectible_flags[Shared.vulnerability_key("col_broken_mask", target.actor_id)] = 0.20
 
 
 static func _apply_opening_theatre(battle, event: Dictionary) -> void:
@@ -74,7 +81,7 @@ static func _apply_opening_theatre(battle, event: Dictionary) -> void:
 	if bool(battle.ledger.collectible_flags.get(key, false)):
 		return
 	battle.ledger.collectible_flags[key] = true
-	battle.ledger.collectible_flags["collectible_vulnerability:%s" % target_id] = 0.25
+	battle.ledger.collectible_flags[Shared.vulnerability_key("col_opening_theatre", target_id)] = 0.25
 
 
 static func _apply_downed_collectibles(battle, event: Dictionary) -> void:

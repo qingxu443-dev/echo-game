@@ -29,6 +29,8 @@ func _run() -> void:
 	_test_shared_pulse_shields_all_other_members_and_caps_per_battle()
 	_test_predator_line_requires_three_distinct_orthogonal_directions()
 	_test_chain_of_marks_transfers_twice_at_diminishing_strength()
+	_test_red_thread_engine_applies_once_per_target_per_turn()
+	_test_vulnerability_sources_stack_without_clobbering_chain_record()
 	_test_silent_judgment_cancels_empowered_intent_or_weakens_next_attack()
 	_test_warmth_flask_triggers_only_on_natural_dot_expiry()
 	_test_warmth_flask_is_emitted_by_natural_ignition_expiration()
@@ -348,13 +350,84 @@ func _test_chain_of_marks_transfers_twice_at_diminishing_strength() -> void:
 	var third = _add_enemy(battle, "third", 2000)
 	battle.statuses.apply_status(&"oathkeeper_mark", "hero", marked.actor_id, 1, 1)
 	battle._apply_damage(marked.actor_id, 200, "hero", "finish_marked", "physical")
-	_check(is_equal_approx(float(battle.ledger.collectible_flags.get("collectible_vulnerability:%s" % second.actor_id, 0.0)), 0.18),
+	_check(is_equal_approx(float(battle.ledger.collectible_flags.get("collectible_vulnerability:col_chain_of_marks:%s" % second.actor_id, 0.0)), 0.18),
 		"the first marked enemy's defeat transfers an 18% one-hit mark to the healthiest remaining enemy")
 	battle._apply_damage(second.actor_id, 4000, "hero", "finish_second", "physical")
 	_check(second.is_defeated(), "the transferred 18% mark applies to the killing hit")
-	_check(is_equal_approx(float(battle.ledger.collectible_flags.get("collectible_vulnerability:%s" % third.actor_id, 0.0)), 0.10),
+	_check(is_equal_approx(float(battle.ledger.collectible_flags.get("collectible_vulnerability:col_chain_of_marks:%s" % third.actor_id, 0.0)), 0.10),
 		"the second marked defeat transfers a weaker 10% mark to the next healthiest enemy")
 	battle.queue_free()
+
+
+func _test_red_thread_engine_applies_once_per_target_per_turn() -> void:
+	var battle = _new_battle([&"col_red_thread_engine"])
+	var first = _add_player(battle, "first", 1000)
+	var second = _add_player(battle, "second", 1000)
+	var third = _add_player(battle, "third", 1000)
+	var target = _add_enemy(battle, "target", 100000)
+	battle._apply_damage(target.actor_id, 1000, first.actor_id, "first_hit", "physical")
+	_check(target.health == 99000, "赤线引擎在只有一名队员命中时不提供易伤")
+	battle._apply_damage(target.actor_id, 1000, second.actor_id, "second_hit", "physical")
+	_check(target.health == 98000, "第二名队员自己的命中不吃易伤")
+	_check(is_equal_approx(float(battle.ledger.collectible_flags.get("collectible_vulnerability:col_red_thread_engine:target", 0.0)), 0.18),
+		"同回合两名不同队员命中同一敌人后挂上 +18% 易伤")
+	var before_third: int = target.health
+	battle._apply_damage(target.actor_id, 1000, third.actor_id, "third_hit", "physical")
+	_check(before_third - target.health == 1180, "同回合第三次攻击吃到 +18%")
+	var before_fourth: int = target.health
+	battle._apply_damage(target.actor_id, 1000, first.actor_id, "fourth_hit", "physical")
+	_check(before_fourth - target.health == 1000, "同回合第四次攻击不再吃 +18%")
+	_check(not battle.ledger.collectible_flags.has("collectible_vulnerability:col_red_thread_engine:target"),
+		"易伤被消费后不会在同回合内被后续命中重新挂上")
+	battle.turn_number += 1
+	battle._apply_damage(target.actor_id, 1000, first.actor_id, "next_turn_first", "physical")
+	battle._apply_damage(target.actor_id, 1000, second.actor_id, "next_turn_second", "physical")
+	var before_next_turn: int = target.health
+	battle._apply_damage(target.actor_id, 1000, third.actor_id, "next_turn_third", "physical")
+	_check(before_next_turn - target.health == 1180, "下一回合赤线引擎可以再次触发")
+	battle.queue_free()
+
+
+func _test_vulnerability_sources_stack_without_clobbering_chain_record() -> void:
+	var battle = _new_battle([&"col_broken_mask", &"col_chain_of_marks"])
+	_add_player(battle, "hero", 1000)
+	var marked = _add_enemy(battle, "marked", 100)
+	var stacked = _add_enemy(battle, "stacked", 5000)
+	_add_enemy(battle, "spare", 2000)
+	battle.statuses.apply_status(&"oathkeeper_mark", "hero", marked.actor_id, 1, 1)
+	battle._apply_damage(marked.actor_id, 200, "hero", "finish_marked", "physical")
+	_check(bool(battle.ledger.collectible_flags.get("chain_marks_target:stacked", false)),
+		"连环印把记录挂到生命最高的未标记敌人身上")
+	_check(is_equal_approx(float(battle.ledger.collectible_flags.get("collectible_vulnerability:col_chain_of_marks:stacked", 0.0)), 0.18),
+		"连环印给同一目标写入自己那一份 18% 易伤")
+	battle.statuses.apply_status(&"stun", "hero", stacked.actor_id, 1, 1)
+	battle._emit_event("status_applied", "hero", stacked.actor_id, "status=stun")
+	_check(is_equal_approx(float(battle.ledger.collectible_flags.get("collectible_vulnerability:col_broken_mask:stacked", 0.0)), 0.20),
+		"裂面具的 +20% 与连环印的 +18% 并存，不互相覆盖")
+	var before_hit: int = stacked.health
+	battle._apply_damage(stacked.actor_id, 1000, "hero", "stacked_hit", "physical")
+	_check(before_hit - stacked.health == 1380, "一次队伍攻击同时吃到裂面具 +20% 与连环印 +18%")
+	_check(not battle.ledger.collectible_flags.has("collectible_vulnerability:col_broken_mask:stacked"),
+		"裂面具那一份易伤被消费")
+	_check(not battle.ledger.collectible_flags.has("collectible_vulnerability:col_chain_of_marks:stacked"),
+		"连环印那一份易伤同样被消费")
+	_check(not battle.ledger.collectible_flags.has("chain_marks_target:stacked"),
+		"连环印自己那一份被消费时才清掉它的记录")
+	battle.queue_free()
+
+	# 只有裂面具那一份参与本次结算时，连环印的记录必须保留（记录已存在、易伤已结算的状态）。
+	var solo = _new_battle([&"col_broken_mask", &"col_chain_of_marks"])
+	_add_player(solo, "hero", 1000)
+	var solo_target = _add_enemy(solo, "target", 5000)
+	solo.ledger.collectible_flags["chain_marks_target:target"] = true
+	solo.statuses.apply_status(&"stun", "hero", solo_target.actor_id, 1, 1)
+	solo._emit_event("status_applied", "hero", solo_target.actor_id, "status=stun")
+	var before_solo_hit: int = solo_target.health
+	solo._apply_damage(solo_target.actor_id, 1000, "hero", "solo_hit", "physical")
+	_check(before_solo_hit - solo_target.health == 1200, "只有裂面具易伤时按 +20% 结算")
+	_check(bool(solo.ledger.collectible_flags.get("chain_marks_target:target", false)),
+		"裂面具的易伤被消费后，连环印的记录仍然存在")
+	solo.queue_free()
 
 
 

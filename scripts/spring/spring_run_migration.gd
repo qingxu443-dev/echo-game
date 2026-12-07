@@ -19,6 +19,9 @@ extends RefCounted
 ## 旧档的 `collectible_consumables` 是"id → 堆叠数"的字典，这里展开成数组并
 ## 截断到三件——多出来的部分会丢，但旧规则本来就允许无限堆叠，新规则下它们
 ## 无处安放；宁可截断也不改上限。
+##
+## 8 → 9 把"一局一家店"改成"一节点一家店"：旧的单个 `shop` 挂到存档记录的
+## `current_node` 上；没有节点可挂时丢弃并告警（见 spring_shop_ledger.gd）。
 const MIGRATIONS := {
 	1: "_migrate_v1_to_v2",
 	2: "_migrate_v2_to_v3",
@@ -26,6 +29,7 @@ const MIGRATIONS := {
 	4: "_migrate_v4_to_v5",
 	6: "_migrate_v6_to_v7",
 	7: "_migrate_v7_to_v8",
+	8: "_migrate_v8_to_v9",
 }
 
 
@@ -131,4 +135,11 @@ static func _migrate_v7_to_v8(data: Dictionary, _defaults: Dictionary) -> Dictio
 	# 道具和资源一起存在 resources 段里（与 image() 保持一致）。
 	resources["items"] = carried
 	resources.erase("collectible_consumables")
+	return data
+
+
+## v8 只有一个 `shop`；v9 按节点存 `shops`。挂到 `current_node` 上，读档后
+## `enter_shop()` 才找得到它；没有当前节点时丢弃，不编一个空 id。
+static func _migrate_v8_to_v9(data: Dictionary, _defaults: Dictionary) -> Dictionary:
+	SpringShopLedger.migrate_legacy_shop(data)
 	return data

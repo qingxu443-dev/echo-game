@@ -12,6 +12,7 @@ const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectibl
 const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const GeneratorScript = preload("res://scripts/spring/spring_map_generator.gd")
 const ContentScript = preload("res://scripts/spring/spring_map_content.gd")
+const ShopLedgerScript = preload("res://scripts/spring/spring_shop_ledger.gd")
 
 ## One 春之境 expedition: the generated map, where the party stands on it, and
 ## the resources that survive from node to node (分层图重设计 2026-11-29 §1).
@@ -36,8 +37,9 @@ const SAVE_PATH := "user://spring_run.json"
 const DEFAULT_REGION := &"spring"
 ## v6 replaced the 5x5 template with the generated layered graph. A v5 file has
 ## no node ids to map its position onto, so it is discarded rather than guessed
-## at - see spring_run_migration.gd.
-const SAVE_VERSION: int = 8
+## at - see spring_run_migration.gd. v9 keeps one shop per node instead of one
+## per run, so an old single `shop` field is migrated onto `current_node`.
+const SAVE_VERSION: int = 9
 
 ## The hero's battle-side baseline, mirroring `data/characters/sakura.tres`.
 ## §2 makes 樱 the narrative lead of 春之境, and this mode now fights as her
@@ -135,6 +137,9 @@ var battles_won: int = 0
 ## arrival, and expires when that shop is left.
 var shop_price_multiplier: float = 1.0
 var shop_price_notes: Array[String] = []
+## 节点 id → 该节点上的商店。两家 SHOP 节点不能共用货架，见
+## spring_shop_ledger.gd；`shop` 只是当前打开的那一家，供界面读取。
+var shops: Dictionary = {}
 var shop: SpringShop
 
 ## Decisions that must survive closing the game before their overlay is resolved.
@@ -195,12 +200,13 @@ func travel_to_region(next_region_id: StringName) -> bool:
 		_build_map()
 		return false
 	# 下面这些要么引用旧图的节点，要么属于"这一季"而不是"这一局"：定轨链、待处理
-	# 事件/结算、这家店的货架（`enter_shop()` 只在 shop 为 null 时开新店，留着它
-	# 新区域就会沿用旧货架，连卖的还是旧区域那味露），以及 §1.6 的"每区域一次"续行。
+	# 事件/结算、整张图的商店账本（旧节点 id 在新区域没有意义），以及 §1.6 的
+	# "每区域一次"续行。
 	route_plan = SpringRoutePlan.create(route_plan != null and route_plan.hard_mode)
 	pending_event = {}
 	pending_battle_settlement = {}
 	revive_prompt = false
+	shops.clear()
 	shop = null
 	shop_price_multiplier = 1.0
 	shop_price_notes.clear()
@@ -532,40 +538,19 @@ func apply_shop_price_modifier(multiplier: float, note: String = "") -> void:
 		shop_price_notes.append(note)
 
 
-## Rolls stock on first arrival and reuses it afterwards (§7.2). The price
-## modifier is consumed here - it prices this shop and no other.
-##
-## The seed folds in the node the party stands on, so two shops on one map do
-## not stock the same shelf (4.2 asks for independent stock).
+## Rolls stock on first arrival at this node and reuses it afterwards (§7.2).
+## The price modifier is consumed only when a shop is created - it prices this
+## node's shop and no other. Implementation lives in spring_shop_ledger.gd so
+## this file stays inside the line budget.
 func enter_shop() -> SpringShop:
-	if shop == null:
-		shop = SpringShop.create(seed_value + _node_salt(), shop_price_multiplier,
-			SpringVitality.active_roster(self), shop_price_notes, self)
-		shop_price_multiplier = 1.0
-		shop_price_notes.clear()
-		if has_collectible(&"col_debt_note") and int(collectible_state.get("debt_note_shops", 0)) < 3:
-			collectible_state["debt_note_shops"] = int(collectible_state.get("debt_note_shops", 0)) + 1
-			collectible_state["debt_note_active_shop"] = true
-	else:
-		collectible_state["debt_note_active_shop"] = has_collectible(&"col_debt_note") and int(collectible_state.get("debt_note_shops", 0)) > 0 and int(collectible_state.get("debt_note_shops", 0)) <= 3
-	return shop
+	return ShopLedgerScript.enter(self)
 
 
-## A stable small integer per node, so the same node always stocks the same
-## shelf across a reload.
-func _node_salt() -> int:
-	if current_node == &"" or map == null:
-		return 0
-	return map.layer_of(current_node) * 131 + map.node(current_node).slot * 17
-
-
-## Called when the player walks away: the shop object (and its stock, purchase
-## records and used services) is kept for the next visit, only the pending price
-## effect is dropped.
+## Called when the player walks away: every shop object (stock, purchase records
+## and used services) stays keyed by its node, only the pending price effect is
+## dropped.
 func leave_shop() -> void:
-	shop_price_multiplier = 1.0
-	shop_price_notes.clear()
-	collectible_state["debt_note_active_shop"] = false
+	ShopLedgerScript.leave(self)
 
 
 # --- persistence (§16.2) -----------------------------------------------------

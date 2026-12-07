@@ -34,6 +34,9 @@ func _run() -> void:
 	_test_service_note_agrees_with_the_button()
 	_test_full_dew_is_refused_instead_of_charged()
 	_test_memory_lens_refunds_only_first_successful_collectible_purchase()
+	_test_two_shop_nodes_have_independent_shelves()
+	_test_service_is_per_shop()
+	_test_price_modifier_prices_only_the_next_shop()
 
 
 func _fresh_run(seed_value: int = 21) -> SpringRun:
@@ -568,3 +571,119 @@ func _test_memory_lens_refunds_only_first_successful_collectible_purchase() -> v
 	_check(bool(second.get("ok", false)), "later collectible purchase succeeds")
 	_check(loaded.coins == second_before - second_price,
 		"memory lens cannot refund a second purchase, including after loading the run")
+
+
+## 春之境第 2 层和第 6 层各有一个 SHOP。旧实现只保留一个 `shop` 对象，两家店
+## 共用同一个货架；这一组把「按节点分开」钉住。
+func _test_two_shop_nodes_have_independent_shelves() -> void:
+	var run := _fresh_run(21)
+	run.add_coins(5000)
+	var places := _shop_places(run)
+	_check(places.size() >= 2, "the map carries two shop nodes", "got %d" % places.size())
+	if places.size() < 2:
+		return
+	run.current_node = places[0].id
+	var first: SpringShop = run.enter_shop()
+	run.leave_shop()
+	run.current_node = places[1].id
+	var second: SpringShop = run.enter_shop()
+	_check(not is_same(first, second), "two shop nodes hold two different shop objects")
+	_check(first.seed_value != second.seed_value, "each node folds its own id into the stock seed")
+	var first_ids: Array[String] = _shelf_ids(first)
+	var second_ids: Array[String] = _shelf_ids(second)
+	_check(first_ids != second_ids, "two shop nodes do not stock the same shelf")
+
+	var shared: String = ""
+	for item_id in first_ids:
+		if second_ids.has(item_id):
+			shared = item_id
+			break
+	_check(not shared.is_empty(), "the fixture has an item both shelves carry")
+	if shared.is_empty():
+		return
+	var first_index: int = _shelf_index(first, shared)
+	var second_index: int = _shelf_index(second, shared)
+	var guard: int = 0
+	while int(first.stock[first_index]["remaining"]) > 0 and guard < 8:
+		first.buy(first_index, run)
+		guard += 1
+	_check(first.sold_out.has(shared), "the first shop remembers selling the item out")
+	_check(int(second.stock[second_index]["remaining"]) > 0,
+		"the second shop still stocks what the first one sold out")
+
+
+## 一次性服务属于某一家店，不是整局共享。第二家店的「疗养」必须还能用。
+func _test_service_is_per_shop() -> void:
+	var run := _fresh_run(21)
+	var places := _shop_places(run)
+	if places.size() < 2:
+		_check(false, "the map carries two shop nodes for the service check")
+		return
+	run.hero_health = 1000
+	run.current_node = places[0].id
+	var first: SpringShop = run.enter_shop()
+	_check(bool(first.use_service(SpringShop.SERVICE_REST, run)["ok"]), "the first shop's rest works")
+	run.leave_shop()
+	run.current_node = places[1].id
+	var second: SpringShop = run.enter_shop()
+	_check(not second.services_done.has(SpringShop.SERVICE_REST),
+		"the second shop does not inherit the first one's used service")
+	_check(second.can_use_service(SpringShop.SERVICE_REST, run),
+		"the second shop's rest is still offered")
+	_check(bool(second.use_service(SpringShop.SERVICE_REST, run)["ok"]),
+		"and using it there goes through")
+
+
+## 经济事件只给「下一家」商店定价：进入一家后修正被消费，离开后另一家回到原价。
+func _test_price_modifier_prices_only_the_next_shop() -> void:
+	var run := _fresh_run(21)
+	var places := _shop_places(run)
+	if places.size() < 2:
+		_check(false, "the map carries two shop nodes for the price check")
+		return
+	run.current_node = places[0].id
+	run.apply_shop_price_modifier(1.15, "下一家商店更贵")
+	var first: SpringShop = run.enter_shop()
+	_check(is_equal_approx(first.price_multiplier, 1.15), "the next shop opens with the event's price")
+	_check(first.price_notes.has("下一家商店更贵"), "and keeps the reason on the shop")
+	_check(is_equal_approx(run.shop_price_multiplier, 1.0), "entering consumes the pending modifier")
+	var first_gear: Dictionary = _first_entry_of(first, "gear")
+	if not first_gear.is_empty():
+		var expected: int = int(round(float(SpringShop.BASE_PRICE["gear"]) * 1.15))
+		_check(int(first_gear["price"]) == expected, "the first shop's gear carries the +15% price")
+
+	run.leave_shop()
+	run.current_node = places[1].id
+	var second: SpringShop = run.enter_shop()
+	_check(is_equal_approx(second.price_multiplier, 1.0), "the next shop is back at the base price")
+	var second_gear: Dictionary = _first_entry_of(second, "gear")
+	if not second_gear.is_empty():
+		_check(int(second_gear["price"]) == int(SpringShop.BASE_PRICE["gear"]),
+			"and its gear is priced at the base rate")
+
+
+func _shop_places(run: SpringRun) -> Array:
+	var places: Array = run.map.places_of(SpringPlace.Kind.SHOP)
+	places.sort_custom(func(a, b): return a.layer < b.layer)
+	return places
+
+
+func _shelf_ids(shop: SpringShop) -> Array[String]:
+	var ids: Array[String] = []
+	for entry in shop.stock:
+		ids.append(str(entry["id"]))
+	return ids
+
+
+func _shelf_index(shop: SpringShop, item_id: String) -> int:
+	for index in range(shop.stock.size()):
+		if str(shop.stock[index]["id"]) == item_id:
+			return index
+	return -1
+
+
+func _first_entry_of(shop: SpringShop, category: String) -> Dictionary:
+	for entry in shop.stock:
+		if str(entry.get("category", "")) == category:
+			return entry
+	return {}

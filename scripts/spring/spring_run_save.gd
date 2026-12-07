@@ -73,8 +73,8 @@ static func image(run: SpringRun) -> Dictionary:
 			"notes": run.shop_price_notes.duplicate(),
 		},
 		# §16.2: stock, remaining counts, purchase records and used services all
-		# travel with the save.
-		"shop": {} if run.shop == null else run.shop.to_dict(),
+		# travel with the save - one entry per shop node now.
+		"shops": SpringShopLedger.image(run),
 		"route_plan": {} if run.route_plan == null else run.route_plan.to_dict(),
 		"party_character_ids": run.party_character_ids.duplicate(),
 		"party_vitals": run.party_vitals.duplicate(true),
@@ -180,9 +180,7 @@ static func restore(data: Dictionary) -> SpringRun:
 	run.shop_price_multiplier = float(price.get("multiplier", 1.0))
 	for note in price.get("notes", []):
 		run.shop_price_notes.append(str(note))
-	var shop_data: Dictionary = data.get("shop", {})
-	if not shop_data.is_empty():
-		run.shop = SpringShop.from_dict(shop_data)
+	SpringShopLedger.restore(run, data.get("shops", {}))
 	run.route_plan = SpringRoutePlan.from_dict(data.get("route_plan", {}))
 	# 地图重建过（版本跳了）时，链里的节点 id 在新图上不存在：`can_enter()` 要求
 	# 下一站出现在 `available_next()` 里，旧 id 永远不在，困难模式会一步也走不动。

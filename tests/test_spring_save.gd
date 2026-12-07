@@ -35,6 +35,9 @@ func _run() -> void:
 	_test_collectibles_are_a_set()
 	_test_v6_relics_become_collectibles()
 	_test_v7_consumables_become_items()
+	_test_v8_single_shop_migrates_to_its_node()
+	_test_shops_round_trip_per_node()
+	_test_invalid_shop_keys_are_refused()
 	_test_a_content_version_bump_drops_completed_nodes()
 	_test_a_graph_version_bump_keeps_the_layer()
 	_test_old_versions_migrate_forward()
@@ -568,3 +571,113 @@ func _test_a_graph_version_bump_keeps_the_layer() -> void:
 	var landed: SpringPlace = restored.map.node(restored.current_node)
 	_check(landed != null, "it lands on a real node in the new graph")
 	_check(landed.layer == target.layer, "and on the same layer")
+
+
+## v9 把「一局一家店」改成「一节点一家店」。旧档只有一个 `shop` 字段，迁移必须
+## 把它挂到存档记录的 `current_node` 上，否则读档后 `enter_shop()` 找不到它。
+func _test_v8_single_shop_migrates_to_its_node() -> void:
+	var run := SpringRun.begin(41)
+	run.add_coins(500)
+	var places := _shop_places(run)
+	_check(not places.is_empty(), "the fixture map has a shop node")
+	if places.is_empty():
+		return
+	run.current_node = places[0].id
+	var shop: SpringShop = run.enter_shop()
+	shop.buy(0, run)
+
+	var image: Dictionary = run.to_dict()
+	image["version"] = 8
+	image["shop"] = shop.to_dict()
+	image.erase("shops")
+	var restored := SpringRun.from_dict(image)
+	_check(restored != null, "a v8 save with one shop still loads")
+	if restored == null:
+		return
+	var key := StringName(places[0].id)
+	_check(restored.shops.has(key), "the old single shop lands on the saved node")
+	if restored.shops.has(key):
+		_check(restored.shops[key].stock == shop.stock, "its stock survives the migration")
+		_check(restored.shops[key].sold_out == shop.sold_out, "and so does its sold-out record")
+	_check(restored.shop == restored.shops.get(key), "the restored current shop is that node's shop")
+
+	# 没有 current_node 可挂时丢弃，而不是编一个空 id 让商店永远找不回来。
+	var orphan: Dictionary = image.duplicate(true)
+	orphan["map"]["current_node"] = ""
+	var dropped := SpringRun.from_dict(orphan)
+	_check(dropped != null and dropped.shops.is_empty(),
+		"a single shop with no node to attach to is dropped")
+
+
+## 两家店各自的库存、售罄与一次性服务都要经得起存档往返。旧实现只存一个
+## `shop`，第二家的状态会被第一家的覆盖。
+func _test_shops_round_trip_per_node() -> void:
+	var run := SpringRun.begin(37)
+	run.add_coins(5000)
+	var places := _shop_places(run)
+	if places.size() < 2:
+		_check(false, "the fixture map carries two shop nodes")
+		return
+	run.current_node = places[0].id
+	var first: SpringShop = run.enter_shop()
+	var guard: int = 0
+	while int(first.stock[0]["remaining"]) > 0 and guard < 8:
+		first.buy(0, run)
+		guard += 1
+	run.leave_shop()
+
+	run.hero_health = 1000
+	run.current_node = places[1].id
+	var second: SpringShop = run.enter_shop()
+	_check(bool(second.use_service(SpringShop.SERVICE_REST, run)["ok"]),
+		"the second shop's service is used before saving")
+
+	var first_key := StringName(places[0].id)
+	var second_key := StringName(places[1].id)
+	var first_stock: Array = first.stock.duplicate(true)
+	var first_sold: Array[String] = first.sold_out.duplicate()
+	var second_stock: Array = second.stock.duplicate(true)
+	var second_services: Array[String] = second.services_done.duplicate()
+
+	var image: Dictionary = run.to_dict()
+	_check((image.get("shops", {}) as Dictionary).size() == 2, "the save carries both shop nodes")
+	var restored := SpringRun.from_dict(image)
+	_check(restored != null, "a run with two shops restores")
+	if restored == null:
+		return
+	_check(restored.shops.has(first_key) and restored.shops.has(second_key),
+		"both shop nodes come back")
+	if restored.shops.has(first_key):
+		_check(restored.shops[first_key].stock == first_stock,
+			"the first shop's stock and remaining counts survive")
+		_check(restored.shops[first_key].sold_out == first_sold,
+			"and its sold-out record survives")
+	if restored.shops.has(second_key):
+		_check(restored.shops[second_key].stock == second_stock,
+			"the second shop keeps its own stock")
+		_check(restored.shops[second_key].services_done == second_services,
+			"and its used service stays on that shop only")
+	_check(restored.shop == restored.shops.get(second_key),
+		"the current node's shop is the one the overlay opens")
+
+
+## 新字段也要被校验：键必须是地图上存在的节点，值必须是字典。
+func _test_invalid_shop_keys_are_refused() -> void:
+	var run := SpringRun.begin(41)
+	var image: Dictionary = run.to_dict()
+	image["shops"] = {"not_a_node": {}}
+	_check(SpringSaveValidation.invalid_field(image) == "shops.not_a_node",
+		"a shop key that is not on the map is refused")
+	var node: SpringPlace = _shop_places(run)[0]
+	image["shops"] = {String(node.id): 7}
+	_check(SpringSaveValidation.invalid_field(image) == "shops." + String(node.id),
+		"a shop value that is not a dictionary is refused")
+	image["shops"] = {String(node.id): {}}
+	_check(SpringSaveValidation.invalid_field(image).is_empty(),
+		"a real node with a dictionary payload passes")
+
+
+func _shop_places(run: SpringRun) -> Array:
+	var places: Array = run.map.places_of(SpringPlace.Kind.SHOP)
+	places.sort_custom(func(a, b): return a.layer < b.layer)
+	return places

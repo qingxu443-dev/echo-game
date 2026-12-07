@@ -104,12 +104,12 @@ static func _apply_undying_stoneheart(battle, event: Dictionary) -> void:
 	var shield_amount: int = mini(260, roundi(float(applied) * ratio))
 	if shield_amount <= 0:
 		return
-	var shield_before: int = target.shield
-	target.grant_shield(shield_before + shield_amount)
-	var granted: int = maxi(0, target.shield - shield_before)
+	# 走统一封装：藏品护盾是固定数值，不该被镜税那类技能增幅再乘一遍
+	# （直接 grant_shield 会让「上限 260」在镜税回合变成 325）。事件也由封装发。
+	var granted: int = Shared._grant_shield(battle, target, shield_amount, "col_undying_stoneheart")
+	if granted <= 0:
+		return
 	battle.ledger.collectible_triggered["col_undying_stoneheart"] = true
-	battle._emit_event("collectible_effect_resolved", str(event.get("actor_id", "")), str(event.get("target_id", "")),
-		"collectible=col_undying_stoneheart effect=shield amount=%d" % granted, {"amount": granted})
 
 
 static func _apply_moon_bandage(battle) -> void:

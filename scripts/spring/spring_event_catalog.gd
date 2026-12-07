@@ -43,6 +43,16 @@ const EFFECT_BATTLE: String = EventDataScript.EFFECT_BATTLE
 const EFFECT_REVEAL_HIDDEN: String = EventDataScript.EFFECT_REVEAL_HIDDEN
 const EFFECT_RISK: String = EventDataScript.EFFECT_RISK
 const EFFECT_NOTHING: String = EventDataScript.EFFECT_NOTHING
+## `_apply` 认识的每一种效果。数据里写错一个 kind（拼写、大小写）时，过去只
+## 在日志里留一句「未知效果，已跳过」，同一选项里其它效果照常生效——扣了钱却
+## 没发奖。现在整条选项在动手之前就被拒绝。
+const KNOWN_EFFECTS: Array[String] = [
+	EFFECT_COINS, EFFECT_SUPPLIES, EFFECT_PAGES, EFFECT_DEW, EFFECT_HEALTH,
+	EFFECT_SHOP_PRICE, EFFECT_COLLECTIBLE, EFFECT_STAT_COLLECTIBLE, EFFECT_ITEM,
+	EFFECT_BATTLE, EFFECT_REVEAL_HIDDEN, EFFECT_RISK, EFFECT_NOTHING,
+	# 菌王秘境的三个选项由 `_apply` 里的字面量分支处理，没有对应的常量。
+	"mushroom_red_choice", "mushroom_green_choice", "mushroom_pink_choice",
+]
 
 ## 表本身留一个同名转发，调用方（界面、测试）不用改。
 const EVENTS := EventDataScript.EVENTS
@@ -157,6 +167,11 @@ static func resolve_option(run, event_id: StringName, index: int, option: Dictio
 	if not _can_afford_option(run, option):
 		result["log"].append("条件不足，无法选择。")
 		return result
+	# 先整体预检，再动手：一个拼错的效果不该让玩家"付了代价没拿到东西"。
+	for effect in option.get("effects", []):
+		if not effect is Dictionary or _has_unknown_effect(effect):
+			result["log"].append("这个选项的效果暂时无法结算，未消耗任何资源。")
+			return result
 
 	var rng := RandomNumberGenerator.new()
 	# Seeded so a replayed choice on the same run rolls the same way.
@@ -372,6 +387,18 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 				log.append("%s。" % note)
 		_:
 			log.append("（未知效果 %s，已跳过）" % kind)
+
+
+## 递归检查一个效果（含风险事件的嵌套效果）是否含有 `_apply` 不认识的 kind。
+static func _has_unknown_effect(effect: Dictionary) -> bool:
+	var kind: String = str(effect.get("kind", ""))
+	if not KNOWN_EFFECTS.has(kind):
+		return true
+	if kind == EFFECT_RISK:
+		for nested in effect.get("effects", []):
+			if not nested is Dictionary or _has_unknown_effect(nested):
+				return true
+	return false
 
 
 ## 随机一件道具。事件给道具时通常不指定具体哪件，让掉落有变化。

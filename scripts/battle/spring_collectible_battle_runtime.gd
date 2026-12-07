@@ -291,12 +291,9 @@ static func _outgoing_extras(battle, attacker, target, action_id: String) -> Arr
 		var cost_key: String = "burning_contract_turn:%d" % battle.turn_number
 		if int(battle.ledger.collectible_flags.get(cost_key, 0)) == 0:
 			var cost: int = maxi(1, roundi(float(attacker.max_health) * 0.04))
-			if attacker.health > cost:
-				attacker.health -= cost
+			if attacker.health > cost and Shared._pay_health(battle, attacker, cost, "col_burning_contract") > 0:
 				battle.ledger.collectible_flags[cost_key] = 1
 				extras.append({"extra": 0.30, "cap": int(OUTGOING_DAMAGE_CAPS[&"col_burning_contract"])})
-				battle._emit_event("collectible_effect_resolved", attacker.actor_id, attacker.actor_id,
-					"collectible=col_burning_contract effect=health_cost amount=%d" % cost, {"amount": cost})
 	return extras
 
 

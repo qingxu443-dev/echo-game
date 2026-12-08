@@ -82,9 +82,10 @@ static func valid(data: Dictionary) -> bool:
 	var laws := EncounterLaws.resolve(overrides, base_ap)
 	var active_k: Variant = state.get("attenuation_k", CombatMath.ATTENUATION_K)
 	if laws.is_empty() or not active_k is int or active_k != laws.attenuation_k: return false
+	var expected_ap_max: int = _expected_ap_maximum(data, laws)
 	if not overrides.is_empty():
 		var maximum_ap: Variant = data.ap.get("maximum", 0)
-		if not maximum_ap is int or maximum_ap != laws.ap_pool: return false
+		if not maximum_ap is int or maximum_ap != expected_ap_max: return false
 	var scaling: Variant = state.get("enemy_stat_multiplier", 1.0)
 	if not (scaling is float or scaling is int): return false
 	if not is_finite(float(scaling)) or float(scaling) <= 0.0: return false
@@ -94,7 +95,7 @@ static func valid(data: Dictionary) -> bool:
 	if not data.ap.get("maximum") is int or not data.ap.get("current") is int: return false
 	var food_bonus: Variant = data.ap.get("food_bonus", 0)
 	if not food_bonus is int or food_bonus < 0 or food_bonus % 5 != 0 or food_bonus > data.actors.size() * 5: return false
-	if data.ap.maximum != laws.ap_pool or data.ap.current < 0 or data.ap.current > APBudget.temporary_limit(data.ap.maximum) + food_bonus: return false
+	if data.ap.maximum != expected_ap_max or data.ap.current < 0 or data.ap.current > APBudget.temporary_limit(data.ap.maximum) + food_bonus: return false
 	var ids: Dictionary = {}
 	var player_ids := {}
 	var granted_food_bonus := 0
@@ -140,13 +141,27 @@ static func valid(data: Dictionary) -> bool:
 				if not cell is Vector2i: return false
 	for status in data.get("statuses", []):
 		if not status is Dictionary or str(status.get("status_id", "")).is_empty(): return false
-		if str(status.get("target_actor_id", "")).is_empty(): return false
+		var target_id := str(status.get("target_actor_id", ""))
+		if target_id.is_empty(): return false
+		var stacks: Variant = status.get("stacks", 1)
+		var max_stacks: Variant = status.get("max_stacks", 1)
+		var triggers: Variant = status.get("remaining_triggers", -1)
+		if not stacks is int or not max_stacks is int or not triggers is int: return false
+		if stacks <= 0 or max_stacks <= 0 or stacks > max_stacks or triggers < -1: return false
+	var selected_skill: Variant = data.get("view", {}).get("selected_skill", -1)
+	if not selected_skill is int or selected_skill < -1: return false
 	if data.has("custom_level"):
 		if not data.custom_level is Dictionary or bool(data.get("spring_mode", false)): return false
 		var design := CustomLevelData.from_dict(data.custom_level)
 		return design != null and design.error(true).is_empty() and int(data.get("level", -1)) == 0
 	if bool(data.get("spring_mode", false)):
-		return data.get("parent_run") is Dictionary and SpringRun.from_dict(data.parent_run) != null and SpringEncounterCatalog.has_encounter(StringName(str(data.get("bridge", {}).get("encounter", ""))))
+		var bridge: Dictionary = data.get("bridge", {})
+		if bridge.has("character_ids"):
+			var char_ids: Variant = bridge.get("character_ids")
+			if not char_ids is Array or char_ids.is_empty(): return false
+			for raw_id in char_ids:
+				if not (raw_id is String or raw_id is StringName) or not CharacterCatalog.has_definition(String(raw_id)): return false
+		return data.get("parent_run") is Dictionary and SpringRun.from_dict(data.parent_run) != null and SpringEncounterCatalog.has_encounter(StringName(str(bridge.get("encounter", ""))))
 	var override_id: Variant = data.get("encounter_override_id", "")
 	if not override_id is String: return false
 	if not override_id.is_empty():
@@ -183,4 +198,22 @@ static func consume(scene: String) -> Dictionary:
 static func clear() -> void:
 	pending = {}
 	last_read_error = ""
-	if FileAccess.file_exists(path()): DirAccess.remove_absolute(path())
+	if FileAccess.file_exists(path()):
+		var err := DirAccess.remove_absolute(path())
+		if err != OK: push_warning("SessionSave.clear: failed to remove %s (err=%d)" % [path(), err])
+
+
+static func _expected_ap_maximum(data: Dictionary, laws: Dictionary) -> int:
+	var expected: int = int(laws.ap_pool)
+	var flags: Variant = data.get("ledger", {}).get("collectible_flags", {})
+	if not flags is Dictionary: return expected
+	var restore_turn: Variant = flags.get("final_moment_ap_restore_turn", -1)
+	var restore_max: Variant = flags.get("final_moment_ap_restore_max", -1)
+	if not restore_turn is int or not restore_max is int: return expected
+	if restore_turn != int(data.controller.get("turn_number", -2)) or restore_max != expected: return expected
+	var collectibles: Variant = data.get("run_state", {}).get("collectible_ids", [])
+	if collectibles is Array:
+		for raw_id in collectibles:
+			if StringName(str(raw_id)) == &"col_final_moment":
+				return maxi(0, expected - 1)
+	return expected

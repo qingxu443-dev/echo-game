@@ -21,6 +21,10 @@ static func start(view: Node, design: CustomLevelData) -> bool:
 	for index in range(design.data.enemies.size()):
 		var unit: Dictionary = design.data.enemies[index]
 		_apply(battle.get_actor("%s_%02d" % [unit.id, index]), unit)
+	if not battle.mushroom_boss_state.is_empty():
+		var boss_id := str(battle.mushroom_boss_state.get("boss_id", ""))
+		if not boss_id.is_empty():
+			preload("res://scripts/battle/mushroom_boss_runtime.gd").configure(battle, boss_id)
 	battle.deploy_index = battle.deploy_order.size()
 	if not battle.request_begin_battle(): return false
 	# Initial energy/resource values are author choices, applied after turn hooks.

@@ -93,5 +93,7 @@ static func restore(view: Node, data: Dictionary) -> bool:
 	battle.battle_event.connect(view._on_battle_event)
 	battle.battle_finished.connect(view._on_battle_finished)
 	view.skill_bar = preload("res://scripts/ui/skill_bar_view.gd").build_entries(battle)
+	if view.selected_skill < -1 or view.selected_skill >= view.skill_bar.size():
+		view.selected_skill = -1
 	view.queue_redraw()
 	return true

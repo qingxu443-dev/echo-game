@@ -324,6 +324,7 @@ func _handle_pointer_press(position: Vector2) -> void:
 		if RETURN_BTN.has_point(point):
 			# The run is over, so the save has nothing left to resume (§5.3).
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+			if save_path == SpringRun.SAVE_PATH: SessionSave.clear()
 			var error := SceneTravel.change(get_tree(), MENU_SCENE_PATH)
 			if error != OK:
 				push_error("Unable to return to the main menu. Error: %s" % error)

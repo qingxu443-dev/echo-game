@@ -81,6 +81,7 @@ func _build() -> void:
 	add_child(status)
 	file_dialog = FileDialog.new()
 	file_dialog.access = FileDialog.ACCESS_USERDATA
+	file_dialog.root_subfolder = "custom_levels"
 	file_dialog.filters = PackedStringArray(["*.json ; ECHO 自定义关卡"])
 	file_dialog.size = Vector2i(820, 520)
 	file_dialog.file_selected.connect(_file_selected)
@@ -385,6 +386,9 @@ func _open_file(mode: int) -> void:
 
 
 func _file_selected(path: String) -> void:
+	if not CustomLevelBridge.is_safe_path(path, true):
+		_message("只能在 custom_levels 目录下读写 .json 自定义关卡文件。")
+		return
 	if save_dialog:
 		_message("已保存：" + path if CustomLevelBridge.save_file(design, path) else "保存失败，原方案已保留。")
 	else:

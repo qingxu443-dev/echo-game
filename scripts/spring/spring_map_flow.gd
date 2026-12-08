@@ -27,17 +27,21 @@ func change_scene(view, path: String, label: String = "") -> Error:
 	return SceneTravel.change(view.get_tree(), path, label)
 
 func initialize(view) -> void:
-	var suspended := SessionSave.consume("map")
-	if not suspended.is_empty() and PlaySession.restore_map(view, suspended): SessionSave.clear()
-	if BridgeScript.restore_map:
-		view.run = SpringRun.from_dict(BridgeScript.suspended_map)
-		BridgeScript.restore_map = false
 	var req_mode: String = BridgeScript.consume_requested_mode()
+	var recovered_tx := false
 	if SpringSaveTransaction.is_pending(view.atelier_save_path):
 		if not SpringSaveTransaction.recover(view.save_path, view.atelier_save_path):
 			view.status_message = "未能恢复出征存档，请返回大厅后重试。"
 			return
 		req_mode = ""
+		recovered_tx = true
+		if view.save_path == SpringRun.SAVE_PATH:
+			SessionSave.clear()
+	var suspended := {} if recovered_tx else SessionSave.consume("map")
+	if not suspended.is_empty() and PlaySession.restore_map(view, suspended): SessionSave.clear()
+	if BridgeScript.restore_map:
+		view.run = SpringRun.from_dict(BridgeScript.suspended_map)
+		BridgeScript.restore_map = false
 	if view.run == null:
 		if not BridgeScript.has_result() and req_mode in ["hard", "normal"]:
 			var pending_run := SpringRun.load_from_file(view.save_path)
@@ -122,7 +126,9 @@ func start_new_run(view, seed_value: int, hard_mode: bool = false) -> void:
 func save(view) -> bool:
 	if view.run.save_to_file(view.save_path):
 		PlaytestLog.checkpoint(view.run, "map_saved")
-		if view.save_path == SpringRun.SAVE_PATH and view.run.pending_battle_settlement.is_empty(): JourneyArchive.record(view.run)
+		if view.save_path == SpringRun.SAVE_PATH:
+			SessionSave.clear()
+			if view.run.pending_battle_settlement.is_empty(): JourneyArchive.record(view.run)
 		return true
 	view.status_message = "%s存档写入失败。" % view.run.region_name()
 	return false

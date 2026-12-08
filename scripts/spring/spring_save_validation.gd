@@ -73,6 +73,9 @@ static func invalid_field(data: Dictionary) -> String:
 	for raw_key in shops:
 		if not _is_text(raw_key) or not shops[raw_key] is Dictionary:
 			return "shops." + str(raw_key)
+		var shop_err := _shop_error(shops[raw_key], "shops." + str(raw_key))
+		if not shop_err.is_empty():
+			return shop_err
 		if str(raw_key).is_empty() or not same_graph:
 			continue
 		if rebuilt == null or rebuilt.node(StringName(str(raw_key))) == null:
@@ -86,7 +89,7 @@ static func invalid_field(data: Dictionary) -> String:
 	var dew = resources.get("dew", {})
 	# `relics` 只在 v6 及更早的档里存在；v7 把它们并进了 collectibles。这里仍然
 	# 接受它（迁移在之后才跑），并且算容量时一起计入，否则合法的 v6 档会被判超容。
-	var saved_relics: Array = resources.get("relics", [])
+	var saved_relics: Variant = resources.get("relics", [])
 	if not dew is Dictionary or not _list_of(saved_relics, TYPE_STRING):
 		return "resources.dew / relics"
 	# 道具栏：v8 起是顶层数组、不堆叠、上限三件。
@@ -110,18 +113,28 @@ static func invalid_field(data: Dictionary) -> String:
 	var legacy_consumables: Variant = resources.get("collectible_consumables", {})
 	if not legacy_consumables is Dictionary:
 		return "resources.collectible_consumables"
+	for raw_id in legacy_consumables:
+		var count: Variant = legacy_consumables[raw_id]
+		if not _is_text(raw_id) or not _whole_number(count) or count < 0:
+			return "resources.collectible_consumables"
 	var dew_total := 0.0
+	var clamped_dew_total := 0
 	for key in ["spring", "summer", "autumn", "winter"]:
 		var amount = dew.get(key, 0)
 		if not _whole_number(amount) or amount < 0:
 			return "resources.dew." + key
 		dew_total += amount
+		clamped_dew_total += mini(int(amount), 1)
 	var dew_bonus: int = 0
 	for owned in data.get("collectibles", []):
 		dew_bonus += SpringCollectibleCatalog.stat_amount(StringName(owned), "dew_cap")
 	for legacy_relic in saved_relics:
 		dew_bonus += SpringCollectibleCatalog.stat_amount(StringName(legacy_relic), "dew_cap")
-	if dew_total > int(resources.get("dew_cap", 0)) + dew_bonus:
+	var raw_dew_cap: int = int(resources.get("dew_cap", 0))
+	var effective_cap: int = (raw_dew_cap if raw_dew_cap > 0 else SpringRun.DEW_BASE_CAP) + dew_bonus
+	var legacy_dew_shape: bool = not resources.has("dew_cap") or raw_dew_cap <= 0 or int(data.get("version", SpringRun.SAVE_VERSION)) <= 8
+	var checked_dew: float = float(clamped_dew_total) if legacy_dew_shape else dew_total
+	if checked_dew > effective_cap:
 		return "resources.dew_cap"
 
 	var party_ids: Array = data.get("party_character_ids", [])
@@ -180,20 +193,14 @@ static func invalid_field(data: Dictionary) -> String:
 			return "pending_event.result.battle"
 
 	var shop: Dictionary = data.get("shop", {})
-	for key in ["stock", "sales", "purchases"]:
-		if not _list_of(shop.get(key, []), TYPE_DICTIONARY):
-			return "shop." + key
-	for key in ["sold_out", "services_done"]:
-		if not _list_of(shop.get(key, []), TYPE_STRING):
-			return "shop." + key
+	var legacy_shop_err := _shop_error(shop, "shop")
+	if not legacy_shop_err.is_empty():
+		return legacy_shop_err
 	var price: Dictionary = data.get("price", {})
 	if not _list_of(price.get("notes", []), TYPE_STRING):
 		return "price.notes"
-	if not _positive_number(price.get("multiplier", 1.0)) or not _positive_number(shop.get("price_multiplier", 1.0)):
-		return "price.multiplier / shop.price_multiplier"
-	for key in ["seed", "refresh_count"]:
-		if not _whole_number(shop.get(key, 0)):
-			return "shop." + key
+	if not _positive_number(price.get("multiplier", 1.0)):
+		return "price.multiplier"
 
 	# Waypoints are node ids now, not grid cells (§1.8): the chain is a list of
 	# ids the run walks, so the only thing to check is that they are text.
@@ -225,6 +232,22 @@ static func _list_of(value: Variant, element_type: int) -> bool:
 		if typeof(element) != element_type:
 			return false
 	return true
+
+
+static func _shop_error(shop: Dictionary, prefix: String) -> String:
+	for key in ["stock", "sales", "purchases"]:
+		if not _list_of(shop.get(key, []), TYPE_DICTIONARY):
+			return prefix + "." + key
+	for key in ["sold_out", "services_done", "roster", "price_notes"]:
+		if not _list_of(shop.get(key, []), TYPE_STRING):
+			return prefix + "." + key
+	if not _positive_number(shop.get("price_multiplier", 1.0)):
+		return prefix + ".price_multiplier"
+	for key in ["seed", "refresh_count"]:
+		var val = shop.get(key, 0)
+		if not _whole_number(val) or (key == "refresh_count" and val < 0):
+			return prefix + "." + key
+	return ""
 
 
 static func _is_text(value: Variant) -> bool:

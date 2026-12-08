@@ -146,8 +146,9 @@ func error(playable: bool = false) -> String:
 			if unit.get("kind") != kind or not unit.get("id") is String: return "单位标识无效。"
 			var sheet = CharacterCatalog.get_definition(unit.id) if kind == "hero" else EnemyCatalog.get_definition(unit.id)
 			if sheet == null: return "单位档案不存在。"
-			if kind == "hero" and hero_ids.has(unit.id): return "同一角色不能重复上场。"
-			hero_ids[unit.id] = true
+			if kind == "hero":
+				if hero_ids.has(unit.id): return "同一角色不能重复上场。"
+				hero_ids[unit.id] = true
 			if not _valid_cell(unit.get("cell")) or used.has(point(unit.cell)): return "单位位置越界或重叠。"
 			used[point(unit.cell)] = true
 			for key in ["health", "attack", "defense", "magic_resistance", "shield"]:
@@ -160,12 +161,35 @@ func error(playable: bool = false) -> String:
 		for value in data[group]:
 			if not _valid_cell(value) or used.has(point(value)): return "地形越界或与单位重叠。"
 			used[point(value)] = true
-	if playable and (data.heroes.is_empty() or data.enemies.is_empty()): return "试玩前至少放置 1 名角色和 1 名敌人。"
+	if playable:
+		if data.heroes.is_empty() or data.enemies.is_empty(): return "试玩前至少放置 1 名角色和 1 名敌人。"
+		var footprint_used := {}
+		for unit in data.heroes:
+			footprint_used[point(unit.cell)] = true
+		for group in ["walls", "chests"]:
+			for value in data[group]:
+				footprint_used[point(value)] = true
+		for unit in data.enemies:
+			var sheet = EnemyCatalog.get_definition(unit.id)
+			var fp: Vector2i = sheet.footprint_size if sheet != null else Vector2i.ONE
+			var anchor := point(unit.cell)
+			var left: int = floori(float(fp.x - 1) / 2.0)
+			var top: int = floori(float(fp.y - 1) / 2.0)
+			for fy in range(fp.y):
+				for fx in range(fp.x):
+					var cell := anchor + Vector2i(fx - left, fy - top)
+					if not inside(cell) or footprint_used.has(cell):
+						return "大型单位占格越界或与其他单位/地形重叠。"
+					footprint_used[cell] = true
 	return ""
 
 
 func _valid_cell(value: Variant) -> bool:
-	return value is Array and value.size() == 2 and _integer(value[0]) and _integer(value[1]) and inside(point(value))
+	if not value is Array or value.size() != 2 or not _integer(value[0]) or not _integer(value[1]):
+		return false
+	var fx := float(value[0])
+	var fy := float(value[1])
+	return fx >= 0.0 and fx < float(data.width) and fy >= 0.0 and fy < float(data.height) and inside(point(value))
 
 
 static func _integer(value: Variant) -> bool:

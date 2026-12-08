@@ -156,12 +156,12 @@ static func restore(data: Dictionary) -> SpringRun:
 	run.hero_base_magic_resistance = maxi(0, int(hero.get("base_magic_resistance", SpringRun.HERO_BASE_MAGIC_RESISTANCE)))
 	run.bonus_max_health = maxi(0, int(hero.get("bonus_max_health", 0)))
 	run.carry_max_health = maxi(0, int(hero.get("carry_max_health", 0)))
-	var saved_max := int(data.get("party_vitals", {}).get(run.hero_character_id, {}).get("max_health", run.effective_max_health()))
-	run.hero_health = clampi(int(hero.get("health", run.effective_max_health())), 1, maxi(saved_max, run.effective_max_health()))
-	run.hero_max_health = run.effective_max_health()
 	for collectible_id in data.get("collectibles", []):
 		run.collectibles.append(StringName(collectible_id))
 	run.collectible_state = data.get("collectible_state", {}).duplicate(true)
+	var saved_max := int(data.get("party_vitals", {}).get(run.hero_character_id, {}).get("max_health", run.effective_max_health()))
+	run.hero_health = clampi(int(hero.get("health", run.effective_max_health())), 0, maxi(saved_max, run.effective_max_health()))
+	run.hero_max_health = run.effective_max_health()
 	var carry: Dictionary = data.get("battle_carry", {})
 	if not carry.is_empty():
 		run.battle_carry = carry.duplicate(true)

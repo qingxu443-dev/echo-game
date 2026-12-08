@@ -24,7 +24,7 @@ static func apply_payload(run, payload: Dictionary) -> void:
 	if payload.has("carry"):
 		run.battle_carry = (payload["carry"] as Dictionary).duplicate(true)
 	if payload.has("hero_health"):
-		run.hero_health = clampi(int(payload["hero_health"]), 1, maxi(run.effective_max_health(), int(payload.get("hero_max_health", 1))))
+		run.hero_health = clampi(int(payload["hero_health"]), 0, maxi(run.effective_max_health(), int(payload.get("hero_max_health", 1))))
 
 
 static func backpack(run) -> Array:

@@ -26,6 +26,27 @@ static func health_max(character_id: String, base: int) -> int:
 	return maxi(base, roundi(float(base) * (1.0 + pct / 100.0)))
 
 
+static func _recover_pending_mail_journal(target_path: String) -> bool:
+	var mail_service := load("res://scripts/meta/communications_mail_service.gd")
+	if mail_service == null:
+		return true
+	var journal_path: String = mail_service.journal_path()
+	if not FileAccess.file_exists(journal_path):
+		return true
+	var file := FileAccess.open(journal_path, FileAccess.READ)
+	if file == null:
+		return false
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not parsed is Dictionary:
+		return false
+	var journal_store := str(parsed.get("store_path", ""))
+	if not journal_store.is_empty() and journal_store != target_path:
+		return true
+	var mailbox_path := str(parsed.get("mailbox_path", mail_service.SAVE_PATH))
+	return mail_service.recover_transaction(mailbox_path)
+
+
 static func load_store(path: String = "") -> FragmentStore:
 	var store := FragmentStore.new()
 	var resolved_path := path
@@ -33,6 +54,7 @@ static func load_store(path: String = "") -> FragmentStore:
 		resolved_path = default_path_override if not default_path_override.is_empty() else SAVE_PATH
 	store.path_override = resolved_path
 	path = resolved_path
+	_recover_pending_mail_journal(path)
 	if not FileAccess.file_exists(path):
 		return store
 	var file := FileAccess.open(path, FileAccess.READ)
@@ -81,6 +103,10 @@ func to_dict() -> Dictionary:
 func save() -> bool:
 	if path_override == SAVE_PATH and DisplayServer.get_name() == "headless":
 		return true
+	if not _recover_pending_mail_journal(path_override):
+		return false
+	if FileAccess.file_exists(path_override) and load_store(path_override) == null:
+		return false
 	var absolute := ProjectSettings.globalize_path(path_override)
 	var directory := absolute.get_base_dir()
 	if DirAccess.make_dir_recursive_absolute(directory) != OK and not DirAccess.dir_exists_absolute(directory):

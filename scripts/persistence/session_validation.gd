@@ -84,6 +84,18 @@ static func _mushroom_state_error(data: Dictionary) -> String:
 		if seen_spores.has(id) or not actor_rows.has(id) or String(actor_rows[id].get("archetype", "")) != "mushroom_spore":
 			return "mushroom_boss_state.spore_ids: invalid actor reference"
 		seen_spores[id] = true
+	if state.has("initial_spore_ids"):
+		var init_spores: Variant = state.get("initial_spore_ids")
+		if not init_spores is Array:
+			return "mushroom_boss_state.initial_spore_ids: expected Array"
+		for raw_spore in init_spores:
+			var sid := str(raw_spore)
+			if sid.is_empty() or not actor_rows.has(sid) or String(actor_rows[sid].get("archetype", "")) != "mushroom_spore":
+				return "mushroom_boss_state.initial_spore_ids: invalid actor reference"
+	if state.has("defense_growth"):
+		var growth: Variant = state.get("defense_growth")
+		if not growth is int or growth < 0:
+			return "mushroom_boss_state.defense_growth: invalid integer"
 	if stage == 2 and (spawned != 5 or resolved != 5):
 		return "mushroom_boss_state: final stage before all spores resolved"
 	if not state.get("canceled", false) is bool:

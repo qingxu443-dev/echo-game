@@ -269,6 +269,8 @@ static func delete_mail(mailbox: Dictionary, mail_id: String, path: String = SAV
 		var mail: Dictionary = image.mails[index]
 		if str(mail.get("id", "")) != mail_id:
 			continue
+		if bool(mail.get("locked", false)):
+			return {"ok": false, "message": "已锁定的邮件不能删除。"}
 		for attachment in mail.get("attachments", []):
 			if not bool(attachment.get("claimed", false)) and _is_attachment_live(mail, attachment):
 				return {"ok": false, "message": "邮件仍有未领取奖励，不能删除。"}

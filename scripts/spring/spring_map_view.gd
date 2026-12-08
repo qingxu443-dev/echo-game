@@ -593,7 +593,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			return
 		if confirm_end:
 			confirm_end = false
-		elif not run.finished:
+		elif not run.finished and not event_open and run.reward_choices.is_empty() and not run.revive_prompt:
 			confirm_end = true
 		queue_redraw()
 		accept_event()

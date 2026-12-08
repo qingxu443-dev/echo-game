@@ -17,7 +17,13 @@ static func pause_rect(scene: CanvasItem) -> Rect2:
 
 
 static func pause_visible(scene: Node) -> bool:
-	return scene != null and (not scene.has_method("_current_level") or not bool(scene.get("inventory_open")))
+	if scene == null: return false
+	if scene.has_method("_current_level"):
+		if scene.get("inventory_open") == true: return false
+		var ctrl = scene.get("controller")
+		if ctrl == null or int(ctrl.get("phase")) == BattleController.BattlePhase.FINISHED:
+			return false
+	return true
 
 
 static func map_fit(extent: Vector2) -> Transform2D:

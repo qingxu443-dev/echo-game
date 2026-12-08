@@ -40,7 +40,7 @@ static func handle_gui_event(view, run, event: InputEvent) -> bool:
 	# END button could open the end-of-run confirmation and then swallow every
 	# click on it - the dialog was reachable and unanswerable - and the collectible
 	# bag could not be opened at all, because its button sits under the same net.
-	if view.collectible_open or view.event_open or view.shop_open or view.confirm_end or bool(view.get("items_open")) or bool(view.get("rest_open")):
+	if view.collectible_open or view.event_open or view.shop_open or view.confirm_end or view.get("items_open") == true or view.get("rest_open") == true:
 		return false
 	if run.finished or not run.reward_choices.is_empty() or run.revive_prompt or run.pending_item_pickup != &"":
 		return false

@@ -247,7 +247,8 @@ func _draw_main_picker(font: Font) -> void:
 	var panel := _rect(245, 180, 790, 370)
 	draw_rect(panel, Color("#1b242d"), true)
 	draw_rect(panel, Color("#d3b67c"), false, 1.5)
-	var title := "10 件普通大型模块的主词条已全部选择" if main_picker_complete else "选择第 %d / 10 件大型模块的主词条" % (main_picker_index + 1)
+	var total := maxi(1, pending_main_stats.size())
+	var title := "%d 件普通大型模块的主词条已全部选择" % total if main_picker_complete else "选择第 %d / %d 件大型模块的主词条" % [main_picker_index + 1, total]
 	draw_string(font, Vector2(290 * sx, 225 * sy), title, HORIZONTAL_ALIGNMENT_LEFT, 690 * sx, roundi(20 * sy), Color("#f0e5cf"))
 	draw_string(font, Vector2(290 * sx, 252 * sy), "每件模块分别选择主词条；副词条仍从其余六种属性中独立随机。", HORIZONTAL_ALIGNMENT_LEFT, 690 * sx, roundi(11 * sy), Color("#aeb9c4"))
 	for index in range(FragmentCatalogScript.STAT_KEYS.size()):
@@ -265,13 +266,27 @@ func _draw_main_picker(font: Font) -> void:
 	for stat in FragmentCatalogScript.STAT_KEYS:
 		if int(counts.get(stat, 0)) > 0:
 			summary_parts.append("%s×%d" % [FragmentCatalogScript.stat_name(stat), int(counts[stat])])
-	var summary := "已选择 %d / 10 件：%s" % [chosen_count, "、".join(summary_parts)]
+	var summary := "已选择 %d / %d 件：%s" % [chosen_count, total, "、".join(summary_parts)]
 	draw_string(font, Vector2(290 * sx, 430 * sy), summary, HORIZONTAL_ALIGNMENT_LEFT, 700 * sx, roundi(10 * sy), Color("#d7c69e"))
 	if main_picker_index > 0 or main_picker_complete:
 		_draw_button(font, _main_previous_rect(), "上一步", false)
 	if main_picker_complete:
 		_draw_button(font, _main_confirm_rect(), "确认领取", true)
 	_draw_button(font, _main_cancel_rect(), "取消", false)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not (event is InputEventKey) or not event.pressed or event.echo or event.keycode != KEY_ESCAPE:
+		return
+	if main_picker_open:
+		main_picker_open = false
+		pending_attachment_id = ""
+		pending_main_stats.clear()
+		main_picker_complete = false
+		queue_redraw()
+	else:
+		SceneTravel.change(get_tree(), LOBBY_SCENE)
+	get_viewport().set_input_as_handled()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -295,7 +310,7 @@ func _handle_click(position: Vector2) -> void:
 		if _main_previous_rect().has_point(position) and (main_picker_index > 0 or main_picker_complete):
 			if main_picker_complete:
 				main_picker_complete = false
-				main_picker_index = 9
+				main_picker_index = maxi(0, pending_main_stats.size() - 1)
 			else:
 				main_picker_index = maxi(0, main_picker_index - 1)
 			queue_redraw()
@@ -316,7 +331,7 @@ func _handle_click(position: Vector2) -> void:
 			for index in range(FragmentCatalogScript.STAT_KEYS.size()):
 				if _main_option_rect(index).has_point(position):
 					pending_main_stats[main_picker_index] = FragmentCatalogScript.STAT_KEYS[index]
-					if main_picker_index < 9:
+					if main_picker_index + 1 < pending_main_stats.size():
 						main_picker_index += 1
 					else:
 						main_picker_complete = true
@@ -361,7 +376,7 @@ func _handle_click(position: Vector2) -> void:
 			if kind == "ordinary_large":
 				pending_attachment_id = id
 				pending_main_stats.clear()
-				for _i in range(10):
+				for _i in range(maxi(1, int(attachments[index].get("quantity", 10)))):
 					pending_main_stats.append("")
 				main_picker_index = 0
 				main_picker_complete = false
@@ -371,15 +386,15 @@ func _handle_click(position: Vector2) -> void:
 			queue_redraw()
 			return
 	if _claim_all_rect().has_point(position) and not attachments.is_empty():
-		var needs_choice := false
+		var choice_qty := 0
 		for attachment in attachments:
 			if not bool(attachment.get("claimed", false)) and str(attachment.get("kind", "")) == "ordinary_large":
-				needs_choice = true
+				choice_qty = maxi(1, int(attachment.get("quantity", 10)))
 				break
-		if needs_choice:
+		if choice_qty > 0:
 			pending_attachment_id = "__all__"
 			pending_main_stats.clear()
-			for _i in range(10):
+			for _i in range(choice_qty):
 				pending_main_stats.append("")
 			main_picker_index = 0
 			main_picker_complete = false

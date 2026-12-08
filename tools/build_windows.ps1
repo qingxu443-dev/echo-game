@@ -36,8 +36,14 @@ $presetBytes = [IO.File]::ReadAllBytes($presetPath)
 
 function Invoke-BuildStep([string]$Name, [string]$Executable, [string[]]$Arguments) {
     $log = Join-Path $logs ($Name + '.log')
-    & $Executable @Arguments *> $log
-    $code = $LASTEXITCODE
+    $prevPreference = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & $Executable @Arguments *> $log
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevPreference
+    }
     if ($code -ne 0 -or (Select-String -LiteralPath $log -Pattern 'SCRIPT ERROR|Parse Error|^ERROR:' -Quiet)) {
         Get-Content -LiteralPath $log -Tail 30 | Write-Output
         throw "Build step $Name failed (exit $code); see $log"
@@ -46,12 +52,18 @@ function Invoke-BuildStep([string]$Name, [string]$Executable, [string[]]$Argumen
 }
 
 try {
-    $env:APPDATA = Join-Path $repoRoot '.godot/build-profile'
+    $buildProfile = Join-Path $repoRoot '.godot/build-profile'
+    $smokeProfile = Join-Path $repoRoot '.godot/smoke-profile'
+    foreach ($dir in @($buildProfile, $smokeProfile)) {
+        if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    }
+    $env:APPDATA = $buildProfile
     Invoke-BuildStep 'import' $Godot @('--headless', '--path', $repoRoot, '--import')
     Invoke-BuildStep 'suites' $Godot @('--headless', '--path', $repoRoot, '--script', 'res://tests/run_suites.gd')
     $preset = [Text.Encoding]::UTF8.GetString($presetBytes)
     $templateLiteral = ConvertTo-Json -InputObject ($Template.Replace('\', '/')) -Compress
-    $preset = [regex]::Replace($preset, '(?m)^custom_template/release=.*$', [Text.RegularExpressions.MatchEvaluator]{ param($match) 'custom_template/release=' + $templateLiteral })
+    $preset = [regex]::Replace($preset, '(?ms)(^\[preset\.0\.options\][^\[]*?^custom_template/release=)[^\r\n]*', [Text.RegularExpressions.MatchEvaluator]{ param($match) $match.Groups[1].Value + $templateLiteral })
     [IO.File]::WriteAllText($presetPath, $preset, [Text.UTF8Encoding]::new($false))
     $executable = Join-Path $buildDir 'ECHO_Windows_x64.exe'
     Invoke-BuildStep 'export' $Godot @('--headless', '--path', $repoRoot, '--export-release', 'Windows Desktop', $executable)
@@ -60,6 +72,7 @@ try {
     [IO.File]::WriteAllText((Join-Path $probe 'project.godot'), "config_version=5`n[application]`nconfig/name=`"ECHO Package Inspector`"`n")
     $contentsPath = Join-Path $buildDir 'package-content.json'
     Invoke-BuildStep 'contents' $Godot @('--headless', '--path', $probe, '--script', (Join-Path $PSScriptRoot 'inspect_windows_package.gd'), '--', $executable, $contentsPath)
+    $env:APPDATA = $smokeProfile
     Invoke-BuildStep 'smoke' $executable @('--headless', '--audio-driver', 'Dummy', '--quit-after', '30')
     [IO.File]::WriteAllBytes($presetPath, $presetBytes)
     $sourceSha = (git rev-parse HEAD).Trim()

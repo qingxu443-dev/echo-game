@@ -45,6 +45,8 @@ var portrait: Texture2D
 var petals: Array[Dictionary] = []
 var scene_change: Callable = Callable()
 var archive: Dictionary = {}
+var _collectibles_cache: Dictionary = {}
+var _enemies_cache: Dictionary = {}
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -123,26 +125,32 @@ func refresh_expedition_state() -> void:
 
 ## 条目构建在 spring_theme_entries.gd；这里只保留入口，绘制与测试都还用这两个名字。
 func collectible_entries() -> Array[Dictionary]:
-	return EntriesScript.collectible_entries()
+	if not _collectibles_cache.has("__all__"): _collectibles_cache["__all__"] = EntriesScript.collectible_entries()
+	return _collectibles_cache["__all__"]
 
 
 func enemy_entries() -> Array[Dictionary]:
-	return EntriesScript.enemy_entries()
+	if not _enemies_cache.has("__all__"): _enemies_cache["__all__"] = EntriesScript.enemy_entries()
+	return _enemies_cache["__all__"]
 
 
 func filtered_collectibles() -> Array[Dictionary]:
+	if _collectibles_cache.has(collectible_filter): return _collectibles_cache[collectible_filter]
 	var result: Array[Dictionary] = []
 	for entry in collectible_entries():
 		if collectible_filter == FILTER_ALL or str(entry.rarity) == collectible_filter:
 			result.append(entry)
+	_collectibles_cache[collectible_filter] = result
 	return result
 
 
 func filtered_enemies() -> Array[Dictionary]:
+	if _enemies_cache.has(enemy_filter): return _enemies_cache[enemy_filter]
 	var result: Array[Dictionary] = []
 	for entry in enemy_entries():
 		if str(entry.group) == enemy_filter:
 			result.append(entry)
+	_enemies_cache[enemy_filter] = result
 	return result
 
 
@@ -470,7 +478,7 @@ func _draw_collectibles(font: Font, sx: float, sy: float) -> void:
 			_draw_text(font, "◇ 未发现", row.position.x / sx + 42, row.position.y / sy + 25, 13, Color("#a995a0"), 200)
 			continue
 		var row_rarity: String = str(entry.rarity)
-		ItemArtView.draw(self, str(entry.id), Rect2(row.position + Vector2(6 * sx, 6 * sy), Vector2(26 * sx, 26 * sy)))
+		ItemArtView.draw_async(self, str(entry.id), Rect2(row.position + Vector2(6 * sx, 6 * sy), Vector2(26 * sx, 26 * sy)))
 		# 稀有度小圆点贴在图标右上角，名字右移让出图标位；每件藏品都有档位，色点恒有。
 		RarityScript.draw_dot(self, row.position + Vector2(30 * sx, 10 * sy), row_rarity)
 		_draw_text(font, str(entry.name), row.position.x / sx + 42, row.position.y / sy + 25, 13, Color("#fff0e7"), 200)
@@ -483,7 +491,7 @@ func _draw_collectibles(font: Font, sx: float, sy: float) -> void:
 		if discovery.is_empty():
 			_draw_text(font, "探索中获得该物品后显示详情。", 554, 238, 14, Color("#a995a0"), 600)
 			return
-		ItemArtView.draw(self, str(selected_entry.id), _r(1094, 208, 96, 96))
+		ItemArtView.draw_async(self, str(selected_entry.id), _r(1094, 208, 96, 96))
 		_draw_text(font, str(selected_entry.name), 552, 206, 25, Color("#fff0e7"), 500)
 		var detail_rarity: String = str(selected_entry.rarity)
 		var detail_color: Color = RarityScript.color_of(detail_rarity) if RarityScript.is_known(detail_rarity) else Color("#d8a0ab")

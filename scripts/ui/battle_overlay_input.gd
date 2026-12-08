@@ -31,7 +31,8 @@ static func handle(view, position: Vector2) -> bool:
 	if hero == null or not hero.is_alive(): return false
 	var foot: Vector2 = view.fx.actor_visual_pos.get(hero.actor_id, P.cell_center(hero.cell))
 	var body := Rect2(foot + Vector2(-18, -P.STANDEE_HEIGHT + 7), Vector2(36, P.STANDEE_HEIGHT - 7))
-	if P.cell_at(position) == hero.cell or body.has_point(position):
+	var clicked_cell := P.cell_at(position)
+	if clicked_cell == hero.cell or (view.fx.move_actor_id != hero.actor_id and body.has_point(position)):
 		select_movement(view)
 		return true
 	return false

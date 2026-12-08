@@ -78,7 +78,9 @@ static func resolve_reward_choice(run, choice_id: StringName) -> Dictionary:
 			run.collectible_state[str(key)] = state[key]
 		var region_key: String = str(entry.get("state_region_key", ""))
 		if not region_key.is_empty():
-			run.collectible_state[region_key] = String(run.region_id)
+			var offer_region: String = str(run.collectible_state.get("ashen_ticket_offer_region", String(run.region_id)))
+			run.collectible_state.erase("ashen_ticket_offer_region")
+			run.collectible_state[region_key] = offer_region
 		return {"ok": true, "message": str(applied.get("message", ""))}
 	if not grant_collectible(run, choice_id):
 		return {"ok": false, "message": "这件藏品已不再可领取。"}

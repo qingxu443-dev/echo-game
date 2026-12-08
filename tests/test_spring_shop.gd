@@ -545,10 +545,11 @@ func _test_memory_lens_refunds_only_first_successful_collectible_purchase() -> v
 	if collectible_slot < 0:
 		return
 	var price: int = int(shop.stock[collectible_slot].get("price", 0))
+	var first_grant: int = _immediate_coin_grant(StringName(str(shop.stock[collectible_slot].get("id", ""))), run)
 	var coins_before: int = run.coins
 	var first := shop.buy(collectible_slot, run)
 	_check(bool(first.get("ok", false)), "first collectible purchase succeeds")
-	_check(run.coins == coins_before - price + 30, "memory lens refunds 30 coins after a successful collectible purchase")
+	_check(run.coins == coins_before - price + first_grant + 30, "memory lens refunds 30 coins after a successful collectible purchase")
 	_check(bool(run.collectible_state.get("memory_lens_purchase_refund_used", false)),
 		"memory lens records its one-time refund only after delivery succeeds")
 
@@ -566,11 +567,27 @@ func _test_memory_lens_refunds_only_first_successful_collectible_purchase() -> v
 	if second_slot < 0:
 		return
 	var second_price: int = int(second_shop.stock[second_slot].get("price", 0))
+	var second_grant: int = _immediate_coin_grant(StringName(str(second_shop.stock[second_slot].get("id", ""))), loaded)
 	var second_before: int = loaded.coins
 	var second := second_shop.buy(second_slot, loaded)
 	_check(bool(second.get("ok", false)), "later collectible purchase succeeds")
-	_check(loaded.coins == second_before - second_price,
+	_check(loaded.coins == second_before - second_price + second_grant,
 		"memory lens cannot refund a second purchase, including after loading the run")
+
+
+func _immediate_coin_grant(collectible_id: StringName, run: SpringRun) -> int:
+	var effect: Dictionary = SpringCollectibleCatalog.effect_of(collectible_id)
+	match str(effect.get("kind", "")):
+		"coins":
+			return int(effect.get("amount", 0))
+		"supplies":
+			return maxi(0, int(effect.get("bonus_coins", 0)))
+		"battle_rule":
+			return 150 if str(effect.get("rule", "")) == "debt_note" else 0
+		"reveal_hidden":
+			var has_target: bool = not String(run.hidden_node_id).is_empty() and not run.hidden_revealed and not run.pending_hidden_reveal
+			return 0 if has_target else maxi(0, int(effect.get("fallback_coins", 0)))
+	return 0
 
 
 ## 春之境第 2 层和第 6 层各有一个 SHOP。旧实现只保留一个 `shop` 对象，两家店

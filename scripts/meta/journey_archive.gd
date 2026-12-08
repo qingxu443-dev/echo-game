@@ -49,18 +49,18 @@ static func _valid_memory_choices(choices: Variant) -> bool:
 	return true
 
 
-static func record(run: SpringRun, encounter: StringName = &"", path: String = PATH) -> bool:
+static func record(run: SpringRun, encounter: StringName = &"", path: String = PATH, region_override: StringName = &"") -> bool:
 	if run == null: return false
 	var archive := read(path)
 	if archive.is_empty(): return false
-	var projected := project(run, archive, encounter)
+	var projected := project(run, archive, encounter, region_override)
 	return projected == archive or SaveFile.write_json(path, projected)
 
 
-static func project(run: SpringRun, saved: Dictionary, encounter: StringName = &"") -> Dictionary:
+static func project(run: SpringRun, saved: Dictionary, encounter: StringName = &"", region_override: StringName = &"") -> Dictionary:
 	if saved.is_empty() or run == null: return saved
 	var archive := saved.duplicate(true)
-	var region := String(run.region_id)
+	var region := String(region_override) if not String(region_override).is_empty() else String(run.region_id)
 	var current_place := run.node_here()
 	var source := run.title_of(current_place) if current_place != null else "出发"
 	for id in run.collectibles:

@@ -110,6 +110,7 @@ func _prepare_once() -> void:
 		"finished_run": bool(outcome.get("finished_run", false)),
 		"needs_revive": bool(outcome.get("needs_revive", false)),
 		"region_transition": transition.duplicate(true),
+		"source_region_id": str(outcome.get("source_region_id", String(run.region_id))),
 	}
 	run.pending_battle_settlement = record
 	prepared = true
@@ -139,7 +140,9 @@ func _confirm_and_return() -> void:
 		queue_redraw()
 		return
 	if not already_settled: PlaytestLog.settlement(run, shards)
-	if run_path == SpringRun.SAVE_PATH: JourneyArchive.record(run, StringName(str(record.get("result", {}).get("encounter", ""))))
+	if run_path == SpringRun.SAVE_PATH:
+		var source_region := StringName(str(outcome.get("source_region_id", "")))
+		JourneyArchive.record(run, StringName(str(record.get("result", {}).get("encounter", ""))), JourneyArchive.PATH, source_region)
 	var previous_record := run.pending_battle_settlement.duplicate(true)
 	run.pending_battle_settlement = {}
 	if not run.save_to_file(run_path):
@@ -225,6 +228,8 @@ func _pick_reward(point: Vector2) -> void:
 		if run.pending_hidden_reveal:
 			run.pending_hidden_reveal = false
 			run.reveal_hidden()
+		if not run.save_to_file(run_path):
+			status_message = "奖励已选定，但存档写入失败，请稍后重试。"
 		queue_redraw()
 		return
 
@@ -239,7 +244,8 @@ func _draw() -> void:
 	var won := str(battle_result.get("result", "")) == "victory"
 	var title := "战斗胜利" if won else "战斗失败"
 	draw_string(font, Vector2(120.0, 122.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color("#f0dfb8"))
-	draw_string(font, Vector2(120.0, 148.0), "%s · 战后结算" % run.region_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#a9c1c7"))
+	var region_label := run.region_name() if run != null else RegionProgressionScript.display_name_for(SpringRunScript.DEFAULT_REGION)
+	draw_string(font, Vector2(120.0, 148.0), "%s · 战后结算" % region_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#a9c1c7"))
 	if prepared:
 		draw_multiline_string(font, Vector2(124.0, 220.0), str(outcome.get("message", "")), HORIZONTAL_ALIGNMENT_LEFT, 980.0, 21, 4, Color("#e5e9e4"))
 		var shards := int(outcome.get("atelier_shards", 0))
@@ -275,5 +281,5 @@ func _draw() -> void:
 	draw_rect(RETURN_BUTTON, Color("#8c7150"), true)
 	draw_rect(RETURN_BUTTON, Color("#d9bd82"), false, 2.0)
 	var button_label := return_button_label(outcome, run) if prepared and status_message.is_empty() else ("重试保存并返回" if prepared else "返回")
-	if prepared and status_message.is_empty() and not is_terminal_region_outcome(outcome) and SpringOutroScript.is_complete(run): button_label = "观看%s收尾" % run.region_name()
+	if prepared and run != null and status_message.is_empty() and not is_terminal_region_outcome(outcome) and SpringOutroScript.is_complete(run): button_label = "观看%s收尾" % run.region_name()
 	draw_string(font, Vector2(RETURN_BUTTON.position.x + 32.0, RETURN_BUTTON.position.y + 34.0), button_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#fff7e7"))

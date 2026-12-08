@@ -95,7 +95,10 @@ static func _drop_one(run, source: String, seed_value: int) -> StringName:
 	var pool: Array[StringName] = roll_reward_choices(run, source, 1, seed_value)
 	if pool.is_empty():
 		return &""
-	return pool[0] if run.grant_collectible(pool[0]) else &""
+	if not run.grant_collectible(pool[0]):
+		return &""
+	run.collectible_acquisition_note(pool[0])
+	return pool[0]
 
 
 ## 首领的三选一。传说仍然走独立闸：中了就把它放进候选，其余两件从普通首领

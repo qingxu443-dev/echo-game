@@ -15,9 +15,10 @@ extends RefCounted
 ## 对象，货架与售罄记录都留在上面（§7.2）。
 static func enter(run) -> SpringShop:
 	var key: StringName = run.current_node
+	var scoped_key: String = "%s:%s" % [String(run.region_id), String(key)]
 	if run.shops.has(key):
 		run.shop = run.shops[key]
-		run.collectible_state["debt_note_active_shop"] = _debt_note_active(run)
+		run.collectible_state["debt_note_active_shop"] = _debt_note_active(run, scoped_key)
 		return run.shop
 	var created := SpringShop.create(
 		run.seed_value + _node_salt(run),
@@ -30,8 +31,13 @@ static func enter(run) -> SpringShop:
 	# 价格修正只给这一家店定价，开完就消费掉；理由已经复制进商店本身。
 	run.shop_price_multiplier = 1.0
 	run.shop_price_notes.clear()
+	run.collectible_state["debt_note_active_shop"] = false
 	if run.has_collectible(&"col_debt_note") and int(run.collectible_state.get("debt_note_shops", 0)) < 3:
 		run.collectible_state["debt_note_shops"] = int(run.collectible_state.get("debt_note_shops", 0)) + 1
+		var keys: Array = run.collectible_state.get("debt_note_shop_keys", []).duplicate()
+		if not keys.has(scoped_key):
+			keys.append(scoped_key)
+		run.collectible_state["debt_note_shop_keys"] = keys
 		run.collectible_state["debt_note_active_shop"] = true
 	return created
 
@@ -50,9 +56,14 @@ static func _node_salt(run) -> int:
 	return run.map.layer_of(run.current_node) * 131 + run.map.node(run.current_node).slot * 17
 
 
-static func _debt_note_active(run) -> bool:
+static func _debt_note_active(run, scoped_key: String = "") -> bool:
+	if not run.has_collectible(&"col_debt_note"):
+		return false
+	if run.collectible_state.has("debt_note_shop_keys"):
+		var keys: Variant = run.collectible_state.get("debt_note_shop_keys", [])
+		return keys is Array and keys.has(scoped_key)
 	var shops_seen: int = int(run.collectible_state.get("debt_note_shops", 0))
-	return run.has_collectible(&"col_debt_note") and shops_seen > 0 and shops_seen <= 3
+	return shops_seen > 0 and shops_seen <= 3
 
 
 # --- persistence -------------------------------------------------------------

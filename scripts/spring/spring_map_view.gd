@@ -269,6 +269,11 @@ func _handle_pointer_press(position: Vector2) -> void:
 		if RETURN_BTN.has_point(point):
 			SceneTravel.change(get_tree(), MENU_SCENE_PATH)
 		return
+	if event_open:
+		_handle_event_tap(point)
+		queue_redraw()
+		accept_event()
+		return
 	if run != null and run.pending_item_pickup != &"":
 		CollectibleOverlayViewScript.handle_item_pickup_tap(self, point)
 		queue_redraw()
@@ -281,11 +286,6 @@ func _handle_pointer_press(position: Vector2) -> void:
 		return
 	if collectible_open:
 		CollectibleOverlayViewScript.handle_run_collectibles_tap(self, point)
-		queue_redraw()
-		accept_event()
-		return
-	if event_open:
-		_handle_event_tap(point)
 		queue_redraw()
 		accept_event()
 		return
@@ -509,6 +509,7 @@ func _handle_shop_tap(point: Vector2) -> void:
 		ShopViewScript.ACTION_BUY:
 			var bought: Dictionary = run.shop.buy(int(hit["index"]), run)
 			shop_message = str(bought.get("message", ""))
+			if run.pending_hidden_reveal: run.pending_hidden_reveal = false; _reveal_hidden_place()
 			_save()
 		ShopViewScript.ACTION_SELL:
 			var sold: Dictionary = run.shop.sell(run, int(hit["index"]))

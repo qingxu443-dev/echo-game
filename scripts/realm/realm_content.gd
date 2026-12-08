@@ -64,7 +64,7 @@ const SPRING_LAYER_SPEC: Array = [
 ## 夏之境：四季里最长的一程（十日），所以层数不减反增；形状也换了——两家商店
 ## 换成一家，多出一个精英层。夏天不缺补给点，缺的是能喘气的地方。
 const SUMMER_LAYER_COUNT: int = 10
-const SUMMER_HIDDEN_LAYERS: Array = [2, 4, 6]
+const SUMMER_HIDDEN_LAYERS: Array = [2, 4, 5]
 const SUMMER_LAYER_SPEC: Array = [
 	{"min": 2, "max": 2, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": []},
 	{"min": 2, "max": 3, "must": [PlaceScript.Kind.EVENT], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
@@ -105,7 +105,7 @@ const AUTUMN_BANDS: Array = [
 
 ## 冬之境：再短一层（也去掉一层战斗），是四季里最紧的一程。
 const WINTER_LAYER_COUNT: int = 8
-const WINTER_HIDDEN_LAYERS: Array = [1, 3, 5]
+const WINTER_HIDDEN_LAYERS: Array = [1, 3, 4]
 const WINTER_LAYER_SPEC: Array = [
 	{"min": 2, "max": 2, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": []},
 	{"min": 2, "max": 3, "must": [PlaceScript.Kind.EVENT], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},

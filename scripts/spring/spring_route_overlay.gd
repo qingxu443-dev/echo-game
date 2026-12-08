@@ -40,9 +40,9 @@ static func handle_gui_event(view, run, event: InputEvent) -> bool:
 	# END button could open the end-of-run confirmation and then swallow every
 	# click on it - the dialog was reachable and unanswerable - and the collectible
 	# bag could not be opened at all, because its button sits under the same net.
-	if view.collectible_open or view.event_open or view.shop_open or view.confirm_end:
+	if view.collectible_open or view.event_open or view.shop_open or view.confirm_end or bool(view.get("items_open")) or bool(view.get("rest_open")):
 		return false
-	if not run.reward_choices.is_empty() or run.revive_prompt:
+	if run.finished or not run.reward_choices.is_empty() or run.revive_prompt or run.pending_item_pickup != &"":
 		return false
 	if not (event is InputEventMouseButton):
 		return false
@@ -52,7 +52,8 @@ static func handle_gui_event(view, run, event: InputEvent) -> bool:
 	var point: Vector2 = view._to_view(mouse.position)
 	# The bag button is drawn while planning too, so it has to stay clickable;
 	# the rest of the bottom bar belongs to the planner.
-	if view.COLLECTIBLES_BTN.has_point(point):
+	var items_btn: Variant = view.get("ITEMS_BTN")
+	if view.COLLECTIBLES_BTN.has_point(point) or (items_btn is Rect2 and (items_btn as Rect2).has_point(point)):
 		return false
 	if UNDO_BTN.has_point(point):
 		if run.route_plan.pop():
@@ -105,18 +106,17 @@ static func tick_auto_march(view, run, delta: float) -> void:
 		return
 	var target: SpringPlace = run.map.node(next)
 	var scout_info: String = CollectibleExplorationScript.scout_pin_preview(run, target)
-	var grave_info: String = CollectibleExplorationScript.grave_compass_preview(run, target)
 	if not run.enter_node(next):
 		return
 	CollectibleExplorationScript.commit_scout_pin(run, target)
-	CollectibleExplorationScript.commit_grave_compass(run, target, grave_info)
+	var reverse_info: String = CollectibleExplorationScript.reverse_compass_info(run, target)
+	var unwritten_info: String = CollectibleExplorationScript.unwritten_route_info(run, target)
 	plan.advance()
 	view.route_preview_message = ""
 	view.status_message = "定轨前进 · %s" % run.title_of(run.node_here())
-	if not scout_info.is_empty():
-		view.status_message += " · " + scout_info
-	if not grave_info.is_empty():
-		view.status_message += " · " + grave_info
+	for info in [scout_info, reverse_info, unwritten_info]:
+		if not info.is_empty():
+			view.status_message += " · " + info
 	view._save()
 	# Entering opens whatever the node holds (battle scene, event, shop, rest).
 	view._enter_here()

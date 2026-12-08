@@ -316,6 +316,9 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 		if not item_name.is_empty():
 			loot_names.append(item_name)
 
+	var source_region_id: StringName = run.region_id
+	var source_place = run.map.node(place_id) if run.map != null else null
+	outcome["source_region_id"] = String(source_region_id)
 	match kind:
 		KIND_BATTLE, KIND_ELITE:
 			# 普通战与精英战走同一条路径：差别只在敌人的档位，不在节点类型。
@@ -364,53 +367,52 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 					outcome["finished_run"] = true
 					outcome["message"] += " 四时花露已集齐，终章开启。"
 				else:
-					# 提前 return 了，所以下面那条 match 里的 dew_incomplete 文案
-					# 走不到——这里必须自己把原因说出来。
 					var missing_names: Array[String] = []
 					for dew_kind in run.missing_dew_kinds():
 						missing_names.append(RealmContent.dew_name_of(str(dew_kind)))
 					outcome["message"] += " 终章需要集齐四时花露，还差：%s。" % "、".join(PackedStringArray(missing_names))
 					run.finish_run("cleared")
 					outcome["finished_run"] = true
-				return outcome
-			# 「同一局接着走」：能进下一层就把这一局带过去，而不是结束它。`can_enter`
-			# 只说明"解锁了且场景存在"，内容档案有没有到位由 `travel_to_region` 再判一次。
-			var travelled: bool = false
-			if bool(transition.get("can_enter", false)):
-				travelled = run.travel_to_region(StringName(str(transition.get("next_region", ""))))
+			else:
+				# 「同一局接着走」：能进下一层就把这一局带过去，而不是结束它。`can_enter`
+				# 只说明"解锁了且场景存在"，内容档案有没有到位由 `travel_to_region` 再判一次。
+				var travelled: bool = false
+				if bool(transition.get("can_enter", false)):
+					travelled = run.travel_to_region(StringName(str(transition.get("next_region", ""))))
+					if not travelled:
+						# 场景在、解锁了，但这一层还没有地图与内容：如实收尾，别留一个
+						# 已经换过区域却走不下去的局。
+						transition["status"] = "content_unavailable"
+						transition["can_enter"] = false
+						outcome["region_transition"] = transition
+				match str(transition.get("status", "locked")):
+					"available":
+						outcome["message"] += " 下一层：%s，正在前往。" % str(transition.get("next_region_name", ""))
+					"content_unavailable":
+						outcome["message"] += " %s已解锁，但区域内容尚未开放，本次探索结束。" % str(transition.get("next_region_name", "下一层"))
+					"dew_incomplete":
+						var missing: Array = transition.get("missing_dew", [])
+						var names: Array[String] = []
+						for dew_kind in missing:
+							names.append(RealmContent.dew_name_of(str(dew_kind)))
+						outcome["message"] += " 终章需要集齐四时花露，还差：%s。" % "、".join(PackedStringArray(names))
+					_:
+						outcome["message"] += " 下一层：%s尚未解锁，当前探索结束。" % str(transition.get("next_region_name", "后续区域"))
 				if not travelled:
-					# 场景在、解锁了，但这一层还没有地图与内容：如实收尾，别留一个
-					# 已经换过区域却走不下去的局。
-					transition["status"] = "content_unavailable"
-					transition["can_enter"] = false
-					outcome["region_transition"] = transition
-			match str(transition.get("status", "locked")):
-				"available":
-					outcome["message"] += " 下一层：%s，正在前往。" % str(transition.get("next_region_name", ""))
-				"content_unavailable":
-					outcome["message"] += " %s已解锁，但区域内容尚未开放，本次探索结束。" % str(transition.get("next_region_name", "下一层"))
-				"dew_incomplete":
-					var missing: Array = transition.get("missing_dew", [])
-					var names: Array[String] = []
-					for dew_kind in missing:
-						names.append(RealmContent.dew_name_of(str(dew_kind)))
-					outcome["message"] += " 终章需要集齐四时花露，还差：%s。" % "、".join(PackedStringArray(names))
-				_:
-					outcome["message"] += " 下一层：%s尚未解锁，当前探索结束。" % str(transition.get("next_region_name", "后续区域"))
-			if not travelled:
-				run.finish_run("cleared")
-				outcome["finished_run"] = not bool(transition.get("can_enter", false))
+					run.finish_run("cleared")
+					outcome["finished_run"] = not bool(transition.get("can_enter", false))
 		_:
 			pass
 
 	# Ashen Ticket: one choice after the first victory on each layer. If the
 	# boss already opened its own relic hand, queue the ticket choice behind it.
 	if won and run.has_collectible(&"col_ashen_ticket"):
-		var ticket_place = run.map.node(place_id) if run.map != null else null
+		var ticket_place = source_place
 		if ticket_place != null:
-			var ticket_key: String = "ashen_ticket_%s_layer_%d" % [String(run.region_id), ticket_place.layer]
+			var ticket_key: String = "ashen_ticket_%s_layer_%d" % [String(source_region_id), ticket_place.layer]
 			if not bool(run.collectible_state.get(ticket_key, false)):
 				run.collectible_state[ticket_key] = true
+				run.collectible_state["ashen_ticket_offer_region"] = String(source_region_id)
 				if run.reward_choices.is_empty():
 					run.reward_choices.assign(CollectibleCatalogScript.choice_ids())
 					outcome["reward_choices"] = run.reward_choices.duplicate()

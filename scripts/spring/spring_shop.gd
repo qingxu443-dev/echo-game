@@ -372,6 +372,7 @@ func buy(index: int, run) -> Dictionary:
 		result["message"] = "花钿不足：需要 %d，现有 %d。" % [price, run.coins]
 		return result
 
+	var had_memory_lens: bool = run.has_collectible(&"col_memory_lens")
 	entry["remaining"] = int(entry["remaining"]) - 1
 	stock[index] = entry
 	if not _deliver(entry, run):
@@ -382,6 +383,12 @@ func buy(index: int, run) -> Dictionary:
 		var why: String = delivery_blocker(entry, run)
 		result["message"] = why if not why.is_empty() else "这件东西暂时拿不了，花钿已退回。"
 		return result
+
+	var acquire_note: String = ""
+	if str(entry.get("category", "")) == CATEGORY_COLLECTIBLE:
+		var acquired: String = run.collectible_acquisition_note(StringName(str(entry["id"])))
+		if not acquired.is_empty():
+			acquire_note = " " + acquired
 
 	var record := {
 		"id": str(entry["id"]),
@@ -394,14 +401,14 @@ func buy(index: int, run) -> Dictionary:
 	if int(entry["remaining"]) <= 0 and not sold_out.has(str(entry["id"])):
 		sold_out.append(str(entry["id"]))
 	var collectible_refund_note: String = ""
-	if str(entry.get("category", "")) == CATEGORY_COLLECTIBLE and run.has_collectible(&"col_memory_lens"):
+	if str(entry.get("category", "")) == CATEGORY_COLLECTIBLE and had_memory_lens:
 		if not bool(run.collectible_state.get("memory_lens_purchase_refund_used", false)):
 			var refund: int = int(CollectibleCatalogScript.effect_of(&"col_memory_lens").get("purchase_refund_coins", 30))
 			run.add_coins(refund)
 			run.collectible_state["memory_lens_purchase_refund_used"] = true
 			collectible_refund_note = " 记忆透镜返还 %d 花钿。" % refund
 	result["ok"] = true
-	result["message"] = "买下了「%s」。%s" % [str(entry["name"]), collectible_refund_note]
+	result["message"] = "买下了「%s」。%s%s" % [str(entry["name"]), acquire_note, collectible_refund_note]
 	return result
 
 

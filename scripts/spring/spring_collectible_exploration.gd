@@ -30,7 +30,10 @@ static func reverse_compass_info(run, place: SpringPlace) -> String:
 			if not risk.is_empty():
 				info = "事件风险类别：%s" % risk
 		SpringPlace.Kind.SHOP:
-			var shop = run.enter_shop()
+			var shop = run.shops.get(place.id)
+			if shop == null:
+				var salt: int = place.layer * 131 + place.slot * 17
+				shop = SpringShopScript.create(run.seed_value + salt, 1.0, SpringVitality.active_roster(run), [], run)
 			for entry in shop.stock:
 				if str(entry.get("category", "")) == SpringShopScript.CATEGORY_COLLECTIBLE:
 					var rarity: String = CollectibleCatalogScript.rarity_of(StringName(str(entry.get("id", ""))))
@@ -163,7 +166,7 @@ static func grave_compass_preview(run, target: SpringPlace) -> String:
 	if alternatives.is_empty():
 		return ""
 	var category: String = _route_category(alternatives[0])
-	var has_later_shop: bool = _has_later_shop(run, target.layer)
+	var has_later_shop: bool = _has_later_shop(run, target)
 	var suffix: String = "；确认后本层下一家商店价格 +10%" if has_later_shop else "；后续没有商店，不追加价格代价"
 	return "墓园罗盘：另一条可选路线为「%s」%s" % [category, suffix]
 
@@ -182,7 +185,7 @@ static func commit_grave_compass(run, target: SpringPlace, confirmed_preview: St
 	if bool(run.collectible_state.get(key, false)):
 		return
 	run.collectible_state[key] = true
-	if _has_later_shop(run, target.layer):
+	if _has_later_shop(run, target):
 		run.shop_price_multiplier *= 1.10
 		run.shop_price_notes.append("墓园罗盘：路线情报的代价，下一家商店价格 +10%。")
 	_record_endless_equation_exploration_tag(run)
@@ -196,10 +199,24 @@ static func grave_compass_info(run, target: SpringPlace) -> String:
 	return info
 
 
-static func _has_later_shop(run, layer: int) -> bool:
-	for candidate in run.map.all_nodes():
-		if candidate.kind == SpringPlace.Kind.SHOP and candidate.layer >= layer:
+static func _has_later_shop(run, target: SpringPlace) -> bool:
+	if run == null or run.map == null or target == null:
+		return false
+	var visited := {}
+	var stack: Array[StringName] = [target.id]
+	while not stack.is_empty():
+		var nid: StringName = stack.pop_back()
+		if visited.has(nid):
+			continue
+		visited[nid] = true
+		var node: SpringPlace = run.map.node(nid)
+		if node == null:
+			continue
+		if node.kind == SpringPlace.Kind.SHOP:
 			return true
+		for nxt in run.map.next_of(nid):
+			if not visited.has(nxt):
+				stack.append(nxt)
 	return false
 
 

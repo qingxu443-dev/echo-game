@@ -62,7 +62,7 @@ func initialize(view) -> void:
 			elif should_start_fresh_run(req_mode, null, BridgeScript.has_result()):
 				var refusal: String = SpringRun.last_load_error
 				view.start_new_run(PlaytestLog.seed_for_new_run(int(Time.get_unix_time_from_system()) % 100000), false)
-				if not refusal.is_empty():
+				if view.run != null and not refusal.is_empty():
 					view.status_message = refusal + "本局已重新开始。"
 			else:
 				view.status_message = "战前存档无法读取，保留待结算结果。"
@@ -176,7 +176,9 @@ func apply_returned_battle(view) -> bool:
 		view.status_message = "战后结算存档未完成，请返回大厅后重试。"
 		view.run = null
 		return false
-	if view.save_path == SpringRun.SAVE_PATH: JourneyArchive.record(view.run, StringName(str(result.get("encounter", ""))))
+	if view.save_path == SpringRun.SAVE_PATH:
+		var source_region := StringName(str(outcome.get("source_region_id", "")))
+		JourneyArchive.record(view.run, StringName(str(result.get("encounter", ""))), JourneyArchive.PATH, source_region)
 	if bool(transition.get("can_enter", false)):
 		RegionProgressionScript.set_pending_transition(view.run, transition)
 		# 用交接记录里那一站自己的场景路径，而不是调用方猜的。

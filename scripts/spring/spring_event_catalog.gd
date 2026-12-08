@@ -311,14 +311,14 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 					candidates.remove_at(pick_index)
 				if choices.size() >= 2:
 					run.reward_choices.assign(choices)
-					if bool(ctx.get("false_star_active", false)):
-						run.collectible_state["false_star_used"] = true
-						ctx["false_star_active"] = false
-						ctx["false_star_reward"] = true
 					if bool(ctx.get("unwritten_route_active", false)):
 						run.collectible_state[str(ctx.get("unwritten_hidden_key", ""))] = true
 						ctx["unwritten_route_active"] = false
 						ctx["unwritten_route_reward"] = true
+					elif bool(ctx.get("false_star_active", false)):
+						run.collectible_state["false_star_used"] = true
+						ctx["false_star_active"] = false
+						ctx["false_star_reward"] = true
 					if run.has_collectible(&"col_endless_equation"):
 						var tags: Array = run.collectible_state.get("endless_equation_tags", [])
 						if not tags.has("exploration_fate"):

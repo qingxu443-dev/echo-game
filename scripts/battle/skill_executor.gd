@@ -11,6 +11,7 @@ extends RefCounted
 ## echo counter, oathguard mitigation and the intent-mark / exposed debuff.
 
 const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
+const CombatGeometryScript = preload("res://scripts/battle/combat_geometry.gd")
 const CombatMathScript = preload("res://scripts/battle/combat_math.gd")
 const SkillRegistryScript = preload("res://scripts/battle/skill_registry.gd")
 
@@ -64,9 +65,12 @@ static func absolute_guard(battle) -> bool:
 		var enemy = actors[actor_id]
 		if enemy.team != "enemy" or not enemy.is_alive():
 			continue
-		var dx: int = absi(enemy.cell.x - caster.cell.x)
-		var dy: int = absi(enemy.cell.y - caster.cell.y)
-		if maxi(dx, dy) <= radius:
+		var in_radius := false
+		for cell in enemy.occupied_cells():
+			if maxi(absi(cell.x - caster.cell.x), absi(cell.y - caster.cell.y)) <= radius:
+				in_radius = true
+				break
+		if in_radius:
 			hit_targets.append(enemy)
 
 	for enemy in hit_targets:
@@ -199,10 +203,11 @@ static func judgment_mark_v2(battle, target_actor_id: String) -> bool:
 	var target = actors[target_actor_id]
 	if not caster.is_alive() or not target.is_alive() or target.team != "enemy":
 		return false
-	var distance: int = GridRulesScript.manhattan_distance(caster.cell, target.cell)
+	var aim_cell: Vector2i = CombatGeometryScript.closest_footprint_cell(caster.cell, target)
+	var distance: int = GridRulesScript.manhattan_distance(caster.cell, aim_cell)
 	if distance < skill.min_range or distance > skill.max_range:
 		return false
-	if not GridRulesScript.has_clear_line_of_sight(caster.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers()):
+	if not GridRulesScript.has_clear_line_of_sight(caster.cell, aim_cell, battle.blocked_cells, battle.get_sight_blockers(caster.actor_id)):
 		return false
 	if not battle.ap.can_spend(skill.ap_cost):
 		return false

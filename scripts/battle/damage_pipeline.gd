@@ -77,14 +77,15 @@ static func apply(
 	var attacker = actors.get(source_actor_id)
 	# The war spirit multiplies outgoing player damage from the second attack
 	# onward. All segments in the same action see the same pre-action stack count.
-	if attacker != null and attacker.team == "player" and target.team == "enemy":
+	var is_collectible_hit: bool = action_id.begins_with("collectible:")
+	if not is_collectible_hit and attacker != null and attacker.team == "player" and target.team == "enemy":
 		var run_state = battle.run_state
 		if run_state != null and run_state.mushroom_war_spirit_enabled:
 			var stacks: int = clampi(run_state.mushroom_war_spirit_stacks, 0, 10)
 			if stacks > 0:
 				effective_amount = roundi(float(effective_amount) * (1.0 + float(stacks) * 0.03))
 	var critical_multiplier := 1.0
-	if attacker != null and attacker.team == "player" and float(attacker.crit_rate) > 0.0:
+	if not is_collectible_hit and attacker != null and attacker.team == "player" and float(attacker.crit_rate) > 0.0:
 		# Hash the persisted action sequence so critical rolls remain reproducible
 		# after a suspended battle is resumed.
 		var roll_key := "%s|%s|%d|%d|%s" % [source_actor_id, target_actor_id, battle.turn_number, battle.event_sequence, action_id]

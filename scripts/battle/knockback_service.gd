@@ -24,6 +24,8 @@ static func apply(battle, caster, target, direction: Vector2i, collision_damage:
 			kills += 1
 		if collision_events:
 			battle._emit_event("knockback_collision", caster.actor_id, target.actor_id, "wall dest=%s" % str(dest))
+		if target.is_alive():
+			battle.interrupt_enemy_charge(target.actor_id, "knockback")
 		return kills
 
 	# Relic Beacon occupies destination -> slam into beacon (never overlap it)
@@ -35,6 +37,8 @@ static func apply(battle, caster, target, direction: Vector2i, collision_damage:
 		battle.damage_beacon_at(dest, collision_damage, caster.actor_id, "knockback_collision")
 		if collision_events:
 			battle._emit_event("knockback_collision", caster.actor_id, target.actor_id, "beacon dest=%s" % str(dest))
+		if target.is_alive():
+			battle.interrupt_enemy_charge(target.actor_id, "knockback")
 		return kills
 
 	# Another unit occupies destination -> unit-to-unit collision
@@ -54,6 +58,8 @@ static func apply(battle, caster, target, direction: Vector2i, collision_damage:
 					kills += 1
 			if collision_events:
 				battle._emit_event("knockback_collision", caster.actor_id, target.actor_id, "unit=%s" % other.actor_id)
+			if target.is_alive():
+				battle.interrupt_enemy_charge(target.actor_id, "knockback")
 			return kills
 
 	# Free cell -> knock target back cleanly and shift its active attack telegraphs with it

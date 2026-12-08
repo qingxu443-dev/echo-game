@@ -93,7 +93,7 @@ static func on_enemy_hit(battle, source, target, action_id: String) -> void:
 	#    break 1 layer immediately; ordinary skills chip 1 layer every 2 casts).
 	var seq: int = battle.ledger.pressure_sequence
 	if target.armor_layers > 0:
-		var heavy_break: bool = action_id in ["sakura_endless_fragrance", "sakura_endless_fragrance_finisher", "absolute_guard", "oathkeeper_ultimate", "oathkeeper_heavy_strike", "sakura_extreme_follow_up", "knockback_collision", "dest_lee_daybreak_ends"]
+		var heavy_break: bool = action_id in ["sakura_endless_fragrance", "sakura_endless_fragrance_finisher", "absolute_guard", "oathkeeper_ultimate", "oathkeeper_heavy_strike", "sakura_extreme_follow_up", "sakura_flowing_wind_extreme", "knockback_collision", "dest_lee_daybreak_ends"]
 		if heavy_break:
 			# A wall/unit collision is a separate physical event after the cast's
 			# attack. It must still break armor even if that attack already chipped.

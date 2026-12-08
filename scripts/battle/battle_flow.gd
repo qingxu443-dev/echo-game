@@ -226,6 +226,7 @@ static func start_encounter(
 	if battle.single_active_party and battle.get_defender() == null:
 		finish_battle(battle, "defeat")
 		return true
+	battle._emit_event("battle_started", "", "", "roster=%d" % battle.deploy_order.size())
 	begin_player_turn(battle)
 	return true
 

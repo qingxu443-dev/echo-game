@@ -57,7 +57,7 @@ func spend(cost: int) -> bool:
 ## Explicit refund for a spend that was already committed. An invalid refund
 ## keeps the ledger untouched; only the battle controller may call this.
 func refund(cost: int) -> bool:
-	if cost < 0 or current + cost > maximum:
+	if cost < 0 or current + cost > maximum + food_bonus:
 		return false
 	current += cost
 	return true

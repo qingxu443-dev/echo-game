@@ -44,8 +44,12 @@ static func apply(
 			if candidate.team == "player" and candidate.is_alive():
 				lowest_ratio = minf(lowest_ratio, float(candidate.health) / maxf(1.0, float(candidate.max_health)))
 		var salt_key: String = "salt_of_mercy_turn:%d" % battle.turn_number
+		var salt_triggered: bool = false
 		if target_ratio <= lowest_ratio + 0.0001 and not bool(battle.ledger.collectible_flags.get(salt_key, false)):
 			scaled_amount += mini(120, roundi(float(target.max_health) * 0.06))
+			salt_triggered = true
+		var actual_salt_preview: int = mini(scaled_amount, maxi(0, target.max_health - target.health))
+		if salt_triggered and actual_salt_preview > 0:
 			battle.ledger.collectible_flags[salt_key] = true
 	var actual_healing: int = mini(scaled_amount, maxi(0, target.max_health - target.health))
 	if actual_healing <= 0:

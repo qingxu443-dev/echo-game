@@ -383,7 +383,7 @@ static func _pick_inspected_enemy(controller, fx_state: Dictionary):
 		var hcell: Vector2i = fx_state["hover_cell"]
 		for actor_id in controller.actors:
 			var a = controller.actors[actor_id]
-			if a.team == "enemy" and a.is_alive() and a.cell == hcell:
+			if a.team == "enemy" and a.is_alive() and a.occupied_cells().has(hcell):
 				return a
 	for intent in controller.intents:
 		if intent.state == IntentScript.IntentState.ACTIVE:
@@ -426,6 +426,10 @@ static func _intent_color(action_id: String) -> Color:
 			return P.RING_MELEE
 		"pursuit":
 			return P.GOLD
+		"mushroom_cap_slam":
+			return P.TELEGRAPH_CHARGE_LINE
+		"mushroom_summon", "mushroom_spore_erosion", "mushroom_spore_burst", "mushroom_mycelium":
+			return P.TELEGRAPH_PULSE_LINE
 		_:
 			return P.TEXT_DIM
 
@@ -498,5 +502,15 @@ static func action_description(action_id: String) -> String:
 			return "【满充能技】剥离目标 100 防御，持续到下一敌方阶段结束；不叠加，只会刷新时长。"
 		"wait":
 			return "当前无合法目标，原地待机。"
+		"mushroom_summon":
+			return "在空地召唤 1 株孢子。优先击杀孢子以阻断首领成长并避免侵蚀。"
+		"mushroom_spore_erosion":
+			return "孢子即将爆发侵蚀，永久降低我方本场最大生命 5% 并强化首领防御与回复。"
+		"mushroom_cap_slam":
+			return "【首领重击】砸击前方区域造成高额物理伤害，撤出红区即可规避。"
+		"mushroom_spore_burst":
+			return "【首领喷发】对标记范围造成高额法术爆发伤害，注意规避或举盾。"
+		"mushroom_mycelium":
+			return "【菌丝蔓延】锁定一片区域持续压迫并造成法术伤害，及时转移站位。"
 		_:
 			return "敌方正在准备行动。"

@@ -322,7 +322,7 @@ func _recompute_stats(actor, old_max: int) -> void:
 		actor.max_health = new_max
 		if actor.health > 0:
 			actor.health = clampi(actor.health + delta_hp, 1, new_max)
-		actor.attack = actor.fragment_scaled("attack", effective_attack())
+		actor.attack = actor.fragment_scaled("attack", effective_attack()) + actor.mushroom_rage_attack_bonus
 		actor.defense = actor.fragment_scaled("defense", effective_defense())
 		actor.magic_resistance = actor.fragment_scaled("magic_resistance", effective_magic_resistance())
 		hero_health = actor.health

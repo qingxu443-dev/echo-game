@@ -106,19 +106,19 @@ static func _basic_attack(battle, skill, target_actor_id: String) -> bool:
 	# Tactical knockback on Sevrin's Oathblade:
 	# pushes the struck enemy 1 tile away; colliding with a wall, board edge or
 	# another unit deals bonus collision damage to the colliding actor(s).
-	if skill.skill_id == &"oathblade" and target.is_alive():
+	if skill.skill_id == &"oathblade" and caster.is_alive() and target.is_alive():
 		var steps: int = battle.run_state.knockback_steps() if battle.run_state != null else 1
 		var col_dmg: int = battle.run_state.collision_damage() if battle.run_state != null else 450
 		var push_dir: Vector2i = target.cell - caster.cell
 		for _s in range(steps):
-			if not target.is_alive():
+			if not caster.is_alive() or not target.is_alive():
 				break
 			var prev_cell: Vector2i = target.cell
 			kills += _apply_knockback(battle, caster, target, push_dir, col_dmg)
 			if target.cell == prev_cell:
 				break
 	gain_intent_from_action(battle, caster)
-	_credit_kills(battle, kills)
+	_credit_kills(battle, kills, caster)
 	# §47 待决 9 option A: a normal attack is an active action, so it pays the
 	# §13 per-turn ultimate energy like every skill does. The per-turn cap lives
 	# in gain_active_energy, so this cannot be farmed by attacking repeatedly.
@@ -161,13 +161,13 @@ static func _pierce_blossom(battle, skill, target_actor_id: String) -> bool:
 		apply_petal_mark(battle, caster, target)
 	# §19/§30 order: the action's own stack, then kills, then the echo return.
 	gain_intent_from_action(battle, caster)
-	_credit_kills(battle, kills)
+	_credit_kills(battle, kills, caster)
 	# §13 applies to every character's successful active action. This branch used
 	# to be the one skill that skipped it, so Pierce Blossom paid no ultimate
 	# energy while the dash and the rectangle did - same rule, different result
 	# depending on which button was pressed.
 	SkillExecutorScript.gain_active_energy(battle, caster.actor_id)
-	if was_marked:
+	if was_marked and caster.is_alive():
 		_check_echo_return(battle, caster, target)
 	battle._emit_event("skill_resolved", caster.actor_id, target_actor_id, "skill=sakura_pierce_blossom ap=1")
 	battle._check_battle_end()
@@ -230,14 +230,14 @@ static func _flowing_wind(battle, skill, aim: Variant) -> bool:
 		var requested_target = battle.actors.get(requested_actor_id)
 		if requested_target == null or requested_target.team != "enemy" or not requested_target.is_alive():
 			return false
-		aim_cell = requested_target.cell
+		aim_cell = CombatGeometryScript.closest_footprint_cell(caster.cell, requested_target)
 	var landing: Vector2i = flowing_wind_landing_cell(battle, skill, aim_cell)
 	if landing == Vector2i(-1, -1):
 		return false
 	var target: Variant = null
 	for actor_id in battle.actors:
 		var candidate = battle.actors[actor_id]
-		if candidate.team == "enemy" and candidate.is_alive() and candidate.cell == aim_cell:
+		if candidate.team == "enemy" and candidate.is_alive() and candidate.occupied_cells().has(aim_cell):
 			target = candidate
 			break
 	if not battle.ap.spend(skill.ap_cost):
@@ -252,21 +252,21 @@ static func _flowing_wind(battle, skill, aim: Variant) -> bool:
 	var kills: int = 0
 	if adjacent:
 		kills += _apply_segments(battle, caster, skill, [target], "sakura_flowing_wind")
-		if target.is_alive():
+		if caster.is_alive() and target.is_alive():
 			apply_petal_mark(battle, caster, target)
 			battle.interrupt_enemy_charge(target.actor_id, "sakura_flowing_wind")
-		if extreme and target.is_alive():
+		if extreme and caster.is_alive() and target.is_alive():
 			if _apply_one_hit(battle, caster, target, EXTREME_FOLLOW_UP_MULTIPLIER, "sakura_flowing_wind_extreme"):
 				kills += 1
 	if extreme:
 		_consume_extreme(battle, caster)
 	gain_intent_from_action(battle, caster)
-	_credit_kills(battle, kills)
+	_credit_kills(battle, kills, caster)
 	SkillExecutorScript.gain_active_energy(battle, caster.actor_id)
 	battle.trigger_mushroom_rage(caster.actor_id, "move_or_attack")
 	if adjacent:
 		battle.trigger_mushroom_war_spirit(caster.actor_id)
-	if adjacent and was_marked:
+	if adjacent and was_marked and caster.is_alive():
 		_check_echo_return(battle, caster, target)
 	var resolved_target_id: String = target.actor_id if target != null else requested_actor_id
 	battle._emit_event("skill_resolved", caster.actor_id, resolved_target_id, "skill=sakura_flowing_wind ap=1 from=%s to=%s reposition=%s" % [str(from_cell), str(landing), str(not adjacent)])
@@ -357,7 +357,11 @@ static func _endless_fragrance(battle, skill, _target_actor_id: String = "") -> 
 	var last_index: int = multipliers.size() - 1
 	var kills: int = 0
 	for hit_index in range(multipliers.size()):
+		if not caster.is_alive():
+			break
 		for target in targets:
+			if not caster.is_alive():
+				break
 			if not target.is_alive():
 				continue
 			var raw_damage: int = CombatMathScript.calculate_raw_damage(caster.combat_attack(), multipliers[hit_index])
@@ -368,7 +372,7 @@ static func _endless_fragrance(battle, skill, _target_actor_id: String = "") -> 
 			if not target.is_alive():
 				kills += 1
 	gain_intent_from_action(battle, caster)
-	_credit_kills(battle, kills)
+	_credit_kills(battle, kills, caster)
 	battle.trigger_mushroom_rage(caster.actor_id, "attack")
 	battle.trigger_mushroom_war_spirit(caster.actor_id)
 	battle._emit_event("skill_resolved", caster.actor_id, "", "skill=sakura_endless_fragrance hits=%d targets=%d" % [multipliers.size(), targets.size()])
@@ -398,9 +402,9 @@ static func _ultimate_multipliers(skill, caster) -> Array[float]:
 ## §19: one stack per enemy defeated, inside the same per-turn action budget as
 ## movement and attacks. Called between the damage and the echo return, because
 ## §30 orders the defeat step before the echo step.
-static func _credit_kills(battle, kills: int) -> void:
-	var caster = battle.get_active_character()
-	if caster == null or not caster.has_resource() or kills <= 0:
+static func _credit_kills(battle, kills: int, explicit_caster = null) -> void:
+	var caster = explicit_caster if explicit_caster != null else battle.get_active_character()
+	if caster == null or not caster.is_alive() or not caster.has_resource() or kills <= 0:
 		return
 	gain_intent_from_action(battle, caster, kills, "kill")
 
@@ -441,7 +445,11 @@ static func _apply_segments(battle, caster, skill, targets: Array, action_id: St
 			multipliers.append(skill.damage_multiplier / float(maxi(1, skill.hits)))
 	var kills: int = 0
 	for multiplier in multipliers:
+		if not caster.is_alive():
+			break
 		for target in targets:
+			if not caster.is_alive():
+				break
 			if not target.is_alive():
 				continue
 			if _apply_one_hit(battle, caster, target, multiplier, action_id, String(skill.damage_type)):
@@ -479,11 +487,11 @@ static func apply_petal_mark(battle, caster, target) -> void:
 ## assert on it; the kill stack itself is paid here, because a defeat is a defeat
 ## whichever step produced it.
 static func _check_echo_return(battle, caster, target, multiplier: float = ECHO_RETURN_MULTIPLIER) -> bool:
-	if not target.is_alive():
+	if not caster.is_alive() or not target.is_alive():
 		return false
 	if not battle.statuses.has_status(target.actor_id, PETAL_MARK):
 		return false
-	if GridRulesScript.manhattan_distance(caster.cell, target.cell) != 1:
+	if GridRulesScript.manhattan_distance(caster.cell, CombatGeometryScript.closest_footprint_cell(caster.cell, target)) != 1:
 		return false
 	var raw_damage: int = CombatMathScript.calculate_raw_damage(caster.combat_attack(), multiplier)
 	battle._apply_damage(target.actor_id, raw_damage, caster.actor_id, "sakura_echo_return", "physical")
@@ -493,7 +501,7 @@ static func _check_echo_return(battle, caster, target, multiplier: float = ECHO_
 	# paid before the first-echo stack - and both share the per-turn budget, which
 	# is why the echo stack can still come up empty after this.
 	if killed:
-		_credit_kills(battle, 1)
+		_credit_kills(battle, 1, caster)
 
 	# §19: the first echo return of a turn is worth one more stack. Tagged as its
 	# own reason so the log does not read as a second action stack.

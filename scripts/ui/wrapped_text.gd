@@ -13,22 +13,30 @@ extends RefCounted
 ## `ellipsis` is false - truncation without a marker reads as a rendering bug.
 static func split(font: Font, text: String, max_width: float, size: int, max_lines: int, ellipsis: bool = true) -> Array[String]:
 	var lines: Array[String] = []
-	var current := ""
-	for i in range(text.length()):
-		var ch := text.substr(i, 1)
-		var trial := current + ch
-		if current != "" and font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > max_width:
+	if text.is_empty() or max_lines <= 0:
+		return lines
+	for paragraph in text.split("\n"):
+		if paragraph.is_empty():
+			lines.append("")
+			continue
+		var current := ""
+		for i in range(paragraph.length()):
+			var ch := paragraph.substr(i, 1)
+			var trial := current + ch
+			if current != "" and font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > max_width:
+				lines.append(current)
+				current = ch
+			else:
+				current = trial
+		if current != "":
 			lines.append(current)
-			current = ch
-		else:
-			current = trial
-	if current != "":
-		lines.append(current)
-	if lines.size() > maxi(0, max_lines):
-		var truncated := lines.size() > max_lines
-		lines.resize(maxi(0, max_lines))
-		if truncated and ellipsis and not lines.is_empty():
-			lines[lines.size() - 1] = str(lines[lines.size() - 1]) + "…"
+	if lines.size() > max_lines:
+		lines.resize(max_lines)
+		if ellipsis and not lines.is_empty():
+			var last: String = str(lines[lines.size() - 1])
+			while last.length() > 1 and font.get_string_size(last + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > max_width:
+				last = last.substr(0, last.length() - 1)
+			lines[lines.size() - 1] = last + "…"
 	return lines
 
 

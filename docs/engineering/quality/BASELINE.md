@@ -8,11 +8,11 @@
 
 | 项目 | 值 |
 |---|---|
-| 分支 | `feat/seed-challenge-preview` |
+| 分支 | `main` |
 
 | 引擎 | Godot 4.7.2 Standard |
 | 平台 | Windows 10/11 x86_64 |
-| 断言总数 | 12305 |
+| 断言总数 | 12664 |
 | 覆盖下限 | `tests/framework/baseline.json`（套件数 / 断言数） |
 
 | 失败数 | 0（本地全量；双端 CI 以实施 PR 为准） |
@@ -24,6 +24,10 @@
 |---|---:|---|
 | `test_armor_break.gd` | 36 | 多段普通/重击按施法削甲、多目标独立计次、碰撞与拆节点、破甲期限及新旧快照 |
 | `test_art_assets.gd` | 511 | 真实目录素材、透明通道、归一尺寸、专属图标资源身份、朝向与分级体量 |
+| `test_audit_battle_correctness.gd` | 73 | 全量审计 Batch 2：3×3 蘑菇首领选靶/邻接/UI、击退打断、多段中途反杀终止、AP 退款上限、治疗/引燃/预告与藏品运行时契约 |
+| `test_audit_persistence_security.gd` | 42 | 全量审计 Batch 1：自定义关卡路径隔离与 32 位整型边界、暂停档校验、春之境双档恢复与旧档兼容、邮件锁定删除与残片损坏保护 |
+| `test_audit_spring_economy_flow.gd` | 36 | 全量审计 Batch 3：商店/掉落藏品即得结算、纪念透镜不自退、债单三店作用域、隐秘之地不双耗、硬核自动行进与跨区归档结算 |
+| `test_audit_ui_audio_perf.gd` | 43 | 全量审计 Batch 4：BattleView 空控制器安全、`Esc` 弹窗路由与 `bool(null)` 防护、立绘背后格透传、QOA 音乐全长循环、动态主词条数量、换行截断与帧缓存 |
 | `test_battle_controller.gd` | 146 | 控制器场景（含 AP 充能驱动、区域锁定闪避、遗物宝箱 2 次受击耐久与偷取/掉落） |
 | `test_battle_fx_state.gd` | 64 | P1 FX 状态拆分契约：快照键兼容下游 board/hud、重置对齐角色格、advance 老化飘字/冲击环/受击、移动/伤害/拾取事件转 FX、旋转镜头 snap、文案委托 |
 | `test_battle_ledger.gd` | 54 | 战斗账本集中持有与回合/遭遇重置 |
@@ -46,7 +50,7 @@
 | `test_encounter_laws.gd` | 62 | 关卡覆写白名单、K/AP、预告与实扣、资源隔离/重开/援军、独立样板与严格类型 JSON 暂停恢复 |
 | `test_enemy_catalog.gd` | 120 | 敌人数据目录（M1，三职业新数值与充能/普攻/走位动作清单） |
 | `test_enemy_skill_catalog.gd` | 41 | 敌人技能数据表自检：每份档案的 action 都已注册、16 条 spec 合法、倍率与射程与重构前常量逐项相等、地格参数、专属技执行表与数据表对齐 |
-| `test_fragment_system.gd` | 106 | 残片生成/容量/唯一实例/构筑推荐、战斗暴击/治疗属性、换装比例保留和 JSON 恢复后换装、残片中心入口 |
+| `test_fragment_system.gd` | 111 | 残片生成/容量/唯一实例/构筑推荐、战斗暴击/治疗属性、换装比例保留和 JSON 恢复后换装、残片中心入口 |
 | `test_fragment_vitality_flow.gd` | 36 | 真实结算/地图 JSON/再次进战、已知基础元数据迁移、模块装卸、地图治疗与加上限及退场保护 |
 | `test_hud_layout.gd` | 78 | 实际地图/暂停控件分区与缩放/首帧命中、鼠标/触摸消费、侧栏全目录容量/长预告/条件警戒边界与只读、自定义工具栏及暂停穿透保护 |
 | `test_hunter_summon.gd` | 47 | 通灵（含数据驱动框架） |
@@ -58,7 +62,7 @@
 | `test_main_menu.gd` | 98 | 主菜单/营地入口、自定义关卡、地图选择及角色/残片/编队/通讯入口 |
 | `test_mushroom_boss_battle.gd` | 163 | 蘑菇隐藏首领、阶段与孢子机制 |
 | `test_oathkeeper_v2_actor.gd` | 19 | 护盾（30% 上限）与能量 |
-| `test_oathkeeper_v2_controller.gd` | 134 | 瑟弗林重做技能控制器（誓约、易伤印记、650 基础护盾、4 能量绝对裁决 AoE 击退） |
+| `test_oathkeeper_v2_controller.gd` | 144 | 瑟弗林重做技能控制器（誓约、易伤印记、650 基础护盾、4 能量绝对裁决 AoE 击退） |
 | `test_oathkeeper_v2_skill_catalog.gd` | 14 | 瑟弗林技能目录（单人重做版 4 技能） |
 | `test_party_rotation.gd` | 120 | 唯一上场者、1 AP 头像/Tab 请求、敌人锁定接续、独立战斗状态/装备、死亡顺位/同击不连杀、全灭、阶段治疗/重开、真实场景暂停和跨战斗/旧档迁移 |
 | `test_pause_session.gd` | 113 | 暂停、继续、战斗/地图快照往返、援军倍率存读档及旧档/非法字段边界 |
@@ -67,22 +71,22 @@
 | `test_playtest_recording.gd` | 15 | 实际场景的可选 JSONL、真实 AP 和移动事件、两进程对照与种子精度 |
 | `test_playtest_regressions.gd` | 133 | 实机缺陷：装备生命回收、不可续行误触、樱四技能 AP/空地落英、部署显示、预告叠加、紧凑标签/条件警戒去重、连续视角切换 |
 | `test_playthrough_state.gd` | 67 | 沙漏临时 AP 保存/恢复/清回合、地图效果到下场战斗、切换后当前角色装备和道具、旧战斗地图来源、结算重试/失败保留及倒地/读档边界 |
-| `test_realm_content.gd` | 575 | 区域内容表与场景衔接 |
+| `test_realm_content.gd` | 576 | 区域内容表与场景衔接 |
 | `test_save_transaction_validation.gd` | 150 | 双存档事务坏/缺失映像预检、两个旧档/日志保留、工坊类型/数值/已购 ID、正常地图阻断、合法旧版及幂等恢复 |
 | `test_seed_challenge_code.gd` | 17 | 挑战码复现地图与构筑、种子精度、内容版本与引用校验 |
 | `test_session_validation.gd` | 83 | 暂停字段类型/数组/容器/ID、AP 边界、严格嵌套编码、地图 UI、动画、残片捕获值与原状态保护 |
 | `test_settlement_json_roundtrip.gd` | 172 | 普通磁盘 JSON 的三人装备/待结算规范化、严格坏值、双文件事务/重启/连续确认、目录装备有符号修正；地图穿戴和背包进入下一战、切换角色及真实暂停恢复 |
 | `test_shared_ap.gd` | 19 | 队伍共享 AP 池（单人重构 3 AP） |
-| `test_spring_collectible_battle_runtime.gd` | 115 | 藏品战斗运行时与触发边界 |
+| `test_spring_collectible_battle_runtime.gd` | 157 | 藏品战斗运行时与触发边界 |
 | `test_spring_collectible_catalog_integrity.gd` | 1202 | 见对应测试套件 |
 | `test_spring_collectible_compatibility.gd` | 2128 | 藏品旧档兼容与迁移 |
-| `test_spring_collectible_expansion.gd` | 580 | 扩充藏品目录、效果与获取规则 |
-| `test_spring_content_flow.gd` | 388 | 地图/战斗握手与独立结算、生命/遗物映射、藏品堆叠/使用、精英/Boss 掉落、重放与结算 ID 幂等 |
+| `test_spring_collectible_expansion.gd` | 579 | 扩充藏品目录、效果与获取规则 |
+| `test_spring_content_flow.gd` | 446 | 地图/战斗握手与独立结算、生命/遗物映射、藏品堆叠/使用、精英/Boss 掉落、重放与结算 ID 幂等 |
 | `test_spring_elite_skills.gd` | 51 | 四名精英的专属技（§14）：樱华蓄斩蓄势可被流风/击退打断且清空充能、百花锁命两段式（标记 → 下一敌方阶段强化箭、脱射程/断视线破锁）、逐影突袭路径 ≤3 格并贴身、腐樱诅咒降防 100 不叠加且下一敌方阶段结束恢复 |
 | `test_spring_encounters.gd` | 438 | 春之境编成（§13/§14/§15）：十二场普通战与文档逐条对齐、精英 1-2 名带队、Boss 固定混合阵容与战斗倍率、18 套战场合法且确定、远程站后排、三模板不共用战斗 |
 | `test_spring_ending.gd` | 37 | 留白式结局文案（§2 暂不锁定结局）：四种结束原因各有文案、文本完整、平定结局保留选择不倒向三个候选方向、未知原因回落、结局不解锁后续区域 |
 | `test_spring_enemy_behaviour.gd` | 233 | 春之境敌人行为：14 个原型四回合内「靠近或命中」、`move_steps` 三档实测、三个 Boss 行为、结界目标排除、单体攻击只锁定玩家、真实 Boss 范围技可伤宝箱、Boss 四项核心属性运行时倍率与专属技伤害保持不变 |
-| `test_spring_events.gd` | 389 | 十个事件 + 隐秘之地（§10.2）：条件不足零改动、点名效果、下一家商店、同种子同结果、藏品/遗物赠送与消耗 |
+| `test_spring_events.gd` | 394 | 十个事件 + 隐秘之地（§10.2）：条件不足零改动、点名效果、下一家商店、同种子同结果、藏品/遗物赠送与消耗 |
 | `test_spring_hazards.gd` | 53 | 地面危害（§15.1 凋零 / §15.3 残春 / §14 樱庭震荡）：三格范围、进入与停留各计一次、每角色每回合最多一次、两完整回合后消失、不挡移动与视线、不叠加、边角不缩水、三份档案的普攻倍率 |
 | `test_spring_map_content.gd` | 31 | 地图内容与地点接入 |
 | `test_spring_map_generator.gd` | 57 | 地图生成与约束 |
@@ -93,8 +97,8 @@
 | `test_spring_rest_node.gd` | 31 | 休整节点与恢复 |
 | `test_spring_route_plan.gd` | 127 | 探索路线规划与推进 |
 | `test_spring_run_loop.gd` | 110 | 整局冒烟：开局 → 逐处战斗结算 → 击败首领关闭区域，中途存读档后继续，资源不越界 |
-| `test_spring_save.gd` | 210 | 本局存档（§16.2）：模板/位置/资源往返、恢复不重抽、旧版逐步迁移到 v5、堆叠藏品与待结算、未来版本及迁移表 |
-| `test_spring_shop.gd` | 266 | 春日行商（§7）：六栏保底、库存锁定、交易原子、买过不再上架（含部分购买）、刷新费递增、出售独立计价、服务一次性、价格修正、存档往返 |
+| `test_spring_save.gd` | 238 | 本局存档（§16.2）：模板/位置/资源往返、恢复不重抽、旧版逐步迁移到 v5、堆叠藏品与待结算、未来版本及迁移表 |
+| `test_spring_shop.gd` | 283 | 春日行商（§7）：六栏保底、库存锁定、交易原子、买过不再上架（含部分购买）、刷新费递增、出售独立计价、服务一次性、价格修正、存档往返 |
 | `test_spring_theme.gd` | 380 | 章节主题入口、目录图鉴/敌档、导航与地图交接隔离、合入后目录内容对齐 |
 | `test_squad_loadouts.gd` | 73 | 三队持久化与成员约束、教学隔离、阵容/生命存档、旧版迁移、真实三人战斗入口的受伤与倒地恢复、旧档有/无 carry 缩放边界 |
 | `test_squad_save_validation.gd` | 252 | 坏/未来编队档的四个编辑入口、逐字节保留、类型/ID/活动队、错误提示、有效编辑/旧档/首次保存及失败目标 |
@@ -105,7 +109,7 @@
 | `test_turn_bookkeeping.gd` | 44 | 回合账本（含遗物宝箱占格） |
 | `test_tutorial_voice.gd` | 20 | 两场教学字幕与拟声、F1 回听、真实闪避切句、暂停及独立音量 |
 | `test_wrapped_text.gd` | 9 | 共享文字换行与宽度限制 |
-| **合计** | 12305 | 本次验证快照，后续以运行输出为准 |
+| **合计** | 12664 | 本次验证快照，后续以运行输出为准 |
 
 ## 持续集成
 
@@ -203,6 +207,7 @@ HUD 遮挡跟进（2026-11-29）：新增布局专项 70；CI 期间整合 #136 
 | 2026-11-29 | 掉落 RNG 出入口收敛 + 一条死字段链：`LootCatalog.seed_rng` 自称「唯一入口」，但 `battle_session` 存档时直接写 `LootCatalog._rng.seed/state`、读档时直接赋回去，`current_seed()` 只有测试在调；补 `current_state` / `restore_rng` 让暂停存档走公开接口（先 seed 后 state——只恢复 seed 会把序列倒回第一抽）。顺带删掉整条无人消费的 `run_state.loot_seed`：battle_view 写两处、塞进 `result["seed"]`，而那个键零读者，其中一处还把 `hero_health` 塞进了 `seed`。`SessionCodec.fields_error`/`apply_fields` 只遍历现存属性，删字段不破坏旧战斗暂停档。+2 断言钉住「seed+state 一起恢复才续得上序列」，回测去掉 state 赋值即红 | 5342 → 5346（+2） |
 | 2026-11-29 | 商店货池漏掉一件物品：`SpringShop._catalog_ids()` 手抄了 13 个 loot id，而 `data/loot/` 有 14 张——`upg_deep_judgment` 能开箱掉落却永远不上架，玩家买不到。改成 `LootCatalog.all_ids()`（新增公开只读接口），池子随名册自动同步；补 `_test_shelves_cover_the_whole_roster`（滚 24 家店，逐张可售 .tres 必须至少上架一次），回测把硬编码清单塞回去即红。`test_conventions` 遍历该池，故同步 +1 | 5346 → 5349（+3） |
 | 2026-11-29 | 修上一轮的误删：`result["seed"]` 并非死键，`SpringBattleBridge` 有 4 处读它（普通/精英/Boss 奖励手牌 + Boss 遗物种子）。删掉后静默 fallback 到地图种子，把「奖励与本场掉落序列绑定」切断。改为由 `LootCatalog.current_seed()` 提供（战斗实际在用的种子，比原来的 `run_state.loot_seed` 更准，故那个字段仍保持删除）；顺带修掉 fallback 分支把 `hero_health` 塞进 `seed` 的复制粘贴错。补 `_test_reward_hand_follows_the_fight_seed`（不同 seed 出不同手牌、同 seed 精确复现），回测让结算忽略 `result.seed` 即红 | 5349 → 5352（+3） |
+| 2026-12-08 | 全量工程审计四批落地（PR #262–#265）：① 持久化与安全加固（自定义关卡路径隔离与 32 位整型边界、暂停档/旧档校验与春之境事务恢复优先级、邮件锁定删除与残片损坏保护，新增 `test_audit_persistence_security` +42）；② 战斗正确性修复（3×3 蘑菇首领选靶/邻接/UI、击退打断、多段中途反杀终止、AP 退款上限、治疗/引燃/预告与多项藏品运行时规则，新增 `test_audit_battle_correctness` +73）；③ 春之境经济与流程修复（商店/掉落藏品即得钩子、纪念透镜不自退、债单三店作用域、隐秘之地不双耗、硬核自动行进与跨区归档结算，新增 `test_audit_spring_economy_flow` +36）；④ UI/音频/性能/构建加固（BattleView 空控制器防护、`Esc` 弹窗路由与 `bool(null)` 修复、立绘背后格透传、QOA 音乐全长循环、动态主词条数量、换行截断、帧循环与图鉴缓存优化、`tools/build_windows.ps1` 隔离构建，新增 `test_audit_ui_audio_perf` +43）。同步刷新本页逐套件实测快照 | 12470 → 12664（+194，套件 83→87） |
 
 ## 如何复现
 

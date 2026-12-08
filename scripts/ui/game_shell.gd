@@ -120,7 +120,7 @@ func intercept(event: InputEvent) -> bool:
 func _scene_has_dismissible_overlay(scene: Node) -> bool:
 	if scene == null:
 		return false
-	if bool(scene.get("inventory_open")):
+	if scene.get("inventory_open") == true:
 		return true
 	var sel = scene.get("selected_skill")
 	if sel is int and sel >= 0:
@@ -128,8 +128,16 @@ func _scene_has_dismissible_overlay(scene: Node) -> bool:
 	var fx_state = scene.get("fx")
 	if fx_state != null and not str(fx_state.get("move_actor_id")).is_empty():
 		return true
-	if bool(scene.get("shop_open")) or bool(scene.get("collectible_open")) or bool(scene.get("confirm_end")) or bool(scene.get("event_open")):
+	if scene.get("shop_open") == true or scene.get("collectible_open") == true or scene.get("items_open") == true or scene.get("rest_open") == true or scene.get("confirm_end") == true:
 		return true
+	var ev_res = scene.get("event_result")
+	if scene.get("event_open") == true and ev_res is Dictionary and not ev_res.is_empty():
+		return true
+	var run_obj = scene.get("run")
+	if run_obj != null:
+		var pending = run_obj.get("pending_item_pickup")
+		if pending != null and not str(pending).is_empty():
+			return true
 	return false
 
 

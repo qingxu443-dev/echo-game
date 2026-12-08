@@ -186,6 +186,8 @@ func _reset_fx_for_encounter() -> void:
 	fx.reset_for_encounter(controller)
 
 func _process(delta: float) -> void:
+	if controller == null:
+		return
 	fx.advance(delta, controller)
 
 	# Stepped enemy turn playback so the player clearly sees each enemy attack
@@ -208,8 +210,11 @@ func _has_next_level() -> bool:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, Palette.VIEW_SIZE), Palette.BG, true)
+	if controller == null:
+		return
 	HudViewScript.draw_header(self, _current_level(), current_level, levels.size())
 	var fx_state := fx.snapshot(hover_cell)
+	BoardThreatViewScript.prepare_frame(controller, fx_state)
 	BoardViewScript.draw(self, controller, selected_skill, skill_bar, fx_state)
 	HudViewScript.draw_status(self, controller, _effective_banner_message(), fx_state)
 	HudViewScript.draw_party(self, controller)
@@ -258,6 +263,7 @@ func _cell_center(cell: Vector2i) -> Vector2:
 # --- input -------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
+	if controller == null: return
 	if SceneTravel.intercept(self, event): return
 	if JourneyGuide.toggle_from(event):
 		get_viewport().set_input_as_handled()
@@ -267,15 +273,16 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var motion := event as InputEventMouseMotion
 		hovered_skill = -1
-		for idx in range(skill_bar.size()):
-			if SkillBarViewScript.skill_rect(idx, skill_scroll_offset).has_point(motion.position):
-				hovered_skill = idx
-				break
-		var cell := Palette.cell_at(motion.position)
-		if Palette.is_inside_board(cell, controller.grid_size):
-			hover_cell = cell
-		else:
+		if inventory_open or controller.phase == ControllerScript.BattlePhase.FINISHED:
 			hover_cell = Vector2i(-1, -1)
+			return
+		if _is_skill_dock_point(motion.position):
+			for idx in range(skill_bar.size()):
+				if SkillBarViewScript.skill_rect(idx, skill_scroll_offset).has_point(motion.position):
+					hovered_skill = idx
+					break
+		var cell := Palette.cell_at(motion.position)
+		hover_cell = cell if Palette.is_inside_board(cell, controller.grid_size) else Vector2i(-1, -1)
 		return
 	var intent: Dictionary = InputRouterScript.translate(event)
 	match intent.get("action", ""):
@@ -293,10 +300,10 @@ func _input(event: InputEvent) -> void:
 			if not inventory_open:
 				_end_player_turn()
 		InputRouterScript.ACTION_SWITCH:
-			if not inventory_open:
+			if not inventory_open and controller.phase == ControllerScript.BattlePhase.PLAYER:
 				_switch_character()
 		InputRouterScript.ACTION_ROTATE_CAM:
-			if not inventory_open:
+			if not inventory_open and controller.phase != ControllerScript.BattlePhase.FINISHED:
 				_rotate_camera(int(intent["step"]))
 		InputRouterScript.ACTION_TOGGLE_BAG:
 			if controller.phase == ControllerScript.BattlePhase.PLAYER or (controller.phase == ControllerScript.BattlePhase.FINISHED and controller.battle_result == "victory"):

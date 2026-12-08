@@ -38,8 +38,20 @@ static func _active_intents(controller) -> Array:
 	return list
 
 
+## Precomputes per-frame hover focus and enemy formation once per draw pass.
+static func prepare_frame(controller, fx_state: Dictionary) -> void:
+	fx_state["focused_source_ids"] = _compute_focused_source_ids(controller, fx_state)
+	fx_state["formation"] = IntentPlannerScript.analyze_formation(controller)
+
+
 ## Returns the enemy actor ids currently focused by mouse hover (empty = show all).
 static func _focused_source_ids(controller, fx_state: Dictionary) -> Dictionary:
+	if fx_state.has("focused_source_ids"):
+		return fx_state["focused_source_ids"]
+	return _compute_focused_source_ids(controller, fx_state)
+
+
+static func _compute_focused_source_ids(controller, fx_state: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
 	if not fx_state.has("hover_cell"):
 		return out
@@ -97,7 +109,7 @@ static func _draw_ward_node_tethers(canvas: CanvasItem, controller, fx_state: Di
 static func draw_formation_links(canvas: CanvasItem, controller, fx_state: Dictionary) -> void:
 	_draw_ward_node_tethers(canvas, controller, fx_state)
 	if _focused_source_ids(controller, fx_state).is_empty(): return
-	var formation: Dictionary = IntentPlannerScript.analyze_formation(controller)
+	var formation: Dictionary = fx_state["formation"] if fx_state.has("formation") else IntentPlannerScript.analyze_formation(controller)
 	if formation.is_empty():
 		return
 	var t: float = float(fx_state.get("time", 0.0))

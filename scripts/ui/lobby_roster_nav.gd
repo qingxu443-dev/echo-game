@@ -70,11 +70,16 @@ func handle_key(event: InputEvent) -> bool:
 	if warehouse != null and warehouse.visible:
 		if event.keycode == KEY_ESCAPE:
 			warehouse.hide()
+			warehouse.close_requested.emit()
 		return true
 	if overlay == null or not overlay.visible:
 		return false
 	if event.keycode == KEY_ESCAPE:
-		overlay.hide()
+		if overlay.glossary_popup != null and overlay.glossary_popup.visible:
+			overlay.glossary_popup.hide()
+		else:
+			overlay.hide()
+			overlay.close_requested.emit()
 	return true
 
 

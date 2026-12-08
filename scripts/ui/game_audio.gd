@@ -44,7 +44,8 @@ func _ready() -> void:
 	var loop: AudioStreamWAV = load("res://assets/audio/dusk_ambient.wav").duplicate()
 	loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	loop.loop_begin = 0
-	loop.loop_end = loop.data.size() / 2
+	var total_frames: int = roundi(loop.get_length() * float(loop.mix_rate))
+	loop.loop_end = total_frames if total_frames > 0 else loop.data.size() / 2
 	music.stream = loop
 	add_child(music)
 	narration = AudioStreamPlayer.new()

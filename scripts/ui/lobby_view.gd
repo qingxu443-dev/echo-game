@@ -340,6 +340,8 @@ func _handle_click(pos: Vector2) -> void:
 # --- rendering ---------------------------------------------------------------
 
 func _draw() -> void:
+	if roster_nav != null and ((roster_nav.overlay != null and roster_nav.overlay.visible) or (roster_nav.warehouse != null and roster_nav.warehouse.visible)):
+		return
 	var font := ThemeDB.fallback_font
 	var sx := _sx()
 	var sy := _sy()

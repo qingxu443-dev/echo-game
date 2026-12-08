@@ -38,7 +38,7 @@ static func draw_status(canvas: CanvasItem, controller, status_message: String, 
 	_draw_guide_banner(canvas, font, status_message)
 	_draw_portrait_card(canvas, font, controller)
 	_draw_incoming_threat_card(canvas, font, controller, fx_state)
-	_draw_enemy_order_card(canvas, font, controller)
+	_draw_enemy_order_card(canvas, font, controller, fx_state)
 	_draw_enemy_inspector_card(canvas, font, controller, fx_state)
 
 
@@ -254,11 +254,11 @@ static func _draw_incoming_threat_card(canvas: CanvasItem, font: Font, controlle
 		y += 19.0
 
 
-static func _draw_enemy_order_card(canvas: CanvasItem, font: Font, controller) -> void:
+static func _draw_enemy_order_card(canvas: CanvasItem, font: Font, controller, fx_state: Dictionary = {}) -> void:
 	var rect := P.ORDER_CARD_RECT
 	_draw_card(canvas, rect, P.PANEL, P.PANEL_BORDER)
 	canvas.draw_string(font, rect.position + Vector2(14.0, 24.0), "敌方行动顺序", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.GOLD)
-	var formation: Dictionary = IntentPlannerScript.analyze_formation(controller)
+	var formation: Dictionary = fx_state["formation"] if fx_state.has("formation") else IntentPlannerScript.analyze_formation(controller)
 	if not formation.is_empty():
 		var f_id: String = str(formation.get("id", ""))
 		var f_col := P.GOLD_LIGHT if f_id == "shield_wall" else (P.WARN if f_id == "pincer_lockdown" else P.CYAN)

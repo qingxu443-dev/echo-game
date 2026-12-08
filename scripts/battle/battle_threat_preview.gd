@@ -51,4 +51,17 @@ static func apply(battle, intent, defender: BattleActor) -> int:
 		return 0
 	if intent.action_id == "lock_on":
 		return 0
-	return int(defender.apply_damage_with_result(intent.damage, intent.damage_type)["health_damage"])
+	if intent.action_id == "locked_shot":
+		var dist: int = GridRules.manhattan_distance(source.cell, defender.cell)
+		if dist < 1 or dist > IntentResolver.LOCK_ON_MAX_RANGE:
+			return 0
+		if not GridRules.has_clear_line_of_sight(source.cell, defender.cell, battle.blocked_cells, battle.get_sight_blockers(source.actor_id)):
+			return 0
+	if intent.action_id == "shadow_raid":
+		var landing: Vector2i = source.cell if intent.move_path.is_empty() else intent.move_path.back()
+		if GridRules.manhattan_distance(landing, defender.cell) != 1:
+			return 0
+	var collectible_runtime := preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
+	var flat_reduction: int = collectible_runtime.preview_incoming_flat_reduction(battle, defender, source, intent.damage, intent.damage_type)
+	var no_extra: Array[int] = []
+	return int(defender.apply_damage_with_result(intent.damage, intent.damage_type, 0, no_extra, 1.0, flat_reduction)["health_damage"])

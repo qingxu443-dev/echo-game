@@ -122,10 +122,9 @@ static func _apply_moon_bandage(battle) -> void:
 		var actor = battle.actors[actor_id]
 		if actor.team != "player":
 			continue
-		if actor.is_downed():
+		if actor.is_downed() or actor.is_defeated() or actor.health <= 0:
 			return
-		if actor.health > 0:
-			living_ids.append(str(actor_id))
+		living_ids.append(str(actor_id))
 	if living_ids.is_empty():
 		return
 	battle.ledger.collectible_triggered["col_moon_bandage"] = true
@@ -186,10 +185,9 @@ static func _resolve_blood_contract_depletion(battle, event: Dictionary) -> void
 	if holder == null or holder.shield > 0 or int(event.get("absorbed", 0)) <= 0:
 		return
 	battle.ledger.collectible_triggered["blood_contract_depleted"] = true
-	var cost: int = mini(120, maxi(0, holder.health - 1))
-	if cost > 0:
-		var result: Dictionary = holder.apply_damage_with_result(cost, "true")
-		var applied: int = int(result.get("health_damage", 0))
+	var applied: int = mini(120, maxi(0, holder.health - 1))
+	if applied > 0:
+		holder.health -= applied
 		battle.damage_taken += applied
 		battle._emit_event("collectible_effect_resolved", holder_id, holder_id,
 			"collectible=col_blood_contract effect=shield_depletion_cost amount=%d" % applied,

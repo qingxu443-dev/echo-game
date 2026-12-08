@@ -48,7 +48,7 @@ static func _focused_source_ids(controller, fx_state: Dictionary) -> Dictionary:
 		return out
 	for actor_id in controller.actors:
 		var a = controller.actors[actor_id]
-		if a.team == "enemy" and a.is_alive() and a.cell == hc:
+		if a.team == "enemy" and a.is_alive() and a.occupied_cells().has(hc):
 			out[String(actor_id)] = true
 			return out
 	for intent in _active_intents(controller):
@@ -219,6 +219,9 @@ static func draw_telegraphs(canvas: CanvasItem, controller, fx_state: Dictionary
 			"rot_curse":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(source.cell) + Vector2(0.0, -32.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 6.0, dim)
+			"mushroom_cap_slam", "mushroom_spore_burst", "mushroom_mycelium", "mushroom_spore_erosion":
+				if source != null and source.is_alive():
+					draw_aim_arc(canvas, P.cell_center(source.cell) + Vector2(0.0, -36.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 12.0, dim)
 			"wait":
 				if source != null and source.is_alive():
 					P.draw_polyline_closed(canvas, P.cell_diamond(source.cell, 6.0), Color(P.RING_WAIT.r, P.RING_WAIT.g, P.RING_WAIT.b, dim), 1.5)
@@ -365,8 +368,14 @@ static func _label_for_intent(controller, intent, ord_sym: String, defender: Bat
 		"rot_curse":
 			BattleThreatPreview.apply(controller, intent, defender)
 			return {"cell": intent.target_cell, "text": "%s 降防 %d" % [ord_sym, intent.damage], "short": "%s -%d防" % [ord_sym, intent.damage], "color": P.TELEGRAPH_PULSE_MARK, "dmg": 0}
-		"charged_strike", "basic_melee", "sakura_shock", "shadow_raid":
+		"charged_strike", "basic_melee", "sakura_shock", "shadow_raid", "mushroom_cap_slam":
 			color = P.TELEGRAPH_CHARGE_MARK
+		"mushroom_spore_burst", "mushroom_mycelium":
+			color = P.TELEGRAPH_PULSE_MARK
+		"mushroom_summon":
+			return {"cell": intent.target_cell, "text": "%s 召唤孢子" % ord_sym, "short": "%s 孢子" % ord_sym, "color": P.TELEGRAPH_PULSE_MARK, "dmg": 0}
+		"mushroom_spore_erosion":
+			return {"cell": intent.target_cell, "text": "%s 孢子侵蚀 -5%%上限" % ord_sym, "short": "%s -5%%上限" % ord_sym, "color": P.TELEGRAPH_PULSE_MARK, "dmg": 0}
 		_:
 			return {}
 	var source = controller.get_actor(intent.source_actor_id)

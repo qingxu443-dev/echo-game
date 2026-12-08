@@ -40,6 +40,10 @@ static func preview_incoming_flat_reduction(battle, target, attacker, raw_amount
 			var already: int = int(actor_record.get("amount", 0)) if int(actor_record.get("turn", -1)) == battle.turn_number else 0
 			var remaining: int = maxi(0, 180 - already)
 			reduction += mini(remaining, roundi(float(preview) * 0.15))
+	if Shared.owns(battle, &"col_disgraced_will") and int(battle.ledger.collectible_flags.get("disgraced_will_until", -1)) >= battle.turn_number:
+		reduction += roundi(float(preview) * 0.10)
+	if Shared.owns(battle, &"col_scales_of_worlds") and int(battle.ledger.collectible_flags.get("scales_of_worlds_until", -1)) >= battle.turn_number:
+		reduction += roundi(float(preview) * 0.12)
 	return reduction
 
 
@@ -119,15 +123,17 @@ static func on_event(battle, event: Dictionary) -> void:
 			RulesAction._apply_broken_mask(battle, event)
 			RulesAction._apply_myriad_shard(battle, event)
 			RulesAdvanced._apply_black_sun_fragment(battle, event)
+			if Shared._is_controlled(battle, str(event.get("target_id", ""))):
+				RulesAction._track_scales_of_worlds(battle, event, "control")
 		"status_expired":
 			RulesAdvanced._apply_warmth_flask(battle, event)
-			RulesAction._track_scales_of_worlds(battle, event, "control")
 		"member_downed":
 			RulesAction._apply_downed_collectibles(battle, event)
 		"enemy_skill_interrupted":
 			RulesDefense._apply_stopped_watch(battle, event)
 			RulesAction._apply_opening_theatre(battle, event)
 			RulesAdvanced._apply_silent_judgment(battle, event)
+			RulesAction._track_scales_of_worlds(battle, event, "control")
 		"enemy_action_resolved", "enemy_action_missed":
 			RulesAdvanced._clear_silent_judgment_action(battle, event)
 		"turn_ended":
@@ -198,6 +204,7 @@ const OUTGOING_DAMAGE_CAPS: Dictionary = {
 	&"col_silent_spur": 120,
 	&"col_hunters_lens": 120,
 	&"col_broken_mask": 160,
+	&"col_opening_theatre": 220,
 	&"col_flaw_theater": 220,
 	&"col_red_thread_engine": 180,
 	&"col_skewed_astrolabe": 180,
@@ -236,6 +243,8 @@ static func _outgoing_extras(battle, attacker, target, action_id: String) -> Arr
 		if stacks > 0:
 			extras.append({"extra": 0.12 * stacks, "cap": 0})
 	if Shared.owns(battle, &"col_disgraced_will") and int(battle.ledger.collectible_flags.get("disgraced_will_until", -1)) >= battle.turn_number:
+		extras.append({"extra": 0.18, "cap": 0})
+	if Shared.owns(battle, &"col_scales_of_worlds") and int(battle.ledger.collectible_flags.get("scales_of_worlds_until", -1)) >= battle.turn_number:
 		extras.append({"extra": 0.18, "cap": 0})
 	if Shared.owns(battle, &"col_crown_of_zero") and int(battle.ledger.collectible_flags.get("crown_zero_until", -1)) >= battle.turn_number:
 		extras.append({"extra": 0.25, "cap": 0})

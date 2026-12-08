@@ -48,7 +48,7 @@ static func _ensure_loaded() -> void:
 	_register(&"pursuit", "追击", DefinitionScript.PAYLOAD_NONE, 0.0, "physical", 0, 1, false, 2)
 	_register(&"aimed_shot", "贯通狙击", DefinitionScript.PAYLOAD_DAMAGE, 1.35, "physical", 2, 6, true, 2).reposition_min_range = 3
 	_register(&"light_shot", "点射", DefinitionScript.PAYLOAD_DAMAGE, 0.75, "physical", 2, 6, false, 2)
-	_register(&"ground_pulse", "裂地脉冲", DefinitionScript.PAYLOAD_DAMAGE, 1.15, "magical", 2, 4, false, 1)
+	_register(&"ground_pulse", "裂地脉冲", DefinitionScript.PAYLOAD_DAMAGE, 1.15, "magical", 2, 4, true, 1)
 	_register(&"echo_bolt", "回声弹", DefinitionScript.PAYLOAD_DAMAGE, 0.7, "magical", 2, 4, false, 1)
 	_register(&"wait", "待机观察", DefinitionScript.PAYLOAD_NONE, 0.0, "physical", 0, 0, false, 99)
 

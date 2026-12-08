@@ -265,7 +265,7 @@ static func _run_city_burn(battle,skill,_target:String="")->bool:
 			continue
 		var status=battle.statuses.get_status(actor.actor_id,IGNITION)
 		if status!=null and status.stacks>0:
-			centers.append({"actor_id":String(actor.actor_id),"cell":actor.cell})
+			centers.append({"actor_id":String(actor.actor_id),"cell":actor.cell,"cells":actor.occupied_cells()})
 	centers.sort_custom(func(a,b):return String(a.actor_id)<String(b.actor_id))
 	if centers.is_empty() or not battle.ap.spend(skill.ap_cost):
 		return false
@@ -281,14 +281,17 @@ static func _run_city_burn(battle,skill,_target:String="")->bool:
 		var direct=false
 		var splash=false
 		for center in centers:
-			var c:Vector2i=center.cell
-			var cell:Vector2i=entry.cell
-			var dx=absi(cell.x-c.x)
-			var dy=absi(cell.y-c.y)
-			if dx<=1 and dy<=1 and _ray_clear(c,cell,battle.blocked_cells,true):
-				splash=true
-				if String(center.actor_id)==String(enemy.actor_id):
-					direct=true
+			if String(center.actor_id) == String(enemy.actor_id):
+				direct = true
+				splash = true
+				break
+			for c in center.cells:
+				for cell in enemy.occupied_cells():
+					if absi(cell.x - c.x) <= 1 and absi(cell.y - c.y) <= 1 and _ray_clear(c, cell, battle.blocked_cells, true):
+						splash = true
+						break
+				if splash:
+					break
 		if direct or splash:
 			var can_trigger_recovery:bool=direct and enemy.is_alive()
 			var mult=CITY_BURN_DIRECT if direct else SPLASH
@@ -303,9 +306,9 @@ static func _run_city_burn(battle,skill,_target:String="")->bool:
 			var dy=absi(cell.y-center.cell.y)
 			if dx<=1 and dy<=1 and _ray_clear(center.cell,cell,battle.blocked_cells,true):
 				battle.damage_beacon_at(cell,M.calculate_raw_damage(caster.combat_attack(),SPLASH),caster.actor_id,String(skill.skill_id),true)
-	end_batch(battle)
 	for center in centers:
 		battle.statuses.remove_status(String(center.actor_id),IGNITION)
+	end_batch(battle)
 	E.gain_active_energy(battle,caster.actor_id)
 	battle.trigger_mushroom_rage(caster.actor_id,"attack")
 	battle.trigger_mushroom_war_spirit(caster.actor_id)

@@ -167,6 +167,9 @@ static func _apply_iron_weather(battle) -> void:
 	var team: Array = Shared._team_actors(battle)
 	if team.is_empty():
 		return
+	if team.size() == 1:
+		battle.ledger.collectible_flags["iron_weather_buff_turn"] = battle.turn_number
+		return
 	var any_adjacent: bool = false
 	for i in range(team.size()):
 		for j in range(i + 1, team.size()):
@@ -276,10 +279,17 @@ static func _apply_fate_spindle(battle, event: Dictionary) -> void:
 static func _track_scales_of_worlds(battle, event: Dictionary, category: String) -> void:
 	if not Shared.owns(battle, &"col_scales_of_worlds") or bool(battle.ledger.collectible_triggered.get("scales_of_worlds", false)):
 		return
+	if category == "attack":
+		var attacker = battle.actors.get(str(event.get("actor_id", "")))
+		if attacker == null or attacker.team != "player":
+			return
 	var action_id: String = str(event.get("action_id", event.get("sequence", "")))
+	if action_id.is_empty():
+		action_id = "%s:%d" % [category, battle.event_sequence]
 	var key: String = "scales_of_worlds_categories"
 	var categories: Dictionary = battle.ledger.collectible_flags.get(key, {})
 	categories[category] = action_id
+	battle.ledger.collectible_flags[key] = categories
 	if categories.size() >= 4 and categories.values().size() == 4:
 		var unique: Dictionary = {}
 		for value in categories.values():
@@ -370,10 +380,10 @@ static func _apply_prisoner_chain(battle, event: Dictionary) -> void:
 			continue
 		if abs(candidate.cell.x - target.cell.x) + abs(candidate.cell.y - target.cell.y) != 1:
 			continue
-		var result: Dictionary = candidate.apply_damage_with_result(base, "true")
-		var applied: int = int(result.get("health_damage", 0))
-		battle.damage_dealt += applied
+		Shared._collectible_damage(battle, candidate.actor_id, base, "", "collectible:prisoner_chain", "true")
 		count += 1
+	if count > 0:
+		battle._check_battle_end()
 
 
 static func _apply_second_shadow(battle, event: Dictionary) -> void:
@@ -390,7 +400,7 @@ static func _apply_second_shadow(battle, event: Dictionary) -> void:
 		return
 	var amount: int = mini(260, maxi(1, roundi(float(actor.combat_attack()) * 0.35)))
 	battle.ledger.collectible_triggered["second_shadow"] = true
-	battle._apply_damage(target_id, amount, actor_id, "col_second_shadow", "physical", false)
+	battle._apply_damage(target_id, amount, actor_id, "collectible:second_shadow", "physical", false)
 
 ## Returns whether an enemy currently carries a damage-over-time status.
 ## Status ids are intentionally inspected rather than hard-coded to one character:

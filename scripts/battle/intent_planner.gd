@@ -96,10 +96,34 @@ static func plan(battle) -> Array:
 		formation["threatened_cells"] = threatened_cells
 		formation["used_axes"] = used_axes
 
+	# Plan actor-lock actions first so their visible sight corridors can be
+	# reserved before another enemy chooses a movement path through them.
+	var enemy_ids: Array[String] = []
+	var preplanned_lock_intents: Dictionary = {}
 	for actor_id in actors:
-		var enemy = actors[actor_id]
-		if not enemy.is_alive() or enemy.team != "enemy":
+		var candidate = actors[actor_id]
+		if not candidate.is_alive() or candidate.team != "enemy":
 			continue
+		var enemy_id: String = String(actor_id)
+		enemy_ids.append(enemy_id)
+		if (MushroomBossRuntimeScript.is_boss(candidate) or MushroomBossRuntimeScript.is_spore(candidate)) and not battle.mushroom_boss_state.is_empty():
+			continue
+		var preview_target = _pick_target_for_enemy(battle, candidate, {}, formation)
+		if preview_target == null:
+			continue
+		var preview = _choose_intent(battle, candidate, preview_target, occupied, {}, {}, formation)
+		if preview != null and preview.action_id in ["lock_on", "sun_mark", "locked_shot", "sun_pierce"]:
+			preplanned_lock_intents[enemy_id] = preview
+	enemy_ids.sort_custom(func(a, b):
+		var a_locked: bool = preplanned_lock_intents.has(a)
+		var b_locked: bool = preplanned_lock_intents.has(b)
+		if a_locked != b_locked:
+			return a_locked
+		return a < b
+	)
+
+	for actor_id in enemy_ids:
+		var enemy = actors[actor_id]
 		var target = _pick_target_for_enemy(battle, enemy, claimed_cells, formation)
 		if (MushroomBossRuntimeScript.is_boss(enemy) or MushroomBossRuntimeScript.is_spore(enemy)) and not battle.mushroom_boss_state.is_empty():
 			var special_intent = MushroomBossRuntimeScript.plan_actor(battle, enemy, target)
@@ -111,7 +135,9 @@ static func plan(battle) -> Array:
 			continue
 		if target == null:
 			continue
-		var intent = _choose_intent(battle, enemy, target, occupied, claimed_cells, reserved_cells, formation)
+		var intent = preplanned_lock_intents.get(actor_id)
+		if intent == null:
+			intent = _choose_intent(battle, enemy, target, occupied, claimed_cells, reserved_cells, formation)
 		if intent != null:
 			generated.append(intent)
 			_reserve_actor_lock_corridor(battle, intent, reserved_cells)

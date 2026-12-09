@@ -183,23 +183,6 @@ static func lock_on(battle, enemy, target):
 
 
 ## 炽针蜂第一段：日灼标记。沿用 actor-lock 目标契约，但使用夏季独立动作名。
-static func sun_mark(battle, enemy, target):
-	var spec = EnemySkillCatalogScript.get_skill(&"sun_mark")
-	if not IntentSupportScript.charge_ready(enemy, spec) or target is Dictionary:
-		return null
-	if not String(enemy.lock_target_id).is_empty():
-		return null
-	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
-	if distance < spec.min_range or distance > spec.max_range:
-		return null
-	if not GridRulesScript.has_clear_line_of_sight(enemy.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers(enemy.actor_id)):
-		return null
-	return BattleIntentScript.new(
-		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "sun_mark",
-		BattleIntentScript.TargetMode.ACTOR_LOCKED, target.actor_id, target.cell, [], 0, spec.execution_priority
-	)
-
-
 ## 百花锁命 第二段: the delayed arrow. It tracks the marked hero rather than the
 ## tile they stood on, so stepping aside does not dodge it - only leaving the
 ## six-cell reach or breaking line of sight does. Range and sight are checked
@@ -291,7 +274,7 @@ static func executors() -> Dictionary:
 		&"summer_dash": Callable(SummerEliteSkills, "summer_dash"),
 		&"thunder_pulse": Callable(SummerEliteSkills, "thunder_pulse"),
 		&"shell_guard": Callable(SummerEliteSkills, "shell_guard"),
-		&"sun_mark": Callable(EliteSkills, "sun_mark"),
+		&"sun_mark": Callable(SummerEliteSkills, "sun_mark"),
 		&"root_seed": Callable(SummerEliteSkills, "root_seed"),
 		&"thorn_gore": Callable(SummerEliteSkills, "thorn_gore"),
 		&"crown_ward": Callable(SummerEliteSkills, "crown_ward"),

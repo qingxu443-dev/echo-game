@@ -252,7 +252,7 @@ func _test_summer_remaining_control_recovery_and_formation_hooks() -> void:
 	var canceled_intent = BattleIntentScript.new("cancelled", reverse_enemy.actor_id, "charged_strike", BattleIntentScript.TargetMode.ACTOR_LOCKED, reverse_holder.actor_id, reverse_holder.cell, [reverse_holder.cell], 100, 0)
 	canceled_intent.cancel("test_cancel")
 	reversed.intents.append(canceled_intent)
-	reversed._emit_event("enemy_action_missed", reverse_enemy.actor_id, "", "all intents canceled")
+	reversed._emit_event("enemy_skill_interrupted", reverse_enemy.actor_id, "", "all intents canceled")
 	_check(reversed.ap.current == 2, "Reversed Sun grants one temporary AP when every public intent is canceled")
 	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(reversed, reverse_holder, reverse_enemy, "basic"), 1.18), "Reversed Sun grants its one-turn team damage bonus")
 	reversed.queue_free()

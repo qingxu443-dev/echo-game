@@ -130,9 +130,19 @@ static func _resolve_intent_synergies(battle) -> void:
 
 
 static func on_intents_planned(battle) -> void:
-	# Vine Finger weakens the interrupted enemy's next direct hit. This is stored
-	# by enemy id and consumed only when that enemy actually lands a hit.
-	pass
+	# Vine Finger slows the next planned reposition by one cell. Because this
+	# edits the shared intent snapshot before telegraphing, the preview and
+	# resolver consume the exact same shortened path. If the next action does
+	# not move, the pending 8% attack reduction is consumed on its next hit.
+	for intent in battle.intents:
+		var key := "summer_vine_weaken:" + str(intent.source_actor_id)
+		if not bool(battle.ledger.collectible_flags.get(key, false)):
+			continue
+		if not intent.move_path.is_empty():
+			intent.move_path.pop_back()
+			battle.ledger.collectible_flags.erase(key)
+			_emit(battle, "vine_finger", "", str(intent.source_actor_id), 1, "next_move_reduced")
+			break
 
 
 static func on_event(battle, event: Dictionary) -> void:

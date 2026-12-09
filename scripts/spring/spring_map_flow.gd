@@ -298,6 +298,33 @@ func choose_event_option(view, event_id: StringName, index: int) -> void:
 	if not bool(result.get("ok", false)):
 		view.status_message = "；".join(result.get("log", []))
 		return
+	if event_id == &"mushroom_secret_realm":
+		var state: Dictionary = EventCatalogScript.ensure_mushroom_exploration(view.run)
+		var history: Array = state.get("log", [])
+		for line in result.get("log", []):
+			history.append(str(line))
+		if index < 3:
+			var visited: Array = state.get("visited", [])
+			visited.append(index)
+			state["visited"] = visited
+			state["actions_left"] = maxi(0, int(state.get("actions_left", 3)) - 1)
+			if int(state["actions_left"]) <= 0 or visited.size() >= 3:
+				state["completed"] = true
+				history.append("三处菌林地点均已调查，秘境的菌丝开始收拢。")
+				view.event_result = {"ok": true, "log": history.duplicate()}
+			else:
+				view.event_result = {}
+				view.status_message = "调查完成。还剩 %d 点探索行动，可以继续调查另一处地点。" % int(state["actions_left"])
+		else:
+			state["completed"] = true
+			history.append("你选择提前撤离，放弃剩余探索行动。")
+			view.event_result = {"ok": true, "log": history.duplicate()}
+		state["log"] = history
+		view.run.collectible_state["summer_mushroom_exploration"] = state
+		view.run.pending_event = {"place": String(view.event_place.id), "result": view.event_result, "mushroom_exploration": state.duplicate(true)}
+		view.run.event_log[String(event_id)] = {"visited": state.get("visited", []).duplicate(), "actions_left": int(state.get("actions_left", 0)), "log": history.duplicate()}
+		view._save()
+		return
 	view.event_result = result
 	view.run.pending_event = {"place": String(view.event_place.id), "result": result}
 	view.run.event_log[String(event_id)] = {"option": index, "log": result.get("log", [])}

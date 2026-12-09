@@ -339,6 +339,9 @@ func _test_s005_real_catalog_board_preserves_bee_mark_and_advance() -> void:
 	_check(advance != null and advance.action_id == "pursuit" and not advance.affected_cells.is_empty(),
 		"S005 second bee advances instead of waiting outside mark range",
 		"action=%s" % (str(advance.action_id) if advance != null else "no intent"))
+	if mark == null or advance == null:
+		battle.queue_free()
+		return
 	battle.end_player_turn()
 	bee_a = battle.get_actor("summer_sunbee_01")
 	bee_b = battle.get_actor("summer_sunbee_02")

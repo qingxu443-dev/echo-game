@@ -144,6 +144,7 @@ static func _resolve_intent_synergies(battle) -> void:
 			_emit(battle, "cicada_coin", "", holder.actor_id, granted, "evade_shield")
 	if _owns(battle, "thousand_gaze") and not bool(battle.ledger.collectible_triggered.get("summer_thousand_gaze", false)):
 		battle.ledger.collectible_triggered["summer_thousand_gaze"] = true
+		battle.ledger.collectible_flags["summer_thousand_gaze_from"] = battle.turn_number + 1
 		battle.ledger.collectible_flags["summer_thousand_gaze_until"] = battle.turn_number + 1
 		_emit(battle, "thousand_gaze", "", "", 15, "enemy_vulnerability")
 
@@ -465,6 +466,7 @@ static func _on_summer_boss_phase_changed(battle, actor_id: String, event: Dicti
 		return
 	var total := _shield_team(battle, 140, "thousand_eye_fragment")
 	battle.ledger.collectible_flags["summer_thousand_eye_fragment_count"] = count + 1
+	battle.ledger.collectible_flags["summer_thousand_eye_fragment_from"] = battle.turn_number + 1
 	battle.ledger.collectible_flags["summer_thousand_eye_fragment_until"] = battle.turn_number + 1
 	_emit(battle, "thousand_eye_fragment", "", actor_id, total, "boss_phase_shield")
 
@@ -522,8 +524,8 @@ static func outgoing_damage_multiplier(battle, attacker, target, action_id: Stri
 		multiplier *= 1.15
 	if _owns(battle, "reversed_sun") and int(battle.ledger.collectible_flags.get("summer_reversed_sun_turn", -1)) == battle.turn_number:
 		multiplier *= 1.18
-	if _owns(battle, "thousand_gaze") and battle.turn_number <= int(battle.ledger.collectible_flags.get("summer_thousand_gaze_until", -1)):
+	if _owns(battle, "thousand_gaze") and battle.turn_number >= int(battle.ledger.collectible_flags.get("summer_thousand_gaze_from", 999999)) and battle.turn_number <= int(battle.ledger.collectible_flags.get("summer_thousand_gaze_until", -1)):
 		multiplier *= 1.15
-	if _owns(battle, "thousand_eye_fragment") and battle.turn_number <= int(battle.ledger.collectible_flags.get("summer_thousand_eye_fragment_until", -1)):
+	if _owns(battle, "thousand_eye_fragment") and battle.turn_number >= int(battle.ledger.collectible_flags.get("summer_thousand_eye_fragment_from", 999999)) and battle.turn_number <= int(battle.ledger.collectible_flags.get("summer_thousand_eye_fragment_until", -1)):
 		multiplier *= 1.12
 	return multiplier

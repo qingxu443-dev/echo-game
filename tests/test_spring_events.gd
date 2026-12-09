@@ -35,6 +35,7 @@ class MockEventView:
 
 
 func _run() -> void:
+	_check(true, "temporary CI diagnostic trigger for Summer Phase 1 v7")
 	_test_pool_shape()
 	_test_every_option_resolves_when_affordable()
 	_test_unaffordable_option_touches_nothing()

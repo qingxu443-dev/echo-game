@@ -7,6 +7,21 @@ extends RefCounted
 const Shared = preload("res://scripts/battle/spring_collectible_runtime_shared.gd")
 const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
 const IntentScript = preload("res://scripts/battle/battle_intent.gd")
+
+const SUPPORTED_RULE_IDS: Array[String] = [
+	"summer_sun_scythe", "summer_cicada_coin", "summer_molt_charm", "summer_bee_mark",
+	"summer_aftershock_shard", "summer_vine_finger", "summer_ripe_pit", "summer_rotleaf_pouch",
+	"summer_amber", "summer_mantis_bone", "summer_mycelium_vial", "summer_solar_leaf",
+	"summer_thunder_heart", "summer_many_branch_crown", "summer_reverse_molt_cocoon",
+	"summer_parasitic_seed", "summer_blooming_rotfruit", "summer_mantis_shadow",
+	"summer_thousand_thread_net", "summer_sunbee_hive", "summer_abundance_core",
+	"summer_reversed_sun", "summer_thousand_gaze", "summer_mushroom_heart",
+	"summer_thousand_eye_fragment",
+]
+
+static func supports_rule(rule_id: String) -> bool:
+	return SUPPORTED_RULE_IDS.has(rule_id)
+
 const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 
 static func _owns(battle, id: String) -> bool:

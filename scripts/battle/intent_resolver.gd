@@ -201,6 +201,7 @@ static func redirect_to_guardian(battle, intent, guardian_id: String) -> void:
 	# 只拉攻击：召唤、种根、加护、标记这些把落点当目标的技能，被挪到守护者
 	# 身上会直接失效（菌王的召唤会落在被占的格子上，然后静默取消）。
 	if not intent.is_attack_payload():
+		return
 	if intent.action_id in ["wait", "pursuit", "ward_ally", "ward_stance", "lock_on", "sun_mark", "root_seed", "hollow_decoy", "crown_ward", "mycelium_link", "rotbloom_mend"]:
 		return
 	var target = actors[guardian_id]

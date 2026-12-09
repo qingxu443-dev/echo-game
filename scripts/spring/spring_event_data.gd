@@ -594,25 +594,21 @@ const SUMMER_EVENTS := {
 	},
 	"mushroom_secret_realm": {
 		"title": "蘑林秘境", "risk": RISK_HIGH,
-		"text": "旅途中，你忽然一阵眩晕。再睁开眼时，四周只剩下高耸入云的巨大蘑菇。三条菌丝小径通向不同的深处：红色菌核仍在搏动，青色菌环传来低语，粉色孢雾则吞没了来路。",
+		"text": "旅途中，你忽然一阵眩晕。再睁开眼时，四周只剩下高耸入云的巨大蘑菇。三处菌林地点等待调查。这里有 3 点独立探索行动，不消耗战斗 AP；每处只能调查一次，也可以提前撤离。",
 		"options": [
-			{"label": "沿红色菌丝追踪菌王", "hint": "六成概率遭遇特殊首领；否则获得特殊战斗藏品", "effects": [
-				{"kind": "mushroom_red_choice"},
+			{"label": "调查发光菌环", "hint": "获得 35 花钿；40% 概率受到 60 点伤害", "effects": [
+				{"kind": "mushroom_ring_choice"},
 			]},
-			{"label": "循青色菌环收集孢子", "hint": "获得 50 花钿与两件普通藏品", "effects": [
-				{"kind": "mushroom_green_choice"},
+			{"label": "深入空心树根", "hint": "获得 2 张记忆残页；30% 概率损失 1 份补给", "effects": [
+				{"kind": "mushroom_root_choice"},
 			]},
-			{"label": "穿过粉色孢雾", "hint": "失去全部补给，并尝试取得秘境核心", "effects": [
-				{"kind": "mushroom_pink_choice"},
+			{"label": "唤醒沉睡菌母", "hint": "消耗 2 份补给，获得蘑林的心脏；35% 概率受到 120 点伤害", "requires": {EFFECT_SUPPLIES: 2}, "effects": [
+				{"kind": "mushroom_mother_choice"},
 			]},
-			{"label": "记录菌丝纹路后撤离", "hint": "获得 2 张记忆残页；可能被秘境留下标记", "effects": [
-				{"kind": EFFECT_PAGES, "amount": 2},
-				{"kind": EFFECT_RISK, "chance": 0.25, "label": "菌丝沿着脚印追来", "effects": [
-					{"kind": EFFECT_HEALTH, "amount": -90},
-				]},
-			]},
+			{"label": "撤离秘境", "hint": "结束探索，放弃剩余行动", "effects": []},
 		],
 	},
+
 }
 
 ## 秋之境：收成、落叶与告别。四件事，每一件都只有"拿一点"或"留一点"。

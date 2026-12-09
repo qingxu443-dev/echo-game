@@ -43,19 +43,7 @@ const EFFECT_BATTLE: String = EventDataScript.EFFECT_BATTLE
 const EFFECT_REVEAL_HIDDEN: String = EventDataScript.EFFECT_REVEAL_HIDDEN
 const EFFECT_RISK: String = EventDataScript.EFFECT_RISK
 const EFFECT_NOTHING: String = EventDataScript.EFFECT_NOTHING
-## `_apply` 认识的每一种效果。数据里写错一个 kind（拼写、大小写）时，过去只
-## 在日志里留一句「未知效果，已跳过」，同一选项里其它效果照常生效——扣了钱却
-## 没发奖。现在整条选项在动手之前就被拒绝。
-const KNOWN_EFFECTS: Array[String] = [
-	EFFECT_COINS, EFFECT_SUPPLIES, EFFECT_PAGES, EFFECT_DEW, EFFECT_HEALTH,
-	EFFECT_SHOP_PRICE, EFFECT_COLLECTIBLE, EFFECT_STAT_COLLECTIBLE, EFFECT_ITEM,
-	EFFECT_BATTLE, EFFECT_REVEAL_HIDDEN, EFFECT_RISK, EFFECT_NOTHING,
-	# 菌王秘境的三个选项由 `_apply` 里的字面量分支处理，没有对应的常量。
-	"mushroom_red_choice", "mushroom_green_choice", "mushroom_pink_choice",
-]
-
-## Validate the entire option before mutating resources. Unknown nested risk effects
-## must reject the whole choice instead of partially charging the player.
+## `_apply` 认识的每一种效果。未知效果会在资源扣除前拒绝整条选项。
 const KNOWN_EFFECTS: Array[String] = [
 	EFFECT_COINS, EFFECT_SUPPLIES, EFFECT_PAGES, EFFECT_DEW, EFFECT_HEALTH,
 	EFFECT_SHOP_PRICE, EFFECT_COLLECTIBLE, EFFECT_STAT_COLLECTIBLE, EFFECT_ITEM,

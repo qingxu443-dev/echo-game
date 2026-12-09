@@ -226,6 +226,13 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 			var lost_supplies: int = run.supplies
 			run.supplies = 0
 			log.append("粉色蘑菇吸走了行囊里的补给，失去 %d 份补给。" % lost_supplies)
+			var heart_id: StringName = &"col_summer_mushroom_heart"
+			if run.grant_collectible(heart_id):
+				log.append("孢雾凝成秘境核心。获得特殊藏品「蘑林的心脏」。")
+				log.append(run.collectible_acquisition_note(heart_id))
+			else:
+				run.add_coins(80)
+				log.append("秘境核心已在行囊中，重复的孢子凝成 80 花钿。")
 		EFFECT_COINS:
 			var coin_delta: int = int(effect.get("amount", 0))
 			var coins_before: int = run.coins

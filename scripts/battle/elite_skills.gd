@@ -1,12 +1,11 @@
 class_name EliteSkills
 extends RefCounted
 
-## 九条精英与 Boss 专属技的几何判定。
+## 春之境精英与 Boss 专属技的几何判定。
 ##
 ## 通用招式（蓄力斩、近战、远程）留在 intent_planner 里；这里只放那些带
-## 独特规则的：给友军上盾、留地格、两段式锁命、带路径突袭、降防。加一条新
-## 专属技只需要两处：EnemySkillCatalog 加一行数值，本文件加一个函数并登记到
-## executors()——规划器不再需要认识它。
+## 独特规则的：给友军上盾、留地格、两段式锁命、带路径突袭、降防。
+## 夏之境技能单独位于 SummerEliteSkills，统一由 executors() 路由。
 
 const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")

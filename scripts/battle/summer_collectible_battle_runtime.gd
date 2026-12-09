@@ -375,8 +375,8 @@ static func _on_enemy_defeated(battle, defeated_id: String) -> void:
 		_emit(battle, "mantis_bone", "", defeated_id, stacks, "hunt_stack")
 	if _owns(battle, "blooming_rotfruit") and int(battle.ledger.collectible_flags.get("summer_blooming_rotfruit_count", 0)) < 2:
 		if bool(battle.ledger.collectible_flags.get("summer_parasitic_mark:" + defeated_id, false)) or bool(battle.ledger.collectible_flags.get("summer_bee_mark:" + defeated_id, false)):
-			var holder = _active_or_healthiest(battle)
-			if holder != null:
+			var holder = battle.actors.get(str(battle.active_character_id))
+			if holder != null and holder.is_alive():
 				var healed := _heal(battle, holder, mini(100, roundi(float(holder.max_health) * 0.05)), "blooming_rotfruit")
 				var shield := Shared._grant_shield(battle, holder, 90, "col_summer_blooming_rotfruit")
 				battle.ledger.collectible_flags["summer_blooming_rotfruit_count"] = int(battle.ledger.collectible_flags.get("summer_blooming_rotfruit_count", 0)) + 1
@@ -407,13 +407,14 @@ static func _on_player_turn_ended(battle) -> void:
 		if int(battle.ledger.collectible_flags.get("summer_moved_turn:" + actor.actor_id, -1)) == battle.turn_number:
 			moved = true
 			break
+	var holder = battle.actors.get(str(battle.active_character_id))
+	var holder_moved := holder != null and int(battle.ledger.collectible_flags.get("summer_moved_turn:" + holder.actor_id, -1)) == battle.turn_number
+	if _owns(battle, "mycelium_vial") and not holder_moved and int(battle.ledger.collectible_flags.get("summer_mycelium_vial_count", 0)) < 2:
+		if holder != null and holder.is_alive():
+			var shield := Shared._grant_shield(battle, holder, 100, "col_summer_mycelium_vial")
+			if shield > 0:
+				battle.ledger.collectible_flags["summer_mycelium_vial_count"] = int(battle.ledger.collectible_flags.get("summer_mycelium_vial_count", 0)) + 1
 	if not moved:
-		if _owns(battle, "mycelium_vial") and int(battle.ledger.collectible_flags.get("summer_mycelium_vial_count", 0)) < 2:
-			var holder = _active_or_healthiest(battle)
-			if holder != null:
-				var shield := Shared._grant_shield(battle, holder, 100, "col_summer_mycelium_vial")
-				if shield > 0:
-					battle.ledger.collectible_flags["summer_mycelium_vial_count"] = int(battle.ledger.collectible_flags.get("summer_mycelium_vial_count", 0)) + 1
 		if _owns(battle, "mushroom_heart") and int(battle.ledger.collectible_flags.get("summer_mushroom_heart_count", 0)) < 2:
 			var total := 0
 			for actor in _team(battle):

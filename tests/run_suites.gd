@@ -112,10 +112,10 @@ func _run() -> void:
 				var trimmed := line.strip_edges()
 				if trimmed.is_empty():
 					continue
-				if trimmed.contains("SCRIPT ERROR") or trimmed.contains(" at:") or trimmed.contains("res://") or trimmed.contains("GDScript backtrace"):
+				if trimmed.contains("SCRIPT ERROR") or trimmed.contains("FAIL:") or trimmed.contains(" at:") or trimmed.contains("res://") or trimmed.contains("GDScript backtrace"):
 					print("  " + trimmed.substr(0, 240))
 					detail_count += 1
-					if detail_count >= 30:
+					if detail_count >= 40:
 						break
 			broken += 1
 			continue

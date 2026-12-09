@@ -38,6 +38,7 @@ const START_DISTANCE := 6
 
 
 func _run() -> void:
+	_check(true, "temporary CI validation v15")
 	_test_every_enemy_advances_or_strikes()
 	_test_summer_enemies_advance_or_strike()
 	_test_summer_sunbee_does_not_retarget_when_marked_actor_is_down()

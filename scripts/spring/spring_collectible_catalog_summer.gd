@@ -10,7 +10,7 @@ const RARITY_LEGENDARY: String = "传说"
 const ENTRIES := {
 	# --- 稀有（12） ---
 	"col_summer_sun_scythe": {
-		"name": "逐日者的断镰", "desc": "成功移动至少 1 格后，本回合下一次普通攻击伤害 +12%；每场最多触发 3 次。",
+		"name": "逐日者的断镰", "desc": "成功移动至少 1 格后，本回合下一次直接攻击伤害 +12%；每回合最多 1 次，每场最多触发 3 次。",
 		"rarity": RARITY_RARE, "pool": "any", "region": "summer", "type": "passive", "branch": "summer_mobility",
 		"effect": {"kind": "battle_rule", "rule": "summer_sun_scythe"},
 		"interaction": {"triggers": ["actor_moved", "damage_applied"], "emits": ["collectible_effect_resolved"], "writes": ["battle.collectible.summer_sun_scythe"], "stack_policy": "independent", "phase": 30, "max_triggers": 3, "trigger_scope": "per_battle", "recursive": false},
@@ -64,7 +64,7 @@ const ENTRIES := {
 		"interaction": {"triggers": ["damage_applied"], "emits": ["collectible_effect_resolved"], "writes": ["battle.collectible.summer_amber"], "stack_policy": "independent", "phase": 40, "max_triggers": 1, "trigger_scope": "per_battle", "recursive": false},
 	},
 	"col_summer_mantis_bone": {
-		"name": "螳骑骨刃", "desc": "每场首次击败普通敌人后获得 1 层追猎；每层使下一次直接攻击伤害 +10%，最多 2 层，每次攻击消耗 1 层。",
+		"name": "螳骑骨刃", "desc": "每次击败普通敌人后获得 1 层追猎；每层使下一次直接攻击伤害 +10%，最多 2 层，每次攻击消耗 1 层。",
 		"rarity": RARITY_RARE, "pool": "any", "region": "summer", "type": "passive", "branch": "summer_mobility",
 		"effect": {"kind": "battle_rule", "rule": "summer_mantis_bone"},
 		"interaction": {"triggers": ["actor_defeated", "damage_applied"], "emits": ["collectible_effect_resolved"], "writes": ["battle.collectible.summer_mantis_bone"], "stack_policy": "bounded_additive", "phase": 40, "max_triggers": 2, "trigger_scope": "per_battle", "recursive": false},

@@ -229,11 +229,12 @@ static func on_event(battle, event: Dictionary) -> void:
 					battle.ledger.collectible_flags["summer_vine_weaken:" + actor_id] = true
 					_emit(battle, "vine_finger", "", actor_id, 8, "next_attack_weaken")
 				if _owns(battle, "thousand_thread_net") and interrupted.tier >= 1 and not bool(battle.ledger.collectible_triggered.get("summer_thousand_thread_net", false)):
-					battle.ledger.collectible_triggered["summer_thousand_thread_net"] = true
-					for enemy in _enemies(battle):
-						if enemy.actor_id != actor_id:
+					var others: Array = _enemies(battle).filter(func(enemy): return enemy.actor_id != actor_id)
+					if not others.is_empty():
+						battle.ledger.collectible_triggered["summer_thousand_thread_net"] = true
+						for enemy in others:
 							battle.ledger.collectible_flags["summer_thread_net_ready:" + enemy.actor_id] = true
-					_emit(battle, "thousand_thread_net", "", actor_id, 10, "other_enemies_weakened")
+						_emit(battle, "thousand_thread_net", "", actor_id, 10, "other_enemies_weakened")
 				if _owns(battle, "abundance_core"):
 					battle.ledger.collectible_flags["summer_abundance_interrupt_turn"] = battle.turn_number
 				_resolve_abundance(battle)

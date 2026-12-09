@@ -78,6 +78,14 @@ func _test_mushroom_secret_has_three_independent_exploration_actions() -> void:
 	_check(state.get("actions_left", 0) == 0 and bool(state.get("completed", false)), "the third investigation completes the three-action exploration")
 	_check(not view.event_result.is_empty() and view.event_result.get("log", []).size() >= 3, "the completed exploration shows its accumulated findings")
 	_check(run.event_log.has("mushroom_secret_realm"), "the exploration decisions are persisted in the run event log")
+	var failed_run = SpringRun.begin(8, false, &"summer")
+	var failed_view := _MockEventView.new()
+	failed_view.run = failed_run
+	failed_view.save_success = false
+	var coins_before: int = failed_run.coins
+	MapFlowScript.choose_event_option(failed_view, &"mushroom_secret_realm", 0)
+	var restored_state: Dictionary = failed_view.run.collectible_state.get("summer_mushroom_exploration", {})
+	_check(failed_view.run.coins == coins_before and int(restored_state.get("actions_left", 0)) == 3, "a failed save rolls back the exploration action and its resource changes")
 
 
 func _test_event_draft_uses_live_resolution() -> void:

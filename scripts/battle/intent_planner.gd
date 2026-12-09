@@ -122,6 +122,14 @@ static func plan(battle) -> Array:
 		return a < b
 	)
 
+	# Reserve every actor-lock corridor before ANY enemy plans movement. Doing
+	# this in the main loop is too late: a non-lock actor may already have
+	# selected a path through a later sniper's telegraphed lane.
+	for lock_actor_id in enemy_ids:
+		var lock_intent = preplanned_lock_intents.get(lock_actor_id)
+		if lock_intent != null:
+			_reserve_actor_lock_corridor(battle, lock_intent, reserved_cells)
+
 	for actor_id in enemy_ids:
 		var enemy = actors[actor_id]
 		var target = _pick_target_for_enemy(battle, enemy, claimed_cells, formation)

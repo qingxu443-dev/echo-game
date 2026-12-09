@@ -239,6 +239,12 @@ static func on_event(battle, event: Dictionary) -> void:
 				# so Reversed Sun must award AP before the turn handoff.
 				_resolve_intent_synergies(battle)
 				_resolve_party_dodge_synergies(battle)
+				var interrupted_mark_key := "summer_parasitic_mark:" + actor_id
+				if bool(battle.ledger.collectible_flags.get(interrupted_mark_key, false)):
+					battle.ledger.collectible_flags["summer_parasitic_marked_count"] = maxi(0, int(battle.ledger.collectible_flags.get("summer_parasitic_marked_count", 0)) - 1)
+					battle.ledger.collectible_flags.erase(interrupted_mark_key)
+					battle.ledger.collectible_flags.erase("summer_parasitic_hits:" + actor_id)
+					battle.ledger.collectible_flags.erase("summer_parasitic_vulnerability:" + actor_id)
 		"enemy_action_resolved", "enemy_action_missed":
 			_resolve_intent_synergies(battle)
 			if _owns(battle, "parasitic_seed"):
@@ -413,6 +419,11 @@ static func _on_enemy_defeated(battle, defeated_id: String) -> void:
 				var shield := Shared._grant_shield(battle, holder, 90, "col_summer_blooming_rotfruit")
 				battle.ledger.collectible_flags["summer_blooming_rotfruit_count"] = int(battle.ledger.collectible_flags.get("summer_blooming_rotfruit_count", 0)) + 1
 				_emit(battle, "blooming_rotfruit", "", holder.actor_id, healed + shield, "marked_enemy_kill")
+	var parasitic_key := "summer_parasitic_mark:" + defeated_id
+	if bool(battle.ledger.collectible_flags.get(parasitic_key, false)):
+		battle.ledger.collectible_flags["summer_parasitic_marked_count"] = maxi(0, int(battle.ledger.collectible_flags.get("summer_parasitic_marked_count", 0)) - 1)
+	battle.ledger.collectible_flags.erase(parasitic_key)
+	battle.ledger.collectible_flags.erase("summer_parasitic_hits:" + defeated_id)
 	battle.ledger.collectible_flags.erase("summer_bee_mark:" + defeated_id)
 	battle.ledger.collectible_flags.erase("summer_bee_mark_pending:" + defeated_id)
 	battle.ledger.collectible_flags.erase("summer_parasitic_vulnerability:" + defeated_id)

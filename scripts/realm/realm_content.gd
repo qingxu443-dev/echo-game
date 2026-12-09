@@ -18,6 +18,7 @@ extends RefCounted
 const SPRING: StringName = &"spring"
 const SUMMER: StringName = &"summer"
 const SUMMER_GUARANTEED_EVENT: String = "mushroom_secret_realm"
+const SUMMER_EXCHANGE_EVENT: String = "summer_exchange"
 const AUTUMN: StringName = &"autumn"
 const WINTER: StringName = &"winter"
 ## 冬之后的终章。进它需要集齐四时花露（用户 2026-11-29 定），所以它不是一个
@@ -71,7 +72,7 @@ const SUMMER_LAYER_SPEC: Array = [
 	{"min": 3, "max": 4, "must": [PlaceScript.Kind.SHOP], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT, PlaceScript.Kind.EVENT]},
 	{"min": 2, "max": 3, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
 	{"min": 3, "max": 4, "must": [PlaceScript.Kind.ELITE], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT, PlaceScript.Kind.EVENT]},
-	{"min": 3, "max": 4, "must": [PlaceScript.Kind.REST], "may": [PlaceScript.Kind.EVENT, PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
+	{"min": 3, "max": 4, "must": [PlaceScript.Kind.REST, PlaceScript.Kind.EVENT], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
 	{"min": 2, "max": 3, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": [PlaceScript.Kind.ELITE]},
 	{"min": 3, "max": 4, "must": [PlaceScript.Kind.ELITE], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT, PlaceScript.Kind.EVENT]},
 	{"min": 2, "max": 3, "must": [PlaceScript.Kind.REST], "may": [PlaceScript.Kind.EVENT, PlaceScript.Kind.BATTLE]},
@@ -243,9 +244,10 @@ static func _summer_profile() -> Dictionary:
 		"anchor_event": "",
 		"reveal_only_event": "",
 		"guaranteed_event": SUMMER_GUARANTEED_EVENT,
+		"guaranteed_exchange_event": SUMMER_EXCHANGE_EVENT,
 		"battle_pool": _sorted(EncounterScript.SUMMER_ENCOUNTERS.keys()),
-		"elite_pool": _sorted(EncounterScript.ELITES.keys()),
-		"boss_pool": _sorted(EncounterScript.BOSS_ROTATION),
+		"elite_pool": _sorted(EncounterScript.SUMMER_ELITES.keys()),
+		"boss_pool": EncounterScript.SUMMER_BOSS_ROTATION.duplicate(),
 		"event_pool": _event_pool(EventScript.seasonal_events("summer")),
 	}
 
@@ -254,7 +256,7 @@ static func _summer_profile() -> Dictionary:
 static func _event_pool(table: Dictionary) -> Array:
 	var pool: Array = []
 	for event_id in _sorted(table.keys()):
-		if event_id == SPRING_REVEAL_ONLY_EVENT or event_id == SPRING_ANCHOR_EVENT or event_id == SUMMER_GUARANTEED_EVENT:
+		if event_id == SPRING_REVEAL_ONLY_EVENT or event_id == SPRING_ANCHOR_EVENT or event_id == SUMMER_GUARANTEED_EVENT or event_id == SUMMER_EXCHANGE_EVENT:
 			continue
 		pool.append(event_id)
 	return pool

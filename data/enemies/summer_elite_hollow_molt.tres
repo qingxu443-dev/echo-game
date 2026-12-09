@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"summer_elite_hollow_molt"
+display_name_zh = "空蜕之主"
+lore_zh = "由空壳与蜕皮记忆构成的伏击者。"
+mechanics_zh = "布置可摧毁的空壳诱饵；诱饵爆裂时伤害四向邻格，并可借壳突袭。"
+glyph = "蜕"
+health = 3000
+attack = 1000
+defense = 280
+magic_resistance = 340
+actions = Array[StringName]([&"hollow_decoy", &"molt_lunge", &"lock_on", &"basic_melee", &"pursuit"])
+move_steps = 3
+tier = 1

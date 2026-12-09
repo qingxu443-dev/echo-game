@@ -1,5 +1,6 @@
 extends "res://tests/framework/test_case.gd"
 
+const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const OUTRO_PATH := "res://scenes/spring/spring_outro.tscn"
 var run_path := "user://outro_run_%d.json" % OS.get_process_id()
 var stash_path := "user://outro_wallet_%d.json" % OS.get_process_id()
@@ -42,6 +43,8 @@ func _run() -> void:
 	await _test_completed_map_does_not_restart()
 	await _test_boss_confirmation_route()
 	await _test_outro_animation_and_exit()
+	await _test_summer_completion_uses_its_own_outro()
+	await _test_spring_boss_unlocks_and_enters_summer()
 	await _test_redirect_waits_for_entry()
 	for path in [run_path, stash_path, SpringSaveTransaction.journal_path(stash_path)]:
 		if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
@@ -96,7 +99,9 @@ func _test_completed_map_does_not_restart() -> void:
 
 
 func _test_boss_confirmation_route() -> void:
-	var run := SpringRun.begin(7)
+	# The dedicated outro confirmation fixture must use the current terminal
+	# region. A Spring boss now hands the same run into Summer instead.
+	var run := SpringRun.begin(7, false, &"summer")
 	var boss: SpringPlace
 	for place in run.map.all_nodes():
 		if place.kind == SpringPlace.Kind.BOSS: boss = place
@@ -107,7 +112,7 @@ func _test_boss_confirmation_route() -> void:
 	view.run_path = run_path
 	view.atelier_path = stash_path
 	root.add_child(view)
-	_check(view.prepared and view.run.finished and view.run.finish_reason == "cleared", "actual settlement prepares Boss clear as a finished run")
+	_check(view.prepared and view.run.finished and view.run.finish_reason == "summer_cleared", "actual settlement prepares Boss clear as a finished run")
 	var pending_map := MapProbe.new()
 	pending_map.save_path = run_path
 	pending_map.atelier_save_path = stash_path
@@ -200,6 +205,78 @@ func _test_outro_animation_and_exit() -> void:
 	await process_frame
 	SessionSave.clear()
 	SessionSave.path_override = old_slot
+
+
+
+
+func _test_summer_completion_uses_its_own_outro() -> void:
+	var run := SpringRun.begin(19, false, &"summer")
+	var boss: SpringPlace = run.map.boss()
+	var result := {
+		"result": "victory",
+		"kind": "boss",
+		"place": String(boss.id),
+		"hero_health": run.hero_health,
+		"hero_max_health": run.hero_max_health,
+		"seed": 19,
+		"loot": [],
+	}
+	var outcome: Dictionary = BridgeScript.settle_result(run, result, [&"spring", &"summer", &"autumn"], true)
+	_check(String(run.region_id) == "summer",
+		"even an already-unlocked Autumn cannot be entered in this release")
+	_check(run.finished and run.finish_reason == "summer_cleared",
+		"defeating the actual Summer boss ends the run with its distinct finish reason")
+	_check(bool(outcome.get("finished_run", false))
+		and str(outcome.get("message", "")).contains("秋之境暂未开放")
+		and str(outcome.get("message", "")).contains("本局未尽之春结束"),
+		"the Summer boss settlement explicitly closes this run and names the unavailable Autumn")
+	_check(run.save_to_file(run_path), "save a completed Summer expedition")
+	var view := OutroProbe.new()
+	view.run_path = run_path
+	root.add_child(view)
+	_check(view.run != null and view.is_complete(view.run), "the outro accepts a completed Summer run")
+	_check(str(view.NOTICE_BY_REASON.get("summer_cleared", "")).contains("秋之境暂未开放"),
+		"the Summer outro says Autumn is not open")
+	_check(str(SpringEnding.ending_for("summer_cleared").get("title", "")).contains("夏境"),
+		"the ending title identifies the Summer chapter")
+	view.queue_free()
+	await process_frame
+
+func _test_spring_boss_unlocks_and_enters_summer() -> void:
+	var run := SpringRun.begin(23)
+	var boss: SpringPlace = run.map.boss()
+	var result := {
+		"result": "victory",
+		"kind": "boss",
+		"place": String(boss.id),
+		"hero_health": run.hero_health,
+		"hero_max_health": run.hero_max_health,
+		"seed": 23,
+		"loot": [],
+	}
+	run.pending_battle_settlement = {"id": "spring-to-summer-%d" % OS.get_process_id(), "phase": "pending", "result": result}
+	_check(run.save_to_file(run_path), "save the Spring boss victory before preparing its settlement")
+	_check(AtelierStash.save_state({"shards": 0, "loadout": []}, stash_path), "seed an isolated atelier wallet")
+	var view := SettlementProbe.new()
+	view.run_path = run_path
+	view.atelier_path = stash_path
+	root.add_child(view)
+	var transition: Dictionary = view.outcome.get("region_transition", {})
+	_check(view.prepared and bool(transition.get("can_enter", false)),
+		"the actual Spring boss settlement unlocks the Summer handoff")
+	_check(String(view.run.region_id) == "summer" and not view.run.finished,
+		"the same expedition continues in Summer instead of ending after Spring")
+	_check(str(transition.get("scene_path", "")).ends_with("summer_map.tscn"),
+		"the settlement points to the real Summer map scene")
+	if not view.run.reward_choices.is_empty():
+		view._pick_reward(view.OverlayViewScript.reward_card_rect(0).get_center())
+	view._confirm_and_return()
+	_check(view.destination.ends_with("summer_map.tscn") and view.leaving,
+		"confirming Spring settlement enters the Summer map")
+	_check(SpringRegionProgression.get_unlocked_region_ids().has(&"summer"),
+		"confirming the handoff persists the Summer unlock")
+	view.queue_free()
+	await process_frame
 
 
 func _test_redirect_waits_for_entry() -> void:

@@ -71,6 +71,32 @@ static func _ensure_loaded() -> void:
 	bloom.hazard_duration_turns = 2
 	_register(&"sakura_shock", "樱庭震荡", DefinitionScript.PAYLOAD_DAMAGE, 0.75, "physical", 1, 2, true, 0)
 
+	# 夏之境专属招式：突袭、雷击余烬与蜕甲防守。
+	_register(&"summer_dash", "逐日突袭", DefinitionScript.PAYLOAD_DAMAGE, 0.88, "physical", 2, 4, true, 0).move_steps = 2
+	var thunder = _register(&"thunder_pulse", "雷鸣脉冲", DefinitionScript.PAYLOAD_DAMAGE, 0.92, "magical", 2, 5, true, 1)
+	thunder.hazard_kind = "aftershock"
+	thunder.hazard_multiplier = 0.2
+	thunder.hazard_duration_turns = 1
+	_register(&"shell_guard", "蜕甲守势", DefinitionScript.PAYLOAD_SHIELD, 0.0, "physical", 0, 0, true, 0)
+	_register(&"sun_mark", "日灼标记", DefinitionScript.PAYLOAD_MARK, 0.0, "physical", 2, 6, true, 0)
+	_register(&"sun_pierce", "炽阳追射", DefinitionScript.PAYLOAD_DAMAGE, 1.05, "physical", 1, 6, false, 0)
+	# Summer elite signature actions.
+	_register(&"root_seed", "根种", DefinitionScript.PAYLOAD_NONE, 0.0, "physical", 2, 5, true, 0)
+	_register(&"thorn_gore", "荆棘冲撞", DefinitionScript.PAYLOAD_DAMAGE, 0.85, "physical", 2, 4, true, 0).move_steps = 2
+	_register(&"crown_ward", "花冠庇护", DefinitionScript.PAYLOAD_SHIELD, 0.0, "physical", 0, 2, true, 0)
+	_register(&"mycelium_link", "菌丝缠连", DefinitionScript.PAYLOAD_MARK, 0.0, "magical", 2, 5, true, 0)
+	_register(&"rotbloom_mend", "腐殖回春", DefinitionScript.PAYLOAD_NONE, 0.0, "magical", 0, 5, true, 1)
+	_register(&"hollow_decoy", "蜕壳诱饵", DefinitionScript.PAYLOAD_NONE, 0.0, "physical", 1, 3, true, 0)
+	_register(&"molt_lunge", "破壳突袭", DefinitionScript.PAYLOAD_DAMAGE, 0.9, "physical", 0, 6, true, 0).move_steps = 3
+
+	# Summer boss signature actions.
+	_register(&"thousand_gaze", "百目凝视", DefinitionScript.PAYLOAD_DAMAGE, 0.75, "magical", 2, 5, true, 0)
+	var roots = _register(&"root_spread", "根系蔓延", DefinitionScript.PAYLOAD_DAMAGE, 0.8, "physical", 1, 4, true, 0)
+	roots.hazard_kind = "summer_root_rot"
+	roots.hazard_multiplier = 0.25
+	roots.hazard_duration_turns = 1
+	_register(&"reversed_sun", "逆生日蚀", DefinitionScript.PAYLOAD_DAMAGE, 0.8, "magical", 2, 5, true, 0)
+
 	for action_id in _skills:
 		var spec = _skills[action_id]
 		if not spec.is_valid():

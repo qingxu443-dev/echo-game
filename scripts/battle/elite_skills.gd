@@ -1,12 +1,11 @@
 class_name EliteSkills
 extends RefCounted
 
-## 九条精英与 Boss 专属技的几何判定。
+## 春之境精英与 Boss 专属技的几何判定。
 ##
 ## 通用招式（蓄力斩、近战、远程）留在 intent_planner 里；这里只放那些带
-## 独特规则的：给友军上盾、留地格、两段式锁命、带路径突袭、降防。加一条新
-## 专属技只需要两处：EnemySkillCatalog 加一行数值，本文件加一个函数并登记到
-## executors()——规划器不再需要认识它。
+## 独特规则的：给友军上盾、留地格、两段式锁命、带路径突袭、降防。
+## 夏之境技能单独位于 SummerEliteSkills，统一由 executors() 路由。
 
 const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
@@ -183,12 +182,15 @@ static func lock_on(battle, enemy, target):
 	)
 
 
+## 炽针蜂第一段：日灼标记。沿用 actor-lock 目标契约，但使用夏季独立动作名。
 ## 百花锁命 第二段: the delayed arrow. It tracks the marked hero rather than the
 ## tile they stood on, so stepping aside does not dodge it - only leaving the
 ## six-cell reach or breaking line of sight does. Range and sight are checked
 ## again at resolve time, because the hero may move after this telegraph.
 static func locked_shot(battle, enemy):
-	var spec = EnemySkillCatalogScript.get_skill(&"locked_shot")
+	var sunbee: bool = String(enemy.archetype) == "summer_sunbee"
+	var action_id: StringName = &"sun_pierce" if sunbee else &"locked_shot"
+	var spec = EnemySkillCatalogScript.get_skill(action_id)
 	if not ("lock_target_id" in enemy):
 		return null
 	var target_id: String = String(enemy.lock_target_id)
@@ -203,7 +205,7 @@ static func locked_shot(battle, enemy):
 	if not GridRulesScript.has_clear_line_of_sight(enemy.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers(enemy.actor_id)):
 		return null
 	return BattleIntentScript.new(
-		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "locked_shot",
+		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, String(action_id),
 		BattleIntentScript.TargetMode.ACTOR_LOCKED, target.actor_id, target.cell, [target.cell],
 		IntentSupportScript.signature_damage(enemy, spec.damage_multiplier), spec.execution_priority
 	)
@@ -258,11 +260,6 @@ static func rot_curse(battle, enemy, target):
 		int(enemy.curse_defense_down), spec.execution_priority, spec.damage_type
 	)
 
-## action_id → 构造函数。九条统一为 (battle, enemy, target)，规划器才能用
-## 一次 .call 分派，而不用为每条判断参数个数。
-## 规划器先查这张表，查不到才走自己的通用分支。
-## 用 Callable 而不是 match，是因为 match 每加一条就要改规划器，而这张表
-## 随技能一起放在本文件里，改一处就够。
 static func executors() -> Dictionary:
 	return {
 		&"ward_ally": Callable(EliteSkills, "ward_ally"),
@@ -274,6 +271,20 @@ static func executors() -> Dictionary:
 		&"locked_shot": Callable(EliteSkills, "locked_shot"),
 		&"shadow_raid": Callable(EliteSkills, "shadow_raid"),
 		&"rot_curse": Callable(EliteSkills, "rot_curse"),
+		&"summer_dash": Callable(SummerEliteSkills, "summer_dash"),
+		&"thunder_pulse": Callable(SummerEliteSkills, "thunder_pulse"),
+		&"shell_guard": Callable(SummerEliteSkills, "shell_guard"),
+		&"sun_mark": Callable(SummerEliteSkills, "sun_mark"),
+		&"root_seed": Callable(SummerEliteSkills, "root_seed"),
+		&"thorn_gore": Callable(SummerEliteSkills, "thorn_gore"),
+		&"crown_ward": Callable(SummerEliteSkills, "crown_ward"),
+		&"mycelium_link": Callable(SummerEliteSkills, "mycelium_link"),
+		&"rotbloom_mend": Callable(SummerEliteSkills, "rotbloom_mend"),
+		&"hollow_decoy": Callable(SummerEliteSkills, "hollow_decoy"),
+		&"molt_lunge": Callable(SummerEliteSkills, "molt_lunge"),
+		&"thousand_gaze": Callable(SummerEliteSkills, "thousand_gaze"),
+		&"root_spread": Callable(SummerEliteSkills, "root_spread"),
+		&"reversed_sun": Callable(SummerEliteSkills, "reversed_sun"),
 	}
 
 

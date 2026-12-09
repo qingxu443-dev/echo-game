@@ -107,6 +107,16 @@ func _run() -> void:
 		var script_error := _first_script_error(text)
 		if not script_error.is_empty():
 			print(_row(name, "SCRIPT ERROR: " + script_error))
+			var detail_count := 0
+			for line in text.split("\n"):
+				var trimmed := line.strip_edges()
+				if trimmed.is_empty():
+					continue
+				if trimmed.contains("SCRIPT ERROR") or trimmed.contains("FAIL:") or trimmed.contains(" at:") or trimmed.contains("res://") or trimmed.contains("GDScript backtrace"):
+					print("  " + trimmed.substr(0, 240))
+					detail_count += 1
+					if detail_count >= 40:
+						break
 			broken += 1
 			continue
 

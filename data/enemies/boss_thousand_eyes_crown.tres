@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"boss_thousand_eyes_crown"
+display_name_zh = "万目花冠"
+lore_zh = "万目花冠以凝视编织出无法轻易逃离的视界。"
+mechanics_zh = "三阶段凝视会扩大射线威胁；眼花节点可折射射线，摧毁节点可削弱后续攻击。"
+glyph = "目"
+footprint_size = Vector2i(3, 3)
+health = 6200
+attack = 1050
+defense = 420
+magic_resistance = 520
+actions = Array[StringName]([&"thousand_gaze", &"basic_melee", &"pursuit"])
+move_steps = 1
+tier = 2

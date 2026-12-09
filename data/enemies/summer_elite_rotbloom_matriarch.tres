@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"summer_elite_rotbloom_matriarch"
+display_name_zh = "腐花母株"
+lore_zh = "以腐花和菌丝维系族群的母株。"
+mechanics_zh = "链接至多两名普通盟友；链接单位仍承受完整伤害，母株额外分担伤害并治疗。目标倒下会触发枯萎反噬。"
+glyph = "母"
+health = 3200
+attack = 760
+defense = 300
+magic_resistance = 420
+actions = Array[StringName]([&"rotbloom_mend", &"mycelium_link", &"rot_curse", &"basic_melee", &"pursuit"])
+move_steps = 1
+tier = 1
+ward_shield = 384
+curse_defense_down = 180

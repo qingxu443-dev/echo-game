@@ -19,6 +19,7 @@ const RulesDefense = preload("res://scripts/battle/spring_collectible_rules_defe
 const RulesAction = preload("res://scripts/battle/spring_collectible_rules_action.gd")
 const RulesAdvanced = preload("res://scripts/battle/spring_collectible_rules_advanced.gd")
 const RulesEndless = preload("res://scripts/battle/spring_collectible_rules_endless.gd")
+const SummerRuntime = preload("res://scripts/battle/summer_collectible_battle_runtime.gd")
 
 
 static func preview_incoming_flat_reduction(battle, target, attacker, raw_amount: int, damage_type: String, crit_multiplier: float = 1.0) -> int:
@@ -44,6 +45,7 @@ static func preview_incoming_flat_reduction(battle, target, attacker, raw_amount
 		reduction += roundi(float(preview) * 0.10)
 	if Shared.owns(battle, &"col_scales_of_worlds") and int(battle.ledger.collectible_flags.get("scales_of_worlds_until", -1)) >= battle.turn_number:
 		reduction += roundi(float(preview) * 0.12)
+	reduction += SummerRuntime.preview_incoming_flat_reduction(battle, target, attacker, raw_amount, damage_type, crit_multiplier)
 	return reduction
 
 
@@ -95,6 +97,8 @@ static func incoming_flat_reduction(battle, target, attacker, raw_amount: int, d
 				battle._emit_event("collectible_effect_resolved", "", target.actor_id,
 					"collectible=col_rootbound_stone effect=damage_reduction amount=%d" % rootbound_reduction,
 					{"amount": rootbound_reduction})
+	SummerRuntime.commit_incoming_reduction(battle, target, attacker,
+		SummerRuntime.preview_incoming_flat_reduction(battle, target, attacker, raw_amount, damage_type, crit_multiplier))
 	return reduction
 
 
@@ -188,6 +192,7 @@ static func on_event(battle, event: Dictionary) -> void:
 			RulesAdvanced._apply_chain_of_marks(battle, event)
 			RulesAdvanced._apply_cinder_rebirth(battle, event)
 			RulesAdvanced._apply_gravity_well(battle, event)
+	SummerRuntime.on_event(battle, event)
 
 
 
@@ -296,6 +301,7 @@ static func _outgoing_extras(battle, attacker, target, action_id: String) -> Arr
 			battle.ledger.collectible_flags["hunters_lens_actions"] = actions
 			battle.ledger.collectible_flags["hunters_lens_count:%d" % battle.turn_number] = int(battle.ledger.collectible_flags.get("hunters_lens_count:%d" % battle.turn_number, 0)) + 1
 			extras.append({"extra": 0.12, "cap": int(OUTGOING_DAMAGE_CAPS[&"col_hunters_lens"])})
+	multiplier *= SummerRuntime.outgoing_damage_multiplier(battle, attacker, target, action_id)
 	if Shared.owns(battle, &"col_burning_contract") and Shared._has_damage_over_time(battle, target.actor_id):
 		var cost_key: String = "burning_contract_turn:%d" % battle.turn_number
 		if int(battle.ledger.collectible_flags.get(cost_key, 0)) == 0:
@@ -337,6 +343,7 @@ static func owns(battle, collectible_id: StringName) -> bool:
 
 static func on_intents_planned(battle) -> void:
 	RulesAdvanced.on_intents_planned(battle)
+	SummerRuntime.on_intents_planned(battle)
 
 
 static func activate_final_moment(battle) -> bool:

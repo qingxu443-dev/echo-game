@@ -5,8 +5,8 @@ const P = preload("res://scripts/ui/theme_palette.gd")
 ## Tags retain action classification for queries; every rendered attack is red.
 const PRIORITY := ["charge", "pulse", "shot", "blight", "spring"]
 const ACTION_STYLES := {
-	"charged_strike": "charge", "sakura_shock": "charge", "basic_melee": "charge", "shadow_raid": "charge",
-	"ground_pulse": "pulse", "echo_bolt": "pulse", "rot_curse": "pulse",
+	"charged_strike": "charge", "sakura_shock": "charge", "basic_melee": "charge", "shadow_raid": "charge", "thorn_gore": "charge", "molt_lunge": "charge",
+	"ground_pulse": "pulse", "echo_bolt": "pulse", "rot_curse": "pulse", "thousand_gaze": "pulse", "root_spread": "pulse", "reversed_sun": "pulse", "root_seed": "pulse", "hollow_decoy": "pulse",
 	"aimed_shot": "shot", "light_shot": "shot", "lock_on": "shot", "locked_shot": "shot",
 	"blight_field": "blight", "spring_bloom": "spring",
 	"mushroom_summon": "pulse", "mushroom_spore_erosion": "pulse", "mushroom_cap_slam": "charge",

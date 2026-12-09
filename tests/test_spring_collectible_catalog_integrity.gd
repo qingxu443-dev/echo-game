@@ -1,10 +1,11 @@
 extends "res://tests/framework/test_case.gd"
 
 const CatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
+const SummerRuntimeScript = preload("res://scripts/battle/summer_collectible_battle_runtime.gd")
 
-const EXPECTED_TOTAL := 102
-const EXPECTED_STANDARD := 100
-const EXPECTED_SPECIAL := 2
+const EXPECTED_TOTAL := 127
+const EXPECTED_STANDARD := 123
+const EXPECTED_SPECIAL := 4
 const VALID_RARITIES := ["普通", "稀有", "史诗", "传说"]
 const VALID_POOLS := ["any", "boss", "special"]
 const VALID_TYPES := ["passive", "consumable"]
@@ -16,6 +17,11 @@ func _run() -> void:
 	_test_every_entry_has_a_well_formed_effect()
 	_test_battle_rule_entries_declare_interaction_contracts()
 	_test_pool_membership_is_consistent()
+	_test_exchange_rarity_ladder()
+	_test_exchange_candidates_respect_pool_and_ownership()
+	_test_exchange_reward_roll_is_valid()
+	_test_summer_entries_are_region_scoped_and_tiered()
+	_test_all_summer_collectible_rules_have_runtime_handlers()
 
 
 func _test_catalog_counts_and_special_visibility() -> void:
@@ -26,13 +32,15 @@ func _test_catalog_counts_and_special_visibility() -> void:
 		if str(entry.get("pool", "any")) == "special":
 			special_count += 1
 	_check(ids.size() == EXPECTED_TOTAL,
-		"the merged catalogue contains 102 registered entries", str(ids.size()))
+		"the merged catalogue contains 127 registered entries", str(ids.size()))
 	_check(special_count == EXPECTED_SPECIAL,
-		"exactly two mushroom entries are reserved for the special pool", str(special_count))
+		"four Spring/Summer special entries are reserved for the special pool", str(special_count))
 	_check(ids.size() - special_count == EXPECTED_STANDARD,
-		"the standard catalogue exposes exactly 100 entries", str(ids.size() - special_count))
+		"the standard catalogue exposes 123 non-special entries", str(ids.size() - special_count))
 	_check(CatalogScript.has_collectible(&"col_mushroom_rage")
-		and CatalogScript.has_collectible(&"col_mushroom_war_spirit"),
+		and CatalogScript.has_collectible(&"col_mushroom_war_spirit")
+		and CatalogScript.has_collectible(&"col_summer_mushroom_heart")
+		and CatalogScript.has_collectible(&"col_summer_thousand_eye_fragment"),
 		"both special mushroom collectibles remain registered")
 
 
@@ -117,3 +125,87 @@ func _test_pool_membership_is_consistent() -> void:
 			"%s in legendary pool is legendary" % raw_id)
 	_check(not normal.has("col_mushroom_rage") and not normal.has("col_mushroom_war_spirit"),
 		"special mushroom collectibles never leak into ordinary drops")
+
+
+func _test_exchange_rarity_ladder() -> void:
+	_check(CatalogScript.exchange_next_rarity(CatalogScript.RARITY_COMMON) == CatalogScript.RARITY_RARE,
+		"common exchange advances to rare")
+	_check(CatalogScript.exchange_next_rarity(CatalogScript.RARITY_RARE) == CatalogScript.RARITY_EPIC,
+		"rare exchange advances to epic")
+	_check(CatalogScript.exchange_next_rarity(CatalogScript.RARITY_EPIC) == CatalogScript.RARITY_LEGENDARY,
+		"epic exchange advances to legendary")
+	_check(CatalogScript.exchange_next_rarity(CatalogScript.RARITY_LEGENDARY).is_empty(),
+		"legendary exchange has no higher tier")
+
+
+func _test_exchange_candidates_respect_pool_and_ownership() -> void:
+	var run := _ExchangeRun.new()
+	run.region_id = &"spring"
+	run.collectibles = [&"col_traveler_coin", &"col_mushroom_rage"]
+	var owned := CatalogScript.exchange_owned_candidates(run)
+	_check(owned == [&"col_traveler_coin"],
+		"exchange offers owned standard passive collectibles but excludes special rewards", str(owned))
+	var common_rewards := CatalogScript.exchange_reward_candidates(run, &"col_traveler_coin", CatalogScript.RARITY_COMMON)
+	_check(not common_rewards.has(&"col_traveler_coin") and not common_rewards.has(&"col_mushroom_rage"),
+		"exchange rewards exclude the surrendered item and special-pool items")
+	var legendary_rewards := CatalogScript.exchange_reward_candidates(run, &"col_traveler_coin", CatalogScript.RARITY_LEGENDARY)
+	_check(not legendary_rewards.has(&"col_eternal_spring"),
+		"legendary exchange rewards exclude boss-only legendary collectibles")
+	for raw_id in legendary_rewards:
+		var entry: Dictionary = CatalogScript.COLLECTIBLES.get(String(raw_id), {})
+		_check(not ["boss", "special"].has(str(entry.get("pool", "any"))),
+			"%s is not a boss/special-only legendary exchange reward" % raw_id)
+
+
+
+func _test_summer_entries_are_region_scoped_and_tiered() -> void:
+	var summer_ids := []
+	for id in CatalogScript.all_ids():
+		if str(CatalogScript.COLLECTIBLES[id].get("region", "")) == "summer":
+			summer_ids.append(id)
+	_check(summer_ids.size() == 25, "the Summer catalogue registers exactly 25 dedicated entries", str(summer_ids.size()))
+	var summer_rare := CatalogScript.candidates_for("elite", &"summer")
+	var summer_epic := CatalogScript.candidates_for("boss_epic", &"summer")
+	var summer_legendary := CatalogScript.candidates_for("legendary", &"summer")
+	_check(summer_rare.filter(func(id): return str(id).begins_with("col_summer_")).size() == 12, "all 12 Summer rare collectibles enter the Summer elite pool")
+	_check(summer_epic.filter(func(id): return str(id).begins_with("col_summer_")).size() == 8, "all 8 Summer epic collectibles enter the Summer boss epic pool")
+	_check(summer_legendary.filter(func(id): return str(id).begins_with("col_summer_")).size() == 3, "all 3 Summer legendary collectibles enter the Summer legendary gate")
+	_check(not CatalogScript.candidates_for("elite", &"spring").has("col_summer_sun_scythe"), "Summer collectibles never leak into Spring pools")
+	_check(not CatalogScript.candidates_for("event", &"summer").has("col_summer_mushroom_heart") and not CatalogScript.candidates_for("event", &"summer").has("col_summer_thousand_eye_fragment"), "both Summer special collectibles stay out of event and exchange pools")
+	_check(not CatalogScript.candidates_for("special", &"summer").has("col_summer_mushroom_heart") and not CatalogScript.candidates_for("special", &"summer").has("col_summer_thousand_eye_fragment"), "special rewards cannot leak into generic special drops")
+
+
+
+func _test_all_summer_collectible_rules_have_runtime_handlers() -> void:
+	var checked := 0
+	for id in CatalogScript.all_ids():
+		var entry: Dictionary = CatalogScript.COLLECTIBLES[id]
+		if str(entry.get("region", "")) != "summer":
+			continue
+		var effect: Dictionary = entry.get("effect", {})
+		var rule := str(effect.get("rule", ""))
+		_check(effect.get("kind", "") == "battle_rule", "%s uses the battle runtime" % id)
+		_check(SummerRuntimeScript.supports_rule(rule), "%s has an explicit Summer runtime handler (%s)" % [id, rule])
+		checked += 1
+	_check(checked == 25, "runtime coverage enumerates all 25 Summer collectibles", str(checked))
+
+
+class _ExchangeRun:
+	extends RefCounted
+	var collectibles: Array[StringName] = []
+	var region_id: StringName = &"spring"
+	func has_collectible(id: StringName) -> bool:
+		return collectibles.has(id)
+
+
+func _test_exchange_reward_roll_is_valid() -> void:
+	var run := _ExchangeRun.new()
+	run.region_id = &"spring"
+	run.collectibles = [&"col_traveler_coin"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261204
+	var reward := CatalogScript.roll_exchange_reward(run, &"col_traveler_coin", rng)
+	_check(reward != &"" and reward != &"col_traveler_coin",
+		"exchange returns a different unowned reward when a valid pool exists", String(reward))
+	_check(not run.has_collectible(reward),
+		"exchange reward remains unowned until the transaction is confirmed")

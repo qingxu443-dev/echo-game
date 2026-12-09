@@ -89,8 +89,8 @@ func _test_compendium_uses_live_catalogs() -> void:
 	for raw_id in CollectibleCatalogScript.all_ids():
 		if CollectibleCatalogScript.rarity_of(StringName(raw_id)) == CollectibleCatalogScript.RARITY_LEGENDARY:
 			legendary_count += 1
-	_check(view.filtered_collectibles().size() == legendary_count and legendary_count == 10,
-		"the 传说 filter finds all ten legendary collectibles")
+	_check(view.filtered_collectibles().size() == legendary_count and legendary_count == 14,
+		"the 传说 filter finds all fourteen legendary collectibles")
 	view.queue_free()
 	await process_frame
 
@@ -104,6 +104,9 @@ func _test_enemy_roster_is_complete() -> void:
 		EnemyCatalogScript.SPRING_COMMON_DEFINITIONS.size()
 		+ EnemyCatalogScript.SPRING_ELITE_DEFINITIONS.size()
 		+ EnemyCatalogScript.SPRING_BOSS_DEFINITIONS.size()
+		+ EnemyCatalogScript.SUMMER_COMMON_DEFINITIONS.size()
+		+ EnemyCatalogScript.SUMMER_ELITE_DEFINITIONS.size()
+		+ EnemyCatalogScript.SUMMER_BOSS_DEFINITIONS.size()
 	)
 	_check(entries.size() == expected, "the bestiary contains every registered spring enemy")
 	_check(view.filtered_enemies().size() == EnemyCatalogScript.SPRING_COMMON_DEFINITIONS.size(),
@@ -114,6 +117,18 @@ func _test_enemy_roster_is_complete() -> void:
 	view.enemy_filter = "首领"
 	_check(view.filtered_enemies().size() == EnemyCatalogScript.SPRING_BOSS_DEFINITIONS.size(),
 		"boss filter contains the complete boss roster")
+	view.enemy_filter = "夏之境"
+	_check(view.filtered_enemies().size() == (
+		EnemyCatalogScript.SUMMER_COMMON_DEFINITIONS.size()
+		+ EnemyCatalogScript.SUMMER_ELITE_DEFINITIONS.size()
+		+ EnemyCatalogScript.SUMMER_BOSS_DEFINITIONS.size()
+	), "summer realm filter contains all summer enemies, elites and bosses")
+	for entry in view.filtered_enemies():
+		var definition: EnemyDefinition = entry.definition
+		_check(not definition.lore_zh.is_empty() and not definition.mechanics_zh.is_empty(),
+			"summer bestiary entries include lore and counterplay: " + str(definition.archetype_id))
+	for definition in EnemyCatalogScript.SUMMER_BOSS_DEFINITIONS:
+		_check(definition.footprint_size == Vector2i(3, 3), "summer bosses use their intended 3x3 footprint")
 	for entry in entries:
 		var definition: EnemyDefinition = entry.definition
 		_check(definition.is_valid(), "enemy profile is valid: " + str(definition.archetype_id))

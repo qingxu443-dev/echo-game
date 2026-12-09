@@ -52,12 +52,21 @@ static func _collectible_source(pool: String) -> String:
 
 static func enemy_entries() -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
-	_append_enemy_group(entries, EnemyCatalogScript.SPRING_COMMON_DEFINITIONS, "普通")
-	_append_enemy_group(entries, EnemyCatalogScript.SPRING_ELITE_DEFINITIONS, "精英")
-	_append_enemy_group(entries, EnemyCatalogScript.SPRING_BOSS_DEFINITIONS, "首领")
+	_append_enemy_group(entries, EnemyCatalogScript.SPRING_COMMON_DEFINITIONS, "普通", "spring")
+	_append_enemy_group(entries, EnemyCatalogScript.SPRING_ELITE_DEFINITIONS, "精英", "spring")
+	_append_enemy_group(entries, EnemyCatalogScript.SPRING_BOSS_DEFINITIONS, "首领", "spring")
+	_append_enemy_group(entries, EnemyCatalogScript.SUMMER_COMMON_DEFINITIONS, "普通", "summer")
+	_append_enemy_group(entries, EnemyCatalogScript.SUMMER_ELITE_DEFINITIONS, "精英", "summer")
+	_append_enemy_group(entries, EnemyCatalogScript.SUMMER_BOSS_DEFINITIONS, "首领", "summer")
 	return entries
 
 
-static func _append_enemy_group(target: Array[Dictionary], definitions: Array, group: String) -> void:
+static func _append_enemy_group(target: Array[Dictionary], definitions: Array, group: String, realm: String) -> void:
 	for definition in definitions:
-		target.append({"definition": definition, "group": group, "id": String(definition.archetype_id), "name": definition.display_name_zh})
+		target.append({
+			"definition": definition,
+			"group": group,
+			"realm": realm,
+			"id": String(definition.archetype_id),
+			"name": definition.display_name_zh,
+		})

@@ -238,10 +238,12 @@ func _test_the_handoff_checks_the_next_stops_own_scene() -> void:
 		[&"spring", &"summer", &"autumn"], RegionScript.next_scene_available(&"summer")
 	)
 	var transition: Dictionary = outcome.get("region_transition", {})
-	_check(String(transition.get("next_region", "")) == "autumn", "a summer clear leads to autumn")
-	_check(str(transition.get("scene_path", "")).ends_with("autumn_map.tscn"),
-		"and the handoff carries autumn's own scene", str(transition.get("scene_path", "")))
-	_check(String(run.region_id) == "autumn", "the run really moved to autumn")
+	_check(String(transition.get("next_region", "")) == "autumn", "summer's configured next region remains autumn")
+	_check(str(transition.get("status", "")) == "content_unavailable", "this release stops before entering autumn")
+	_check(not bool(transition.get("can_enter", true)), "autumn is not enterable from the summer boss clear")
+	_check(bool(outcome.get("finished_run", false)) and run.finished, "the summer boss closes the current run")
+	_check(String(run.region_id) == "summer", "the run remains in summer for its final settlement")
+	_check(str(outcome.get("message", "")).contains("秋之境暂未开放"), "the player is told autumn is not open")
 
 ## 冬季尽头是终章。它不是一张地图，而是一个收尾状态：四味齐了就以 "finale"
 ## 收局，不齐则照常收尾并说清差什么。

@@ -14,6 +14,13 @@ func _run() -> void:
 		var back := BoardObjectsView._resolve_actor_texture(actor, true)
 		_check(front != null, id + " has a real board standee")
 		_check(back != null and back != front, id + " has its own rear view instead of front fallback")
+		if back != null:
+			_check(_is_cutout(back), id + " rear view has transparent margins and a visible subject")
+			var rear_size := ActorArtLayout.standee_size(actor, back.get_size())
+			var rear_width_cap := 160.0 if actor.tier == 0 else 148.0
+			var rear_height_cap := 96.0 if actor.tier == 0 else (114.0 if actor.tier == 1 else 148.0)
+			_check(rear_size.x <= rear_width_cap and rear_size.y <= rear_height_cap,
+				id + " rear view fits its board bounds", "%.0fx%.0f vs cap %.0fx%.0f" % [rear_size.x, rear_size.y, rear_width_cap, rear_height_cap])
 		var portrait := TextureCache.get_texture("res://assets/actors/portraits/" + id + ".png")
 		if portrait == null:
 			portrait = TextureCache.get_texture("res://assets/actors/portraits/" + id + ".svg")

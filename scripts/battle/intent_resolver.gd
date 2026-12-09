@@ -17,11 +17,13 @@ const IntentSupportScript = preload("res://scripts/battle/intent_support.gd")
 const TacticalPressureScript = preload("res://scripts/battle/tactical_pressure.gd")
 const DestLeeSkillEffectsScript = preload("res://scripts/battle/dest_lee_skill_effects.gd")
 const MushroomBossResolverScript = preload("res://scripts/battle/mushroom_boss_resolver.gd")
+const SummerEnemyResolverScript = preload("res://scripts/battle/summer_enemy_resolver.gd")
 
 const ABSOLUTE_GUARD_COUNTER_MULTIPLIER: float = 1.5
 ## Same six-cell reach the planner uses for 百花锁命. Kept here because the shot
 ## is re-checked against the live board; changing one without the other would let
 ## the telegraph promise a shot the resolver then refuses.
+const LOCK_ON_MIN_RANGE: int = 2
 const LOCK_ON_MAX_RANGE: int = 6
 const ROT_CURSE_MAX_RANGE: int = 4
 ## "持续至下一敌方行动阶段结束" (§14): two enemy-phase ticks, the one that
@@ -51,6 +53,10 @@ static func resolve_one_active(battle) -> bool:
 		# Pre-attack reposition: the planner recorded the steps instead of
 		# moving the enemy itself, so apply them here before anything reads the
 		# source cell (taunt redirect measures distance from it).
+		if intent.action_id == "molt_lunge" and not SummerEnemyResolverScript.is_molt_decoy_valid(battle, intent):
+			intent.cancel("decoy_destroyed")
+			battle._emit_event("summer_molt_lunge_canceled", intent.source_actor_id, "", "reason=decoy_destroyed")
+			continue
 		if not intent.move_path.is_empty():
 			if not _apply_reposition(battle, intent):
 				battle._check_battle_end()
@@ -61,7 +67,7 @@ static func resolve_one_active(battle) -> bool:
 		match intent.action_id:
 			"basic_melee", "light_shot", "echo_bolt":
 				_tile_locked_attack(battle, intent)
-			"ground_pulse", "charged_strike", "aimed_shot", "blight_field", "spring_bloom", "sakura_shock":
+			"ground_pulse", "charged_strike", "aimed_shot", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse":
 				_area_attack(battle, intent)
 			"pursuit":
 				_pursuit(battle, intent)
@@ -69,11 +75,25 @@ static func resolve_one_active(battle) -> bool:
 				_ward_ally(battle, intent)
 			"ward_stance":
 				_ward_stance(battle, intent)
-			"lock_on":
+			"shell_guard":
+				SummerEnemyResolverScript.resolve_shell_guard(battle, intent)
+			"root_seed", "hollow_decoy", "crown_ward", "mycelium_link", "rotbloom_mend":
+				SummerEnemyResolverScript.resolve_special(battle, intent)
+			"root_consume":
+				SummerEnemyResolverScript.resolve_root_consume(battle, intent)
+			"reversed_molt":
+				SummerEnemyResolverScript.resolve_reversed_molt(battle, intent)
+			"thorn_gore":
+				_area_attack(battle, intent)
+			"molt_lunge":
+				_area_attack(battle, intent)
+			"thousand_gaze", "root_spread", "reversed_sun":
+				_area_attack(battle, intent)
+			"lock_on", "sun_mark":
 				_lock_on(battle, intent)
-			"locked_shot":
+			"locked_shot", "sun_pierce":
 				_locked_shot(battle, intent)
-			"shadow_raid":
+			"shadow_raid", "summer_dash":
 				_shadow_raid(battle, intent)
 			"rot_curse":
 				_rot_curse(battle, intent)
@@ -84,6 +104,10 @@ static func resolve_one_active(battle) -> bool:
 				battle._emit_event("enemy_action_resolved", intent.source_actor_id, "", "wait")
 			_:
 				intent.cancel("unknown_action")
+		if intent.action_id == "reversed_sun" and intent.state == BattleIntentScript.IntentState.RESOLVED:
+			var boss = battle.actors.get(intent.source_actor_id)
+			if boss != null:
+				SummerEnemyResolverScript.on_boss_attack_resolved(battle, boss, intent.action_id)
 		if battle.ledger.absolute_guard_hit_intents.has(intent.intent_id):
 			absolute_guard_counter(battle, intent)
 			battle.ledger.absolute_guard_hit_intents.erase(intent.intent_id)
@@ -177,6 +201,7 @@ static func redirect_to_guardian(battle, intent, guardian_id: String) -> void:
 	# 只拉攻击：召唤、种根、加护、标记这些把落点当目标的技能，被挪到守护者
 	# 身上会直接失效（菌王的召唤会落在被占的格子上，然后静默取消）。
 	if not intent.is_attack_payload():
+	if intent.action_id in ["wait", "pursuit", "ward_ally", "ward_stance", "lock_on", "sun_mark", "root_seed", "hollow_decoy", "crown_ward", "mycelium_link", "rotbloom_mend"]:
 		return
 	var target = actors[guardian_id]
 	intent.redirect_to(guardian_id, target.cell)
@@ -276,7 +301,7 @@ static func _tile_locked_attack(battle, intent) -> void:
 static func _area_attack(battle, intent) -> void:
 	var actors = battle.actors
 	var source = actors.get(intent.source_actor_id)
-	if intent.action_id in ["charged_strike", "aimed_shot", "ground_pulse", "blight_field", "spring_bloom", "sakura_shock"] and source != null:
+	if intent.action_id in ["charged_strike", "aimed_shot", "ground_pulse", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse", "thousand_gaze", "root_spread", "reversed_sun", "thorn_gore", "molt_lunge"] and source != null:
 		source.skill_charge = 0
 	var hit_any := false
 	var targets: Array[String] = []
@@ -284,7 +309,12 @@ static func _area_attack(battle, intent) -> void:
 		var target = actors[actor_id]
 		if target.team == "player" and target.is_alive() and intent.affected_cells.has(target.cell): targets.append(actor_id)
 	for actor_id in targets:
-		battle._apply_damage(actor_id, intent.damage, intent.source_actor_id, intent.action_id, intent.damage_type, true, intent.intent_id)
+		var target = actors[actor_id]
+		var applied_damage: int = intent.damage
+		var secondary_cells: Array = intent.metadata.get("secondary_cells", [])
+		if intent.action_id == "thousand_gaze" and secondary_cells.has(target.cell):
+			applied_damage = int(intent.metadata.get("secondary_damage", intent.damage))
+		battle._apply_damage(actor_id, applied_damage, intent.source_actor_id, intent.action_id, intent.damage_type, true, intent.intent_id)
 		hit_any = true
 	for area_cell in intent.affected_cells:
 		if battle.damage_beacon_at(area_cell, intent.damage, intent.source_actor_id, intent.action_id):
@@ -373,11 +403,20 @@ static func _lock_on(battle, intent) -> void:
 	if target == null or not target.is_alive() or target.team != "player":
 		intent.cancel("lock_target_gone")
 		return
+	var distance: int = GridRulesScript.manhattan_distance(source.cell, target.cell)
+	if distance < LOCK_ON_MIN_RANGE or distance > LOCK_ON_MAX_RANGE:
+		intent.cancel("lock_target_out_of_range")
+		battle._emit_event("enemy_action_missed", intent.source_actor_id, intent.target_actor_id, "action=%s reason=out_of_range" % intent.action_id)
+		return
+	if not GridRulesScript.has_clear_line_of_sight(source.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers(intent.source_actor_id)):
+		intent.cancel("lock_target_line_blocked")
+		battle._emit_event("enemy_action_missed", intent.source_actor_id, intent.target_actor_id, "action=%s reason=line_blocked" % intent.action_id)
+		return
 	source.lock_target_id = intent.target_actor_id
 	if source.skill_charge_max > 0:
 		source.skill_charge = 0
 	intent.mark_resolved()
-	battle._emit_event("enemy_lock_on", intent.source_actor_id, intent.target_actor_id, "action=lock_on")
+	battle._emit_event("enemy_lock_on", intent.source_actor_id, intent.target_actor_id, "action=%s" % intent.action_id)
 
 
 ## 百花锁命 第二段: the strengthened arrow. Unlike an ordinary actor-locked
@@ -402,9 +441,9 @@ static func _locked_shot(battle, intent) -> void:
 		_break_lock(battle, source, intent, "lock_sight_broken")
 		return
 	source.lock_target_id = ""
-	battle._apply_damage(target.actor_id, intent.damage, intent.source_actor_id, "locked_shot", intent.damage_type, true, intent.intent_id)
+	battle._apply_damage(target.actor_id, intent.damage, intent.source_actor_id, intent.action_id, intent.damage_type, true, intent.intent_id)
 	intent.mark_resolved()
-	battle._emit_event("enemy_action_resolved", intent.source_actor_id, target.actor_id, "locked_shot")
+	battle._emit_event("enemy_action_resolved", intent.source_actor_id, target.actor_id, intent.action_id)
 
 
 static func _break_lock(battle, source, intent, reason: String) -> void:
@@ -429,13 +468,13 @@ static func _shadow_raid(battle, intent) -> void:
 		return
 	if GridRulesScript.manhattan_distance(source.cell, target.cell) != 1:
 		intent.cancel("raid_missed")
-		battle._emit_event("enemy_action_missed", intent.source_actor_id, intent.target_actor_id, "action=shadow_raid")
+		battle._emit_event("enemy_action_missed", intent.source_actor_id, intent.target_actor_id, "action=%s" % intent.action_id)
 		return
-	battle._apply_damage(target.actor_id, intent.damage, intent.source_actor_id, "shadow_raid", intent.damage_type, true, intent.intent_id)
+	battle._apply_damage(target.actor_id, intent.damage, intent.source_actor_id, intent.action_id, intent.damage_type, true, intent.intent_id)
 	if source.skill_charge_max > 0:
 		source.skill_charge = 0
 	intent.mark_resolved()
-	battle._emit_event("enemy_action_resolved", intent.source_actor_id, target.actor_id, "shadow_raid")
+	battle._emit_event("enemy_action_resolved", intent.source_actor_id, target.actor_id, intent.action_id)
 
 
 ## 腐樱诅咒: a flat defence penalty that never stacks. Reapplication refreshes
@@ -478,7 +517,6 @@ static func rot_curse_position_failure(battle, source_id: String, origin: Vector
 	if not GridRulesScript.has_clear_line_of_sight(origin, target_cell, battle.blocked_cells, battle.get_sight_blockers(source_id)):
 		return "curse_line_blocked"
 	return ""
-
 
 
 ## Finds a living player standing on `cell`, or null if none.
@@ -563,6 +601,10 @@ static func _apply_reposition(battle, intent) -> bool:
 			break
 		cursor = destination
 		steps_used += 1
+	if blocked_midway and intent.action_id == "summer_dash":
+		intent.cancel("raid_path_blocked")
+		battle._emit_event("enemy_action_missed", intent.source_actor_id, intent.target_actor_id, "action=summer_dash reason=path_blocked")
+		return false
 	if blocked_midway and blocking_player == null and steps_used < budget:
 		var hero = battle.get_defender()
 		if hero != null and hero.is_alive():
@@ -572,14 +614,12 @@ static func _apply_reposition(battle, intent) -> bool:
 	if cursor != source.cell:
 		source.cell = cursor
 		battle._emit_event("actor_moved", intent.source_actor_id, "", "reposition dest=%s" % str(cursor))
-	# Body-blocking a rushing enemy puts you right in front of its swing:
 	if blocking_player != null and GridRulesScript.manhattan_distance(source.cell, blocking_player.cell) == 1:
 		if intent.action_id == "basic_melee" or intent.action_id == "shadow_raid":
 			intent.target_cell = blocking_player.cell
 			intent.target_actor_id = blocking_player.actor_id
 			intent.affected_cells = [blocking_player.cell]
 		elif intent.action_id == "ward_stance":
-			# Rush-shield slams into a body-blocking hero on arrival!
 			var slam_dmg: int = IntentSupportScript.plain_attack_damage(source, 0.8)
 			battle._apply_damage(blocking_player.actor_id, slam_dmg, intent.source_actor_id, "basic_melee", "physical", true, intent.intent_id)
 	return true

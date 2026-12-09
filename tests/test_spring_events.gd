@@ -10,10 +10,28 @@ extends "res://tests/framework/test_case.gd"
 ## next shop, and no event can take the run down to zero health.
 
 const CatalogScript = preload("res://scripts/spring/spring_event_catalog.gd")
+const MapFlowScript = preload("res://scripts/spring/spring_map_flow.gd")
 const SpringItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const EncounterCatalogScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const DraftValidation = preload("res://tools/draft_event_validation.gd")
+
+class MockEventPlace:
+	extends RefCounted
+	var id: StringName = &"mushroom_test_place"
+
+
+class MockEventView:
+	extends RefCounted
+	var run
+	var event_place = MockEventPlace.new()
+	var event_result: Dictionary = {}
+	var event_open: bool = true
+	var status_message: String = ""
+	var save_success: bool = true
+	func _save() -> bool:
+		return save_success
+
 
 
 func _run() -> void:
@@ -38,6 +56,76 @@ func _run() -> void:
 	_test_false_star_turns_one_hidden_hoard_collectible_into_three_choices()
 	_test_seasonal_event_tables_are_sound()
 	_test_event_draft_uses_live_resolution()
+	_test_summer_event_pool_has_ten_ordinary_and_two_special_nodes()
+	_test_mushroom_secret_has_three_independent_exploration_actions()
+	_test_unknown_nested_effect_rejects_the_whole_event_option()
+
+
+
+func _test_summer_event_pool_has_ten_ordinary_and_two_special_nodes() -> void:
+	var table := CatalogScript.seasonal_events("summer")
+	_check(table.size() == 12, "Summer registers twelve event definitions")
+	_check(table.has("summer_exchange") and table.has("mushroom_secret_realm"), "both guaranteed special events are registered")
+	var ordinary_count := 0
+	for event_id in table:
+		if str(event_id) not in ["summer_exchange", "mushroom_secret_realm"]:
+			ordinary_count += 1
+	_check(ordinary_count == 10, "the Summer event pool has exactly ten ordinary events", str(ordinary_count))
+	for event_id in table:
+		var key := StringName(str(event_id))
+		if key == &"summer_exchange":
+			continue
+		_check(CatalogScript.option_count(key) >= 3, "%s offers at least three meaningful choices" % event_id)
+
+
+func _test_mushroom_secret_has_three_independent_exploration_actions() -> void:
+	var run := SpringRun.begin(7, false, &"summer")
+	run.supplies = 2
+	var view := MockEventView.new()
+	view.run = run
+	var map_flow = MapFlowScript.new()
+	map_flow.choose_event_option(view, &"mushroom_secret_realm", 2)
+	var state: Dictionary = run.collectible_state.get("summer_mushroom_exploration", {})
+	_check(state.get("actions_left", 0) == 2 and view.event_result.is_empty(), "the first investigation spends one separate exploration action and keeps the event open")
+	_check(run.has_collectible(&"col_summer_mushroom_heart"), "investigating the sleeping mother grants the unique Mushroom Heart")
+	_check(not CatalogScript.can_afford(run, &"mushroom_secret_realm", 2), "an investigated location cannot be selected twice")
+	var coins_after_mother: int = run.coins
+	map_flow.choose_event_option(view, &"mushroom_secret_realm", 2)
+	_check(run.coins == coins_after_mother and int(state.get("actions_left", 0)) == 2, "reselecting an investigated location cannot spend resources or exploration actions")
+	_check(CatalogScript.option_label_for(run, &"mushroom_secret_realm", 2).begins_with("已调查"), "the event UI marks visited locations")
+	map_flow.choose_event_option(view, &"mushroom_secret_realm", 0)
+	state = run.collectible_state.get("summer_mushroom_exploration", {})
+	_check(state.get("actions_left", 0) == 1 and view.event_result.is_empty(), "the second investigation also leaves the exploration open")
+	map_flow.choose_event_option(view, &"mushroom_secret_realm", 1)
+	state = run.collectible_state.get("summer_mushroom_exploration", {})
+	_check(state.get("actions_left", 0) == 0 and bool(state.get("completed", false)), "the third investigation completes the three-action exploration")
+	_check(not view.event_result.is_empty() and view.event_result.get("log", []).size() >= 3, "the completed exploration shows its accumulated findings")
+	_check(run.event_log.has("mushroom_secret_realm"), "the exploration decisions are persisted in the run event log")
+	var failed_run = SpringRun.begin(8, false, &"summer")
+	CatalogScript.ensure_mushroom_exploration(failed_run)
+	var failed_view := MockEventView.new()
+	failed_view.run = failed_run
+	failed_view.save_success = false
+	var coins_before: int = failed_run.coins
+	map_flow.choose_event_option(failed_view, &"mushroom_secret_realm", 0)
+	var restored_state: Dictionary = failed_view.run.collectible_state.get("summer_mushroom_exploration", {})
+	_check(failed_view.run.coins == coins_before and int(restored_state.get("actions_left", 0)) == 3, "a failed save rolls back the exploration action and its resource changes")
+
+
+func _test_unknown_nested_effect_rejects_the_whole_event_option() -> void:
+	var run := SpringRun.begin(901, false, &"summer")
+	var coins_before: int = run.coins
+	var option := {
+		"effects": [
+			{"kind": CatalogScript.EFFECT_COINS, "amount": -30},
+			{"kind": CatalogScript.EFFECT_RISK, "chance": 1.0, "effects": [
+				{"kind": "unknown_effect_typo"},
+			]},
+		],
+	}
+	var result: Dictionary = CatalogScript.resolve_option(run, &"summer_night_market", 0, option)
+	_check(not bool(result.get("ok", false)), "unknown nested event effects reject the entire branch")
+	_check(run.coins == coins_before, "invalid nested effects cannot partially spend player currency")
 
 
 func _test_event_draft_uses_live_resolution() -> void:
@@ -407,6 +495,7 @@ func _test_seasonal_event_tables_are_sound() -> void:
 		"winter": CatalogScript.seasonal_events("winter"),
 	}
 	var dew_kinds: Array[String] = ["spring", "summer", "autumn", "winter"]
+	_check(tables["summer"].size() == 12, "Summer has ten ordinary events and two special events", str(tables["summer"].size()))
 	for season in tables:
 		var table: Dictionary = tables[season]
 		_check(table.size() >= 4, "%s has a pool of its own" % season, str(table.size()))
@@ -414,7 +503,10 @@ func _test_seasonal_event_tables_are_sound() -> void:
 			var key := StringName(str(event_id))
 			_check(not CatalogScript.title_of(key).is_empty(), "%s has a title" % event_id)
 			_check(not CatalogScript.body_of(key).is_empty(), "%s has body text" % event_id)
-			_check(CatalogScript.option_count(key) >= 2, "%s offers at least two options" % event_id)
+			if key == &"summer_exchange":
+				_check(CatalogScript.option_count(key) == 0, "summer exchange uses its dedicated inventory interface")
+			else:
+				_check(CatalogScript.option_count(key) >= 2, "%s offers at least two options" % event_id)
 			_check(not CatalogScript.get_event(key).is_empty(), "%s resolves through the catalogue" % event_id)
 			var battles: Array[String] = []
 			_collect_battles(table[event_id]["options"], battles)

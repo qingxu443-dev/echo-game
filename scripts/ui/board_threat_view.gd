@@ -153,6 +153,8 @@ static func draw_hazard_tiles(canvas: CanvasItem, controller, fx_state: Dictiona
 				_draw_blight_tile(canvas, cell, pulse)
 			HazardFieldScript.KIND_LINGERING_SPRING:
 				_draw_lingering_tile(canvas, cell, pulse)
+			HazardFieldScript.KIND_SUMMER_ROOT_ROT:
+				_draw_summer_root_rot_tile(canvas, cell, pulse)
 
 
 static func _draw_blight_tile(canvas: CanvasItem, cell: Vector2i, pulse: float) -> void:
@@ -163,6 +165,18 @@ static func _draw_blight_tile(canvas: CanvasItem, cell: Vector2i, pulse: float) 
 	for angle in [-0.9, 0.2, 1.5]:
 		var dir := Vector2(cos(angle), sin(angle))
 		canvas.draw_line(center - dir * 12.0, center + dir * 17.0, Color(P.HAZARD_BLIGHT_LINE.r, P.HAZARD_BLIGHT_LINE.g, P.HAZARD_BLIGHT_LINE.b, 0.85), 2.0, true)
+
+
+static func _draw_summer_root_rot_tile(canvas: CanvasItem, cell: Vector2i, pulse: float) -> void:
+	var diamond := P.cell_diamond(cell, 6.0)
+	var fill := Color("#6f5938")
+	var line := Color("#c0a46b")
+	canvas.draw_colored_polygon(diamond, Color(fill.r, fill.g, fill.b, 0.32 + 0.12 * pulse))
+	P.draw_polyline_closed(canvas, diamond, Color(line.r, line.g, line.b, 0.55 + 0.25 * pulse), 1.7)
+	var center := P.cell_center(cell)
+	for offset in [-1, 0, 1]:
+		var x: float = float(offset) * 10.0
+		canvas.draw_line(center + Vector2(x - 5.0, 13.0), center + Vector2(x + 5.0, -13.0), Color("#d0b17b", 0.72), 2.0, true)
 
 
 static func _draw_lingering_tile(canvas: CanvasItem, cell: Vector2i, pulse: float) -> void:
@@ -234,6 +248,36 @@ static func draw_telegraphs(canvas: CanvasItem, controller, fx_state: Dictionary
 			"mushroom_cap_slam", "mushroom_spore_burst", "mushroom_mycelium", "mushroom_spore_erosion":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(source.cell) + Vector2(0.0, -36.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 12.0, dim)
+			"thousand_gaze":
+				if source != null and source.is_alive():
+					draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -34.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 18.0, dim)
+					if intent.metadata.has("refraction_source_cell"):
+						var refraction_cell: Vector2i = intent.metadata["refraction_source_cell"]
+						draw_aim_arc(canvas, P.cell_center(refraction_cell) + Vector2(0.0, -28.0), P.cell_center(aim_cell), Color("#e7c477"), 7.0, dim)
+					var secondary_cells: Array = intent.metadata.get("secondary_cells", [])
+					var primary_percent: int = roundi(float(intent.damage) * 100.0 / float(maxi(1, source.attack)))
+					var secondary_percent: int = roundi(float(intent.metadata.get("secondary_damage", intent.damage)) * 100.0 / float(maxi(1, source.attack)))
+					for cell in intent.affected_cells:
+						var percent: int = secondary_percent if secondary_cells.has(cell) else primary_percent
+						canvas.draw_string(ThemeDB.fallback_font, P.cell_center(cell) + Vector2(-11.0, 4.0), "%d%%" % percent, HORIZONTAL_ALIGNMENT_CENTER, 24.0, 8, Color("#fff0bd"))
+			"root_spread", "reversed_sun":
+				if source != null and source.is_alive():
+					draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -34.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 18.0, dim)
+			"thorn_gore", "molt_lunge":
+				if source != null and source.is_alive():
+					draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -30.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 10.0, dim)
+					if intent.action_id == "molt_lunge" and intent.metadata.has("landing_cell"):
+						var landing_cell: Vector2i = intent.metadata["landing_cell"]
+						draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -22.0), P.cell_center(landing_cell), Color("#d9b57a"), 5.0, dim)
+			"root_seed", "hollow_decoy":
+				if source != null and source.is_alive():
+					draw_aim_arc(canvas, P.cell_center(source.cell) + Vector2(0.0, -30.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 4.0, dim)
+			"crown_ward":
+				if source != null and source.is_alive():
+					draw_aim_arc(canvas, P.cell_center(source.cell) + Vector2(0.0, -28.0), P.cell_center(aim_cell), Color("#9bdc8a"), 5.0, dim)
+			"root_consume":
+				if source != null and source.is_alive():
+					draw_aim_arc(canvas, P.cell_center(source.cell) + Vector2(0.0, -28.0), P.cell_center(aim_cell), Color("#b7d88d"), 5.0, dim)
 			"wait":
 				if source != null and source.is_alive():
 					P.draw_polyline_closed(canvas, P.cell_diamond(source.cell, 6.0), Color(P.RING_WAIT.r, P.RING_WAIT.g, P.RING_WAIT.b, dim), 1.5)

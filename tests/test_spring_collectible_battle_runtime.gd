@@ -115,7 +115,11 @@ func _test_summer_collectible_damage_markers_and_multi_target_hooks() -> void:
 	for target in hive_targets:
 		hive._emit_event("damage_applied", hive_user.actor_id, target.actor_id, "skill hit", {"action_id": "sunbeam", "applied": 100})
 	hive._emit_event("skill_resolved", hive_user.actor_id, hive_user.actor_id, "skill=sunbeam", {"action_id": "sunbeam"})
-	_check(hive_targets.all(func(target): return target.health == 4845), "Sunbee Hive adds 55 damage to each of three skill targets")
+	var all_hive_targets_pulsed := true
+	for target in hive_targets:
+		if target.health != 4845:
+			all_hive_targets_pulsed = false
+	_check(all_hive_targets_pulsed, "Sunbee Hive adds 55 damage to each of three skill targets")
 	hive.queue_free()
 
 

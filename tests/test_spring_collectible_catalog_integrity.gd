@@ -1,6 +1,7 @@
 extends "res://tests/framework/test_case.gd"
 
 const CatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
+const SummerRuntimeScript = preload("res://scripts/battle/summer_collectible_battle_runtime.gd")
 
 const EXPECTED_TOTAL := 127
 const EXPECTED_STANDARD := 123
@@ -20,6 +21,7 @@ func _run() -> void:
 	_test_exchange_candidates_respect_pool_and_ownership()
 	_test_exchange_reward_roll_is_valid()
 	_test_summer_entries_are_region_scoped_and_tiered()
+	_test_all_summer_collectible_rules_have_runtime_handlers()
 
 
 func _test_catalog_counts_and_special_visibility() -> void:
@@ -170,6 +172,21 @@ func _test_summer_entries_are_region_scoped_and_tiered() -> void:
 	_check(summer_legendary.filter(func(id): return str(id).begins_with("col_summer_")).size() == 3, "all 3 Summer legendary collectibles enter the Summer legendary gate")
 	_check(not CatalogScript.candidates_for("elite", &"spring").has("col_summer_sun_scythe"), "Summer collectibles never leak into Spring pools")
 	_check(not CatalogScript.candidates_for("event", &"summer").has("col_summer_mushroom_heart") and not CatalogScript.candidates_for("event", &"summer").has("col_summer_thousand_eye_fragment"), "both Summer special collectibles stay out of event and exchange pools")
+
+
+
+func _test_all_summer_collectible_rules_have_runtime_handlers() -> void:
+	var checked := 0
+	for id in CatalogScript.all_ids():
+		var entry: Dictionary = CatalogScript.COLLECTIBLES[id]
+		if str(entry.get("region", "")) != "summer":
+			continue
+		var effect: Dictionary = entry.get("effect", {})
+		var rule := str(effect.get("rule", ""))
+		_check(effect.get("kind", "") == "battle_rule", "%s uses the battle runtime" % id)
+		_check(SummerRuntimeScript.supports_rule(rule), "%s has an explicit Summer runtime handler (%s)" % [id, rule])
+		checked += 1
+	_check(checked == 25, "runtime coverage enumerates all 25 Summer collectibles", str(checked))
 
 
 class _ExchangeRun:

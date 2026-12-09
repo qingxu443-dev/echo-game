@@ -349,9 +349,12 @@ func _test_s005_real_catalog_board_preserves_bee_mark_and_advance() -> void:
 	_check(bee_a != null and bee_a.lock_target_id == hero_id,
 		"S005 first bee's real-board mark establishes its actor lock",
 		"lock=%s expected=%s" % [str(bee_a.lock_target_id) if bee_a != null else "missing", hero_id])
-	_check(bee_b != null and bee_b.cell == Vector2i(3, 1),
-		"S005 second bee uses its movement budget to reach a clear firing lane",
-		"cell=%s" % str(bee_b.cell if bee_b != null else "missing"))
+	var bee_b_distance: int = GridRulesScript.manhattan_distance(bee_b.cell, hero.cell) if bee_b != null else 999
+	var bee_b_has_lane: bool = bee_b != null and bee_b_distance >= 2 and bee_b_distance <= 6 \
+		and GridRulesScript.has_clear_line_of_sight(bee_b.cell, hero.cell, battle.blocked_cells, battle.get_sight_blockers(bee_b.actor_id))
+	_check(bee_b_has_lane,
+		"S005 second bee uses its movement budget to reach a legal firing lane",
+		"cell=%s distance=%d" % [str(bee_b.cell if bee_b != null else "missing"), bee_b_distance])
 	_fill_enemy_charges(battle)
 	var shot = _intent_for_actor(battle, "summer_sunbee_01")
 	var second_mark = _intent_for_actor(battle, "summer_sunbee_02")

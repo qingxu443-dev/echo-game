@@ -434,15 +434,22 @@ static func _on_enemy_defeated(battle, defeated_id: String) -> void:
 static func _on_player_turn_started(battle) -> void:
 	if _owns(battle, "many_branch_crown") and int(battle.ledger.collectible_flags.get("summer_many_branch_crown_count", 0)) < 2:
 		var team := _team(battle)
-		if team.size() >= 3:
-			var close := true
-			for i in range(team.size()):
-				for j in range(i + 1, team.size()):
-					if GridRulesScript.manhattan_distance(team[i].cell, team[j].cell) > 2:
-						close = false
-			if close:
-				_shield_team(battle, 100, "many_branch_crown")
-				battle.ledger.collectible_flags["summer_many_branch_crown_count"] = int(battle.ledger.collectible_flags.get("summer_many_branch_crown_count", 0)) + 1
+		var has_three_close := false
+		for i in range(team.size()):
+			for j in range(i + 1, team.size()):
+				for k in range(j + 1, team.size()):
+					if GridRulesScript.manhattan_distance(team[i].cell, team[j].cell) <= 2 \
+					and GridRulesScript.manhattan_distance(team[i].cell, team[k].cell) <= 2 \
+					and GridRulesScript.manhattan_distance(team[j].cell, team[k].cell) <= 2:
+						has_three_close = true
+						break
+				if has_three_close:
+					break
+			if has_three_close:
+				break
+		if has_three_close:
+			_shield_team(battle, 100, "many_branch_crown")
+			battle.ledger.collectible_flags["summer_many_branch_crown_count"] = int(battle.ledger.collectible_flags.get("summer_many_branch_crown_count", 0)) + 1
 	if _owns(battle, "abundance_core"):
 		battle.ledger.collectible_flags.erase("summer_abundance_attack_turn")
 		battle.ledger.collectible_flags.erase("summer_abundance_heal_turn")

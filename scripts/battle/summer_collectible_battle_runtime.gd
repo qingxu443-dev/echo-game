@@ -365,11 +365,17 @@ static func _on_skill_resolved(battle, actor_id: String, event: Dictionary) -> v
 	var skill_id := str(event.get("action_id", ""))
 	if skill_id.is_empty():
 		skill_id = str(event.get("detail", "")).split(" ")[0].trim_prefix("skill=")
-	var skill_damage_key := "summer_skill_damage:" + actor_id + ":" + skill_id
+	var skill_damage_key: String = "summer_skill_damage:" + actor_id + ":" + skill_id
 	if not bool(battle.ledger.collectible_flags.get(skill_damage_key, false)):
 		return
+	var target_key: String = "summer_skill_targets:" + actor_id + ":" + skill_id
+	var hive_key: String = "summer_hive_targets:" + actor_id + ":" + skill_id
+	if not actor.is_alive():
+		battle.ledger.collectible_flags.erase(skill_damage_key)
+		battle.ledger.collectible_flags.erase(target_key)
+		battle.ledger.collectible_flags.erase(hive_key)
+		return
 	battle.ledger.collectible_flags.erase(skill_damage_key)
-	var target_key := "summer_skill_targets:" + actor_id + ":" + skill_id
 	var skill_targets: Array = battle.ledger.collectible_flags.get(target_key, [])
 	if _owns(battle, "thunder_heart"):
 		var key := "summer_thunder_heart_turn:%d:%s" % [battle.turn_number, actor_id]
@@ -381,7 +387,6 @@ static func _on_skill_resolved(battle, actor_id: String, event: Dictionary) -> v
 				battle.ledger.collectible_flags[key] = true
 				battle.ledger.collectible_flags["summer_thunder_heart_count"] = int(battle.ledger.collectible_flags.get("summer_thunder_heart_count", 0)) + 1
 				_damage(battle, candidates[0], 120, actor_id, "thunder_heart")
-	var hive_key := "summer_hive_targets:" + actor_id + ":" + skill_id
 	if _owns(battle, "sunbee_hive") and int(battle.ledger.collectible_flags.get("summer_sunbee_hive_count", 0)) < 2:
 		var targets: Array = battle.ledger.collectible_flags.get(hive_key, [])
 		if targets.size() >= 3:

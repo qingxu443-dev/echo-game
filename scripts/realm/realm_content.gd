@@ -247,7 +247,7 @@ static func _summer_profile() -> Dictionary:
 		"guaranteed_exchange_event": SUMMER_EXCHANGE_EVENT,
 		"battle_pool": _sorted(EncounterScript.SUMMER_ENCOUNTERS.keys()),
 		"elite_pool": _sorted(EncounterScript.SUMMER_ELITES.keys()),
-		"boss_pool": _sorted(EncounterScript.SUMMER_BOSS_ROTATION),
+		"boss_pool": EncounterScript.SUMMER_BOSS_ROTATION.duplicate(),
 		"event_pool": _event_pool(EventScript.seasonal_events("summer")),
 	}
 

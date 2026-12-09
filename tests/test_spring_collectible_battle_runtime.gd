@@ -41,6 +41,105 @@ func _run() -> void:
 	_test_mirror_tax_reserves_coins_or_nonlethal_health_and_boosts_skill_effects()
 	_test_endless_equation_resolves_three_distinct_tags_once_per_battle()
 	_test_silent_judgment_falls_back_to_weakened_next_attack()
+	_test_summer_collectible_runtime_opening_movement_and_recovery_hooks()
+	_test_summer_collectible_damage_markers_and_multi_target_hooks()
+	_test_summer_boss_fragment_is_live_during_its_own_encounter()
+
+
+
+func _test_summer_collectible_runtime_opening_movement_and_recovery_hooks() -> void:
+	var opening = _new_battle([&"col_summer_molt_charm"])
+	var holder = _add_player(opening, "hero", 800)
+	var ally = _add_player(opening, "ally", 800)
+	opening.active_character_id = holder.actor_id
+	opening._emit_event("battle_started", holder.actor_id, "", "start")
+	_check(holder.shield == 160 and ally.shield == 70, "Molt Charm grants the team 70 shield and its holder another 90")
+	opening.queue_free()
+
+	var moving = _new_battle([&"col_summer_sun_scythe"])
+	var hero = _add_player(moving, "hero", 1000)
+	var enemy = _add_enemy(moving, "enemy", 5000)
+	moving._emit_event("actor_moved", hero.actor_id, "", "step", {"steps": 1})
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(moving, hero, enemy, "basic_attack"), 1.12), "Sun Scythe empowers the next direct hit after movement")
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(moving, hero, enemy, "basic_attack"), 1.0), "Sun Scythe consumes its one-hit bonus")
+	moving.queue_free()
+
+	var still = _new_battle([&"col_summer_mushroom_heart"])
+	var first = _add_player(still, "first", 800)
+	var second = _add_player(still, "second", 900)
+	still.active_character_id = first.actor_id
+	still.turn_number = 1
+	still._emit_event("turn_ended", first.actor_id, "", "turn end")
+	_check(first.health == 840 and second.health == 940, "Mushroom Heart restores 4% max HP to every living teammate after a still turn")
+	_check(first.shield == 80 and second.shield == 80, "Mushroom Heart grants 80 shield to every living teammate")
+	still.queue_free()
+
+	var ripe = _new_battle([&"col_summer_ripe_pit"])
+	var ripe_holder = _add_player(ripe, "hero", 800)
+	var ripe_ally = _add_player(ripe, "ally", 800)
+	ripe.active_character_id = ripe_holder.actor_id
+	ripe._emit_event("battle_victory", "", "", "victory")
+	_check(ripe_holder.health == 860 and ripe_ally.health == 800, "Ripe Pit heals only its surviving holder for 6% max HP")
+	ripe.queue_free()
+
+
+func _test_summer_collectible_damage_markers_and_multi_target_hooks() -> void:
+	var bee = _new_battle([&"col_summer_bee_mark"])
+	var hero = _add_player(bee, "hero", 1000)
+	var marked = _add_enemy(bee, "marked", 5000)
+	bee._emit_event("damage_applied", hero.actor_id, marked.actor_id, "first hit", {"action_id": "hit_one", "applied": 10})
+	bee._emit_event("damage_applied", hero.actor_id, marked.actor_id, "second hit", {"action_id": "hit_two", "applied": 10})
+	_check(marked.health == 4920, "Bee Mark adds 80 true damage to the next hit on its marked target")
+	bee.queue_free()
+
+	var aftershock = _new_battle([&"col_summer_aftershock_shard"])
+	var attacker = _add_player(aftershock, "hero", 1000)
+	var target_a = _add_enemy(aftershock, "enemy_a", 5000)
+	var target_b = _add_enemy(aftershock, "enemy_b", 5000)
+	aftershock._emit_event("damage_applied", attacker.actor_id, target_a.actor_id, "area hit A", {"action_id": "area_one", "applied": 100})
+	aftershock._emit_event("damage_applied", attacker.actor_id, target_b.actor_id, "area hit B", {"action_id": "area_one", "applied": 100})
+	_check(target_a.health == 4935 or target_b.health == 4935, "Aftershock Shard adds 65 damage to another target after a multi-target hit")
+	aftershock.queue_free()
+
+	var parasite = _new_battle([&"col_summer_parasitic_seed"])
+	var source = _add_player(parasite, "hero", 1000)
+	var victim = _add_enemy(parasite, "victim", 5000)
+	for hit in range(3):
+		parasite._emit_event("damage_applied", source.actor_id, victim.actor_id, "repeat hit", {"action_id": "repeat_%d" % hit, "applied": 10})
+	_check(is_equal_approx(float(parasite.ledger.collectible_flags.get("collectible_vulnerability:victim", 0.0)), 0.10), "Parasitic Seed marks a target after the third direct hit")
+	parasite.queue_free()
+
+	var hive = _new_battle([&"col_summer_sunbee_hive"])
+	var hive_user = _add_player(hive, "hero", 1000)
+	var hive_targets = [_add_enemy(hive, "a", 5000), _add_enemy(hive, "b", 5000), _add_enemy(hive, "c", 5000)]
+	for target in hive_targets:
+		hive._emit_event("damage_applied", hive_user.actor_id, target.actor_id, "skill hit", {"action_id": "sunbeam", "applied": 100})
+	hive._emit_event("skill_resolved", hive_user.actor_id, hive_user.actor_id, "skill=sunbeam", {"action_id": "sunbeam"})
+	_check(hive_targets.all(func(target): return target.health == 4845), "Sunbee Hive adds 55 damage to each of three skill targets")
+	hive.queue_free()
+
+
+func _test_summer_boss_fragment_is_live_during_its_own_encounter() -> void:
+	var run = SpringRunScript.begin(80123, false, &"summer")
+	_check(run != null, "Summer run can be created for the special boss")
+	if run == null:
+		return
+	var prepared := BridgeScript.prepare(run, &"boss_thousand_eyes_crown", &"summer_boss_test", BridgeScript.KIND_BOSS)
+	_check(prepared, "the Thousand Eyes boss encounter can be prepared")
+	_check(BridgeScript.pending.get("collectible_ids", []).has("col_summer_thousand_eye_fragment"), "the fragment runtime is temporarily enabled for its own boss fight")
+	_check(not run.has_collectible(&"col_summer_thousand_eye_fragment"), "the boss-exclusive collectible is not permanently granted before victory")
+	BridgeScript.clear_pending()
+
+	var battle = _new_battle([&"col_summer_thousand_eye_fragment"])
+	var hero = _add_player(battle, "hero", 1000)
+	var ally = _add_player(battle, "ally", 1000)
+	var boss = _add_enemy(battle, "boss_thousand_eyes_crown", 10000)
+	battle.active_character_id = hero.actor_id
+	battle.turn_number = 1
+	battle._emit_event("summer_boss_phase_changed", boss.actor_id, "", "phase=2", {"phase": 2})
+	_check(hero.shield == 140 and ally.shield == 140, "Thousand Eyes Fragment grants team shield on a formal boss phase change")
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(battle, hero, boss, "basic_attack"), 1.12), "the fragment empowers the next player turn after the phase transition")
+	battle.queue_free()
 
 
 func _new_battle(collectible_ids: Array[StringName]):

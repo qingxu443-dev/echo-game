@@ -300,7 +300,7 @@ func _test_summer_remaining_control_recovery_and_formation_hooks() -> void:
 	gaze._emit_event("actor_moved", gaze_holder.actor_id, "", "step", {"steps": 1})
 	_check(gaze_holder.shield == 140, "Cicada Coin rewards the first complete team dodge of public attack cells")
 	_check(bool(gaze.ledger.collectible_triggered.get("summer_thousand_gaze", false)), "Thousand Gaze records the completed team dodge")
-	gaze.turn_number = 2
+	gaze.turn_number = 1
 	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(gaze, gaze_holder, gaze_enemy, "basic"), 1.15), "Thousand Gaze increases damage after a complete team dodge", str(gaze.ledger.collectible_flags))
 	gaze.queue_free()
 

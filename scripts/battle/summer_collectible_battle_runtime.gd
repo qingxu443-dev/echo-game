@@ -259,6 +259,8 @@ static func on_event(battle, event: Dictionary) -> void:
 				battle.ledger.collectible_flags.erase(mark_key)
 		"actor_defeated":
 			_on_enemy_defeated(battle, actor_id)
+			_resolve_intent_synergies(battle)
+			_resolve_party_dodge_synergies(battle)
 		"player_turn_started":
 			_on_player_turn_started(battle)
 		"turn_ended":

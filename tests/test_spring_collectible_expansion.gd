@@ -28,6 +28,7 @@ func _run() -> void:
 	_test_key_of_forgetting_spends_pages_only_when_a_hidden_site_exists()
 	_test_route_ledger_pays_once_per_layer_and_survives_save()
 	_test_four_season_thread_heals_only_on_new_dew_kinds()
+	_test_summer_collectible_set_is_25_and_region_locked()
 	_test_reverse_compass_reveals_one_nonspoiler_fact_per_layer()
 
 
@@ -35,10 +36,10 @@ func _run() -> void:
 func _test_full_standard_catalog_is_100_and_all_new_entries_are_pool_eligible() -> void:
 	var standard_count := 0
 	for raw_id in CatalogScript.all_ids():
-		if raw_id in ["col_mushroom_rage", "col_mushroom_war_spirit"]:
+		if str(CatalogScript.COLLECTIBLES[raw_id].get("pool", "any")) == "special":
 			continue
 		standard_count += 1
-	_check(standard_count == 100, "the standard Spring collectible set contains exactly 100 entries", str(standard_count))
+	_check(standard_count == 123, "the merged non-special collectible set contains 123 entries", str(standard_count))
 	var new_ids: Array[String] = [
 		"col_warmth_flask", "col_silent_spur", "col_hunters_lens", "col_broken_mask",
 		"col_last_petals", "col_scout_pin", "col_debt_note", "col_hungry_blade",
@@ -70,6 +71,20 @@ func _test_full_standard_catalog_is_100_and_all_new_entries_are_pool_eligible() 
 		"normal=%d elite=%d boss=%d" % [normal.size(), elite.size(), boss.size()])
 	_check(boss_epic.size() == 25, "the boss epic draw excludes special mushroom collectibles")
 	_check(legendary.size() == 10, "the independent legendary draw contains all ten legendary collectibles")
+
+
+
+func _test_summer_collectible_set_is_25_and_region_locked() -> void:
+	var summer_ids: Array[String] = []
+	for raw_id in CatalogScript.all_ids():
+		if str(CatalogScript.COLLECTIBLES[raw_id].get("region", "")) == "summer":
+			summer_ids.append(raw_id)
+	_check(summer_ids.size() == 25, "Summer contributes exactly 25 exclusive collectibles")
+	var expected_rare := ["col_summer_sun_scythe", "col_summer_cicada_coin", "col_summer_molt_charm", "col_summer_bee_mark", "col_summer_aftershock_shard", "col_summer_vine_finger", "col_summer_ripe_pit", "col_summer_rotleaf_pouch", "col_summer_amber", "col_summer_mantis_bone", "col_summer_mycelium_vial", "col_summer_solar_leaf"]
+	for id in expected_rare:
+		_check(CatalogScript.candidates_for("elite", &"summer").has(id), "%s is in the Summer rare/elite pool" % id)
+	_check(not CatalogScript.candidates_for("elite", &"spring").has("col_summer_sun_scythe"), "Spring elite rewards cannot roll Summer exclusives")
+	_check(CatalogScript.has_collectible(&"col_summer_mushroom_heart") and CatalogScript.has_collectible(&"col_summer_thousand_eye_fragment"), "both Summer special rewards are registered")
 
 
 func _test_debt_note_has_immediate_reward_and_capped_shop_surcharge() -> void:

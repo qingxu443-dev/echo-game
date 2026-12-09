@@ -136,6 +136,8 @@ static func pursuit_path(
 	var dist_map := {start: 0}
 	var directions: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 	var occupied: Dictionary = battle.get_occupied_cells(actor_id)
+	for reserved_cell in reserved_cells:
+		occupied[reserved_cell] = "reserved"
 	var found_cell := start
 	var found := false
 	var best_close_cell := start
@@ -154,7 +156,7 @@ static func pursuit_path(
 			var next: Vector2i = current + direction
 			if not GridRulesScript.is_inside_bounds(next, battle.grid_size):
 				continue
-			if battle.blocked_cells.has(next) or occupied.has(next) or came_from.has(next):
+			if battle.blocked_cells.has(next) or occupied.has(next) or reserved_cells.has(next) or came_from.has(next):
 				continue
 			came_from[next] = current
 			dist_map[next] = int(dist_map[current]) + 1
@@ -302,7 +304,7 @@ static func _find_ranged_detour_path(
 			var nxt: Vector2i = cur + dir
 			if not GridRulesScript.is_inside_bounds(nxt, battle.grid_size):
 				continue
-			if battle.blocked_cells.has(nxt) or occupied.has(nxt) or came_from.has(nxt):
+			if battle.blocked_cells.has(nxt) or occupied.has(nxt) or reserved_cells.has(nxt) or came_from.has(nxt):
 				continue
 			came_from[nxt] = cur
 			distance_from_start[nxt] = int(distance_from_start[cur]) + 1
@@ -338,6 +340,8 @@ static func melee_tactical_path(
 	formation: Dictionary = {}
 ) -> Array[Vector2i]:
 	var occupied: Dictionary = battle.get_occupied_cells(enemy.actor_id)
+	for reserved_cell in reserved_cells:
+		occupied[reserved_cell] = "reserved"
 	var sight_blockers: Dictionary = battle.get_sight_blockers(enemy.actor_id)
 	var form_id: String = str(formation.get("id", ""))
 	var ranged_cells: Array = formation.get("ranged_cells", [])

@@ -286,7 +286,7 @@ func _test_grave_compass_previews_before_commit_and_charges_once() -> void:
 
 func _test_first_expansion_batch_is_registered() -> void:
 	var ids := CatalogScript.all_ids()
-	_check(ids.size() == 102, "the catalogue contains 100 standard collectibles plus two mushroom-special collectibles (updated from the 59-item mainline baseline)", str(ids.size()))
+	_check(ids.size() == 127, "the catalogue contains 123 standard collectibles plus four Spring/Summer special collectibles", str(ids.size()))
 	var counts := {
 		CatalogScript.RARITY_COMMON: 0,
 		CatalogScript.RARITY_RARE: 0,
@@ -300,9 +300,9 @@ func _test_first_expansion_batch_is_registered() -> void:
 		if counts.has(rarity):
 			counts[rarity] += 1
 	_check(counts[CatalogScript.RARITY_COMMON] == 30, "common pool now has 30 entries", str(counts))
-	_check(counts[CatalogScript.RARITY_RARE] == 35, "rare pool contains all 35 registered entries", str(counts))
-	_check(counts[CatalogScript.RARITY_EPIC] == 27, "epic pool includes 25 standard entries plus two mushroom-special entries", str(counts))
-	_check(counts[CatalogScript.RARITY_LEGENDARY] == 10, "all ten legendary entries are registered", str(counts))
+	_check(counts[CatalogScript.RARITY_RARE] == 47, "rare pool contains all 47 registered entries", str(counts))
+	_check(counts[CatalogScript.RARITY_EPIC] == 36, "epic pool includes 35 standard entries plus the special Mushroom Heart", str(counts))
+	_check(counts[CatalogScript.RARITY_LEGENDARY] == 14, "all fourteen legendary entries are registered, including Summer and boss-gated entries", str(counts))
 
 
 func _test_new_common_effects_use_supported_effect_kinds() -> void:

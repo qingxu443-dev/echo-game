@@ -110,7 +110,10 @@ func _test_planning_is_idempotent() -> void:
 func _spawn(archetype: String, hero_cell: Vector2i, enemy_cell: Vector2i):
 	var battle = ControllerScript.new()
 	root.add_child(battle)
-	battle.start_encounter(hero_cell, [enemy_cell], [], [archetype])
+	var enemy_cells: Array[Vector2i] = [enemy_cell]
+	var obstacles: Array[Vector2i] = []
+	var enemy_archetypes: Array[String] = [archetype]
+	battle.start_encounter(hero_cell, enemy_cells, obstacles, enemy_archetypes)
 	battle.beacons.clear()
 	battle.intents = PlannerScript.plan(battle)
 	return battle

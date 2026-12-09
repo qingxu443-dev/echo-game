@@ -118,6 +118,10 @@ static func _party_avoided_all_intents(battle) -> bool:
 	return has_damage_intent
 
 
+static func _resolve_party_dodge_synergies(battle) -> void:
+	_resolve_party_dodge_synergies(battle)
+
+
 static func _resolve_intent_synergies(battle) -> void:
 	if not _finish_enemy_intents(battle):
 		return
@@ -196,6 +200,7 @@ static func on_event(battle, event: Dictionary) -> void:
 					var count := int(battle.ledger.collectible_flags.get("summer_mantis_shadow_count", 0))
 					if count < 2:
 						battle.ledger.collectible_flags["summer_mantis_shadow_ready:" + actor_id] = true
+				_resolve_party_dodge_synergies(battle)
 		"damage_applied":
 			var attacker = battle.actors.get(actor_id)
 			var target = battle.actors.get(target_id)
@@ -234,6 +239,7 @@ static func on_event(battle, event: Dictionary) -> void:
 				# All-canceled intent sets are complete during the player's turn,
 				# so Reversed Sun must award AP before the turn handoff.
 				_resolve_intent_synergies(battle)
+				_resolve_party_dodge_synergies(battle)
 		"enemy_action_resolved", "enemy_action_missed":
 			_resolve_intent_synergies(battle)
 			if _owns(battle, "parasitic_seed"):

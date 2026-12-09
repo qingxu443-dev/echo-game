@@ -246,6 +246,7 @@ func _test_all_summer_encounters_start_real_battles() -> void:
 			continue
 		var battle = ControllerScript.new()
 		root.add_child(battle)
+		var deploy_cells: Array[Vector2i] = []
 		var started: bool = battle.start_encounter(
 			definition.player_cell,
 			definition.enemy_cells,
@@ -255,7 +256,7 @@ func _test_all_summer_encounters_start_real_battles() -> void:
 			definition.ally_cells,
 			definition.chest_items,
 			definition.ward_nodes,
-			[],
+			deploy_cells,
 			false,
 			definition.enemy_stat_multiplier
 		)
@@ -685,10 +686,11 @@ func _start_summer_test_battle(encounter_id: StringName):
 		return null
 	var battle = ControllerScript.new()
 	root.add_child(battle)
+	var deploy_cells: Array[Vector2i] = []
 	var started: bool = battle.start_encounter(
 		definition.player_cell, definition.enemy_cells, definition.obstacles,
 		definition.enemy_archetypes, definition.character_ids, definition.ally_cells,
-		definition.chest_items, definition.ward_nodes, [], false, definition.enemy_stat_multiplier
+		definition.chest_items, definition.ward_nodes, deploy_cells, false, definition.enemy_stat_multiplier
 	)
 	_check(started, "%s starts through the real battle controller" % encounter_id)
 	if not started:

@@ -136,6 +136,13 @@ static func draw(canvas: CanvasItem, run, event_id: StringName, result: Dictiona
 
 	var body: String = CatalogScript.body_of(event_id)
 	canvas.draw_string(font, BODY_POS, body, HORIZONTAL_ALIGNMENT_LEFT, OPTION_WIDTH, 16, P.TEXT_BODY)
+	if event_id == &"mushroom_secret_realm":
+		var exploration: Dictionary = CatalogScript.ensure_mushroom_exploration(run)
+		var visited: Array = exploration.get("visited", [])
+		canvas.draw_string(font, Vector2(OPTION_LEFT, 250.0), "探索行动：%d / 3 · 已调查地点：%d / 3" % [int(exploration.get("actions_left", 3)), visited.size()], HORIZONTAL_ALIGNMENT_LEFT, OPTION_WIDTH, 14, P.GOLD_PALE)
+		if result.is_empty() and not exploration.get("log", []).is_empty():
+			var last_log: Array = exploration.get("log", [])
+			canvas.draw_string(font, Vector2(OPTION_LEFT, 565.0), "最近发现：%s" % str(last_log[last_log.size() - 1]), HORIZONTAL_ALIGNMENT_LEFT, OPTION_WIDTH, 13, P.TEXT_MUTED)
 
 	if result.is_empty():
 		_draw_options(canvas, font, run, event_id)
@@ -152,8 +159,8 @@ static func _draw_options(canvas: CanvasItem, font: Font, run, event_id: StringN
 		canvas.draw_rect(rect, fill, true)
 		canvas.draw_rect(rect, P.BUTTON_BORDER if affordable else P.PANEL_BORDER, false, 1.6)
 		var label_color: Color = P.BUTTON_TEXT if affordable else P.TEXT_DISABLED
-		canvas.draw_string(font, rect.position + Vector2(20.0, 26.0), CatalogScript.option_label(event_id, index), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, label_color)
-		var hint: String = CatalogScript.option_hint(event_id, index)
+		canvas.draw_string(font, rect.position + Vector2(20.0, 26.0), CatalogScript.option_label_for(run, event_id, index), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, label_color)
+		var hint: String = CatalogScript.option_hint_for(run, event_id, index)
 		if not affordable:
 			hint = "（条件不足）" + hint
 		canvas.draw_string(font, rect.position + Vector2(20.0, 48.0), hint, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 40.0, 13, P.TEXT_MUTED)

@@ -87,6 +87,9 @@ func _test_mushroom_secret_has_three_independent_exploration_actions() -> void:
 	_check(state.get("actions_left", 0) == 2 and view.event_result.is_empty(), "the first investigation spends one separate exploration action and keeps the event open")
 	_check(run.has_collectible(&"col_summer_mushroom_heart"), "investigating the sleeping mother grants the unique Mushroom Heart")
 	_check(not CatalogScript.can_afford(run, &"mushroom_secret_realm", 2), "an investigated location cannot be selected twice")
+	var coins_after_mother: int = run.coins
+	map_flow.choose_event_option(view, &"mushroom_secret_realm", 2)
+	_check(run.coins == coins_after_mother and int(state.get("actions_left", 0)) == 2, "reselecting an investigated location cannot spend resources or exploration actions")
 	_check(CatalogScript.option_label_for(run, &"mushroom_secret_realm", 2).begins_with("已调查"), "the event UI marks visited locations")
 	map_flow.choose_event_option(view, &"mushroom_secret_realm", 0)
 	state = run.collectible_state.get("summer_mushroom_exploration", {})

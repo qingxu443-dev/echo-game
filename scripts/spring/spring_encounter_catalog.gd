@@ -339,7 +339,7 @@ static func _enemy_slots(roster: Array[String]) -> Array[Vector2i]:
 	for archetype in roster:
 		if prefers_back_rank(archetype):
 			if back_cursor >= BACK_SLOTS.size():
-				return []
+				return result
 			result.append(BACK_SLOTS[back_cursor])
 			back_cursor += 1
 		else:

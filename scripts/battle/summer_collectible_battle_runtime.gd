@@ -391,8 +391,8 @@ static func _on_player_turn_ended(battle) -> void:
 static func _on_battle_victory(battle) -> void:
 	if not _owns(battle, "ripe_pit") or bool(battle.ledger.collectible_triggered.get("summer_ripe_pit", false)):
 		return
-	var holder = _active_or_healthiest(battle)
-	if holder == null:
+	var holder = battle.actors.get(str(battle.active_character_id))
+	if holder == null or holder.team != "player" or not holder.is_alive():
 		return
 	battle.ledger.collectible_triggered["summer_ripe_pit"] = true
 	_heal(battle, holder, mini(120, roundi(float(holder.max_health) * 0.06)), "ripe_pit")

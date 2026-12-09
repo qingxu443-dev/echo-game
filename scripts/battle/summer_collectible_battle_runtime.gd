@@ -187,8 +187,10 @@ static func on_event(battle, event: Dictionary) -> void:
 				battle.ledger.collectible_flags["summer_moved_turn:" + actor_id] = battle.turn_number
 				if int(event.get("steps", 0)) >= 1 and _owns(battle, "sun_scythe"):
 					var count := int(battle.ledger.collectible_flags.get("summer_sun_scythe_count", 0))
-					if count < 3:
+					var turn_key := "summer_sun_scythe_turn:" + str(battle.turn_number)
+					if count < 3 and not bool(battle.ledger.collectible_flags.get(turn_key, false)):
 						battle.ledger.collectible_flags["summer_sun_scythe_ready:" + actor_id] = true
+						battle.ledger.collectible_flags[turn_key] = true
 				if int(event.get("steps", 0)) >= 2 and _owns(battle, "mantis_shadow"):
 					var count := int(battle.ledger.collectible_flags.get("summer_mantis_shadow_count", 0))
 					if count < 2:
@@ -231,9 +233,12 @@ static func on_event(battle, event: Dictionary) -> void:
 		"enemy_action_resolved", "enemy_action_missed":
 			_resolve_intent_synergies(battle)
 			if _owns(battle, "parasitic_seed"):
+				var mark_key := "summer_parasitic_mark:" + actor_id
+				if bool(battle.ledger.collectible_flags.get(mark_key, false)):
+					battle.ledger.collectible_flags["summer_parasitic_marked_count"] = maxi(0, int(battle.ledger.collectible_flags.get("summer_parasitic_marked_count", 0)) - 1)
 				battle.ledger.collectible_flags.erase("summer_parasitic_hits:" + actor_id)
 				battle.ledger.collectible_flags.erase("collectible_vulnerability:" + actor_id)
-				battle.ledger.collectible_flags.erase("summer_parasitic_mark:" + actor_id)
+				battle.ledger.collectible_flags.erase(mark_key)
 		"actor_defeated":
 			_on_enemy_defeated(battle, actor_id)
 		"player_turn_started":
@@ -258,9 +263,11 @@ static func _track_player_hit(battle, attacker, target, event: Dictionary) -> vo
 			battle.ledger.collectible_flags.erase(target_key)
 		else:
 			var count_key := "summer_bee_mark_count:" + str(turn)
+			var used_key := "summer_bee_mark_used:" + target.actor_id
 			var count := int(battle.ledger.collectible_flags.get(count_key, 0))
-			if count < 3:
+			if count < 3 and not bool(battle.ledger.collectible_flags.get(used_key, false)):
 				battle.ledger.collectible_flags[target_key] = true
+				battle.ledger.collectible_flags[used_key] = true
 				battle.ledger.collectible_flags[count_key] = count + 1
 	# One AoE action touching two enemies creates one follow-up on the lowest-health
 	# other target. Each action can resolve once and each turn is capped at one.
@@ -284,7 +291,7 @@ static func _track_player_hit(battle, attacker, target, event: Dictionary) -> vo
 				battle.ledger.collectible_flags["summer_aftershock_count"] = used_total + 1
 				_damage(battle, candidates[0], 65, attacker.actor_id, "aftershock_shard")
 	# Third direct hit on one target arms a short-lived parasitic vulnerability.
-	if _owns(battle, "parasitic_seed") and not bool(battle.ledger.collectible_flags.get("summer_parasitic_mark:" + target.actor_id, false)):
+	if _owns(battle, "parasitic_seed") and not bool(battle.ledger.collectible_flags.get("summer_parasitic_mark:" + target.actor_id, false)) and not bool(battle.ledger.collectible_flags.get("summer_parasitic_used:" + target.actor_id, false)):
 		var hit_key := "summer_parasitic_hits:" + target.actor_id
 		var hits := int(battle.ledger.collectible_flags.get(hit_key, 0)) + 1
 		battle.ledger.collectible_flags[hit_key] = hits
@@ -292,11 +299,18 @@ static func _track_player_hit(battle, attacker, target, event: Dictionary) -> vo
 			var marked := int(battle.ledger.collectible_flags.get("summer_parasitic_marked_count", 0))
 			if marked < 2:
 				battle.ledger.collectible_flags["summer_parasitic_mark:" + target.actor_id] = true
+				battle.ledger.collectible_flags["summer_parasitic_used:" + target.actor_id] = true
 				battle.ledger.collectible_flags["summer_parasitic_marked_count"] = marked + 1
 				battle.ledger.collectible_flags["collectible_vulnerability:" + target.actor_id] = 0.10
 				_emit(battle, "parasitic_seed", attacker.actor_id, target.actor_id, 10, "vulnerability_mark")
 	# Sunbee Hive counts distinct targets struck by one skill; the skill-resolved
 	# event applies the reward after all individual damage events have arrived.
+	if not action_id.is_empty():
+		var skill_targets_key := "summer_skill_targets:" + attacker.actor_id + ":" + action_id
+		var skill_targets: Array = battle.ledger.collectible_flags.get(skill_targets_key, [])
+		if not skill_targets.has(target.actor_id):
+			skill_targets.append(target.actor_id)
+			battle.ledger.collectible_flags[skill_targets_key] = skill_targets
 	if _owns(battle, "sunbee_hive") and not action_id.is_empty():
 		var hive_key := "summer_hive_targets:" + attacker.actor_id + ":" + action_id
 		var hive_targets: Array = battle.ledger.collectible_flags.get(hive_key, [])
@@ -329,10 +343,13 @@ static func _on_skill_resolved(battle, actor_id: String, event: Dictionary) -> v
 	if not bool(battle.ledger.collectible_flags.get(skill_damage_key, false)):
 		return
 	battle.ledger.collectible_flags.erase(skill_damage_key)
+	var target_key := "summer_skill_targets:" + actor_id + ":" + skill_id
+	var skill_targets: Array = battle.ledger.collectible_flags.get(target_key, [])
 	if _owns(battle, "thunder_heart"):
 		var key := "summer_thunder_heart_turn:%d:%s" % [battle.turn_number, actor_id]
 		if not bool(battle.ledger.collectible_flags.get(key, false)) and int(battle.ledger.collectible_flags.get("summer_thunder_heart_count", 0)) < 3:
 			var candidates := _enemies(battle)
+			candidates = candidates.filter(func(candidate): return not skill_targets.has(candidate.actor_id))
 			candidates.sort_custom(func(a, b): return GridRulesScript.manhattan_distance(actor.cell, a.cell) < GridRulesScript.manhattan_distance(actor.cell, b.cell))
 			if not candidates.is_empty():
 				battle.ledger.collectible_flags[key] = true
@@ -411,8 +428,10 @@ static func _on_player_turn_ended(battle) -> void:
 	var holder_moved := holder != null and int(battle.ledger.collectible_flags.get("summer_moved_turn:" + holder.actor_id, -1)) == battle.turn_number
 	if _owns(battle, "mycelium_vial") and not holder_moved and int(battle.ledger.collectible_flags.get("summer_mycelium_vial_count", 0)) < 2:
 		if holder != null and holder.is_alive():
-			var shield := Shared._grant_shield(battle, holder, 100, "col_summer_mycelium_vial")
+			var total_granted := int(battle.ledger.collectible_flags.get("summer_mycelium_vial_total", 0))
+			var shield := Shared._grant_shield(battle, holder, mini(100, 200 - total_granted), "col_summer_mycelium_vial")
 			if shield > 0:
+				battle.ledger.collectible_flags["summer_mycelium_vial_total"] = total_granted + shield
 				battle.ledger.collectible_flags["summer_mycelium_vial_count"] = int(battle.ledger.collectible_flags.get("summer_mycelium_vial_count", 0)) + 1
 	if not moved:
 		if _owns(battle, "mushroom_heart") and int(battle.ledger.collectible_flags.get("summer_mushroom_heart_count", 0)) < 2:

@@ -29,7 +29,7 @@ static func _is_dot_damage_type(damage_type: String) -> bool:
 
 
 static func _owns(battle, id: String) -> bool:
-	return Shared.owns(battle, StringName("col_" + id))
+	return Shared.owns(battle, StringName("col_summer_" + id))
 
 
 static func _team(battle) -> Array:

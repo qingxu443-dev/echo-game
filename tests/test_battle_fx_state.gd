@@ -28,6 +28,7 @@ func _run() -> void:
 	_test_rectangular_board_projection()
 	_test_enemy_step_prep()
 	_test_banner_text_delegation()
+	_test_summer_lifecycle_events_have_feedback()
 
 
 func _fresh_controller() -> BattleController:
@@ -271,3 +272,52 @@ func _test_rectangular_board_projection() -> void:
 		_check(tiles.size() == 54, "the renderer can visit every logical tile in quadrant %d" % quadrant)
 	Palette.board_grid_size = old_size
 	Palette.camera_quadrant = old_camera
+
+
+func _test_summer_lifecycle_events_have_feedback() -> void:
+	var controller := _fresh_controller()
+	var enemy = null
+	for actor in controller.actors.values():
+		if actor.team == "enemy":
+			enemy = actor
+			break
+	_check(enemy != null, "Summer FX test has an enemy source")
+	if enemy == null:
+		controller.queue_free()
+		return
+	var fx := BattleFxState.new()
+	fx.reset_for_encounter(controller)
+	var status: Array = []
+	var selected: Array = []
+	var handled := [
+		"summer_mycelium_link_expired",
+		"summer_rotbloom_mend",
+		"summer_object_spawn_canceled",
+		"summer_object_expired",
+		"summer_reversed_sun_weakened",
+		"summer_boss_objects_cleared",
+	]
+	controller.beacons[Vector2i(0, 0)] = {
+		"id": "test_expired_summer_root",
+		"kind": "summer_root",
+		"label": "测试根系",
+		"cell": Vector2i(0, 0),
+		"health": 0,
+		"max_health": 500,
+		"blocks_sight": false,
+	}
+	for event_type in handled:
+		var event := {
+			"actor_id": String(enemy.actor_id),
+			"target_id": "test_expired_summer_root" if event_type == "summer_object_expired" else "",
+			"uses": 1,
+			"detail": "test",
+		}
+		var before_popups: int = fx.floating_popups.size()
+		var was_handled: bool = fx.on_event(event_type, event, controller, status, selected)
+		_check(was_handled, "%s has an explicit presentation handler" % event_type)
+		if event_type == "summer_object_expired" or event_type == "summer_reversed_sun_weakened":
+			_check(fx.floating_popups.size() > before_popups, "%s produces visible popup feedback" % event_type)
+		else:
+			_check(not status.is_empty(), "%s produces readable status feedback" % event_type)
+	controller.queue_free()

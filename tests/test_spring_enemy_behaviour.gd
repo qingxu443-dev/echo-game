@@ -50,6 +50,7 @@ func _run() -> void:
 	_test_summer_objects_expire_once_and_release_caps()
 	_test_hollow_molt_requires_decoy_and_telegraphs_landing_area()
 	_test_summer_boss_controller_skill_loops()
+	_test_summer_boss_phase_thresholds_and_objective_destruction()
 	_test_summer_group_pressure_is_visible()
 	_test_s004_two_cicadas_apply_two_real_pulses()
 	_test_s004_real_catalog_board_produces_two_pulse_telegraphs()
@@ -1672,3 +1673,69 @@ func _test_hollow_molt_requires_decoy_and_telegraphs_landing_area() -> void:
 		_check(intent.state == BattleIntentScript.IntentState.RESOLVED, "the shell-anchored lunge resolves through the area resolver")
 		_check(hero.health < before, "the lunge damages a hero standing in the telegraphed landing area")
 	battle.queue_free()
+
+
+## Phase transitions and boss objectives are exercised through the real damage
+## and beacon pipelines, not by writing phase state directly.
+func _test_summer_boss_phase_thresholds_and_objective_destruction() -> void:
+	for archetype in [&"boss_thousand_eyes_crown", &"boss_return_to_root", &"boss_reversed_sun"]:
+		var battle = _begin_summer_boss_fight(archetype)
+		var boss = battle.get_actor(String(archetype) + "_00")
+		var hero = battle.get_defender()
+		_check(boss != null and hero != null, "%s phase test deploys boss and player" % String(archetype))
+		if boss == null or hero == null:
+			battle.queue_free()
+			continue
+		boss.health = floori(float(boss.max_health) * 0.69)
+		battle._apply_damage(boss.actor_id, 1000, hero.actor_id, "test_summer_phase_two", "magical")
+		_check(int(battle.summer_content_state.get("phase", 0)) == 2,
+			"%s enters phase two through the production damage pipeline" % String(archetype))
+		boss.health = floori(float(boss.max_health) * 0.34)
+		battle._apply_damage(boss.actor_id, 1000, hero.actor_id, "test_summer_phase_three", "magical")
+		_check(int(battle.summer_content_state.get("phase", 0)) == 3,
+			"%s enters phase three through the production damage pipeline" % String(archetype))
+		battle.queue_free()
+
+	var roots = _begin_summer_boss_fight(&"boss_return_to_root")
+	var root_boss = roots.get_actor("boss_return_to_root_00")
+	var base_attack: int = int(roots.summer_content_state.get("base_attack", 0))
+	var base_defense: int = int(roots.summer_content_state.get("base_defense", 0))
+	var flower_cell := Vector2i(-1, -1)
+	var rot_cell := Vector2i(-1, -1)
+	for cell in roots.beacons:
+		var node: Dictionary = roots.beacons[cell]
+		if str(node.get("owner_id", "")) != root_boss.actor_id:
+			continue
+		if str(node.get("kind", "")) == "summer_flower_node":
+			flower_cell = cell
+		elif str(node.get("kind", "")) == "summer_rot_node":
+			rot_cell = cell
+	_check(flower_cell.x >= 0 and rot_cell.x >= 0, "root boss exposes both destructible attack and defense nodes")
+	if flower_cell.x >= 0:
+		roots.damage_beacon_at(flower_cell, 700, roots.get_defender().actor_id, "test_destroy_flower")
+		_check(root_boss.attack == base_attack, "destroying the flower node removes its attack bonus")
+	if rot_cell.x >= 0:
+		roots.damage_beacon_at(rot_cell, 700, roots.get_defender().actor_id, "test_destroy_rot")
+		_check(root_boss.defense == base_defense, "destroying the rot node removes its defense bonus")
+	roots.queue_free()
+
+	var reversed = _begin_summer_boss_fight(&"boss_reversed_sun")
+	var reversed_boss = reversed.get_actor("boss_reversed_sun_00")
+	var state: Dictionary = reversed.summer_content_state
+	state["reversed_stacks"] = 2
+	reversed.summer_content_state = state
+	SummerEnemyResolverScript.on_boss_attack_resolved(reversed, reversed_boss, "reversed_sun")
+	SummerEnemyResolverScript.reveal_pending_molt(reversed)
+	var core_cell := Vector2i(-1, -1)
+	for cell in reversed.beacons:
+		var node: Dictionary = reversed.beacons[cell]
+		if str(node.get("kind", "")) == "summer_molt_core" and str(node.get("owner_id", "")) == reversed_boss.actor_id:
+			core_cell = cell
+			break
+	_check(core_cell.x >= 0, "reversed-sun phase transition reveals its destructible molt core")
+	if core_cell.x >= 0:
+		reversed.damage_beacon_at(core_cell, 900, reversed.get_defender().actor_id, "test_destroy_molt_core")
+		_check(bool(reversed.summer_content_state.get("molt_core_permanently_broken", false)),
+			"destroying the molt core permanently records the objective break")
+		_check(reversed_boss.skill_charge == 0, "destroying the molt core interrupts the boss's next charged attack")
+	reversed.queue_free()

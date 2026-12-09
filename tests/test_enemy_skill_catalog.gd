@@ -27,6 +27,7 @@ func _run() -> void:
 	_test_hazard_payloads_carry_kind_and_duration()
 	_test_unknown_action_is_rejected_loudly()
 	_test_elite_executors_cover_the_catalog()
+	_check(EliteSkillsScript.executors()[&"sun_mark"].is_valid(), "Summer sun mark callable remains valid after module extraction")
 
 
 ## 档案里写了什么，表里就必须有什么。这条防止「新敌人用了未注册的招式」。

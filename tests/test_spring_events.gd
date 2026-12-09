@@ -10,6 +10,7 @@ extends "res://tests/framework/test_case.gd"
 ## next shop, and no event can take the run down to zero health.
 
 const CatalogScript = preload("res://scripts/spring/spring_event_catalog.gd")
+const MapFlowScript = preload("res://scripts/spring/spring_map_flow.gd")
 const SpringItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const EncounterCatalogScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
@@ -38,7 +39,7 @@ func _run() -> void:
 	_test_seasonal_event_tables_are_sound()
 	_test_event_draft_uses_live_resolution()
 	_test_summer_event_pool_has_ten_ordinary_and_two_special_nodes()
-	_test_mushroom_secret_pink_route_trades_all_supplies_for_its_unique_core()
+	_test_mushroom_secret_has_three_independent_exploration_actions()
 
 
 
@@ -58,14 +59,25 @@ func _test_summer_event_pool_has_ten_ordinary_and_two_special_nodes() -> void:
 		_check(CatalogScript.option_count(key) >= 3, "%s offers at least three meaningful choices" % event_id)
 
 
-func _test_mushroom_secret_pink_route_trades_all_supplies_for_its_unique_core() -> void:
+func _test_mushroom_secret_has_three_independent_exploration_actions() -> void:
 	var run := SpringRun.begin(7, false, &"summer")
-	run.supplies = 4
-	var result: Dictionary = CatalogScript.resolve(run, &"mushroom_secret_realm", 2)
-	_check(bool(result.get("ok", false)), "the risky pink-spore route resolves")
-	_check(run.supplies == 0, "the pink-spore route consumes all carried supplies")
-	_check(run.has_collectible(&"col_summer_mushroom_heart"), "the route grants the unique Mushroom Heart collectible")
-	_check(str(result.get("log", [])).contains("蘑林的心脏"), "the event log names the special reward")
+	run.supplies = 2
+	var view := _MockEventView.new()
+	view.run = run
+	MapFlowScript.choose_event_option(view, &"mushroom_secret_realm", 2)
+	var state: Dictionary = run.collectible_state.get("summer_mushroom_exploration", {})
+	_check(state.get("actions_left", 0) == 2 and view.event_result.is_empty(), "the first investigation spends one separate exploration action and keeps the event open")
+	_check(run.has_collectible(&"col_summer_mushroom_heart"), "investigating the sleeping mother grants the unique Mushroom Heart")
+	_check(not CatalogScript.can_afford(run, &"mushroom_secret_realm", 2), "an investigated location cannot be selected twice")
+	_check(CatalogScript.option_label_for(run, &"mushroom_secret_realm", 2).begins_with("已调查"), "the event UI marks visited locations")
+	MapFlowScript.choose_event_option(view, &"mushroom_secret_realm", 0)
+	state = run.collectible_state.get("summer_mushroom_exploration", {})
+	_check(state.get("actions_left", 0) == 1 and view.event_result.is_empty(), "the second investigation also leaves the exploration open")
+	MapFlowScript.choose_event_option(view, &"mushroom_secret_realm", 1)
+	state = run.collectible_state.get("summer_mushroom_exploration", {})
+	_check(state.get("actions_left", 0) == 0 and bool(state.get("completed", false)), "the third investigation completes the three-action exploration")
+	_check(not view.event_result.is_empty() and view.event_result.get("log", []).size() >= 3, "the completed exploration shows its accumulated findings")
+	_check(run.event_log.has("mushroom_secret_realm"), "the exploration decisions are persisted in the run event log")
 
 
 func _test_event_draft_uses_live_resolution() -> void:

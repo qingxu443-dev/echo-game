@@ -144,12 +144,11 @@ static func _resolve_intent_synergies(battle) -> void:
 			break
 	if all_canceled and _owns(battle, "reversed_sun") and not bool(battle.ledger.collectible_triggered.get("summer_reversed_sun", false)):
 		var limit: int = battle.ap.temporary_maximum()
-		if battle.ap.current >= limit:
-			return
-		battle.ledger.collectible_triggered["summer_reversed_sun"] = true
-		battle.ap.current += 1
-		battle.ledger.collectible_flags["summer_reversed_sun_turn"] = battle.turn_number
-		_emit(battle, "reversed_sun", "", "", 1, "temporary_ap_and_damage")
+		if battle.ap.current < limit:
+			battle.ledger.collectible_triggered["summer_reversed_sun"] = true
+			battle.ap.current += 1
+			battle.ledger.collectible_flags["summer_reversed_sun_turn"] = battle.turn_number
+			_emit(battle, "reversed_sun", "", "", 1, "temporary_ap_and_damage")
 	_resolve_party_dodge_synergies(battle)
 
 
@@ -248,6 +247,7 @@ static func on_event(battle, event: Dictionary) -> void:
 					battle.ledger.collectible_flags["summer_parasitic_marked_count"] = maxi(0, int(battle.ledger.collectible_flags.get("summer_parasitic_marked_count", 0)) - 1)
 				battle.ledger.collectible_flags.erase("summer_parasitic_hits:" + actor_id)
 				battle.ledger.collectible_flags.erase("collectible_vulnerability:" + actor_id)
+				battle.ledger.collectible_flags.erase("summer_parasitic_vulnerability:" + actor_id)
 				battle.ledger.collectible_flags.erase(mark_key)
 		"actor_defeated":
 			_on_enemy_defeated(battle, actor_id)
@@ -264,7 +264,8 @@ static func on_event(battle, event: Dictionary) -> void:
 static func _track_player_hit(battle, attacker, target, event: Dictionary) -> void:
 	var action_id := str(event.get("action_id", ""))
 	var turn := battle.turn_number
-	if not action_id.is_empty():
+	var track_skill_rules := _owns(battle, "thunder_heart") or _owns(battle, "sunbee_hive")
+	if track_skill_rules and not action_id.is_empty():
 		battle.ledger.collectible_flags["summer_skill_damage:" + attacker.actor_id + ":" + action_id] = true
 	if _owns(battle, "bee_mark"):
 		var target_key := "summer_bee_mark:" + target.actor_id
@@ -313,11 +314,11 @@ static func _track_player_hit(battle, attacker, target, event: Dictionary) -> vo
 				battle.ledger.collectible_flags["summer_parasitic_mark:" + target.actor_id] = true
 				battle.ledger.collectible_flags["summer_parasitic_used:" + target.actor_id] = true
 				battle.ledger.collectible_flags["summer_parasitic_marked_count"] = marked + 1
-				battle.ledger.collectible_flags["collectible_vulnerability:" + target.actor_id] = 0.10
+				battle.ledger.collectible_flags["summer_parasitic_vulnerability:" + target.actor_id] = true
 				_emit(battle, "parasitic_seed", attacker.actor_id, target.actor_id, 10, "vulnerability_mark")
 	# Sunbee Hive counts distinct targets struck by one skill; the skill-resolved
 	# event applies the reward after all individual damage events have arrived.
-	if not action_id.is_empty():
+	if track_skill_rules and not action_id.is_empty():
 		var skill_targets_key := "summer_skill_targets:" + attacker.actor_id + ":" + action_id
 		var skill_targets: Array = battle.ledger.collectible_flags.get(skill_targets_key, [])
 		if not skill_targets.has(target.actor_id):
@@ -367,8 +368,8 @@ static func _on_skill_resolved(battle, actor_id: String, event: Dictionary) -> v
 				battle.ledger.collectible_flags[key] = true
 				battle.ledger.collectible_flags["summer_thunder_heart_count"] = int(battle.ledger.collectible_flags.get("summer_thunder_heart_count", 0)) + 1
 				_damage(battle, candidates[0], 120, actor_id, "thunder_heart")
+	var hive_key := "summer_hive_targets:" + actor_id + ":" + skill_id
 	if _owns(battle, "sunbee_hive") and int(battle.ledger.collectible_flags.get("summer_sunbee_hive_count", 0)) < 2:
-		var hive_key := "summer_hive_targets:" + actor_id + ":" + skill_id
 		var targets: Array = battle.ledger.collectible_flags.get(hive_key, [])
 		if targets.size() >= 3:
 			battle.ledger.collectible_flags["summer_sunbee_hive_count"] = int(battle.ledger.collectible_flags.get("summer_sunbee_hive_count", 0)) + 1
@@ -377,6 +378,8 @@ static func _on_skill_resolved(battle, actor_id: String, event: Dictionary) -> v
 				if target != null and target.is_alive():
 					_damage(battle, target, 55, actor_id, "sunbee_hive")
 			_emit(battle, "sunbee_hive", actor_id, "", targets.size(), "multi_target_pulse")
+	battle.ledger.collectible_flags.erase(target_key)
+	battle.ledger.collectible_flags.erase(hive_key)
 
 
 static func _resolve_abundance(battle) -> void:
@@ -412,6 +415,7 @@ static func _on_enemy_defeated(battle, defeated_id: String) -> void:
 				_emit(battle, "blooming_rotfruit", "", holder.actor_id, healed + shield, "marked_enemy_kill")
 	battle.ledger.collectible_flags.erase("summer_bee_mark:" + defeated_id)
 	battle.ledger.collectible_flags.erase("summer_bee_mark_pending:" + defeated_id)
+	battle.ledger.collectible_flags.erase("summer_parasitic_vulnerability:" + defeated_id)
 
 
 static func _on_player_turn_started(battle) -> void:
@@ -514,6 +518,8 @@ static func outgoing_damage_multiplier(battle, attacker, target, action_id: Stri
 	if attacker == null or target == null or attacker.team != "player" or target.team != "enemy" or action_id.begins_with("collectible:"):
 		return 1.0
 	var multiplier := 1.0
+	if _owns(battle, "parasitic_seed") and bool(battle.ledger.collectible_flags.get("summer_parasitic_vulnerability:" + target.actor_id, false)):
+		multiplier *= 1.10
 	var actor_id := attacker.actor_id
 	if _owns(battle, "sun_scythe") and bool(battle.ledger.collectible_flags.get("summer_sun_scythe_ready:" + actor_id, false)):
 		multiplier *= 1.12

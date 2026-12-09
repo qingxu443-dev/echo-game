@@ -139,7 +139,7 @@ static func _resolve_party_dodge_synergies(battle) -> void:
 static func _resolve_intent_synergies(battle) -> void:
 	if not _finish_enemy_intents(battle):
 		return
-	var all_canceled := not battle.intents.is_empty()
+	var all_canceled: bool = not battle.intents.is_empty()
 	for intent in battle.intents:
 		if int(intent.state) != IntentScript.IntentState.CANCELED:
 			all_canceled = false

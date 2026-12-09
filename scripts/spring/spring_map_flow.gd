@@ -294,6 +294,8 @@ func cancel_summer_exchange_preview(view) -> bool:
 
 
 func choose_event_option(view, event_id: StringName, index: int) -> void:
+	var mushroom_snapshot: Dictionary = view.run.to_dict() if event_id == &"mushroom_secret_realm" else {}
+	var mushroom_place_id: StringName = view.event_place.id if event_id == &"mushroom_secret_realm" and view.event_place != null else &""
 	var result: Dictionary = EventCatalogScript.resolve(view.run, event_id, index)
 	if not bool(result.get("ok", false)):
 		view.status_message = "；".join(result.get("log", []))
@@ -323,7 +325,12 @@ func choose_event_option(view, event_id: StringName, index: int) -> void:
 		view.run.collectible_state["summer_mushroom_exploration"] = state
 		view.run.pending_event = {"place": String(view.event_place.id), "result": view.event_result, "mushroom_exploration": state.duplicate(true)}
 		view.run.event_log[String(event_id)] = {"visited": state.get("visited", []).duplicate(), "actions_left": int(state.get("actions_left", 0)), "log": history.duplicate()}
-		view._save()
+		if not view._save():
+			view.run = SpringRun.from_dict(mushroom_snapshot)
+			view.event_place = view.run.map.node(mushroom_place_id)
+			view.event_open = true
+			view.event_result = {}
+			view.status_message = "蘑林调查存档失败，本次调查已回滚；探索行动与资源均已恢复。"
 		return
 	view.event_result = result
 	view.run.pending_event = {"place": String(view.event_place.id), "result": result}

@@ -166,7 +166,11 @@ static func plan(battle) -> Array:
 				for path_cell in intent.move_path:
 					reserved_cells[path_cell] = true
 			elif intent.action_id == "pursuit" and not intent.affected_cells.is_empty():
-				reserved_cells[intent.affected_cells[intent.affected_cells.size() - 1]] = true
+				# Pursuit stores its route in affected_cells rather than move_path.
+				# Reserve every traversed tile so later actors cannot cut through
+				# an earlier unit's route and displace it from a firing lane.
+				for path_cell in intent.affected_cells:
+					reserved_cells[path_cell] = true
 			if int(enemy.tier) >= 2 and not (target is Dictionary):
 				var combo = TacticalPressureScript.build_boss_combo_intent(battle, enemy, intent, target, threatened_cells)
 				if combo != null:

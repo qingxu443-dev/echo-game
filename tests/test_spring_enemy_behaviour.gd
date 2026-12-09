@@ -144,9 +144,11 @@ func _test_summer_enemies_advance_or_strike() -> void:
 		if enemy != null:
 			checked += 1
 			var distance := GridRulesScript.manhattan_distance(enemy.cell, HERO_CELL)
-			_check(distance < START_DISTANCE or hero.health < start_health,
+			var surviving_hero = battle.get_defender()
+			var took_damage_or_was_downed: bool = surviving_hero == null or surviving_hero.health < start_health
+			_check(distance < START_DISTANCE or took_damage_or_was_downed,
 				"%s closes or attacks within four turns" % archetype,
-				"distance=%d health=%d->%d" % [distance, start_health, hero.health])
+				"distance=%d health=%d->%s" % [distance, start_health, str(surviving_hero.health if surviving_hero != null else 0)])
 		battle.queue_free()
 	_check(checked == SUMMER_ARCHETYPES.size(), "all four summer archetypes are exercised")
 

@@ -79,6 +79,7 @@ func _test_mushroom_secret_has_three_independent_exploration_actions() -> void:
 	_check(not view.event_result.is_empty() and view.event_result.get("log", []).size() >= 3, "the completed exploration shows its accumulated findings")
 	_check(run.event_log.has("mushroom_secret_realm"), "the exploration decisions are persisted in the run event log")
 	var failed_run = SpringRun.begin(8, false, &"summer")
+	CatalogScript.ensure_mushroom_exploration(failed_run)
 	var failed_view := _MockEventView.new()
 	failed_view.run = failed_run
 	failed_view.save_success = false

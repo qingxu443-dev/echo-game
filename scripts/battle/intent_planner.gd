@@ -114,6 +114,7 @@ static func plan(battle) -> Array:
 		var intent = _choose_intent(battle, enemy, target, occupied, claimed_cells, reserved_cells, formation)
 		if intent != null:
 			generated.append(intent)
+			_reserve_actor_lock_corridor(battle, intent, reserved_cells)
 			if intent.action_id not in ["wait", "pursuit", "ward_ally", "ward_stance"]:
 				claimed_cells[intent.target_cell] = true
 				for c in intent.affected_cells:
@@ -260,6 +261,23 @@ static func _choose_intent(battle, enemy, target, occupied: Dictionary, claimed_
 		if fallback_melee != null:
 			return fallback_melee
 	return _wait_intent(battle, enemy)
+
+
+static func _reserve_actor_lock_corridor(battle, intent, reserved_cells: Dictionary) -> void:
+	if intent.action_id not in ["lock_on", "sun_mark", "locked_shot", "sun_pierce"]:
+		return
+	var source = battle.actors.get(intent.source_actor_id)
+	var target = battle.actors.get(intent.target_actor_id)
+	if source == null or target == null:
+		return
+	var delta: Vector2i = target.cell - source.cell
+	if delta.x != 0 and delta.y != 0 and absi(delta.x) != absi(delta.y):
+		return
+	var step := Vector2i(signi(delta.x), signi(delta.y))
+	var cursor: Vector2i = source.cell + step
+	while cursor != target.cell:
+		reserved_cells[cursor] = true
+		cursor += step
 
 
 static func _is_ranged_kit(actions: Array[StringName]) -> bool:

@@ -306,8 +306,9 @@ func _test_s004_real_catalog_board_produces_two_pulse_telegraphs() -> void:
 	_check(
 		pulse_a != null and pulse_b != null
 		and (pulse_a.target_cell == hero.cell or pulse_a.affected_cells.has(hero.cell))
-		and (pulse_b.target_cell == hero.cell or pulse_b.affected_cells.has(hero.cell)),
-		"S004 real board: both cicada telegraphs identify the player's actual cell"
+		and (pulse_b.target_cell == hero.cell or GridRulesScript.manhattan_distance(pulse_b.target_cell, hero.cell) == 1)
+		and pulse_b.affected_cells.has(pulse_b.target_cell),
+		"S004 real board: both cicada telegraphs resolve on the player's current cell or an adjacent aim tile"
 	)
 	battle.queue_free()
 

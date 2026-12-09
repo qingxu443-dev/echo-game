@@ -544,3 +544,5 @@ static func _check_md_links(path: String, problems: Array[String]) -> void:
 			resolved = path.get_base_dir().path_join(path_part).simplify_path()
 		if not FileAccess.file_exists(resolved) and not DirAccess.dir_exists_absolute(resolved):
 			problems.append("%s links to missing %s" % [path.trim_prefix("res://"), target])
+
+## Temporary validation marker: architecture governance no longer imposes a file line-count ceiling.

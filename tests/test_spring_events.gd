@@ -110,6 +110,22 @@ func _test_mushroom_secret_has_three_independent_exploration_actions() -> void:
 	_check(failed_view.run.coins == coins_before and int(restored_state.get("actions_left", 0)) == 3, "a failed save rolls back the exploration action and its resource changes")
 
 
+func _test_unknown_nested_effect_rejects_the_whole_event_option() -> void:
+	var run := SpringRun.begin(901, false, &"summer")
+	var coins_before: int = run.coins
+	var option := {
+		"effects": [
+			{"kind": CatalogScript.EFFECT_COINS, "amount": -30},
+			{"kind": CatalogScript.EFFECT_RISK, "chance": 1.0, "effects": [
+				{"kind": "unknown_effect_typo"},
+			]},
+		],
+	}
+	var result: Dictionary = CatalogScript.resolve_option(run, &"summer_night_market", 0, option)
+	_check(not bool(result.get("ok", false)), "unknown nested event effects reject the entire branch")
+	_check(run.coins == coins_before, "invalid nested effects cannot partially spend player currency")
+
+
 func _test_event_draft_uses_live_resolution() -> void:
 	var id := &"stranded_caravan"
 	var draft: Dictionary = JSON.parse_string(JSON.stringify(CatalogScript.get_event(id)))

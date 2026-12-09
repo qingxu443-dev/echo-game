@@ -44,6 +44,15 @@ const EFFECT_REVEAL_HIDDEN: String = EventDataScript.EFFECT_REVEAL_HIDDEN
 const EFFECT_RISK: String = EventDataScript.EFFECT_RISK
 const EFFECT_NOTHING: String = EventDataScript.EFFECT_NOTHING
 
+## Validate the entire option before mutating resources. Unknown nested risk effects
+## must reject the whole choice instead of partially charging the player.
+const KNOWN_EFFECTS: Array[String] = [
+	EFFECT_COINS, EFFECT_SUPPLIES, EFFECT_PAGES, EFFECT_DEW, EFFECT_HEALTH,
+	EFFECT_SHOP_PRICE, EFFECT_COLLECTIBLE, EFFECT_STAT_COLLECTIBLE, EFFECT_ITEM,
+	EFFECT_BATTLE, EFFECT_REVEAL_HIDDEN, EFFECT_RISK, EFFECT_NOTHING,
+	"mushroom_red_choice", "mushroom_green_choice", "mushroom_pink_choice",
+]
+
 ## 表本身留一个同名转发，调用方（界面、测试）不用改。
 const EVENTS := EventDataScript.EVENTS
 
@@ -157,6 +166,11 @@ static func resolve_option(run, event_id: StringName, index: int, option: Dictio
 	if not _can_afford_option(run, option):
 		result["log"].append("条件不足，无法选择。")
 		return result
+	# Validate all direct and nested effects before spending anything.
+	for effect in option.get("effects", []):
+		if not effect is Dictionary or _has_unknown_effect(effect):
+			result["log"].append("这个选项的效果暂时无法结算，未消耗任何资源。")
+			return result
 
 	var rng := RandomNumberGenerator.new()
 	# Seeded so a replayed choice on the same run rolls the same way.
@@ -379,6 +393,18 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 				log.append("%s。" % note)
 		_:
 			log.append("（未知效果 %s，已跳过）" % kind)
+
+
+## Recursively reject unknown effect kinds, including effects nested in risk rolls.
+static func _has_unknown_effect(effect: Dictionary) -> bool:
+	var kind: String = str(effect.get("kind", ""))
+	if not KNOWN_EFFECTS.has(kind):
+		return true
+	if kind == EFFECT_RISK:
+		for nested in effect.get("effects", []):
+			if not nested is Dictionary or _has_unknown_effect(nested):
+				return true
+	return false
 
 
 ## 随机一件道具。事件给道具时通常不指定具体哪件，让掉落有变化。

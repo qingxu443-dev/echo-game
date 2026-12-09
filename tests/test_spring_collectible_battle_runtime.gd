@@ -167,6 +167,7 @@ func _test_summer_boss_fragment_is_live_during_its_own_encounter() -> void:
 	var boss = _add_enemy(battle, "boss_thousand_eyes_crown", 10000)
 	battle.active_character_id = hero.actor_id
 	battle.turn_number = 1
+	battle.summer_content_state = {"boss_id": boss.actor_id, "boss_archetype": "boss_thousand_eyes_crown"}
 	battle._emit_event("summer_boss_phase_changed", boss.actor_id, "", "phase=2", {"phase": 2})
 	_check(hero.shield == 140 and ally.shield == 140, "Thousand Eyes Fragment grants team shield on a formal boss phase change")
 	battle.turn_number = 2

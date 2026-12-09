@@ -328,6 +328,10 @@ func _test_s005_real_catalog_board_preserves_bee_mark_and_advance() -> void:
 	var hero_id: String = hero.actor_id
 	var bee_a = battle.get_actor("summer_sunbee_01")
 	var bee_b = battle.get_actor("summer_sunbee_02")
+	_check(bee_a != null and bee_b != null, "S005 spawns both expected sun-bee actor ids", "actors=%s" % str(battle.actors.keys()))
+	if bee_a == null or bee_b == null:
+		battle.queue_free()
+		return
 	var mark = _intent_for_actor(battle, "summer_sunbee_01")
 	var advance = _intent_for_actor(battle, "summer_sunbee_02")
 	_check(mark != null and mark.action_id == "sun_mark",
@@ -336,11 +340,13 @@ func _test_s005_real_catalog_board_preserves_bee_mark_and_advance() -> void:
 		"S005 second bee advances instead of waiting outside mark range",
 		"action=%s" % (str(advance.action_id) if advance != null else "no intent"))
 	battle.end_player_turn()
-	_check(bee_a.lock_target_id == hero_id,
+	bee_a = battle.get_actor("summer_sunbee_01")
+	bee_b = battle.get_actor("summer_sunbee_02")
+	_check(bee_a != null and bee_a.lock_target_id == hero_id,
 		"S005 first bee's real-board mark establishes its actor lock")
-	_check(bee_b.cell == Vector2i(3, 1),
+	_check(bee_b != null and bee_b.cell == Vector2i(3, 1),
 		"S005 second bee uses its movement budget to reach a clear firing lane",
-		"cell=%s" % str(bee_b.cell))
+		"cell=%s" % str(bee_b.cell if bee_b != null else "missing"))
 	_fill_enemy_charges(battle)
 	var shot = _intent_for_actor(battle, "summer_sunbee_01")
 	var second_mark = _intent_for_actor(battle, "summer_sunbee_02")

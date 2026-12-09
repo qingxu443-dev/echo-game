@@ -13,8 +13,11 @@ const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_coll
 const DestLeeSkillEffectsScript = preload("res://scripts/battle/dest_lee_skill_effects.gd")
 const IntentResolverScript = preload("res://scripts/battle/intent_resolver.gd")
 const SkillBarViewScript = preload("res://scripts/ui/skill_bar_view.gd")
+const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
+const SummerRuntimeScript = preload("res://scripts/battle/summer_collectible_battle_runtime.gd")
 
 func _run() -> void:
+	_test_all_summer_rules_resolve_region_scoped_ownership()
 	_test_stopped_watch_grants_once_and_respects_temporary_cap()
 	_test_pierced_coin_uses_zero_ap_turn_and_delays_its_cost()
 	_test_battle_bridge_carries_collectible_snapshot()
@@ -48,6 +51,28 @@ func _run() -> void:
 	_test_summer_abundance_and_marked_kill_recovery()
 	_test_summer_molt_mushroom_and_movement_shields()
 
+
+
+
+func _test_all_summer_rules_resolve_region_scoped_ownership() -> void:
+	var summer_ids: Array[StringName] = []
+	for raw_id in CollectibleCatalogScript.all_ids():
+		var entry: Dictionary = CollectibleCatalogScript.COLLECTIBLES.get(raw_id, {})
+		if str(entry.get("region", "")) == "summer":
+			summer_ids.append(StringName(str(raw_id)))
+	var battle = _new_battle(summer_ids)
+	var checked := 0
+	for raw_id in summer_ids:
+		var entry: Dictionary = CollectibleCatalogScript.COLLECTIBLES.get(raw_id, {})
+		var effect: Dictionary = entry.get("effect", {})
+		if str(effect.get("kind", "")) != "battle_rule":
+			continue
+		var rule_id: String = str(effect.get("rule", ""))
+		var lookup_suffix: String = rule_id.trim_prefix("summer_")
+		_check(SummerRuntimeScript._owns(battle, lookup_suffix), "%s resolves its actual region-scoped collectible ID" % raw_id)
+		checked += 1
+	_check(checked == 25, "all 25 Summer battle rules are checked against their registered collectible IDs", str(checked))
+	battle.queue_free()
 
 
 func _test_summer_collectible_runtime_opening_movement_and_recovery_hooks() -> void:

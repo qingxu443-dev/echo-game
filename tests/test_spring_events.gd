@@ -37,6 +37,35 @@ func _run() -> void:
 	_test_false_star_turns_one_hidden_hoard_collectible_into_three_choices()
 	_test_seasonal_event_tables_are_sound()
 	_test_event_draft_uses_live_resolution()
+	_test_summer_event_pool_has_ten_ordinary_and_two_special_nodes()
+	_test_mushroom_secret_pink_route_trades_all_supplies_for_its_unique_core()
+
+
+
+func _test_summer_event_pool_has_ten_ordinary_and_two_special_nodes() -> void:
+	var table := CatalogScript.seasonal_events("summer")
+	_check(table.size() == 12, "Summer registers twelve event definitions")
+	_check(table.has("summer_exchange") and table.has("mushroom_secret_realm"), "both guaranteed special events are registered")
+	var ordinary_count := 0
+	for event_id in table:
+		if str(event_id) not in ["summer_exchange", "mushroom_secret_realm"]:
+			ordinary_count += 1
+	_check(ordinary_count == 10, "the Summer event pool has exactly ten ordinary events", str(ordinary_count))
+	for event_id in table:
+		var key := StringName(str(event_id))
+		if key == &"summer_exchange":
+			continue
+		_check(CatalogScript.option_count(key) >= 3, "%s offers at least three meaningful choices" % event_id)
+
+
+func _test_mushroom_secret_pink_route_trades_all_supplies_for_its_unique_core() -> void:
+	var run := _fresh_run()
+	run.supplies = 4
+	var result: Dictionary = CatalogScript.resolve(run, &"mushroom_secret_realm", 2)
+	_check(bool(result.get("ok", false)), "the risky pink-spore route resolves")
+	_check(run.supplies == 0, "the pink-spore route consumes all carried supplies")
+	_check(run.has_collectible(&"col_summer_mushroom_heart"), "the route grants the unique Mushroom Heart collectible")
+	_check(str(result.get("log", [])).contains("蘑林的心脏"), "the event log names the special reward")
 
 
 func _test_event_draft_uses_live_resolution() -> void:
@@ -406,6 +435,7 @@ func _test_seasonal_event_tables_are_sound() -> void:
 		"winter": CatalogScript.seasonal_events("winter"),
 	}
 	var dew_kinds: Array[String] = ["spring", "summer", "autumn", "winter"]
+	_check(tables["summer"].size() == 12, "Summer has ten ordinary events and two special events", str(tables["summer"].size()))
 	for season in tables:
 		var table: Dictionary = tables[season]
 		_check(table.size() >= 4, "%s has a pool of its own" % season, str(table.size()))

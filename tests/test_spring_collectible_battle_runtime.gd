@@ -46,6 +46,7 @@ func _run() -> void:
 	_test_summer_boss_fragment_is_live_during_its_own_encounter()
 	_test_summer_remaining_control_recovery_and_formation_hooks()
 	_test_summer_abundance_and_marked_kill_recovery()
+	_test_summer_molt_mushroom_and_movement_shields()
 
 
 
@@ -256,7 +257,9 @@ func _test_summer_remaining_control_recovery_and_formation_hooks() -> void:
 	var still_holder = _add_player(still, "hero", 1000)
 	still.active_character_id = still_holder.actor_id
 	still._emit_event("turn_ended", still_holder.actor_id, "", "still turn")
-	_check(still_holder.shield == 100, "Mycelium Vial grants 100 shield when its holder did not move")
+	still.turn_number = 2
+	still._emit_event("turn_ended", still_holder.actor_id, "", "second still turn")
+	_check(still_holder.shield == 200, "Mycelium Vial grants 100 shield twice and respects its 200 total cap")
 	still.queue_free()
 
 	var gaze = _new_battle([&"col_summer_cicada_coin", &"col_summer_thousand_gaze"])
@@ -308,6 +311,38 @@ func _test_summer_abundance_and_marked_kill_recovery() -> void:
 	rotfruit._emit_event("actor_defeated", marked_enemy.actor_id, "", "enemy")
 	_check(rotfruit_holder.health == 850 and rotfruit_holder.shield == 90, "Blooming Rotfruit heals and shields its holder after a marked enemy is defeated")
 	rotfruit.queue_free()
+
+
+
+func _test_summer_molt_mushroom_and_movement_shields() -> void:
+	var molt = _new_battle([&"col_summer_molt_charm"])
+	var holder = _add_player(molt, "hero", 1000)
+	var ally = _add_player(molt, "ally", 1000)
+	molt.active_character_id = holder.actor_id
+	molt._emit_event("battle_started", holder.actor_id, "", "start")
+	_check(holder.shield == 160 and ally.shield == 70, "Molt Charm grants 70 team shield plus 90 extra to its holder")
+	molt.queue_free()
+
+	var heart = _new_battle([&"col_summer_mushroom_heart"])
+	var heart_holder = _add_player(heart, "hero", 800, 1000)
+	var heart_ally = _add_player(heart, "ally", 700, 1000)
+	heart.active_character_id = heart_holder.actor_id
+	heart._emit_event("turn_ended", heart_holder.actor_id, "", "no one moved")
+	_check(heart_holder.health == 840 and heart_ally.health == 740, "Mushroom Heart restores 4% max HP to every living ally when the team stays still")
+	_check(heart_holder.shield == 80 and heart_ally.shield == 80, "Mushroom Heart grants 80 shield to every living ally")
+	heart.queue_free()
+
+	var scythe = _new_battle([&"col_summer_sun_scythe"])
+	var scythe_holder = _add_player(scythe, "hero", 1000)
+	var scythe_enemy = _add_enemy(scythe, "enemy")
+	scythe._emit_event("actor_moved", scythe_holder.actor_id, "", "move", {"steps": 1})
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(scythe, scythe_holder, scythe_enemy, "first_hit"), 1.12), "Sun Scythe boosts the next direct hit after a successful move")
+	scythe._emit_event("actor_moved", scythe_holder.actor_id, "", "move_again", {"steps": 1})
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(scythe, scythe_holder, scythe_enemy, "second_hit"), 1.0), "Sun Scythe can only prime once per player turn")
+	scythe.turn_number = 2
+	scythe._emit_event("actor_moved", scythe_holder.actor_id, "", "next_turn_move", {"steps": 1})
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(scythe, scythe_holder, scythe_enemy, "third_hit"), 1.12), "Sun Scythe can prime again on a later turn")
+	scythe.queue_free()
 
 
 func _new_battle(collectible_ids: Array[StringName]):

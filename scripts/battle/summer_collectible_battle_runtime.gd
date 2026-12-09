@@ -119,7 +119,19 @@ static func _party_avoided_all_intents(battle) -> bool:
 
 
 static func _resolve_party_dodge_synergies(battle) -> void:
-	_resolve_party_dodge_synergies(battle)
+	if not _party_avoided_all_intents(battle):
+		return
+	if _owns(battle, "cicada_coin") and not bool(battle.ledger.collectible_triggered.get("summer_cicada_coin", false)):
+		battle.ledger.collectible_triggered["summer_cicada_coin"] = true
+		var holder = _active_or_healthiest(battle)
+		if holder != null:
+			var granted := Shared._grant_shield(battle, holder, 140, "col_summer_cicada_coin")
+			_emit(battle, "cicada_coin", "", holder.actor_id, granted, "evade_shield")
+	if _owns(battle, "thousand_gaze") and not bool(battle.ledger.collectible_triggered.get("summer_thousand_gaze", false)):
+		battle.ledger.collectible_triggered["summer_thousand_gaze"] = true
+		battle.ledger.collectible_flags["summer_thousand_gaze_from"] = battle.turn_number + 1
+		battle.ledger.collectible_flags["summer_thousand_gaze_until"] = battle.turn_number + 1
+		_emit(battle, "thousand_gaze", "", "", 15, "enemy_vulnerability")
 
 
 static func _resolve_intent_synergies(battle) -> void:
@@ -138,19 +150,7 @@ static func _resolve_intent_synergies(battle) -> void:
 		battle.ap.current += 1
 		battle.ledger.collectible_flags["summer_reversed_sun_turn"] = battle.turn_number
 		_emit(battle, "reversed_sun", "", "", 1, "temporary_ap_and_damage")
-	if not _party_avoided_all_intents(battle):
-		return
-	if _owns(battle, "cicada_coin") and not bool(battle.ledger.collectible_triggered.get("summer_cicada_coin", false)):
-		battle.ledger.collectible_triggered["summer_cicada_coin"] = true
-		var holder = _active_or_healthiest(battle)
-		if holder != null:
-			var granted := Shared._grant_shield(battle, holder, 140, "col_summer_cicada_coin")
-			_emit(battle, "cicada_coin", "", holder.actor_id, granted, "evade_shield")
-	if _owns(battle, "thousand_gaze") and not bool(battle.ledger.collectible_triggered.get("summer_thousand_gaze", false)):
-		battle.ledger.collectible_triggered["summer_thousand_gaze"] = true
-		battle.ledger.collectible_flags["summer_thousand_gaze_from"] = battle.turn_number + 1
-		battle.ledger.collectible_flags["summer_thousand_gaze_until"] = battle.turn_number + 1
-		_emit(battle, "thousand_gaze", "", "", 15, "enemy_vulnerability")
+	_resolve_party_dodge_synergies(battle)
 
 
 static func on_intents_planned(battle) -> void:

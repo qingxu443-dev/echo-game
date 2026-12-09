@@ -285,7 +285,7 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 			var false_star_handled: bool = false
 			if (bool(ctx.get("false_star_active", false)) or bool(ctx.get("unwritten_route_active", false))) and wanted == 1 and not bool(effect.get("consume_one", false)):
 				var candidates: Array[StringName] = []
-				for raw_id in CollectibleCatalogScript.candidates_for("event"):
+				for raw_id in CollectibleCatalogScript.candidates_for("event", run.region_id):
 					var candidate_id: StringName = StringName(raw_id)
 					if not run.has_collectible(candidate_id) and not CollectibleCatalogScript.is_consumable(candidate_id):
 						candidates.append(candidate_id)

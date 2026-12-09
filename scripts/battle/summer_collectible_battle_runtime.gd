@@ -230,6 +230,9 @@ static func on_event(battle, event: Dictionary) -> void:
 				if _owns(battle, "abundance_core"):
 					battle.ledger.collectible_flags["summer_abundance_interrupt_turn"] = battle.turn_number
 				_resolve_abundance(battle)
+				# All-canceled intent sets are complete during the player's turn,
+				# so Reversed Sun must award AP before the turn handoff.
+				_resolve_intent_synergies(battle)
 		"enemy_action_resolved", "enemy_action_missed":
 			_resolve_intent_synergies(battle)
 			if _owns(battle, "parasitic_seed"):

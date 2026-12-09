@@ -155,7 +155,8 @@ static func _option(event_id: StringName, index: int) -> Dictionary:
 static func can_afford(run, event_id: StringName, index: int) -> bool:
 	if event_id == &"mushroom_secret_realm" and index < 3:
 		var state := ensure_mushroom_exploration(run)
-		if int(state.get("actions_left", 0)) <= 0 or (state.get("visited", []) as Array).has(index):
+		var visited: Array = state.get("visited", [])
+		if int(state.get("actions_left", 0)) <= 0 or visited.has(index):
 			return false
 	return _can_afford_option(run, _option(event_id, index))
 
@@ -197,7 +198,7 @@ static func resolve_option(run, event_id: StringName, index: int, option: Dictio
 	if option.is_empty():
 		result["log"].append("这个选项不存在。")
 		return result
-	if not _can_afford_option(run, option):
+	if not _can_afford_option(run, option) or (event_id == &"mushroom_secret_realm" and not can_afford(run, event_id, index)):
 		result["log"].append("条件不足，无法选择。")
 		return result
 	# Validate all direct and nested effects before spending anything.

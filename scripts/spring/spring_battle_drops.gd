@@ -15,7 +15,7 @@ extends RefCounted
 static func roll_reward_choices(run, source: String, count: int, seed_value: int) -> Array[StringName]:
 	var result: Array[StringName] = []
 	var candidates: Array[String] = []
-	for candidate_id in SpringCollectibleCatalog.candidates_for(source):
+	for candidate_id in SpringCollectibleCatalog.candidates_for(source, run.region_id):
 		var candidate := StringName(candidate_id)
 		if SpringCollectibleCatalog.is_consumable(candidate) or not run.has_collectible(candidate):
 			candidates.append(candidate_id)

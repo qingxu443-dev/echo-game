@@ -45,6 +45,7 @@ func _run() -> void:
 	_test_summer_collectible_damage_markers_and_multi_target_hooks()
 	_test_summer_boss_fragment_is_live_during_its_own_encounter()
 	_test_summer_remaining_control_recovery_and_formation_hooks()
+	_test_summer_abundance_and_marked_kill_recovery()
 
 
 
@@ -278,6 +279,30 @@ func _test_summer_remaining_control_recovery_and_formation_hooks() -> void:
 	_check(reversed.ap.current == 2, "Reversed Sun grants one temporary AP when every public intent is canceled")
 	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(reversed, reverse_holder, reverse_enemy, "basic"), 1.18), "Reversed Sun grants its one-turn team damage bonus")
 	reversed.queue_free()
+
+
+
+func _test_summer_abundance_and_marked_kill_recovery() -> void:
+	var abundance = _new_battle([&"col_summer_abundance_core"])
+	var holder = _add_player(abundance, "hero", 800)
+	var enemy = _add_enemy(abundance, "enemy", 5000)
+	abundance.active_character_id = holder.actor_id
+	abundance._emit_event("battle_started", holder.actor_id, "", "start")
+	abundance._emit_event("damage_applied", holder.actor_id, enemy.actor_id, "direct attack", {"action_id": "strike", "applied": 100, "damage_type": "physical"})
+	abundance._emit_event("healing_applied", holder.actor_id, holder.actor_id, "effective heal", {"applied": 50})
+	abundance._emit_event("enemy_skill_interrupted", enemy.actor_id, "", "interrupt")
+	_check(holder.shield == 160, "Abundance Core grants 160 opening shield to its holder's team")
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(abundance, holder, enemy, "followup"), 1.15), "Abundance Core activates after attack, effective healing and interruption in one player turn")
+	abundance.queue_free()
+
+	var rotfruit = _new_battle([&"col_summer_blooming_rotfruit"])
+	var rotfruit_holder = _add_player(rotfruit, "hero", 800)
+	var marked_enemy = _add_enemy(rotfruit, "marked_enemy", 5000)
+	rotfruit.active_character_id = rotfruit_holder.actor_id
+	rotfruit.ledger.collectible_flags["summer_bee_mark:" + marked_enemy.actor_id] = true
+	rotfruit._emit_event("actor_defeated", marked_enemy.actor_id, "", "enemy")
+	_check(rotfruit_holder.health == 850 and rotfruit_holder.shield == 90, "Blooming Rotfruit heals and shields its holder after a marked enemy is defeated")
+	rotfruit.queue_free()
 
 
 func _new_battle(collectible_ids: Array[StringName]):

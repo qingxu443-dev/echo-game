@@ -1526,7 +1526,7 @@ func _test_rotbloom_link_and_heal_loop() -> void:
 		["summer_elite_rotbloom_matriarch", "summer_shellback"]
 	)
 	var matriarch = battle.get_actor("summer_elite_rotbloom_matriarch_00")
-	var ally = battle.get_actor("summer_shellback_00")
+	var ally = battle.get_actor("summer_shellback_01")
 	_check(matriarch != null and ally != null, "rotbloom link test creates the elite and its summer ally")
 	if matriarch == null or ally == null:
 		battle.queue_free()
@@ -1604,7 +1604,7 @@ func _test_rotbloom_wither_recoil() -> void:
 		["summer_elite_rotbloom_matriarch", "summer_shellback"]
 	)
 	var matriarch = battle.get_actor("summer_elite_rotbloom_matriarch_00")
-	var linked = battle.get_actor("summer_shellback_00")
+	var linked = battle.get_actor("summer_shellback_01")
 	_check(matriarch != null and linked != null, "rotbloom recoil test creates a matriarch and linked ally")
 	if matriarch == null or linked == null:
 		battle.queue_free()

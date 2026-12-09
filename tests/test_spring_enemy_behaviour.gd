@@ -253,7 +253,7 @@ func _test_s004_real_catalog_board_produces_two_pulse_telegraphs() -> void:
 		"cells=%s" % str(definition.enemy_cells)
 	)
 
-	# Both cicadas begin seven/six cells from Sevrin, outside thunder_pulse's
+	# Both cicadas begin six cells from Sevrin, outside thunder_pulse's
 	# range. The real first enemy phase is therefore an approach, not an attack.
 	_fill_enemy_charges(battle)
 	var first_a = _intent_for_actor(battle, "summer_cicada_00")

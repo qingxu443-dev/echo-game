@@ -12,6 +12,7 @@ const RARITY_LEGENDARY: String = "传说"
 
 const CatalogBase = preload("res://scripts/spring/spring_collectible_catalog_base.gd")
 const CatalogExpansion = preload("res://scripts/spring/spring_collectible_catalog_expansion.gd")
+const CatalogSummer = preload("res://scripts/spring/spring_collectible_catalog_summer.gd")
 
 ## 两个数据文件的合并视图。只读：目录条目在运行时不应被改写。
 static var COLLECTIBLES: Dictionary = _merged_catalog()
@@ -20,6 +21,7 @@ static var COLLECTIBLES: Dictionary = _merged_catalog()
 static func _merged_catalog() -> Dictionary:
 	var merged: Dictionary = CatalogBase.ENTRIES.duplicate(true)
 	merged.merge(CatalogExpansion.ENTRIES, true)
+	merged.merge(CatalogSummer.ENTRIES, true)
 	return merged
 
 static func all_ids() -> Array[String]:
@@ -61,10 +63,13 @@ static func effect_of(collectible_id: StringName) -> Dictionary:
 	return COLLECTIBLES.get(String(collectible_id), {}).get("effect", {}).duplicate(true)
 
 ## Normal battles draw common items; elites exclude epic; bosses may draw the full pool.
-static func candidates_for(source: String) -> Array[String]:
+static func candidates_for(source: String, region: StringName = &"spring") -> Array[String]:
 	var result: Array[String] = []
 	for key in COLLECTIBLES.keys():
 		var entry: Dictionary = COLLECTIBLES[key]
+		var entry_region: String = str(entry.get("region", ""))
+		if not entry_region.is_empty() and entry_region != String(region):
+			continue
 		var rarity: String = str(entry.get("rarity", RARITY_COMMON))
 		var boss_only: bool = str(entry.get("pool", "any")) == "boss"
 		var special_only: bool = str(entry.get("pool", "any")) == "special"
@@ -120,7 +125,7 @@ static func exchange_owned_candidates(run) -> Array[StringName]:
 static func exchange_reward_candidates(run, surrendered: StringName, target_rarity: String) -> Array[StringName]:
 	var result: Array[StringName] = []
 	var source := "legendary" if target_rarity == RARITY_LEGENDARY else "event"
-	for raw_id in candidates_for(source):
+	for raw_id in candidates_for(source, run.region_id):
 		var id := StringName(raw_id)
 		if id == surrendered or run.has_collectible(id):
 			continue

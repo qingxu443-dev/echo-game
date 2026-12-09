@@ -358,10 +358,12 @@ static func _enemy_slots(roster: Array[String]) -> Array[Vector2i]:
 ## Two obstacles, chosen by the encounter's own id so a resumed fight has the
 ## same cover, and never on a cell an enemy or the hero occupies.
 static func _obstacles_for(encounter_id: StringName, enemy_cells: Array[Vector2i]) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
 	if String(encounter_id) == "S005":
 		# This encounter teaches a mark-then-advance pattern; keep the center firing lane open.
-		return [Vector2i(0, 4), Vector2i(7, 4)]
-	var result: Array[Vector2i] = []
+		result.append(Vector2i(0, 4))
+		result.append(Vector2i(7, 4))
+		return result
 	var taken: Dictionary = {HERO_CELL: true}
 	for cell in enemy_cells:
 		taken[cell] = true

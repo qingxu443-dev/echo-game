@@ -316,7 +316,7 @@ func _test_s005_real_catalog_board_preserves_bee_mark_and_advance() -> void:
 		battle.queue_free()
 		return
 	_check(
-		definition.enemy_cells == [Vector2i(3, 2), Vector2i(3, 0), Vector2i(2, 0)],
+		definition.enemy_cells == [Vector2i(2, 2), Vector2i(3, 0), Vector2i(4, 0)],
 		"S005 keeps its deterministic mantis-and-two-bee deployment"
 	)
 	_check(

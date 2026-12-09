@@ -594,7 +594,7 @@ const SUMMER_EVENTS := {
 	},
 	"mushroom_secret_realm": {
 		"title": "蘑林秘境", "risk": RISK_HIGH,
-		"text": "旅途中，你忽然一阵眩晕。再睁开眼时，四周只剩下高耸入云的巨大蘑菇。三处菌林地点等待调查。这里有 3 点独立探索行动，不消耗战斗 AP；每处只能调查一次，也可以提前撤离。",
+		"text": "蘑林深处有三处可调查地点。你拥有 3 点独立探索行动，与战斗 AP 分离；每处只能调查一次，也可以提前撤离。",
 		"options": [
 			{"label": "调查发光菌环", "hint": "获得 35 花钿；40% 概率受到 60 点伤害", "effects": [
 				{"kind": "mushroom_ring_choice"},

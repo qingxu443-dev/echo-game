@@ -1,3 +1,4 @@
+class_name SummerEliteSkills
 extends RefCounted
 
 ## 夏之境专属技能几何与意图构造。独立于春季精英技能表，供统一 executors 路由。

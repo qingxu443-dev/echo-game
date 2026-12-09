@@ -160,7 +160,11 @@ static func plan(battle) -> Array:
 					if axis >= 0:
 						used_axes[axis] = true
 			if not intent.move_path.is_empty():
-				reserved_cells[intent.move_path[intent.move_path.size() - 1]] = true
+				# Reserve the complete route, not just its landing tile. A later
+				# enemy must not walk through a unit's planned path and block a
+				# telegraphed line or collide with its movement.
+				for path_cell in intent.move_path:
+					reserved_cells[path_cell] = true
 			elif intent.action_id == "pursuit" and not intent.affected_cells.is_empty():
 				reserved_cells[intent.affected_cells[intent.affected_cells.size() - 1]] = true
 			if int(enemy.tier) >= 2 and not (target is Dictionary):
@@ -229,7 +233,8 @@ static func _choose_intent(battle, enemy, target, occupied: Dictionary, claimed_
 		# is gone, or no legal shot can be recovered around cover, do not silently
 		# fall through to a normal attack against a different party member.
 		if lock_target == null or not lock_target.is_alive():
-			enemy.lock_target_id = ""
+			# Planning is read-only: leave lock cleanup to the resolver's
+			# end-of-phase sweep so a second planning pass cannot retarget.
 			return _wait_intent(battle, enemy)
 		if actions.has(&"pursuit") and battle.turn_number > 1:
 			var lock_path: Array[Vector2i] = IntentSupportScript.ranged_reposition_path(battle, enemy, lock_target, 1, 6, true, _move_steps_of(enemy), true, reserved_cells, formation)

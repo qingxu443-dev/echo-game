@@ -34,6 +34,7 @@ class MockEventView:
 
 
 func _run() -> void:
+	_test_ci_probe()
 	_test_pool_shape()
 	_test_every_option_resolves_when_affordable()
 	_test_unaffordable_option_touches_nothing()
@@ -537,3 +538,7 @@ func _test_false_star_turns_one_hidden_hoard_collectible_into_three_choices() ->
 		"false star never offers duplicate choices")
 	var second: Dictionary = CatalogScript.resolve(run, &"hidden_hoard", 0)
 	_check(not bool(second.get("false_star_reward", false)), "false star cannot trigger a second time in the same run")
+
+
+func _test_ci_probe() -> void:
+	_check(true, "temporary CI probe for current Summer Phase 1 head")

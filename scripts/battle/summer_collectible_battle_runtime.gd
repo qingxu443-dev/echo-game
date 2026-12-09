@@ -7,6 +7,7 @@ extends RefCounted
 const Shared = preload("res://scripts/battle/spring_collectible_runtime_shared.gd")
 const HealingPipelineScript = preload("res://scripts/battle/healing_pipeline.gd")
 const IntentScript = preload("res://scripts/battle/battle_intent.gd")
+const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 
 static func _owns(battle, id: String) -> bool:
 	return Shared.owns(battle, StringName("col_" + id))
@@ -85,8 +86,16 @@ static func _party_avoided_all_intents(battle) -> bool:
 			continue
 		has_damage_intent = true
 		for actor in team:
-			if intent.target_actor_id == actor.actor_id or intent.target_cell == actor.cell or intent.affected_cells.has(actor.cell):
-				return false
+			match int(intent.target_mode):
+				IntentScript.TargetMode.ACTOR_LOCKED:
+					if intent.target_actor_id == actor.actor_id:
+						return false
+				IntentScript.TargetMode.TILE_LOCKED:
+					if intent.target_cell == actor.cell:
+						return false
+				IntentScript.TargetMode.AREA_LOCKED:
+					if intent.affected_cells.has(actor.cell):
+						return false
 	return has_damage_intent
 
 
@@ -162,6 +171,7 @@ static func on_event(battle, event: Dictionary) -> void:
 				_track_player_hit(battle, attacker, target, event)
 				if _owns(battle, "abundance_core"):
 					battle.ledger.collectible_flags["summer_abundance_attack_turn"] = battle.turn_number
+					_resolve_abundance(battle)
 			if target != null and target.team == "player" and target.is_alive():
 				_on_player_damaged(battle, target)
 		"skill_resolved":
@@ -171,6 +181,7 @@ static func on_event(battle, event: Dictionary) -> void:
 		"healing_applied":
 			if _owns(battle, "abundance_core") and int(event.get("applied", 0)) > 0:
 				battle.ledger.collectible_flags["summer_abundance_heal_turn"] = battle.turn_number
+				_resolve_abundance(battle)
 		"enemy_skill_interrupted":
 			var interrupted = battle.actors.get(actor_id)
 			if interrupted != null and interrupted.team == "enemy":

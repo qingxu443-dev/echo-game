@@ -356,7 +356,7 @@ func _test_branch_king_root_seed_and_crown_ward() -> void:
 		battle.queue_free()
 		return
 	king.skill_charge = king.skill_charge_max
-	var root_intent = EliteSkillsScript.root_seed(battle, king, hero)
+	var root_intent = SummerEliteSkills.root_seed(battle, king, hero)
 	_check(root_intent != null, "branch king can plan a root seed in range")
 	if root_intent != null:
 		SummerEnemyResolverScript.resolve_special(battle, root_intent)
@@ -375,7 +375,7 @@ func _test_branch_king_root_seed_and_crown_ward() -> void:
 	if ally != null:
 		ally.health = maxi(1, roundi(float(ally.max_health) * 0.5))
 		king.skill_charge = king.skill_charge_max
-		var ward_intent = EliteSkillsScript.crown_ward(battle, king, hero)
+		var ward_intent = SummerEliteSkills.crown_ward(battle, king, hero)
 		_check(ward_intent != null, "branch king can plan a crown ward for a nearby ally")
 		if ward_intent != null:
 			SummerEnemyResolverScript.resolve_special(battle, ward_intent)
@@ -387,7 +387,7 @@ func _test_branch_king_root_seed_and_crown_ward() -> void:
 		if actor.team == "enemy" and actor != king and actor != ally:
 			actor.cell = Vector2i(7, 0)
 	king.skill_charge = king.skill_charge_max
-	var gore_intent = EliteSkillsScript.thorn_gore(battle, king, hero)
+	var gore_intent = SummerEliteSkills.thorn_gore(battle, king, hero)
 	_check(gore_intent != null and gore_intent.move_path.size() == 2, "thorn gore plans its two-step telegraphed charge")
 	_check(gore_intent != null and gore_intent.affected_cells.has(hero.cell), "thorn gore previews the target's orthogonal landing sweep")
 	battle.queue_free()
@@ -406,7 +406,7 @@ func _test_matriarch_links_share_damage_and_heal() -> void:
 		battle.queue_free()
 		return
 	matriarch.skill_charge = matriarch.skill_charge_max
-	var link_intent = EliteSkillsScript.mycelium_link(battle, matriarch, hero)
+	var link_intent = SummerEliteSkills.mycelium_link(battle, matriarch, hero)
 	_check(link_intent != null, "matriarch can plan its link")
 	if link_intent != null:
 		SummerEnemyResolverScript.resolve_special(battle, link_intent)
@@ -429,7 +429,7 @@ func _test_matriarch_links_share_damage_and_heal() -> void:
 		var before_heal: int = linked.health
 		linked.health = maxi(1, linked.health - 200)
 		matriarch.skill_charge = matriarch.skill_charge_max
-		var mend_intent = EliteSkillsScript.rotbloom_mend(battle, matriarch, hero)
+		var mend_intent = SummerEliteSkills.rotbloom_mend(battle, matriarch, hero)
 		_check(mend_intent != null, "matriarch can plan a heal for linked allies")
 		if mend_intent != null:
 			SummerEnemyResolverScript.resolve_special(battle, mend_intent)
@@ -465,7 +465,7 @@ func _test_hollow_decoy_expires_with_a_burst() -> void:
 			actor.cell = Vector2i(7, escort_index)
 			escort_index += 1
 	hollow.skill_charge = hollow.skill_charge_max
-	var decoy_intent = EliteSkillsScript.hollow_decoy(battle, hollow, hero)
+	var decoy_intent = SummerEliteSkills.hollow_decoy(battle, hollow, hero)
 	_check(decoy_intent != null, "hollow molt can plan an empty-shell decoy")
 	if decoy_intent != null:
 		SummerEnemyResolverScript.resolve_special(battle, decoy_intent)
@@ -485,7 +485,7 @@ func _test_hollow_decoy_expires_with_a_burst() -> void:
 		hollow.cell = Vector2i(3, 1)
 		hero.cell = Vector2i(2, 3)
 		hollow.skill_charge = hollow.skill_charge_max
-		var lunge_intent = EliteSkillsScript.molt_lunge(battle, hollow, hero)
+		var lunge_intent = SummerEliteSkills.molt_lunge(battle, hollow, hero)
 		_check(lunge_intent != null and lunge_intent.metadata.get("decoy_id", "") == str(decoy.get("id", "")), "破壳突袭 chooses its own live decoy as the pivot")
 		_check(lunge_intent != null and lunge_intent.move_path.size() <= 3 and lunge_intent.metadata.get("landing_cell", Vector2i(-1, -1)) == Vector2i(3, 3), "破壳突袭 previews a legal three-step-or-shorter landing")
 		if lunge_intent != null:
@@ -497,7 +497,7 @@ func _test_hollow_decoy_expires_with_a_burst() -> void:
 			_check(lunge_intent.state == BattleIntentScript.IntentState.CANCELED and hollow.cell == source_cell, "destroying the decoy before resolution cancels the lunge before movement")
 		# A second shell tests natural expiry independently from manual destruction.
 		hollow.skill_charge = hollow.skill_charge_max
-		var second_decoy_intent = EliteSkillsScript.hollow_decoy(battle, hollow, hero)
+		var second_decoy_intent = SummerEliteSkills.hollow_decoy(battle, hollow, hero)
 		if second_decoy_intent != null:
 			SummerEnemyResolverScript.resolve_special(battle, second_decoy_intent)
 		var live_decoy_cell := Vector2i(-1, -1)
@@ -538,17 +538,17 @@ func _test_summer_boss_nodes_and_phase_changes() -> void:
 					eyes_battle.beacons.erase(cell)
 			hero.cell = eye_boss.cell + Vector2i(0, 4)
 			eye_boss.skill_charge = eye_boss.skill_charge_max
-			var phase_one = EliteSkillsScript.thousand_gaze(eyes_battle, eye_boss, hero)
+			var phase_one = SummerEliteSkills.thousand_gaze(eyes_battle, eye_boss, hero)
 			_check(phase_one != null and phase_one.affected_cells.size() >= 3, "万目花冠 phase one uses one three-cell ray")
 			eye_boss.health = roundi(float(eye_boss.max_health) * 0.60)
 			SummerEnemyResolverScript.on_enemy_hit(eyes_battle, eye_boss)
 			eye_boss.skill_charge = eye_boss.skill_charge_max
-			var phase_two = EliteSkillsScript.thousand_gaze(eyes_battle, eye_boss, hero)
+			var phase_two = SummerEliteSkills.thousand_gaze(eyes_battle, eye_boss, hero)
 			_check(phase_two != null and phase_two.metadata.get("secondary_cells", []).size() > 0, "phase two previews a weaker second ray")
 			eye_boss.health = roundi(float(eye_boss.max_health) * 0.30)
 			SummerEnemyResolverScript.on_enemy_hit(eyes_battle, eye_boss)
 			eye_boss.skill_charge = eye_boss.skill_charge_max
-			var phase_three = EliteSkillsScript.thousand_gaze(eyes_battle, eye_boss, hero)
+			var phase_three = SummerEliteSkills.thousand_gaze(eyes_battle, eye_boss, hero)
 			_check(phase_three != null and phase_three.metadata.get("secondary_cells", []).size() > 0, "phase three previews a cross-shaped gaze")
 			var eye_cells: Array[Vector2i] = []
 			for cell in eyes_battle.beacons:
@@ -557,7 +557,7 @@ func _test_summer_boss_nodes_and_phase_changes() -> void:
 			for cell in eye_cells:
 				eyes_battle.damage_beacon_at(cell, 1000, String(hero.actor_id), "test_eye_break", true)
 			eye_boss.skill_charge = eye_boss.skill_charge_max
-			var weakened_gaze = EliteSkillsScript.thousand_gaze(eyes_battle, eye_boss, hero)
+			var weakened_gaze = SummerEliteSkills.thousand_gaze(eyes_battle, eye_boss, hero)
 			_check(weakened_gaze != null and weakened_gaze.metadata.get("secondary_cells", []).is_empty(), "destroying every eye node reduces the final gaze to one ray")
 		eyes_battle.queue_free()
 
@@ -594,19 +594,19 @@ func _test_summer_boss_nodes_and_phase_changes() -> void:
 				root_boss.health = roundi(float(root_boss.max_health) * 0.50)
 				SummerEnemyResolverScript.on_enemy_hit(root_battle, root_boss)
 				root_boss.skill_charge = root_boss.skill_charge_max
-				var consume_intent = EliteSkillsScript.root_spread(root_battle, root_boss, hero)
+				var consume_intent = SummerEliteSkills.root_spread(root_battle, root_boss, hero)
 				_check(consume_intent != null and consume_intent.action_id == "root_consume", "phase two consumes a defeated escort in the announced area")
 				if consume_intent != null:
 					var before_root_heal: int = root_boss.health
 					SummerEnemyResolverScript.resolve_root_consume(root_battle, consume_intent)
 					_check(root_boss.health > before_root_heal and not root_battle.actors.has(String(corpse.actor_id)), "consuming remains heals the boss and removes the corpse")
 			root_boss.skill_charge = root_boss.skill_charge_max
-			var root_pulse = EliteSkillsScript.root_spread(root_battle, root_boss, hero)
+			var root_pulse = SummerEliteSkills.root_spread(root_battle, root_boss, hero)
 			_check(root_pulse != null and root_pulse.action_id == "root_spread" and root_pulse.damage_type == "magical", "phase two without remains uses the weaker magical pulse")
 			root_boss.health = roundi(float(root_boss.max_health) * 0.30)
 			SummerEnemyResolverScript.on_enemy_hit(root_battle, root_boss)
 			root_boss.skill_charge = root_boss.skill_charge_max
-			var final_roots = EliteSkillsScript.root_spread(root_battle, root_boss, hero)
+			var final_roots = SummerEliteSkills.root_spread(root_battle, root_boss, hero)
 			_check(final_roots != null and final_roots.hazard_kind == "summer_root_rot" and not final_roots.hazard_cells.is_empty(), "phase three previews a temporary root-rot ground hazard")
 			if final_roots != null:
 				IntentResolverScript._area_attack(root_battle, final_roots)
@@ -619,7 +619,7 @@ func _test_summer_boss_nodes_and_phase_changes() -> void:
 			for cell in remaining_nodes:
 				root_battle.damage_beacon_at(cell, 1000, String(hero.actor_id), "test_ecology_break", true)
 			root_boss.skill_charge = root_boss.skill_charge_max
-			var cleared_roots = EliteSkillsScript.root_spread(root_battle, root_boss, hero)
+			var cleared_roots = SummerEliteSkills.root_spread(root_battle, root_boss, hero)
 			_check(cleared_roots != null and cleared_roots.hazard_cells.is_empty(), "destroying all ecology nodes prevents future root-rot tiles")
 		root_battle.queue_free()
 
@@ -634,18 +634,18 @@ func _test_summer_boss_nodes_and_phase_changes() -> void:
 					sun_battle.beacons.erase(cell)
 			hero.cell = sun_boss.cell + Vector2i(0, 4)
 			sun_boss.skill_charge = sun_boss.skill_charge_max
-			var phase_one_sun = EliteSkillsScript.reversed_sun(sun_battle, sun_boss, hero)
+			var phase_one_sun = SummerEliteSkills.reversed_sun(sun_battle, sun_boss, hero)
 			_check(phase_one_sun != null and phase_one_sun.damage_type == "magical" and phase_one_sun.affected_cells.size() >= 3, "逆生之日 phase one uses a magical sun-wheel pattern")
 			var phase_state: Dictionary = sun_battle.summer_content_state
 			phase_state["phase"] = 2
 			sun_battle.summer_content_state = phase_state
 			sun_boss.skill_charge = sun_boss.skill_charge_max
-			var phase_two_sun = EliteSkillsScript.reversed_sun(sun_battle, sun_boss, hero)
+			var phase_two_sun = SummerEliteSkills.reversed_sun(sun_battle, sun_boss, hero)
 			_check(phase_two_sun != null and phase_two_sun.damage_type == "physical" and phase_two_sun.affected_cells.size() == 2, "phase two uses a two-cell physical molt strike")
 			phase_state["phase"] = 3
 			sun_battle.summer_content_state = phase_state
 			sun_boss.skill_charge = sun_boss.skill_charge_max
-			var phase_three_sun = EliteSkillsScript.reversed_sun(sun_battle, sun_boss, hero)
+			var phase_three_sun = SummerEliteSkills.reversed_sun(sun_battle, sun_boss, hero)
 			_check(phase_three_sun != null and phase_three_sun.damage_type == "magical" and phase_three_sun.affected_cells.size() == 3, "phase three uses a three-cell magical eclipse band")
 			phase_state["phase"] = 1
 			sun_battle.summer_content_state = phase_state
@@ -671,12 +671,12 @@ func _test_summer_boss_nodes_and_phase_changes() -> void:
 				_check(not bool(sun_battle.summer_content_state.get("molt_pending", true)), "the enemy phase resolves the announced molt")
 				_check(int(sun_battle.summer_content_state.get("molt_form", 0)) == 1, "the boss advances to its next form without healing or reviving")
 				sun_boss.skill_charge = sun_boss.skill_charge_max
-				var weakened_attack = EliteSkillsScript.reversed_sun(sun_battle, sun_boss, hero)
+				var weakened_attack = SummerEliteSkills.reversed_sun(sun_battle, sun_boss, hero)
 				var state_after_break: Dictionary = sun_battle.summer_content_state
 				state_after_break["molt_core_destroyed"] = false
 				sun_battle.summer_content_state = state_after_break
 				sun_boss.skill_charge = sun_boss.skill_charge_max
-				var normal_attack = EliteSkillsScript.reversed_sun(sun_battle, sun_boss, hero)
+				var normal_attack = SummerEliteSkills.reversed_sun(sun_battle, sun_boss, hero)
 				_check(weakened_attack != null and normal_attack != null and weakened_attack.damage < normal_attack.damage, "breaking the core weakens the next reverse-sun attack by thirty-five percent")
 				for _next_cycle in range(3):
 					SummerEnemyResolverScript.on_boss_attack_resolved(sun_battle, sun_boss, "reversed_sun")

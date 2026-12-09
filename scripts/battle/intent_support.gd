@@ -418,6 +418,8 @@ static func ranged_reposition_path(
 	strict_destination: bool = false
 ) -> Array[Vector2i]:
 	var occupied: Dictionary = battle.get_occupied_cells(enemy.actor_id)
+	for reserved_cell in reserved_cells:
+		occupied[reserved_cell] = "reserved"
 	var sight_blockers: Dictionary = battle.get_sight_blockers(enemy.actor_id)
 	var ideal_dist: int = clampi(min_range + 1, min_range, max_range)
 	var eff_min: int = 2 if require_line else min_range

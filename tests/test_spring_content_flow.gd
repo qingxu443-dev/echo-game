@@ -651,14 +651,15 @@ func _test_the_bag_can_be_paged() -> void:
 	OverlayViewScript.handle_collectible_tap(view, OverlayViewScript.NEXT_PAGE.get_center())
 	_check(view.collectible_page == 1, "next page moves the cursor")
 	_check(OverlayViewScript.visible_ids(view).size() == 8, "the full catalogue remains visible on the second page")
-	view.collectible_page = 15
-	_check(OverlayViewScript.visible_ids(view).size() == 3, "the final page contains the remaining three of 123")
+	view.collectible_page = page_count - 1
+	var expected_last_page_size: int = catalogue_count - (page_count - 1) * 8
+	_check(OverlayViewScript.visible_ids(view).size() == expected_last_page_size, "the final page contains exactly the remaining catalogue entries")
 	OverlayViewScript.handle_collectible_tap(view, OverlayViewScript.NEXT_PAGE.get_center())
-	_check(view.collectible_page == 15, "there is no page after the last one")
+	_check(view.collectible_page == page_count - 1, "there is no page after the last one")
 	OverlayViewScript.handle_collectible_tap(view, OverlayViewScript.PREVIOUS_PAGE.get_center())
-	_check(view.collectible_page == 14, "previous page comes back")
+	_check(view.collectible_page == page_count - 2, "previous page comes back")
 	OverlayViewScript.handle_collectible_tap(view, OverlayViewScript.PREVIOUS_PAGE.get_center())
-	_check(view.collectible_page == 13, "and it stops one page at a time")
+	_check(view.collectible_page == page_count - 3, "and it stops one page at a time")
 	OverlayViewScript.handle_collectible_tap(view, view.COLLECTIBLES_CLOSE.get_center())
 	_check(not view.collectible_open, "closing still works")
 

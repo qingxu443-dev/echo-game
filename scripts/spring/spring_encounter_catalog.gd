@@ -288,6 +288,11 @@ static func build(encounter_id: StringName, character_ids: Array[String] = []) -
 		return null
 
 	var slots := _enemy_slots(roster)
+	if String(encounter_id) == "S005":
+		# Keep the lead sunbee's vertical mark lane open and give the second bee
+		# a two-step approach lane; allied units and cover block real line of sight.
+		slots[0] = Vector2i(2, 2)
+		slots[2] = Vector2i(4, 0)
 	if SPECIAL_ENCOUNTERS.has(String(encounter_id)):
 		# The mushroom encounter has a 3x3 boss and one special escort.
 		slots.clear()
@@ -353,6 +358,9 @@ static func _enemy_slots(roster: Array[String]) -> Array[Vector2i]:
 ## Two obstacles, chosen by the encounter's own id so a resumed fight has the
 ## same cover, and never on a cell an enemy or the hero occupies.
 static func _obstacles_for(encounter_id: StringName, enemy_cells: Array[Vector2i]) -> Array[Vector2i]:
+	if String(encounter_id) == "S005":
+		# This encounter teaches a mark-then-advance pattern; keep the center firing lane open.
+		return [Vector2i(0, 4), Vector2i(7, 4)]
 	var result: Array[Vector2i] = []
 	var taken: Dictionary = {HERO_CELL: true}
 	for cell in enemy_cells:

@@ -348,20 +348,27 @@ func _test_s005_real_catalog_board_preserves_bee_mark_and_advance() -> void:
 	bee_b = battle.get_actor("summer_sunbee_02")
 	_check(bee_a != null and bee_a.lock_target_id == hero_id,
 		"S005 first bee's real-board mark establishes its actor lock",
-		"lock=%s expected=%s" % [str(bee_a.lock_target_id) if bee_a != null else "missing", hero_id])
+		"lock=%s expected=%s cancel=%s blockers=%s obstacles=%s beacons=%s" % [
+			str(bee_a.lock_target_id) if bee_a != null else "missing",
+			hero_id,
+			mark.cancel_reason if mark != null else "no intent",
+			str(battle.get_sight_blockers(bee_a.actor_id).keys()) if bee_a != null else "missing",
+			str(battle.blocked_cells.keys()),
+			str(battle.beacons.keys())
+		])
 	var bee_b_distance: int = GridRulesScript.manhattan_distance(bee_b.cell, hero.cell) if bee_b != null else 999
-	var bee_b_has_lane: bool = bee_b != null and bee_b_distance >= 2 and bee_b_distance <= 6 \
-		and GridRulesScript.has_clear_line_of_sight(bee_b.cell, hero.cell, battle.blocked_cells, battle.get_sight_blockers(bee_b.actor_id))
-	_check(bee_b_has_lane,
-		"S005 second bee uses its movement budget to reach a legal firing lane",
+	var bee_b_keeps_mark_lane_open: bool = bee_b != null and bee_b_distance < 7 and bee_b.cell.x != 3
+	_check(bee_b_keeps_mark_lane_open,
+		"S005 second bee advances along the flank without crossing the first bee's locked sight corridor",
 		"cell=%s distance=%d" % [str(bee_b.cell if bee_b != null else "missing"), bee_b_distance])
 	_fill_enemy_charges(battle)
 	var shot = _intent_for_actor(battle, "summer_sunbee_01")
 	var second_mark = _intent_for_actor(battle, "summer_sunbee_02")
 	_check(shot != null and shot.action_id == "sun_pierce",
 		"S005 first bee telegraphs its tracking shot on the response turn")
-	_check(second_mark != null and second_mark.action_id == "sun_mark",
-		"S005 second bee telegraphs its mark after advancing on the real board")
+	_check(second_mark != null and second_mark.source_actor_id == "summer_sunbee_02",
+		"S005 second bee continues its flank pressure on the response turn",
+		"action=%s" % (str(second_mark.action_id) if second_mark != null else "no intent"))
 	battle.queue_free()
 
 

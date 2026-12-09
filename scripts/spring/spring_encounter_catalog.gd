@@ -359,8 +359,9 @@ static func _enemy_slots(roster: Array[String]) -> Array[Vector2i]:
 ## same cover, and never on a cell an enemy or the hero occupies.
 static func _obstacles_for(encounter_id: StringName, enemy_cells: Array[Vector2i]) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
-	if String(encounter_id) == "S005":
-		# This encounter teaches a mark-then-advance pattern; keep the center firing lane open.
+	if String(encounter_id) in ["S004", "S005"]:
+		# S004 teaches a paired cicada pulse and S005 a mark-then-advance pattern.
+		# Both need the center firing lane to remain open after the first approach.
 		result.append(Vector2i(0, 4))
 		result.append(Vector2i(7, 4))
 		return result

@@ -248,8 +248,8 @@ func _test_s004_real_catalog_board_produces_two_pulse_telegraphs() -> void:
 		"obstacles=%s" % str(definition.obstacles)
 	)
 	_check(
-		definition.enemy_cells == [Vector2i(3, 0), Vector2i(2, 0), Vector2i(4, 0)],
-		"S004 keeps its deterministic back-rank deployment slots",
+		definition.enemy_cells == [Vector2i(3, 0), Vector2i(2, 1), Vector2i(4, 0)],
+		"S004 keeps its deterministic lead-and-flank deployment slots",
 		"cells=%s" % str(definition.enemy_cells)
 	)
 

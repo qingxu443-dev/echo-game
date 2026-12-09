@@ -113,7 +113,8 @@ func _spawn(archetype: String, hero_cell: Vector2i, enemy_cell: Vector2i):
 	var enemy_cells: Array[Vector2i] = [enemy_cell]
 	var obstacles: Array[Vector2i] = []
 	var enemy_archetypes: Array[String] = [archetype]
-	battle.start_encounter(hero_cell, enemy_cells, obstacles, enemy_archetypes)
+	var started: bool = battle.start_encounter(hero_cell, enemy_cells, obstacles, enemy_archetypes)
+	_check(started, "%s one-on-one summer test encounter starts" % archetype)
 	battle.beacons.clear()
 	battle.intents = PlannerScript.plan(battle)
 	return battle
@@ -129,6 +130,10 @@ func _test_summer_enemies_advance_or_strike() -> void:
 	for archetype in SUMMER_ARCHETYPES:
 		var battle = _spawn(archetype, HERO_CELL, ENEMY_CELL)
 		var hero = battle.get_defender()
+		if hero == null:
+			_check(false, "%s test encounter exposes a living player defender" % archetype)
+			battle.queue_free()
+			continue
 		var start_health: int = hero.health
 		for turn in range(4):
 			if battle.phase == battle.BattlePhase.FINISHED:

@@ -18,6 +18,7 @@ static func configure_boss(battle) -> void:
 		return
 	var state: Dictionary = {
 		"boss_id": String(boss.actor_id),
+		"boss_archetype": String(boss.archetype),
 		"phase": 1,
 		"mycelium_links": {},
 		"rotbloom_heals": {},

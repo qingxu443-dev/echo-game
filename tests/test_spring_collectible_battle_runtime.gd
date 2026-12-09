@@ -148,7 +148,7 @@ func _test_summer_collectible_damage_markers_and_multi_target_hooks() -> void:
 	hive._emit_event("skill_resolved", hive_user.actor_id, hive_user.actor_id, "skill=sunbeam", {"action_id": "sunbeam"})
 	var all_hive_targets_pulsed := true
 	for target in hive_targets:
-		if target.health != 4845:
+		if target.health != 4945:
 			all_hive_targets_pulsed = false
 	_check(all_hive_targets_pulsed, "Sunbee Hive adds 55 damage to each of three skill targets")
 	hive.queue_free()
@@ -238,7 +238,7 @@ func _test_summer_remaining_control_recovery_and_formation_hooks() -> void:
 	var low_ally = _add_player(low, "ally", 700, 1000)
 	var low_enemy = _add_enemy(low, "enemy")
 	low._emit_event("damage_applied", low_enemy.actor_id, low_holder.actor_id, "threshold hit", {"applied": 100, "action_id": "threshold"})
-	_check(low_holder.health == 370 and low_holder.shield == 180, "Reverse Molt Cocoon restores 12% max HP and grants 180 shield below 30%")
+	_check(low_holder.health == 370 and low_holder.shield == 290, "Reverse Molt Cocoon restores 12% max HP and grants 180 shield alongside Amber's 110 team shield")
 	_check(low_ally.shield == 110, "Summer Amber grants 110 shield to the whole team below 35% HP")
 	low.queue_free()
 
@@ -273,10 +273,11 @@ func _test_summer_remaining_control_recovery_and_formation_hooks() -> void:
 
 	var thunder = _new_battle([&"col_summer_thunder_heart"])
 	var thunder_user = _add_player(thunder, "hero", 1000)
-	var thunder_enemy = _add_enemy(thunder, "enemy", 5000)
+	var thunder_enemy = _add_enemy(thunder, "skill_target", 5000)
+	var thunder_other = _add_enemy(thunder, "other_enemy", 5000)
 	thunder._emit_event("damage_applied", thunder_user.actor_id, thunder_enemy.actor_id, "skill hit", {"action_id": "storm_skill", "applied": 50})
 	thunder._emit_event("skill_resolved", thunder_user.actor_id, thunder_user.actor_id, "skill=storm_skill", {"action_id": "storm_skill"})
-	_check(thunder_enemy.health == 4880, "Thunder Heart adds 120 damage after a damaging skill")
+	_check(thunder_other.health == 4880, "Thunder Heart adds 120 damage to the nearest other legal enemy after a damaging skill")
 	thunder.queue_free()
 
 	var still = _new_battle([&"col_summer_mycelium_vial"])
@@ -295,10 +296,12 @@ func _test_summer_remaining_control_recovery_and_formation_hooks() -> void:
 	gaze.active_character_id = gaze_holder.actor_id
 	var safe_intent = BattleIntentScript.new("safe_intent", gaze_enemy.actor_id, "aimed_shot", BattleIntentScript.TargetMode.TILE_LOCKED, "", Vector2i(7, 7), [Vector2i(7, 7)], 100, 0)
 	gaze.intents.append(safe_intent)
+	_check(SummerRuntimeScript._party_avoided_all_intents(gaze), "the test party is outside every active damage intent")
 	gaze._emit_event("actor_moved", gaze_holder.actor_id, "", "step", {"steps": 1})
 	_check(gaze_holder.shield == 140, "Cicada Coin rewards the first complete team dodge of public attack cells")
+	_check(bool(gaze.ledger.collectible_triggered.get("summer_thousand_gaze", false)), "Thousand Gaze records the completed team dodge")
 	gaze.turn_number = 2
-	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(gaze, gaze_holder, gaze_enemy, "basic"), 1.15), "Thousand Gaze increases damage after a complete team dodge")
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(gaze, gaze_holder, gaze_enemy, "basic"), 1.15), "Thousand Gaze increases damage after a complete team dodge", str(gaze.ledger.collectible_flags))
 	gaze.queue_free()
 
 	var reversed = _new_battle([&"col_summer_reversed_sun"])

@@ -285,6 +285,7 @@ func _test_all_summer_elite_and_boss_encounters_start_real_battles() -> void:
 			continue
 		var battle = ControllerScript.new()
 		root.add_child(battle)
+		var deploy_cells: Array[Vector2i] = []
 		var started: bool = battle.start_encounter(
 			definition.player_cell,
 			definition.enemy_cells,
@@ -294,7 +295,7 @@ func _test_all_summer_elite_and_boss_encounters_start_real_battles() -> void:
 			definition.ally_cells,
 			definition.chest_items,
 			definition.ward_nodes,
-			[],
+			deploy_cells,
 			false,
 			definition.enemy_stat_multiplier
 		)

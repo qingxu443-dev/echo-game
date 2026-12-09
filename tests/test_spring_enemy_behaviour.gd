@@ -243,6 +243,11 @@ func _test_s004_real_catalog_board_produces_two_pulse_telegraphs() -> void:
 		"S004 chest placement leaves the center cicada an exit from the back rank"
 	)
 	_check(
+		definition.obstacles == [Vector2i(0, 4), Vector2i(7, 4)],
+		"S004 side obstacles preserve the center firing lane for both cicadas",
+		"obstacles=%s" % str(definition.obstacles)
+	)
+	_check(
 		definition.enemy_cells == [Vector2i(3, 0), Vector2i(2, 0), Vector2i(4, 0)],
 		"S004 keeps its deterministic back-rank deployment slots",
 		"cells=%s" % str(definition.enemy_cells)

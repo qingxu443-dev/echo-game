@@ -268,15 +268,17 @@ static func _track_player_hit(battle, attacker, target, event: Dictionary) -> vo
 		battle.ledger.collectible_flags["summer_skill_damage:" + attacker.actor_id + ":" + action_id] = true
 	if _owns(battle, "bee_mark"):
 		var target_key := "summer_bee_mark:" + target.actor_id
-		if bool(battle.ledger.collectible_flags.get(target_key, false)):
+		var pending_key := "summer_bee_mark_pending:" + target.actor_id
+		if bool(battle.ledger.collectible_flags.get(pending_key, false)):
 			_damage(battle, target, 80, attacker.actor_id, "bee_mark")
-			battle.ledger.collectible_flags.erase(target_key)
-		else:
+			battle.ledger.collectible_flags.erase(pending_key)
+		elif not bool(battle.ledger.collectible_flags.get(target_key, false)):
 			var count_key := "summer_bee_mark_count:" + str(turn)
 			var used_key := "summer_bee_mark_used:" + target.actor_id
 			var count := int(battle.ledger.collectible_flags.get(count_key, 0))
 			if count < 3 and not bool(battle.ledger.collectible_flags.get(used_key, false)):
 				battle.ledger.collectible_flags[target_key] = true
+				battle.ledger.collectible_flags[pending_key] = true
 				battle.ledger.collectible_flags[used_key] = true
 				battle.ledger.collectible_flags[count_key] = count + 1
 	# One AoE action touching two enemies creates one follow-up on the lowest-health
@@ -408,6 +410,8 @@ static func _on_enemy_defeated(battle, defeated_id: String) -> void:
 				var shield := Shared._grant_shield(battle, holder, 90, "col_summer_blooming_rotfruit")
 				battle.ledger.collectible_flags["summer_blooming_rotfruit_count"] = int(battle.ledger.collectible_flags.get("summer_blooming_rotfruit_count", 0)) + 1
 				_emit(battle, "blooming_rotfruit", "", holder.actor_id, healed + shield, "marked_enemy_kill")
+	battle.ledger.collectible_flags.erase("summer_bee_mark:" + defeated_id)
+	battle.ledger.collectible_flags.erase("summer_bee_mark_pending:" + defeated_id)
 
 
 static func _on_player_turn_started(battle) -> void:

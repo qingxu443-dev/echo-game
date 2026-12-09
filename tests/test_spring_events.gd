@@ -40,6 +40,7 @@ func _run() -> void:
 	_test_event_draft_uses_live_resolution()
 	_test_summer_event_pool_has_ten_ordinary_and_two_special_nodes()
 	_test_mushroom_secret_has_three_independent_exploration_actions()
+	_test_unknown_nested_effect_rejects_the_whole_event_option()
 
 
 

@@ -16,6 +16,22 @@ const EncounterCatalogScript = preload("res://scripts/spring/spring_encounter_ca
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const DraftValidation = preload("res://tools/draft_event_validation.gd")
 
+class MockEventPlace:
+	extends RefCounted
+	var id: StringName = &"mushroom_test_place"
+
+
+class MockEventView:
+	extends RefCounted
+	var run
+	var event_place = MockEventPlace.new()
+	var event_result: Dictionary = {}
+	var status_message: String = ""
+	var save_success: bool = true
+	func _save() -> bool:
+		return save_success
+
+
 
 func _run() -> void:
 	_test_pool_shape()
@@ -63,29 +79,30 @@ func _test_summer_event_pool_has_ten_ordinary_and_two_special_nodes() -> void:
 func _test_mushroom_secret_has_three_independent_exploration_actions() -> void:
 	var run := SpringRun.begin(7, false, &"summer")
 	run.supplies = 2
-	var view := _MockEventView.new()
+	var view := MockEventView.new()
 	view.run = run
-	MapFlowScript.choose_event_option(view, &"mushroom_secret_realm", 2)
+	var map_flow = MapFlowScript.new()
+	map_flow.choose_event_option(view, &"mushroom_secret_realm", 2)
 	var state: Dictionary = run.collectible_state.get("summer_mushroom_exploration", {})
 	_check(state.get("actions_left", 0) == 2 and view.event_result.is_empty(), "the first investigation spends one separate exploration action and keeps the event open")
 	_check(run.has_collectible(&"col_summer_mushroom_heart"), "investigating the sleeping mother grants the unique Mushroom Heart")
 	_check(not CatalogScript.can_afford(run, &"mushroom_secret_realm", 2), "an investigated location cannot be selected twice")
 	_check(CatalogScript.option_label_for(run, &"mushroom_secret_realm", 2).begins_with("已调查"), "the event UI marks visited locations")
-	MapFlowScript.choose_event_option(view, &"mushroom_secret_realm", 0)
+	map_flow.choose_event_option(view, &"mushroom_secret_realm", 0)
 	state = run.collectible_state.get("summer_mushroom_exploration", {})
 	_check(state.get("actions_left", 0) == 1 and view.event_result.is_empty(), "the second investigation also leaves the exploration open")
-	MapFlowScript.choose_event_option(view, &"mushroom_secret_realm", 1)
+	map_flow.choose_event_option(view, &"mushroom_secret_realm", 1)
 	state = run.collectible_state.get("summer_mushroom_exploration", {})
 	_check(state.get("actions_left", 0) == 0 and bool(state.get("completed", false)), "the third investigation completes the three-action exploration")
 	_check(not view.event_result.is_empty() and view.event_result.get("log", []).size() >= 3, "the completed exploration shows its accumulated findings")
 	_check(run.event_log.has("mushroom_secret_realm"), "the exploration decisions are persisted in the run event log")
 	var failed_run = SpringRun.begin(8, false, &"summer")
 	CatalogScript.ensure_mushroom_exploration(failed_run)
-	var failed_view := _MockEventView.new()
+	var failed_view := MockEventView.new()
 	failed_view.run = failed_run
 	failed_view.save_success = false
 	var coins_before: int = failed_run.coins
-	MapFlowScript.choose_event_option(failed_view, &"mushroom_secret_realm", 0)
+	map_flow.choose_event_option(failed_view, &"mushroom_secret_realm", 0)
 	var restored_state: Dictionary = failed_view.run.collectible_state.get("summer_mushroom_exploration", {})
 	_check(failed_view.run.coins == coins_before and int(restored_state.get("actions_left", 0)) == 3, "a failed save rolls back the exploration action and its resource changes")
 

@@ -275,12 +275,21 @@ func _test_s004_real_catalog_board_produces_two_pulse_telegraphs() -> void:
 	_fill_enemy_charges(battle)
 	var pulse_a = _intent_for_actor(battle, "summer_cicada_00")
 	var pulse_b = _intent_for_actor(battle, "summer_cicada_01")
+	var second_debug: String = "a=%s b=%s hero=%s obstacles=%s beacons=%s sight_a=%s sight_b=%s" % [
+		str(battle.get_actor("summer_cicada_00").cell),
+		str(battle.get_actor("summer_cicada_01").cell),
+		str(battle.get_defender().cell),
+		str(battle.blocked_cells.keys()),
+		str(battle.beacons.keys()),
+		str(battle.get_sight_blockers("summer_cicada_00").keys()),
+		str(battle.get_sight_blockers("summer_cicada_01").keys()),
+	]
 	_check(pulse_a != null and pulse_a.action_id in ["thunder_pulse", "echo_bolt"],
 		"S004 real board: first cicada produces an offensive telegraph after approaching",
-		"action=%s" % (str(pulse_a.action_id) if pulse_a != null else "no intent"))
+		"action=%s %s" % [str(pulse_a.action_id) if pulse_a != null else "no intent", second_debug])
 	_check(pulse_b != null and pulse_b.action_id in ["thunder_pulse", "echo_bolt"],
 		"S004 real board: second cicada produces an offensive telegraph",
-		"action=%s" % (str(pulse_b.action_id) if pulse_b != null else "no intent"))
+		"action=%s %s" % [str(pulse_b.action_id) if pulse_b != null else "no intent", second_debug])
 	var hero = battle.get_defender()
 	_check(
 		pulse_a != null and pulse_b != null

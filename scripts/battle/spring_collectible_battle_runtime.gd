@@ -301,7 +301,9 @@ static func _outgoing_extras(battle, attacker, target, action_id: String) -> Arr
 			battle.ledger.collectible_flags["hunters_lens_actions"] = actions
 			battle.ledger.collectible_flags["hunters_lens_count:%d" % battle.turn_number] = int(battle.ledger.collectible_flags.get("hunters_lens_count:%d" % battle.turn_number, 0)) + 1
 			extras.append({"extra": 0.12, "cap": int(OUTGOING_DAMAGE_CAPS[&"col_hunters_lens"])})
-	multiplier *= SummerRuntime.outgoing_damage_multiplier(battle, attacker, target, action_id)
+	var summer_multiplier: float = SummerRuntime.outgoing_damage_multiplier(battle, attacker, target, action_id)
+	if summer_multiplier > 1.0:
+		extras.append({"extra": summer_multiplier - 1.0, "cap": 0})
 	if Shared.owns(battle, &"col_burning_contract") and Shared._has_damage_over_time(battle, target.actor_id):
 		var cost_key: String = "burning_contract_turn:%d" % battle.turn_number
 		if int(battle.ledger.collectible_flags.get(cost_key, 0)) == 0:

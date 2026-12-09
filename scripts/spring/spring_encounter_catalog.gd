@@ -288,6 +288,10 @@ static func build(encounter_id: StringName, character_ids: Array[String] = []) -
 		return null
 
 	var slots := _enemy_slots(roster)
+	if String(encounter_id) == "S004" and slots.size() >= 2:
+		# The second cicada approaches on the left flank and reaches echo-bolt
+		# range on turn two without crossing the lead cicada's center route.
+		slots[1] = Vector2i(2, 1)
 	if String(encounter_id) == "S005":
 		# Keep the lead sunbee's vertical mark lane open and give the second bee
 		# a two-step approach lane; allied units and cover block real line of sight.

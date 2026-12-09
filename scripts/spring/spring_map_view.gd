@@ -457,6 +457,10 @@ func _open_event(place: SpringPlace) -> void:
 		return
 	event_place = place
 	event_result = {}
+	if event_id == &"mushroom_secret_realm":
+		var exploration: Dictionary = EventCatalogScript.ensure_mushroom_exploration(run)
+		if bool(exploration.get("completed", false)):
+			event_result = {"ok": true, "log": exploration.get("log", []).duplicate()}
 	event_open = true
 
 func _event_id_for(place: SpringPlace) -> StringName:

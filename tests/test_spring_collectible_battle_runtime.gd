@@ -44,6 +44,7 @@ func _run() -> void:
 	_test_summer_collectible_runtime_opening_movement_and_recovery_hooks()
 	_test_summer_collectible_damage_markers_and_multi_target_hooks()
 	_test_summer_boss_fragment_is_live_during_its_own_encounter()
+	_test_summer_remaining_control_recovery_and_formation_hooks()
 
 
 
@@ -144,6 +145,117 @@ func _test_summer_boss_fragment_is_live_during_its_own_encounter() -> void:
 	_check(hero.shield == 140 and ally.shield == 140, "Thousand Eyes Fragment grants team shield on a formal boss phase change")
 	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(battle, hero, boss, "basic_attack"), 1.12), "the fragment empowers the next player turn after the phase transition")
 	battle.queue_free()
+
+
+
+func _test_summer_remaining_control_recovery_and_formation_hooks() -> void:
+	var slow = _new_battle([&"col_summer_vine_finger"])
+	var slow_target = _add_player(slow, "hero", 1000)
+	var slow_enemy = _add_enemy(slow, "enemy")
+	slow._emit_event("enemy_skill_interrupted", slow_enemy.actor_id, "", "interrupted")
+	var move_intent = BattleIntentScript.new("slow_intent", slow_enemy.actor_id, "basic_melee", BattleIntentScript.TargetMode.ACTOR_LOCKED, slow_target.actor_id, slow_target.cell, [slow_target.cell], 100, 0)
+	move_intent.move_path = [Vector2i(2, 0), Vector2i(3, 0)]
+	slow.intents.append(move_intent)
+	CollectibleBattleRuntimeScript.on_intents_planned(slow)
+	_check(move_intent.move_path.size() == 1, "Vine Finger removes one cell from the interrupted enemy's next telegraphed move")
+	slow.queue_free()
+
+	var thread = _new_battle([&"col_summer_thousand_thread_net"])
+	var thread_target = _add_player(thread, "hero", 1000)
+	var elite = _add_enemy(thread, "elite")
+	elite.tier = 1
+	var other = _add_enemy(thread, "other")
+	thread._emit_event("enemy_skill_interrupted", elite.actor_id, "", "elite interrupted")
+	var net_reduction := CollectibleBattleRuntimeScript.incoming_flat_reduction(thread, thread_target, other, 1000, "physical")
+	_check(net_reduction == 100, "Thousand Thread Net weakens another enemy's next direct hit by 10%")
+	_check(not thread.ledger.collectible_flags.has("summer_thread_net_ready:" + other.actor_id), "the other enemy's attack reduction is consumed once")
+	thread.queue_free()
+
+	var rotleaf = _new_battle([&"col_summer_rotleaf_pouch"])
+	var rotleaf_target = _add_player(rotleaf, "hero", 1000)
+	var boss = _add_enemy(rotleaf, "elite_boss")
+	boss.tier = 2
+	var rotleaf_reduction := CollectibleBattleRuntimeScript.incoming_flat_reduction(rotleaf, rotleaf_target, boss, 1000, "physical")
+	_check(rotleaf_reduction == 120, "Rotleaf Pouch reduces the first elite/boss hit by 12%")
+	_check(bool(rotleaf.ledger.collectible_triggered.get("summer_rotleaf_pouch", false)), "Rotleaf Pouch spends its battle trigger on the real hit")
+	rotleaf.queue_free()
+
+	var low = _new_battle([&"col_summer_amber", &"col_summer_reverse_molt_cocoon"])
+	var low_holder = _add_player(low, "hero", 250, 1000)
+	var low_ally = _add_player(low, "ally", 700, 1000)
+	var low_enemy = _add_enemy(low, "enemy")
+	low._emit_event("damage_applied", low_enemy.actor_id, low_holder.actor_id, "threshold hit", {"applied": 100, "action_id": "threshold"})
+	_check(low_holder.health == 370 and low_holder.shield == 180, "Reverse Molt Cocoon restores 12% max HP and grants 180 shield below 30%")
+	_check(low_ally.shield == 110, "Summer Amber grants 110 shield to the whole team below 35% HP")
+	low.queue_free()
+
+	var bone = _new_battle([&"col_summer_mantis_bone"])
+	var bone_holder = _add_player(bone, "hero", 1000)
+	var bone_enemy = _add_enemy(bone, "ordinary")
+	bone_enemy.tier = 0
+	bone._emit_event("actor_defeated", bone_enemy.actor_id, "", "enemy")
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(bone, bone_holder, _add_enemy(bone, "next"), "basic"), 1.10), "Mantis Bone grants one 10% hunt stack after a normal enemy is defeated")
+	bone.queue_free()
+
+	var shadow = _new_battle([&"col_summer_mantis_shadow", &"col_summer_solar_leaf"])
+	var shadow_holder = _add_player(shadow, "hero", 1000)
+	var shadow_enemy = _add_enemy(shadow, "enemy")
+	shadow.turn_number = 1
+	shadow._emit_event("actor_moved", shadow_holder.actor_id, "", "dash", {"steps": 2})
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(shadow, shadow_holder, shadow_enemy, "basic"), 1.22 * 1.07), "Mantis Shadow and Solar Leaf combine their first-two-turn damage bonuses")
+	shadow.queue_free()
+
+	var formation = _new_battle([&"col_summer_many_branch_crown"])
+	var a = _add_player(formation, "a", 1000)
+	var b = _add_player(formation, "b", 1000)
+	var d = _add_player(formation, "d", 1000)
+	a.cell = Vector2i(0, 0)
+	b.cell = Vector2i(1, 0)
+	d.cell = Vector2i(1, 1)
+	formation._emit_event("player_turn_started", a.actor_id, "", "turn start")
+	_check(a.shield == 100 and b.shield == 100 and d.shield == 100, "Many-Branch Crown rewards a tight three-member formation")
+	formation.queue_free()
+
+	var thunder = _new_battle([&"col_summer_thunder_heart"])
+	var thunder_user = _add_player(thunder, "hero", 1000)
+	var thunder_enemy = _add_enemy(thunder, "enemy", 5000)
+	thunder._emit_event("damage_applied", thunder_user.actor_id, thunder_enemy.actor_id, "skill hit", {"action_id": "storm_skill", "applied": 50})
+	thunder._emit_event("skill_resolved", thunder_user.actor_id, thunder_user.actor_id, "skill=storm_skill", {"action_id": "storm_skill"})
+	_check(thunder_enemy.health == 4880, "Thunder Heart adds 120 damage after a damaging skill")
+	thunder.queue_free()
+
+	var still = _new_battle([&"col_summer_mycelium_vial"])
+	var still_holder = _add_player(still, "hero", 1000)
+	still.active_character_id = still_holder.actor_id
+	still._emit_event("turn_ended", still_holder.actor_id, "", "still turn")
+	_check(still_holder.shield == 100, "Mycelium Vial grants 100 shield when its holder did not move")
+	still.queue_free()
+
+	var gaze = _new_battle([&"col_summer_cicada_coin", &"col_summer_thousand_gaze"])
+	var gaze_holder = _add_player(gaze, "hero", 1000)
+	var gaze_ally = _add_player(gaze, "ally", 1000)
+	var gaze_enemy = _add_enemy(gaze, "enemy")
+	gaze.active_character_id = gaze_holder.actor_id
+	var safe_intent = BattleIntentScript.new("safe_intent", gaze_enemy.actor_id, "aimed_shot", BattleIntentScript.TargetMode.TILE_LOCKED, "", Vector2i(7, 7), [Vector2i(7, 7)], 100, 0)
+	safe_intent.mark_resolved()
+	gaze.intents.append(safe_intent)
+	gaze._emit_event("enemy_action_resolved", gaze_enemy.actor_id, "", "missed space")
+	_check(gaze_holder.shield == 140, "Cicada Coin rewards the first complete team dodge of public attack cells")
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(gaze, gaze_holder, gaze_enemy, "basic"), 1.15), "Thousand Gaze increases damage after a complete team dodge")
+	gaze.queue_free()
+
+	var reversed = _new_battle([&"col_summer_reversed_sun"])
+	var reverse_holder = _add_player(reversed, "hero", 1000)
+	var reverse_enemy = _add_enemy(reversed, "enemy")
+	reversed.active_character_id = reverse_holder.actor_id
+	reversed.ap.current = 1
+	var canceled_intent = BattleIntentScript.new("cancelled", reverse_enemy.actor_id, "charged_strike", BattleIntentScript.TargetMode.ACTOR_LOCKED, reverse_holder.actor_id, reverse_holder.cell, [reverse_holder.cell], 100, 0)
+	canceled_intent.cancel("test_cancel")
+	reversed.intents.append(canceled_intent)
+	reversed._emit_event("enemy_action_missed", reverse_enemy.actor_id, "", "all intents canceled")
+	_check(reversed.ap.current == 2, "Reversed Sun grants one temporary AP when every public intent is canceled")
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(reversed, reverse_holder, reverse_enemy, "basic"), 1.18), "Reversed Sun grants its one-turn team damage bonus")
+	reversed.queue_free()
 
 
 func _new_battle(collectible_ids: Array[StringName]):

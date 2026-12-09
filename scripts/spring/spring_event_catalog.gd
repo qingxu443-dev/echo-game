@@ -51,6 +51,7 @@ const KNOWN_EFFECTS: Array[String] = [
 	EFFECT_SHOP_PRICE, EFFECT_COLLECTIBLE, EFFECT_STAT_COLLECTIBLE, EFFECT_ITEM,
 	EFFECT_BATTLE, EFFECT_REVEAL_HIDDEN, EFFECT_RISK, EFFECT_NOTHING,
 	"mushroom_red_choice", "mushroom_green_choice", "mushroom_pink_choice",
+	"mushroom_ring_choice", "mushroom_root_choice", "mushroom_mother_choice",
 ]
 
 ## 表本身留一个同名转发，调用方（界面、测试）不用改。
@@ -110,6 +111,34 @@ static func option_hint(event_id: StringName, index: int) -> String:
 	var option: Dictionary = _option(event_id, index)
 	return str(option.get("hint", ""))
 
+static func ensure_mushroom_exploration(run) -> Dictionary:
+	var state: Dictionary = run.collectible_state.get("summer_mushroom_exploration", {})
+	if state.is_empty():
+		state = {"actions_left": 3, "visited": [], "log": [], "completed": false}
+		run.collectible_state["summer_mushroom_exploration"] = state
+	return state
+
+
+static func option_label_for(run, event_id: StringName, index: int) -> String:
+	var label := option_label(event_id, index)
+	if event_id != &"mushroom_secret_realm" or index >= 3:
+		return label
+	var state := ensure_mushroom_exploration(run)
+	var visited: Array = state.get("visited", [])
+	return "已调查 · " + label if visited.has(index) else label
+
+
+static func option_hint_for(run, event_id: StringName, index: int) -> String:
+	var hint := option_hint(event_id, index)
+	if event_id != &"mushroom_secret_realm":
+		return hint
+	var state := ensure_mushroom_exploration(run)
+	if index < 3 and (state.get("visited", []) as Array).has(index):
+		return "此处已经调查，不能重复进入。"
+	if index < 3:
+		return "%s · 剩余探索行动 %d/3" % [hint, int(state.get("actions_left", 3))]
+	return "%s · 剩余探索行动 %d/3" % [hint, int(state.get("actions_left", 3))]
+
 
 static func _option(event_id: StringName, index: int) -> Dictionary:
 	var entry: Dictionary = get_event(event_id)
@@ -123,6 +152,10 @@ static func _option(event_id: StringName, index: int) -> Dictionary:
 ## player cannot pay for, because a greyed-out "pay 20 花钿" with 12 花钿 in hand
 ## reads as a bug rather than a rule.
 static func can_afford(run, event_id: StringName, index: int) -> bool:
+	if event_id == &"mushroom_secret_realm" and index < 3:
+		var state := ensure_mushroom_exploration(run)
+		if int(state.get("actions_left", 0)) <= 0 or (state.get("visited", []) as Array).has(index):
+			return false
 	return _can_afford_option(run, _option(event_id, index))
 
 
@@ -236,6 +269,29 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 				else:
 					run.add_coins(30)
 					log.append("普通藏品已收集齐全，折合 30 花钿。")
+		"mushroom_ring_choice":
+			run.add_coins(35)
+			log.append("在发光菌环收集到 35 花钿。")
+			if rng.randf() < 0.40:
+				_apply(run, {"kind": EFFECT_HEALTH, "amount": -60}, rng, log, ctx)
+				log.append("孢子突然爆裂，菌粉灼伤了队伍。")
+		"mushroom_root_choice":
+			_apply(run, {"kind": EFFECT_PAGES, "amount": 2}, rng, log, ctx)
+			if rng.randf() < 0.30:
+				_apply(run, {"kind": EFFECT_SUPPLIES, "amount": -1}, rng, log, ctx)
+				log.append("空心树根里爬出寄生虫，吞走 1 份补给。")
+		"mushroom_mother_choice":
+			_apply(run, {"kind": EFFECT_SUPPLIES, "amount": -2}, rng, log, ctx)
+			var heart_id: StringName = &"col_summer_mushroom_heart"
+			if run.grant_collectible(heart_id):
+				log.append("沉睡菌母苏醒，凝出特殊藏品「蘑林的心脏」。")
+				log.append(run.collectible_acquisition_note(heart_id))
+			else:
+				run.add_coins(60)
+				log.append("蘑林的心脏已在行囊中，菌母留下 60 花钿。")
+			if rng.randf() < 0.35:
+				_apply(run, {"kind": EFFECT_HEALTH, "amount": -120}, rng, log, ctx)
+				log.append("菌母苏醒时震落孢囊，队伍受到反噬。")
 		"mushroom_pink_choice":
 			var lost_supplies: int = run.supplies
 			run.supplies = 0

@@ -308,7 +308,7 @@ static func build(encounter_id: StringName, character_ids: Array[String] = []) -
 	definition.tactical_hint_zh = str(entry.get("hint", _default_hint(encounter_id)))
 	definition.player_cell = HERO_CELL
 	definition.character_ids = party
-	definition.ally_cells = []
+	definition.ally_cells.clear()
 	if party.size() >= 2:
 		definition.ally_cells.append(Vector2i(2, 6))
 	if party.size() >= 3:
@@ -323,7 +323,7 @@ static func build(encounter_id: StringName, character_ids: Array[String] = []) -
 	# Empty chest_items keeps the existing random-loot behaviour. §12 makes the
 	# chest's presence probabilistic and leaves the probability open, so nothing
 	# here pins a chest count.
-	definition.chest_items = []
+	definition.chest_items.clear()
 	# §15.2: only 千枝神将 brings the 春之结界 nodes with it.
 	definition.ward_nodes = int(entry.get("ward_nodes", 0))
 	definition.enemy_stat_multiplier = float(entry.get("enemy_stat_multiplier", 1.0))

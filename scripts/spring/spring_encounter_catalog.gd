@@ -392,6 +392,8 @@ static func all_ids() -> Array[String]:
 		ids.append(String(key))
 	for key in BOSSES.keys():
 		ids.append(String(key))
+	for key in SUMMER_ENCOUNTERS.keys():
+		ids.append(String(key))
 	for key in SUMMER_ELITES.keys():
 		ids.append(String(key))
 	for key in SUMMER_BOSSES.keys():

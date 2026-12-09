@@ -1385,7 +1385,7 @@ func _test_summer_boss_controller_skill_loops() -> void:
 		_check(_summer_owned_node_count(eyes, eye_boss.actor_id, "summer_eye_node") == 3, "thousand-eyes deploys all three eye nodes")
 		_move_summer_boss_target_into_range(eyes, eye_boss)
 		eye_boss.skill_charge = eye_boss.skill_charge_max
-		var gaze = EliteSkillsScript.thousand_gaze(eyes, eye_boss, eyes.get_defender())
+		var gaze = SummerEliteSkills.thousand_gaze(eyes, eye_boss, eyes.get_defender())
 		_check(gaze != null and gaze.action_id == "thousand_gaze", "thousand-eyes planner produces its dedicated gaze intent")
 		if gaze != null:
 			_check(gaze.target_mode == BattleIntentScript.TargetMode.AREA_LOCKED and not gaze.affected_cells.is_empty(), "gaze telegraph locks a visible area")
@@ -1410,7 +1410,7 @@ func _test_summer_boss_controller_skill_loops() -> void:
 		var state: Dictionary = roots.summer_content_state
 		state["phase"] = 2
 		roots.summer_content_state = state
-		var spread = EliteSkillsScript.root_spread(roots, root_boss, roots.get_defender())
+		var spread = SummerEliteSkills.root_spread(roots, root_boss, roots.get_defender())
 		_check(spread != null and spread.action_id == "root_spread", "root boss phase-two planner creates a root-spread pulse")
 		if spread != null:
 			_check(spread.damage_type == "magical" and spread.target_mode == BattleIntentScript.TargetMode.AREA_LOCKED, "empty remains patch becomes a telegraphed magical pulse")
@@ -1432,7 +1432,7 @@ func _test_summer_boss_controller_skill_loops() -> void:
 		var state: Dictionary = sun.summer_content_state
 		state["reversed_stacks"] = 2
 		sun.summer_content_state = state
-		var eclipse = EliteSkillsScript.reversed_sun(sun, sun_boss, sun.get_defender())
+		var eclipse = SummerEliteSkills.reversed_sun(sun, sun_boss, sun.get_defender())
 		_check(eclipse != null and eclipse.action_id == "reversed_sun", "reversed-sun planner creates its dedicated attack")
 		if eclipse != null:
 			_check(eclipse.target_mode == BattleIntentScript.TargetMode.AREA_LOCKED and not eclipse.affected_cells.is_empty(), "reversed-sun telegraph locks its transformed area")
@@ -1452,7 +1452,7 @@ func _test_branch_king_root_and_gore_loop() -> void:
 	var roots = _spawn("summer_elite_branch_king", Vector2i(1, 3), Vector2i(6, 3))
 	var king = roots.get_actor("summer_elite_branch_king_00")
 	king.skill_charge = king.skill_charge_max
-	var seed = EliteSkillsScript.root_seed(roots, king, roots.get_defender())
+	var seed = SummerEliteSkills.root_seed(roots, king, roots.get_defender())
 	_check(seed != null and seed.action_id == "root_seed", "branch king plans a dedicated root seed")
 	if seed != null:
 		roots.phase = roots.BattlePhase.ENEMY
@@ -1470,7 +1470,7 @@ func _test_branch_king_root_and_gore_loop() -> void:
 	var hero = gore.get_defender()
 	hero.cell = Vector2i(3, 3)
 	gore_king.skill_charge = gore_king.skill_charge_max
-	var charge = EliteSkillsScript.thorn_gore(gore, gore_king, hero)
+	var charge = SummerEliteSkills.thorn_gore(gore, gore_king, hero)
 	_check(charge != null and charge.action_id == "thorn_gore", "branch king plans its path-locked thorn gore")
 	if charge != null:
 		_check(not charge.move_path.is_empty() and charge.move_path.size() <= 2, "thorn gore telegraphs a path within its two-cell movement limit")
@@ -1491,7 +1491,7 @@ func _test_branch_king_root_and_gore_loop() -> void:
 	var ally = ward.get_actor("summer_shellback_01")
 	ally.health -= 500
 	ward_king.skill_charge = ward_king.skill_charge_max
-	var protection = EliteSkillsScript.crown_ward(ward, ward_king, ward.get_defender())
+	var protection = SummerEliteSkills.crown_ward(ward, ward_king, ward.get_defender())
 	_check(protection != null and protection.action_id == "crown_ward", "branch king plans a crown ward for a wounded ally")
 	if protection != null:
 		ward.phase = ward.BattlePhase.ENEMY
@@ -1565,7 +1565,7 @@ func _test_rotbloom_link_and_heal_loop() -> void:
 		battle.queue_free()
 		return
 	matriarch.skill_charge = matriarch.skill_charge_max
-	var link = EliteSkillsScript.mycelium_link(battle, matriarch, battle.get_defender())
+	var link = SummerEliteSkills.mycelium_link(battle, matriarch, battle.get_defender())
 	_check(link != null and link.action_id == "mycelium_link", "matriarch plans a dedicated mycelium link")
 	if link == null:
 		battle.queue_free()
@@ -1580,7 +1580,7 @@ func _test_rotbloom_link_and_heal_loop() -> void:
 	var missing: int = roundi(float(ally.max_health) * 0.06)
 	ally.health = ally.max_health - missing
 	matriarch.skill_charge = matriarch.skill_charge_max
-	var mend = EliteSkillsScript.rotbloom_mend(battle, matriarch, battle.get_defender())
+	var mend = SummerEliteSkills.rotbloom_mend(battle, matriarch, battle.get_defender())
 	_check(mend != null and mend.action_id == "rotbloom_mend", "matriarch can plan healing for a wounded linked ally")
 	if mend != null:
 		battle.intents = [mend]
@@ -1670,7 +1670,7 @@ func _test_hollow_molt_requires_decoy_and_telegraphs_landing_area() -> void:
 	var hollow = battle.get_actor("summer_elite_hollow_molt_00")
 	var hero = battle.get_defender()
 	_fill_enemy_charges(battle)
-	var without_decoy = EliteSkillsScript.molt_lunge(battle, hollow, hero)
+	var without_decoy = SummerEliteSkills.molt_lunge(battle, hollow, hero)
 	_check(without_decoy == null, "the hollow molt cannot use its signature lunge without a live owned decoy")
 	var decoy_cell := Vector2i(5, 3)
 	battle.beacons[decoy_cell] = {
@@ -1684,7 +1684,7 @@ func _test_hollow_molt_requires_decoy_and_telegraphs_landing_area() -> void:
 		"owner_id": String(hollow.actor_id),
 		"expires_turn": battle.turn_number + 3,
 	}
-	var intent = EliteSkillsScript.molt_lunge(battle, hollow, hero)
+	var intent = SummerEliteSkills.molt_lunge(battle, hollow, hero)
 	_check(intent != null and intent.action_id == "molt_lunge", "a live decoy enables the dedicated shell-anchored lunge")
 	if intent != null:
 		_check(not intent.move_path.is_empty(), "the lunge telegraph includes its route to a decoy-adjacent landing")

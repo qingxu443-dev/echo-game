@@ -697,8 +697,11 @@ func _test_summer_sunbee_does_not_retarget_when_marked_actor_is_down() -> void:
 	_check(intent != null and intent.action_id == "wait",
 		"the bee cancels its stale tracking attack instead of shooting another character",
 		"action=%s" % (str(intent.action_id) if intent != null else "no intent"))
+	_check(bee.lock_target_id == marked.actor_id,
+		"planning preserves the stale lock until resolver cleanup")
+	ResolverScript._expire_broken_locks(battle)
 	_check(bee.lock_target_id.is_empty(),
-		"the defeated marked actor's stale lock is cleared")
+		"the resolver end-of-phase sweep clears the defeated marked actor's stale lock")
 	battle.queue_free()
 
 

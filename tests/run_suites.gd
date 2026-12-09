@@ -115,7 +115,7 @@ func _run() -> void:
 				if trimmed.contains("SCRIPT ERROR") or trimmed.contains(" at:") or trimmed.contains("res://") or trimmed.contains("GDScript backtrace"):
 					print("  " + trimmed.substr(0, 240))
 					detail_count += 1
-					if detail_count >= 12:
+					if detail_count >= 30:
 						break
 			broken += 1
 			continue

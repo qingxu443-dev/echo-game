@@ -105,6 +105,8 @@ static func _party_avoided_all_intents(battle) -> bool:
 			continue
 		has_damage_intent = true
 		for actor in team:
+			if intent.hazard_cells.has(actor.cell):
+				return false
 			match int(intent.target_mode):
 				IntentScript.TargetMode.ACTOR_LOCKED:
 					if intent.target_actor_id == actor.actor_id:

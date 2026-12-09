@@ -323,7 +323,7 @@ func choose_event_option(view, event_id: StringName, index: int) -> void:
 			view.event_result = {"ok": true, "log": history.duplicate()}
 		state["log"] = history
 		view.run.collectible_state["summer_mushroom_exploration"] = state
-		view.run.pending_event = {"place": String(view.event_place.id), "result": view.event_result, "mushroom_exploration": state.duplicate(true)}
+		view.run.pending_event = {"place": String(view.event_place.id), "result": view.event_result}
 		view.run.event_log[String(event_id)] = {"visited": state.get("visited", []).duplicate(), "actions_left": int(state.get("actions_left", 0)), "log": history.duplicate()}
 		if not view._save():
 			view.run = SpringRun.from_dict(mushroom_snapshot)

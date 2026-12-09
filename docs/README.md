@@ -64,6 +64,7 @@
 | [`SUMMER_REALM_PLAN`](design/realms/SUMMER_REALM_PLAN.md) | 夏之境完整更新目标、七阶段实施路线与验收门槛 |
 | [`SUMMER_ENEMY_ROSTER`](design/realms/SUMMER_ENEMY_ROSTER.md) | 夏之境四种普通敌人原型、技能行为与遭遇设计基线 |
 | [`SUMMER_ENCOUNTER_REVIEW`](design/realms/SUMMER_ENCOUNTER_REVIEW.md) | 夏之境 S001–S009 普通遭遇的初步战术审查、反制窗口与待实测难度观察项 |
+| [`SUMMER_ELITE_BOSS_SPEC`](design/realms/SUMMER_ELITE_BOSS_SPEC.md) | 夏之境三种精英、三种首领的技能、阶段、场地目标与反制规格 |
 
 ## 视觉与美术（`design/art/`）
 

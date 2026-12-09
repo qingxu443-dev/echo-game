@@ -133,7 +133,8 @@ static func option_hint_for(run, event_id: StringName, index: int) -> String:
 	if event_id != &"mushroom_secret_realm":
 		return hint
 	var state := ensure_mushroom_exploration(run)
-	if index < 3 and (state.get("visited", []) as Array).has(index):
+	var visited: Array = state.get("visited", [])
+	if index < 3 and visited.has(index):
 		return "此处已经调查，不能重复进入。"
 	if index < 3:
 		return "%s · 剩余探索行动 %d/3" % [hint, int(state.get("actions_left", 3))]

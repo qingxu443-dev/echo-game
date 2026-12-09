@@ -259,9 +259,8 @@ func _test_summer_remaining_control_recovery_and_formation_hooks() -> void:
 	var gaze_enemy = _add_enemy(gaze, "enemy")
 	gaze.active_character_id = gaze_holder.actor_id
 	var safe_intent = BattleIntentScript.new("safe_intent", gaze_enemy.actor_id, "aimed_shot", BattleIntentScript.TargetMode.TILE_LOCKED, "", Vector2i(7, 7), [Vector2i(7, 7)], 100, 0)
-	safe_intent.mark_resolved()
 	gaze.intents.append(safe_intent)
-	gaze._emit_event("enemy_action_resolved", gaze_enemy.actor_id, "", "missed space")
+	gaze._emit_event("actor_moved", gaze_holder.actor_id, "", "step", {"steps": 1})
 	_check(gaze_holder.shield == 140, "Cicada Coin rewards the first complete team dodge of public attack cells")
 	gaze.turn_number = 2
 	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(gaze, gaze_holder, gaze_enemy, "basic"), 1.15), "Thousand Gaze increases damage after a complete team dodge")

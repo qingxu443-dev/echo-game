@@ -15,6 +15,7 @@ const Palette = preload("res://scripts/ui/theme_palette.gd")
 
 
 func _run() -> void:
+	_check(true, "temporary CI validation v16")
 	_test_snapshot_contract()
 	_test_reset_aligns_actor_positions()
 	_test_advance_ages_transient_fx()

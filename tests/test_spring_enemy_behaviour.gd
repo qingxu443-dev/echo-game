@@ -260,8 +260,15 @@ func _test_s004_real_catalog_board_produces_two_pulse_telegraphs() -> void:
 	var first_b = _intent_for_actor(battle, "summer_cicada_01")
 	var cicada_a = battle.get_actor("summer_cicada_00")
 	var cicada_b = battle.get_actor("summer_cicada_01")
-	var board_debug: String = "blocked=%s a=%s b=%s hero=%s" % [
-		str(battle.blocked_cells.keys()), str(cicada_a.cell), str(cicada_b.cell), str(battle.get_defender().cell)
+	var candidate_path: Array[Vector2i] = GridRulesScript.find_path(
+		cicada_a.cell, Vector2i(3, 2), battle.grid_size, battle.blocked_cells,
+		battle.get_occupied_cells(String(cicada_a.actor_id)), cicada_a.move_steps
+	)
+	var board_debug: String = "blocked=%s a=%s steps_a=%d path_a=%s candidate=%s b=%s steps_b=%d path_b=%s hero=%s" % [
+		str(battle.blocked_cells.keys()), str(cicada_a.cell), cicada_a.move_steps,
+		str(first_a.move_path if first_a != null else []), str(candidate_path),
+		str(cicada_b.cell), cicada_b.move_steps, str(first_b.move_path if first_b != null else []),
+		str(battle.get_defender().cell)
 	]
 	_check(first_a != null and first_a.action_id == "pursuit",
 		"S004 first cicada approaches before its pulse is in range",

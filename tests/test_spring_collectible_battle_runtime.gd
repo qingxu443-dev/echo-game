@@ -108,7 +108,10 @@ func _test_summer_collectible_damage_markers_and_multi_target_hooks() -> void:
 	var victim = _add_enemy(parasite, "victim", 5000)
 	for hit in range(3):
 		parasite._emit_event("damage_applied", source.actor_id, victim.actor_id, "repeat hit", {"action_id": "repeat_%d" % hit, "applied": 10})
-	_check(is_equal_approx(float(parasite.ledger.collectible_flags.get("collectible_vulnerability:victim", 0.0)), 0.10), "Parasitic Seed marks a target after the third direct hit")
+	_check(bool(parasite.ledger.collectible_flags.get("summer_parasitic_vulnerability:victim", false)), "Parasitic Seed marks a target after the third direct hit")
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(parasite, source, victim, "followup"), 1.10), "Parasitic Seed increases every direct hit against the marked target")
+	parasite._emit_event("enemy_action_resolved", victim.actor_id, "", "target's next action ends")
+	_check(not bool(parasite.ledger.collectible_flags.get("summer_parasitic_vulnerability:victim", false)), "Parasitic Seed expires after the target's next action")
 	parasite.queue_free()
 
 	var hive = _new_battle([&"col_summer_sunbee_hive"])

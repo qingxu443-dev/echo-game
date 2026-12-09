@@ -284,10 +284,10 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 				log.append("空心树根里爬出寄生虫，吞走 1 份补给。")
 		"mushroom_mother_choice":
 			_apply(run, {"kind": EFFECT_SUPPLIES, "amount": -2}, rng, log, ctx)
-			var heart_id: StringName = &"col_summer_mushroom_heart"
-			if run.grant_collectible(heart_id):
+			var summer_heart_id: StringName = &"col_summer_mushroom_heart"
+			if run.grant_collectible(summer_heart_id):
 				log.append("沉睡菌母苏醒，凝出特殊藏品「蘑林的心脏」。")
-				log.append(run.collectible_acquisition_note(heart_id))
+				log.append(run.collectible_acquisition_note(summer_heart_id))
 			else:
 				run.add_coins(60)
 				log.append("蘑林的心脏已在行囊中，菌母留下 60 花钿。")

@@ -1,6 +1,23 @@
 class_name SummerEliteSkills
 extends RefCounted
 
+## 夏之境蜂群标记技能：保留在夏季技能模块中，避免春季模块承担夏季行为。
+static func sun_mark(battle, enemy, target):
+	var spec = EnemySkillCatalogScript.get_skill(&"sun_mark")
+	if not IntentSupportScript.charge_ready(enemy, spec) or target is Dictionary:
+		return null
+	if not String(enemy.lock_target_id).is_empty():
+		return null
+	var distance: int = GridRulesScript.manhattan_distance(enemy.cell, target.cell)
+	if distance < spec.min_range or distance > spec.max_range:
+		return null
+	if not GridRulesScript.has_clear_line_of_sight(enemy.cell, target.cell, battle.blocked_cells, battle.get_sight_blockers(enemy.actor_id)):
+		return null
+	return BattleIntentScript.new(
+		IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "sun_mark",
+		BattleIntentScript.TargetMode.ACTOR_LOCKED, target.actor_id, target.cell, [], 0, spec.execution_priority
+	)
+
 ## 夏之境专属技能几何与意图构造。独立于春季精英技能表，供统一 executors 路由。
 const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")

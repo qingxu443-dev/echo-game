@@ -341,6 +341,14 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 			else:
 				run.add_coins(80)
 				outcome["message"] += " 永久强化藏品已收集齐全，换得 80 花钿。"
+			# 万目花冠的残片是夏之境专属 Boss 奖励，不进入通用首领候选池。
+			if run.region_id == RealmContent.SUMMER and StringName(str(result.get("encounter", ""))) == &"boss_thousand_eyes_crown":
+				var fragment_id: StringName = &"col_summer_thousand_eye_fragment"
+				if run.grant_collectible(fragment_id):
+					outcome["message"] += " 获得夏季专属藏品「%s」：%s。" % [run.collectible_name(fragment_id), run.collectible_acquisition_note(fragment_id)]
+				else:
+					run.add_coins(80)
+					outcome["message"] += " 已拥有「万目花冠的残片」，重复战利品折合 80 花钿。"
 			# §3: the next region requires both a persistent unlock and a real scene.
 			# 从**本局所在的区域**往后推，而不是写死春之境：跨区域旅行上线后，
 			# 写死会让"清完夏之境的首领"算出"下一站夏之境"，原地打转。

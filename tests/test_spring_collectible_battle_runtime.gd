@@ -143,6 +143,7 @@ func _test_summer_boss_fragment_is_live_during_its_own_encounter() -> void:
 	battle.turn_number = 1
 	battle._emit_event("summer_boss_phase_changed", boss.actor_id, "", "phase=2", {"phase": 2})
 	_check(hero.shield == 140 and ally.shield == 140, "Thousand Eyes Fragment grants team shield on a formal boss phase change")
+	battle.turn_number = 2
 	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(battle, hero, boss, "basic_attack"), 1.12), "the fragment empowers the next player turn after the phase transition")
 	battle.queue_free()
 
@@ -241,6 +242,7 @@ func _test_summer_remaining_control_recovery_and_formation_hooks() -> void:
 	gaze.intents.append(safe_intent)
 	gaze._emit_event("enemy_action_resolved", gaze_enemy.actor_id, "", "missed space")
 	_check(gaze_holder.shield == 140, "Cicada Coin rewards the first complete team dodge of public attack cells")
+	gaze.turn_number = 2
 	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(gaze, gaze_holder, gaze_enemy, "basic"), 1.15), "Thousand Gaze increases damage after a complete team dodge")
 	gaze.queue_free()
 

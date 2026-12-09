@@ -127,13 +127,6 @@ static func prepare(run, encounter_id: StringName, place_id: StringName, kind: S
 	var collectible_snapshot: Array[String] = []
 	for collectible_id in run.collectibles:
 		collectible_snapshot.append(String(collectible_id))
-	# The Thousand Eyes fragment is a guaranteed boss-exclusive reward. Make its
-	# battle rule available during this boss's phase transitions, but only persist
-	# ownership after the boss is actually defeated in settle_result().
-	if run.region_id == RealmContent.SUMMER and encounter_id == &"boss_thousand_eyes_crown":
-		var fragment_id: String = "col_summer_thousand_eye_fragment"
-		if not collectible_snapshot.has(fragment_id):
-			collectible_snapshot.append(fragment_id)
 	pending = {
 		"encounter": encounter_id,
 		"character_ids": run.party_character_ids.duplicate(),
@@ -388,9 +381,8 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 					outcome["message"] += " 终章需要集齐四时花露，还差：%s。" % "、".join(PackedStringArray(missing_names))
 					run.finish_run("cleared")
 					outcome["finished_run"] = true
-			# 本次版本明确止步于夏之境：无论玩家档案是否曾解锁秋之境，
-			# 夏季首领胜利都必须在尝试 travel_to_region(autumn) 之前结束本局。
-			if run.region_id == RealmContent.SUMMER:
+			elif run.region_id == RealmContent.SUMMER:
+				# 夏之境是本次开放的最后一层；结算时结束本局，不尝试进入秋之境。
 				transition["status"] = "content_unavailable"
 				transition["scene_available"] = false
 				transition["can_enter"] = false
@@ -398,12 +390,34 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 				run.finish_run("summer_cleared")
 				outcome["finished_run"] = true
 				outcome["message"] += " 秋之境暂未开放，本局未尽之春结束。"
-				return outcome
-				if not travelled:
-					if run.region_id == RealmContent.SUMMER:
-						outcome["message"] += " 秋之境暂未开放，本次探索结束。"
-					else:
+			else:
+				# 「同一局接着走」：能进下一层就把这一局带过去，而不是结束它。`can_enter`
+				# 只说明"解锁了且场景存在"，内容档案有没有到位由 `travel_to_region` 再判一次。
+				var travelled: bool = false
+				if bool(transition.get("can_enter", false)):
+					travelled = run.travel_to_region(StringName(str(transition.get("next_region", ""))))
+					if not travelled:
+						# 场景在、解锁了，但这一层还没有地图与内容：如实收尾，别留一个
+						# 已经换过区域却走不下去的局。
+						transition["status"] = "content_unavailable"
+						transition["can_enter"] = false
+						outcome["region_transition"] = transition
+				match str(transition.get("status", "locked")):
+					"available":
+						outcome["message"] += " 下一层：%s，正在前往。" % str(transition.get("next_region_name", ""))
+					"content_unavailable":
+						outcome["message"] += " %s已解锁，但区域内容尚未开放，本次探索结束。" % str(transition.get("next_region_name", "下一层"))
+					"dew_incomplete":
+						var missing: Array = transition.get("missing_dew", [])
+						var names: Array[String] = []
+						for dew_kind in missing:
+							names.append(RealmContent.dew_name_of(str(dew_kind)))
+						outcome["message"] += " 终章需要集齐四时花露，还差：%s。" % "、".join(PackedStringArray(names))
+					_:
 						outcome["message"] += " 下一层：%s尚未解锁，当前探索结束。" % str(transition.get("next_region_name", "后续区域"))
+				if not travelled:
+					run.finish_run("cleared")
+					outcome["finished_run"] = not bool(transition.get("can_enter", false))
 		_:
 			pass
 

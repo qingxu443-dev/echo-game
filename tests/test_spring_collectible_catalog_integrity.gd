@@ -172,6 +172,7 @@ func _test_summer_entries_are_region_scoped_and_tiered() -> void:
 	_check(summer_legendary.filter(func(id): return str(id).begins_with("col_summer_")).size() == 3, "all 3 Summer legendary collectibles enter the Summer legendary gate")
 	_check(not CatalogScript.candidates_for("elite", &"spring").has("col_summer_sun_scythe"), "Summer collectibles never leak into Spring pools")
 	_check(not CatalogScript.candidates_for("event", &"summer").has("col_summer_mushroom_heart") and not CatalogScript.candidates_for("event", &"summer").has("col_summer_thousand_eye_fragment"), "both Summer special collectibles stay out of event and exchange pools")
+	_check(not CatalogScript.candidates_for("special", &"summer").has("col_summer_mushroom_heart") and not CatalogScript.candidates_for("special", &"summer").has("col_summer_thousand_eye_fragment"), "special rewards cannot leak into generic special drops")
 
 
 

@@ -11,7 +11,6 @@ const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
 const EnemySkillCatalogScript = preload("res://scripts/battle/enemy_skill_catalog.gd")
 const IntentSupportScript = preload("res://scripts/battle/intent_support.gd")
-const SummerEliteSkillsScript = preload("res://scripts/battle/summer_elite_skills.gd")
 
 
 ## 古木壁垒 (§14): shield one *ordinary* ally within two cells. Carried on the

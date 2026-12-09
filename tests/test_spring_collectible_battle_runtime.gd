@@ -344,6 +344,16 @@ func _test_summer_molt_mushroom_and_movement_shields() -> void:
 	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(scythe, scythe_holder, scythe_enemy, "third_hit"), 1.12), "Sun Scythe can prime again on a later turn")
 	scythe.queue_free()
 
+	var stale = _new_battle([&"col_summer_sun_scythe"])
+	var stale_holder = _add_player(stale, "hero", 1000)
+	var stale_enemy = _add_enemy(stale, "enemy")
+	stale._emit_event("actor_moved", stale_holder.actor_id, "", "move without attacking", {"steps": 1})
+	stale.turn_number = 2
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(stale, stale_holder, stale_enemy, "late_hit"), 1.0), "Sun Scythe's unused movement bonus expires at the end of its turn")
+	stale._emit_event("actor_moved", stale_holder.actor_id, "", "new turn move", {"steps": 1})
+	_check(is_equal_approx(CollectibleBattleRuntimeScript.outgoing_damage_multiplier(stale, stale_holder, stale_enemy, "new_turn_hit"), 1.12), "Sun Scythe can prime a fresh bonus on the next turn")
+	stale.queue_free()
+
 
 func _new_battle(collectible_ids: Array[StringName]):
 	var battle = ControllerScript.new()

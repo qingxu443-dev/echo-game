@@ -152,13 +152,13 @@ const ENTRIES := {
 	# --- 特殊（2）：只由指定事件 / Boss 直接发放，不进入任何通用掉落池 ---
 	"col_summer_mushroom_heart": {
 		"name": "蘑林的心脏", "desc": "玩家回合结束时，若全队无人移动，所有存活队员各恢复最大生命的 4%（每人最多 90）并获得 80 点护盾；每场最多触发 2 次。",
-		"rarity": RARITY_EPIC, "pool": "special", "region": "summer", "type": "passive", "branch": "summer_special",
+		"rarity": RARITY_EPIC, "pool": "special", "source_only": "mushroom_secret_realm", "region": "summer", "type": "passive", "branch": "summer_special",
 		"effect": {"kind": "battle_rule", "rule": "summer_mushroom_heart"},
 		"interaction": {"triggers": ["turn_ended", "actor_moved"], "emits": ["collectible_effect_resolved"], "writes": ["battle.collectible.summer_mushroom_heart"], "stack_policy": "bounded_additive", "phase": 50, "max_triggers": 2, "trigger_scope": "per_battle", "recursive": false},
 	},
 	"col_summer_thousand_eye_fragment": {
 		"name": "万目花冠的残片", "desc": "万目花冠正式阶段转换时，全队获得 140 点护盾，下一玩家回合直接伤害 +12%；每场最多触发 2 次。",
-		"rarity": RARITY_LEGENDARY, "pool": "special", "region": "summer", "type": "passive", "branch": "summer_special",
+		"rarity": RARITY_LEGENDARY, "pool": "special", "source_only": "boss_thousand_eyes_crown", "region": "summer", "type": "passive", "branch": "summer_special",
 		"effect": {"kind": "battle_rule", "rule": "summer_thousand_eye_fragment"},
 		"interaction": {"triggers": ["boss_phase_changed"], "emits": ["collectible_effect_resolved"], "writes": ["battle.collectible.summer_thousand_eye_fragment"], "stack_policy": "bounded_additive", "phase": 50, "max_triggers": 2, "trigger_scope": "per_battle", "recursive": false},
 	},

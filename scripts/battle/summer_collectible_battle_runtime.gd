@@ -24,6 +24,10 @@ static func supports_rule(rule_id: String) -> bool:
 
 const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 
+static func _is_dot_damage_type(damage_type: String) -> bool:
+	return damage_type in ["burn", "poison", "bleed", "rot", "toxin", "decay", "dest_lee_ignition"]
+
+
 static func _owns(battle, id: String) -> bool:
 	return Shared.owns(battle, StringName("col_" + id))
 
@@ -193,7 +197,7 @@ static func on_event(battle, event: Dictionary) -> void:
 			var attacker = battle.actors.get(actor_id)
 			var target = battle.actors.get(target_id)
 			var action_id := str(event.get("action_id", ""))
-			if attacker != null and target != null and attacker.team == "player" and target.team == "enemy" and not action_id.begins_with("collectible:"):
+			if attacker != null and target != null and attacker.team == "player" and target.team == "enemy" and not action_id.begins_with("collectible:") and not _is_dot_damage_type(str(event.get("damage_type", ""))):
 				_track_player_hit(battle, attacker, target, event)
 				if _owns(battle, "abundance_core"):
 					battle.ledger.collectible_flags["summer_abundance_attack_turn"] = battle.turn_number
@@ -443,7 +447,7 @@ static func _on_summer_boss_phase_changed(battle, actor_id: String, event: Dicti
 
 
 static func preview_incoming_flat_reduction(battle, target, attacker, raw_amount: int, damage_type: String, crit_multiplier: float = 1.0) -> int:
-	if target == null or attacker == null or target.team != "player" or attacker.team != "enemy" or raw_amount <= 0:
+	if target == null or attacker == null or target.team != "player" or attacker.team != "enemy" or raw_amount <= 0 or _is_dot_damage_type(damage_type):
 		return 0
 	var none: Array[int] = []
 	var preview: int = target.mitigated_damage(raw_amount, damage_type, 0, none, crit_multiplier)

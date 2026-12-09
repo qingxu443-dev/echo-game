@@ -497,6 +497,15 @@ static func ranged_reposition_path(
 				best_score = score
 				best_path = path
 
+	# When a different enemy has reserved a visible actor-lock corridor, do
+	# not send this ranged unit on a long detour that moves it farther away.
+	# Advance along the nearest legal flank first; it can establish a firing
+	# lane on a later turn without crossing the marked corridor.
+	if not found_clear_local and not reserved_cells.is_empty() and not strict_destination:
+		var flank_path := pursuit_path(battle, enemy.cell, target.cell, String(enemy.actor_id), max_steps, reserved_cells)
+		if not flank_path.is_empty():
+			return flank_path
+
 	# When walls or chests occlude every local cell, route smoothly around them
 	# toward the nearest unobstructed firing lane instead of hugging the wall.
 	if not found_clear_local:

@@ -59,7 +59,7 @@ func _test_summer_event_pool_has_ten_ordinary_and_two_special_nodes() -> void:
 
 
 func _test_mushroom_secret_pink_route_trades_all_supplies_for_its_unique_core() -> void:
-	var run := _fresh_run()
+	var run := SpringRun.begin(7, false, &"summer")
 	run.supplies = 4
 	var result: Dictionary = CatalogScript.resolve(run, &"mushroom_secret_realm", 2)
 	_check(bool(result.get("ok", false)), "the risky pink-spore route resolves")

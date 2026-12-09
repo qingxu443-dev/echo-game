@@ -51,7 +51,7 @@ static func grant_collectible(run, collectible_id: StringName) -> bool:
 
 static func grant_random_collectible(run, rng: RandomNumberGenerator, source: String) -> StringName:
 	var candidates: Array[String] = []
-	for candidate_id in CollectibleCatalogScript.candidates_for(source):
+	for candidate_id in CollectibleCatalogScript.candidates_for(source, run.region_id):
 		var id := StringName(candidate_id)
 		if not run.collectibles.has(id):
 			candidates.append(candidate_id)

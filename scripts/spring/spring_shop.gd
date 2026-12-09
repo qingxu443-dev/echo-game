@@ -195,7 +195,7 @@ func _make_entry(category: String, rng: RandomNumberGenerator, used: Array[Strin
 		# （玩家可能在两次之间从别处拿到同一件）。
 		var owned: Array = run.collectibles if run != null else []
 		var candidates: Array[String] = []
-		for raw_id in CollectibleCatalogScript.candidates_for("shop"):
+		for raw_id in CollectibleCatalogScript.candidates_for("shop", run.region_id):
 			if owned.has(StringName(raw_id)) or used.has(raw_id):
 				continue
 			candidates.append(raw_id)

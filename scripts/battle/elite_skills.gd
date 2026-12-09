@@ -291,7 +291,7 @@ static func executors() -> Dictionary:
 		&"summer_dash": Callable(SummerEliteSkills, "summer_dash"),
 		&"thunder_pulse": Callable(SummerEliteSkills, "thunder_pulse"),
 		&"shell_guard": Callable(SummerEliteSkills, "shell_guard"),
-		&"sun_mark": Callable(SummerEliteSkills, "sun_mark"),
+		&"sun_mark": Callable(EliteSkills, "sun_mark"),
 		&"root_seed": Callable(SummerEliteSkills, "root_seed"),
 		&"thorn_gore": Callable(SummerEliteSkills, "thorn_gore"),
 		&"crown_ward": Callable(SummerEliteSkills, "crown_ward"),

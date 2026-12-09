@@ -26,6 +26,7 @@ class MockEventView:
 	var run
 	var event_place = MockEventPlace.new()
 	var event_result: Dictionary = {}
+	var event_open: bool = true
 	var status_message: String = ""
 	var save_success: bool = true
 	func _save() -> bool:

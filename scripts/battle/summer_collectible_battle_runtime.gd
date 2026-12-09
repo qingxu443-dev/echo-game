@@ -196,11 +196,13 @@ static func on_event(battle, event: Dictionary) -> void:
 					var turn_key := "summer_sun_scythe_turn:" + str(battle.turn_number)
 					if count < 3 and not bool(battle.ledger.collectible_flags.get(turn_key, false)):
 						battle.ledger.collectible_flags["summer_sun_scythe_ready:" + actor_id] = true
+						battle.ledger.collectible_flags["summer_sun_scythe_ready_turn:" + actor_id] = battle.turn_number
 						battle.ledger.collectible_flags[turn_key] = true
 				if int(event.get("steps", 0)) >= 2 and _owns(battle, "mantis_shadow"):
 					var count := int(battle.ledger.collectible_flags.get("summer_mantis_shadow_count", 0))
 					if count < 2:
 						battle.ledger.collectible_flags["summer_mantis_shadow_ready:" + actor_id] = true
+						battle.ledger.collectible_flags["summer_mantis_shadow_ready_turn:" + actor_id] = battle.turn_number
 				_resolve_party_dodge_synergies(battle)
 		"damage_applied":
 			var attacker = battle.actors.get(actor_id)
@@ -546,14 +548,22 @@ static func outgoing_damage_multiplier(battle, attacker, target, action_id: Stri
 	if _owns(battle, "parasitic_seed") and bool(battle.ledger.collectible_flags.get("summer_parasitic_vulnerability:" + target.actor_id, false)):
 		multiplier *= 1.10
 	var actor_id: String = str(attacker.actor_id)
-	if _owns(battle, "sun_scythe") and bool(battle.ledger.collectible_flags.get("summer_sun_scythe_ready:" + actor_id, false)):
-		multiplier *= 1.12
-		battle.ledger.collectible_flags.erase("summer_sun_scythe_ready:" + actor_id)
-		battle.ledger.collectible_flags["summer_sun_scythe_count"] = int(battle.ledger.collectible_flags.get("summer_sun_scythe_count", 0)) + 1
-	if _owns(battle, "mantis_shadow") and bool(battle.ledger.collectible_flags.get("summer_mantis_shadow_ready:" + actor_id, false)):
-		multiplier *= 1.22
-		battle.ledger.collectible_flags.erase("summer_mantis_shadow_ready:" + actor_id)
-		battle.ledger.collectible_flags["summer_mantis_shadow_count"] = int(battle.ledger.collectible_flags.get("summer_mantis_shadow_count", 0)) + 1
+	var scythe_ready_key: String = "summer_sun_scythe_ready:" + actor_id
+	var scythe_turn_key: String = "summer_sun_scythe_ready_turn:" + actor_id
+	if bool(battle.ledger.collectible_flags.get(scythe_ready_key, false)):
+		if int(battle.ledger.collectible_flags.get(scythe_turn_key, -1)) == battle.turn_number and _owns(battle, "sun_scythe"):
+			multiplier *= 1.12
+			battle.ledger.collectible_flags["summer_sun_scythe_count"] = int(battle.ledger.collectible_flags.get("summer_sun_scythe_count", 0)) + 1
+		battle.ledger.collectible_flags.erase(scythe_ready_key)
+		battle.ledger.collectible_flags.erase(scythe_turn_key)
+	var shadow_ready_key: String = "summer_mantis_shadow_ready:" + actor_id
+	var shadow_turn_key: String = "summer_mantis_shadow_ready_turn:" + actor_id
+	if bool(battle.ledger.collectible_flags.get(shadow_ready_key, false)):
+		if int(battle.ledger.collectible_flags.get(shadow_turn_key, -1)) == battle.turn_number and _owns(battle, "mantis_shadow"):
+			multiplier *= 1.22
+			battle.ledger.collectible_flags["summer_mantis_shadow_count"] = int(battle.ledger.collectible_flags.get("summer_mantis_shadow_count", 0)) + 1
+		battle.ledger.collectible_flags.erase(shadow_ready_key)
+		battle.ledger.collectible_flags.erase(shadow_turn_key)
 	if _owns(battle, "mantis_bone"):
 		var stacks := int(battle.ledger.collectible_flags.get("summer_mantis_bone_stacks", 0))
 		if stacks > 0:

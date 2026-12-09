@@ -108,10 +108,11 @@ static func _resolve_intent_synergies(battle) -> void:
 			all_canceled = false
 			break
 	if all_canceled and _owns(battle, "reversed_sun") and not bool(battle.ledger.collectible_triggered.get("summer_reversed_sun", false)):
-		battle.ledger.collectible_triggered["summer_reversed_sun"] = true
 		var limit: int = battle.ap.temporary_maximum()
-		if battle.ap.current < limit:
-			battle.ap.current += 1
+		if battle.ap.current >= limit:
+			return
+		battle.ledger.collectible_triggered["summer_reversed_sun"] = true
+		battle.ap.current += 1
 		battle.ledger.collectible_flags["summer_reversed_sun_turn"] = battle.turn_number
 		_emit(battle, "reversed_sun", "", "", 1, "temporary_ap_and_damage")
 	if not _party_avoided_all_intents(battle):
@@ -219,6 +220,8 @@ static func on_event(battle, event: Dictionary) -> void:
 static func _track_player_hit(battle, attacker, target, event: Dictionary) -> void:
 	var action_id := str(event.get("action_id", ""))
 	var turn := battle.turn_number
+	if not action_id.is_empty():
+		battle.ledger.collectible_flags["summer_skill_damage:" + attacker.actor_id + ":" + action_id] = true
 	if _owns(battle, "bee_mark"):
 		var target_key := "summer_bee_mark:" + target.actor_id
 		if bool(battle.ledger.collectible_flags.get(target_key, false)):
@@ -292,7 +295,11 @@ static func _on_skill_resolved(battle, actor_id: String, event: Dictionary) -> v
 		return
 	var skill_id := str(event.get("action_id", ""))
 	if skill_id.is_empty():
-		skill_id = str(event.get("detail", "")).split(" ")[0]
+		skill_id = str(event.get("detail", "")).split(" ")[0].trim_prefix("skill=")
+	var skill_damage_key := "summer_skill_damage:" + actor_id + ":" + skill_id
+	if not bool(battle.ledger.collectible_flags.get(skill_damage_key, false)):
+		return
+	battle.ledger.collectible_flags.erase(skill_damage_key)
 	if _owns(battle, "thunder_heart"):
 		var key := "summer_thunder_heart_turn:%d:%s" % [battle.turn_number, actor_id]
 		if not bool(battle.ledger.collectible_flags.get(key, false)) and int(battle.ledger.collectible_flags.get("summer_thunder_heart_count", 0)) < 3:

@@ -335,7 +335,8 @@ func _test_s005_real_catalog_board_preserves_bee_mark_and_advance() -> void:
 	var mark = _intent_for_actor(battle, "summer_sunbee_01")
 	var advance = _intent_for_actor(battle, "summer_sunbee_02")
 	_check(mark != null and mark.action_id == "sun_mark",
-		"S005 first bee telegraphs its opening mark on the real board")
+		"S005 first bee telegraphs its opening mark on the real board",
+		"action=%s" % (str(mark.action_id) if mark != null else "no intent"))
 	_check(advance != null and advance.action_id == "pursuit" and not advance.affected_cells.is_empty(),
 		"S005 second bee advances instead of waiting outside mark range",
 		"action=%s" % (str(advance.action_id) if advance != null else "no intent"))
@@ -346,7 +347,8 @@ func _test_s005_real_catalog_board_preserves_bee_mark_and_advance() -> void:
 	bee_a = battle.get_actor("summer_sunbee_01")
 	bee_b = battle.get_actor("summer_sunbee_02")
 	_check(bee_a != null and bee_a.lock_target_id == hero_id,
-		"S005 first bee's real-board mark establishes its actor lock")
+		"S005 first bee's real-board mark establishes its actor lock",
+		"lock=%s expected=%s" % [str(bee_a.lock_target_id) if bee_a != null else "missing", hero_id])
 	_check(bee_b != null and bee_b.cell == Vector2i(3, 1),
 		"S005 second bee uses its movement budget to reach a clear firing lane",
 		"cell=%s" % str(bee_b.cell if bee_b != null else "missing"))
@@ -1450,7 +1452,7 @@ func _test_branch_king_root_and_gore_loop() -> void:
 		["summer_elite_branch_king", "summer_shellback"]
 	)
 	var ward_king = ward.get_actor("summer_elite_branch_king_00")
-	var ally = ward.get_actor("summer_shellback_00")
+	var ally = ward.get_actor("summer_shellback_01")
 	ally.health -= 500
 	ward_king.skill_charge = ward_king.skill_charge_max
 	var protection = EliteSkillsScript.crown_ward(ward, ward_king, ward.get_defender())

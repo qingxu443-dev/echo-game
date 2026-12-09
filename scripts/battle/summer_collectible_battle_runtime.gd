@@ -438,9 +438,11 @@ static func _on_player_turn_started(battle) -> void:
 		for i in range(team.size()):
 			for j in range(i + 1, team.size()):
 				for k in range(j + 1, team.size()):
-					if GridRulesScript.manhattan_distance(team[i].cell, team[j].cell) <= 2 \
-					and GridRulesScript.manhattan_distance(team[i].cell, team[k].cell) <= 2 \
-					and GridRulesScript.manhattan_distance(team[j].cell, team[k].cell) <= 2:
+					if (
+						GridRulesScript.manhattan_distance(team[i].cell, team[j].cell) <= 2
+						and GridRulesScript.manhattan_distance(team[i].cell, team[k].cell) <= 2
+						and GridRulesScript.manhattan_distance(team[j].cell, team[k].cell) <= 2
+					):
 						has_three_close = true
 						break
 				if has_three_close:

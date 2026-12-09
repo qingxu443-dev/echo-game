@@ -135,6 +135,27 @@ func _test_summer_boss_fragment_is_live_during_its_own_encounter() -> void:
 	_check(not run.has_collectible(&"col_summer_thousand_eye_fragment"), "the boss-exclusive collectible is not permanently granted before victory")
 	BridgeScript.clear_pending()
 
+	var settlement_run = SpringRunScript.begin(80124, false, &"summer")
+	BridgeScript.settle_result(settlement_run, {
+		"kind": BridgeScript.KIND_BOSS,
+		"result": "victory",
+		"encounter": "boss_thousand_eyes_crown",
+		"seed": 80124,
+		"hero_health": settlement_run.hero_health,
+		"hero_max_health": settlement_run.effective_max_health(),
+	})
+	_check(settlement_run.has_collectible(&"col_summer_thousand_eye_fragment"), "defeating the named Thousand Eyes boss grants the permanent fragment")
+	var other_boss_run = SpringRunScript.begin(80125, false, &"summer")
+	BridgeScript.settle_result(other_boss_run, {
+		"kind": BridgeScript.KIND_BOSS,
+		"result": "victory",
+		"encounter": "boss_return_to_root",
+		"seed": 80125,
+		"hero_health": other_boss_run.hero_health,
+		"hero_max_health": other_boss_run.effective_max_health(),
+	})
+	_check(not other_boss_run.has_collectible(&"col_summer_thousand_eye_fragment"), "the fragment is not granted by other Summer bosses")
+
 	var battle = _new_battle([&"col_summer_thousand_eye_fragment"])
 	var hero = _add_player(battle, "hero", 1000)
 	var ally = _add_player(battle, "ally", 1000)

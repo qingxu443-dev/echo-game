@@ -207,7 +207,7 @@ func _test_summer_remaining_control_recovery_and_formation_hooks() -> void:
 	var slow_enemy = _add_enemy(slow, "enemy")
 	slow._emit_event("enemy_skill_interrupted", slow_enemy.actor_id, "", "interrupted")
 	var move_intent = BattleIntentScript.new("slow_intent", slow_enemy.actor_id, "basic_melee", BattleIntentScript.TargetMode.ACTOR_LOCKED, slow_target.actor_id, slow_target.cell, [slow_target.cell], 100, 0)
-	move_intent.move_path = [Vector2i(2, 0), Vector2i(3, 0)]
+	move_intent.move_path.assign([Vector2i(2, 0), Vector2i(3, 0)])
 	slow.intents.append(move_intent)
 	CollectibleBattleRuntimeScript.on_intents_planned(slow)
 	_check(move_intent.move_path.size() == 1, "Vine Finger removes one cell from the interrupted enemy's next telegraphed move")

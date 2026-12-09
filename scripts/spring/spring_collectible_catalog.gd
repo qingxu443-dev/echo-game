@@ -70,6 +70,9 @@ static func candidates_for(source: String, region: StringName = &"spring") -> Ar
 		var entry_region: String = str(entry.get("region", ""))
 		if not entry_region.is_empty() and entry_region != String(region):
 			continue
+		var source_only: String = str(entry.get("source_only", ""))
+		if not source_only.is_empty() and source != source_only:
+			continue
 		var rarity: String = str(entry.get("rarity", RARITY_COMMON))
 		var boss_only: bool = str(entry.get("pool", "any")) == "boss"
 		var special_only: bool = str(entry.get("pool", "any")) == "special"

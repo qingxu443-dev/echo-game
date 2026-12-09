@@ -505,7 +505,10 @@ static func _on_battle_victory(battle) -> void:
 
 
 static func _on_summer_boss_phase_changed(battle, actor_id: String, event: Dictionary) -> void:
-	if not _owns(battle, "thousand_eye_fragment") or not actor_id.contains("thousand_eyes"):
+	var boss_state: Dictionary = battle.summer_content_state
+	if not _owns(battle, "thousand_eye_fragment"):
+		return
+	if str(boss_state.get("boss_archetype", "")) != "boss_thousand_eyes_crown" or str(boss_state.get("boss_id", "")) != actor_id:
 		return
 	var count := int(battle.ledger.collectible_flags.get("summer_thousand_eye_fragment_count", 0))
 	if count >= 2:

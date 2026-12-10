@@ -120,6 +120,9 @@ func _on_damage(event: Dictionary, controller) -> bool:
 		return false
 	var action_id: String = str(event.get("action_id", ""))
 	if VfxBindings.is_silent(action_id):
+		# 持续伤害与危险地格不播放普通命中特效，但致死结算仍必须反馈死亡。
+		if int(event.get("health", 1)) <= 0:
+			return _try_play(VfxBindings.DEATH_EFFECT, Palette.cell_center(target.cell), target, {})
 		return false
 	var center: Vector2 = Palette.cell_center(target.cell)
 	var shown: bool = false

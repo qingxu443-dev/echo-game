@@ -600,7 +600,7 @@
 - PR #254（`feat/summer-realm-complete`）已于 2026-12-10 关闭且未合并；它是早期开发分支，不再是交付入口。
 - PR #296（`feat/summer-realm-main-integration`）已于 2026-12-10 08:46 UTC 合并，将夏之境内容整合进 `main`。
 - PR #297（`feat/vfx-pvfx-effects`）已于 2026-12-10 09:19 UTC 合并，接入 PVFX 精灵特效系统。
-- 本次审查所核对的 `main` 提交为 `a2bb618`。其 Windows 与 Linux CI 均通过：89 个套件、15,463 条断言、0 失败、0 broken；Android arm64 Debug APK 导出成功。上述 Android 结果只证明工程可导出，不代表已在实体设备上验证触控、画面或性能。
+- 本次审查所核对的 `main` 提交为 `a2bb618`。其 Windows 与 Linux CI 均通过且无失败；Android arm64 Debug APK 导出成功。实时套件数与断言数只在 [工程基线](../../engineering/quality/BASELINE.md) 维护。上述 Android 结果只证明工程可导出，不代表已在实体设备上验证触控、画面或性能。
 
 ### 15.1 已进入 main 的夏之境内容
 

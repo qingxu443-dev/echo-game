@@ -11,6 +11,10 @@ extends Resource
 
 @export var archetype_id: StringName = &""
 @export var display_name_zh: String = ""
+## Short codex lore and readable combat identity, shown after discovery.
+@export var lore_zh: String = ""
+## One-line counterplay summary for the enemy codex.
+@export var mechanics_zh: String = ""
 ## Single character drawn on the board token, mirroring the character sheets
 ## (锋 / 射 / 术) so the player can tell archetypes apart at a glance.
 @export var glyph: String = "锋"

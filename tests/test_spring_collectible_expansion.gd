@@ -28,6 +28,7 @@ func _run() -> void:
 	_test_key_of_forgetting_spends_pages_only_when_a_hidden_site_exists()
 	_test_route_ledger_pays_once_per_layer_and_survives_save()
 	_test_four_season_thread_heals_only_on_new_dew_kinds()
+	_test_summer_collectible_set_is_25_and_region_locked()
 	_test_reverse_compass_reveals_one_nonspoiler_fact_per_layer()
 
 
@@ -35,10 +36,10 @@ func _run() -> void:
 func _test_full_standard_catalog_is_100_and_all_new_entries_are_pool_eligible() -> void:
 	var standard_count := 0
 	for raw_id in CatalogScript.all_ids():
-		if raw_id in ["col_mushroom_rage", "col_mushroom_war_spirit"]:
+		if str(CatalogScript.COLLECTIBLES[raw_id].get("pool", "any")) == "special":
 			continue
 		standard_count += 1
-	_check(standard_count == 100, "the standard Spring collectible set contains exactly 100 entries", str(standard_count))
+	_check(standard_count == 123, "the merged non-special collectible set contains 123 entries", str(standard_count))
 	var new_ids: Array[String] = [
 		"col_warmth_flask", "col_silent_spur", "col_hunters_lens", "col_broken_mask",
 		"col_last_petals", "col_scout_pin", "col_debt_note", "col_hungry_blade",
@@ -70,6 +71,20 @@ func _test_full_standard_catalog_is_100_and_all_new_entries_are_pool_eligible() 
 		"normal=%d elite=%d boss=%d" % [normal.size(), elite.size(), boss.size()])
 	_check(boss_epic.size() == 25, "the boss epic draw excludes special mushroom collectibles")
 	_check(legendary.size() == 10, "the independent legendary draw contains all ten legendary collectibles")
+
+
+
+func _test_summer_collectible_set_is_25_and_region_locked() -> void:
+	var summer_ids: Array[String] = []
+	for raw_id in CatalogScript.all_ids():
+		if str(CatalogScript.COLLECTIBLES[raw_id].get("region", "")) == "summer":
+			summer_ids.append(raw_id)
+	_check(summer_ids.size() == 25, "Summer contributes exactly 25 exclusive collectibles")
+	var expected_rare := ["col_summer_sun_scythe", "col_summer_cicada_coin", "col_summer_molt_charm", "col_summer_bee_mark", "col_summer_aftershock_shard", "col_summer_vine_finger", "col_summer_ripe_pit", "col_summer_rotleaf_pouch", "col_summer_amber", "col_summer_mantis_bone", "col_summer_mycelium_vial", "col_summer_solar_leaf"]
+	for id in expected_rare:
+		_check(CatalogScript.candidates_for("elite", &"summer").has(id), "%s is in the Summer rare/elite pool" % id)
+	_check(not CatalogScript.candidates_for("elite", &"spring").has("col_summer_sun_scythe"), "Spring elite rewards cannot roll Summer exclusives")
+	_check(CatalogScript.has_collectible(&"col_summer_mushroom_heart") and CatalogScript.has_collectible(&"col_summer_thousand_eye_fragment"), "both Summer special rewards are registered")
 
 
 func _test_debt_note_has_immediate_reward_and_capped_shop_surcharge() -> void:
@@ -271,7 +286,7 @@ func _test_grave_compass_previews_before_commit_and_charges_once() -> void:
 
 func _test_first_expansion_batch_is_registered() -> void:
 	var ids := CatalogScript.all_ids()
-	_check(ids.size() == 102, "the catalogue contains 100 standard collectibles plus two mushroom-special collectibles (updated from the 59-item mainline baseline)", str(ids.size()))
+	_check(ids.size() == 127, "the catalogue contains 123 standard collectibles plus four Spring/Summer special collectibles", str(ids.size()))
 	var counts := {
 		CatalogScript.RARITY_COMMON: 0,
 		CatalogScript.RARITY_RARE: 0,
@@ -285,9 +300,9 @@ func _test_first_expansion_batch_is_registered() -> void:
 		if counts.has(rarity):
 			counts[rarity] += 1
 	_check(counts[CatalogScript.RARITY_COMMON] == 30, "common pool now has 30 entries", str(counts))
-	_check(counts[CatalogScript.RARITY_RARE] == 35, "rare pool contains all 35 registered entries", str(counts))
-	_check(counts[CatalogScript.RARITY_EPIC] == 27, "epic pool includes 25 standard entries plus two mushroom-special entries", str(counts))
-	_check(counts[CatalogScript.RARITY_LEGENDARY] == 10, "all ten legendary entries are registered", str(counts))
+	_check(counts[CatalogScript.RARITY_RARE] == 47, "rare pool contains all 47 registered entries", str(counts))
+	_check(counts[CatalogScript.RARITY_EPIC] == 36, "epic pool includes 35 standard entries plus the special Mushroom Heart", str(counts))
+	_check(counts[CatalogScript.RARITY_LEGENDARY] == 14, "all fourteen legendary entries are registered, including Summer and boss-gated entries", str(counts))
 
 
 func _test_new_common_effects_use_supported_effect_kinds() -> void:

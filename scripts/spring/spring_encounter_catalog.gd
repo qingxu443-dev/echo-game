@@ -59,15 +59,15 @@ const ENCOUNTERS := {
 ## 夏之境：日头、蝉声与骤雨。比春之境更密（十日最长），前排多是快单位，
 ## 后排点射成对出现——夏天不缺人，缺的是喘气的空档。
 const SUMMER_ENCOUNTERS := {
-	"S001": {"title": "蝉声初起", "difficulty": DIFFICULTY_EASY, "roster": ["petal_archer", "petal_archer", "petal_warrior"]},
-	"S002": {"title": "旱地行者", "difficulty": DIFFICULTY_NORMAL, "roster": ["wind_ranger", "petal_warrior", "withered_guard"]},
-	"S003": {"title": "烈日哨岗", "difficulty": DIFFICULTY_NORMAL, "roster": ["hundred_bloom_sniper", "petal_archer", "petal_warrior"]},
-	"S004": {"title": "雷雨低鸣", "difficulty": DIFFICULTY_NORMAL, "roster": ["spring_blight", "spring_blight", "petal_archer"]},
-	"S005": {"title": "热风猎队", "difficulty": DIFFICULTY_NORMAL, "roster": ["gale_blade", "wind_ranger", "wind_ranger"]},
-	"S006": {"title": "焦土守卫", "difficulty": DIFFICULTY_HARD, "roster": ["sakura_beast", "withered_guard", "petal_warrior"]},
-	"S007": {"title": "正午围猎", "difficulty": DIFFICULTY_HARD, "roster": ["crimson_sword_guard", "hundred_bloom_sniper", "petal_archer"]},
-	"S008": {"title": "蝉蜕之阵", "difficulty": DIFFICULTY_HARD, "roster": ["rotten_blossom_witch", "spring_blight", "spring_blight"]},
-	"S009": {"title": "长夏无尽", "difficulty": DIFFICULTY_HARD, "roster": ["gale_blade", "sakura_beast", "wind_ranger", "petal_warrior"]},
+	"S001": {"title": "蝉声初起", "difficulty": DIFFICULTY_EASY, "roster": ["summer_cicada", "summer_mantis"]},
+	"S002": {"title": "旱地行者", "difficulty": DIFFICULTY_NORMAL, "roster": ["summer_mantis", "summer_mantis", "summer_shellback"]},
+	"S003": {"title": "烈日哨岗", "difficulty": DIFFICULTY_NORMAL, "roster": ["summer_sunbee", "summer_mantis", "summer_mantis"]},
+	"S004": {"title": "雷雨低鸣", "difficulty": DIFFICULTY_NORMAL, "roster": ["summer_cicada", "summer_cicada", "summer_sunbee"]},
+	"S005": {"title": "热风猎队", "difficulty": DIFFICULTY_NORMAL, "roster": ["summer_mantis", "summer_sunbee", "summer_sunbee"]},
+	"S006": {"title": "焦土守卫", "difficulty": DIFFICULTY_HARD, "roster": ["summer_shellback", "summer_cicada", "summer_mantis"]},
+	"S007": {"title": "正午围猎", "difficulty": DIFFICULTY_HARD, "roster": ["summer_sunbee", "summer_mantis", "summer_mantis", "summer_cicada"]},
+	"S008": {"title": "蝉蜕之阵", "difficulty": DIFFICULTY_HARD, "roster": ["summer_shellback", "summer_cicada", "summer_cicada"]},
+	"S009": {"title": "长夏无尽", "difficulty": DIFFICULTY_HARD, "roster": ["summer_mantis", "summer_cicada", "summer_shellback", "summer_sunbee"]},
 }
 
 ## §14 elite table. 1-2 elites plus 2-3 ordinary enemies, 3-5 total.
@@ -105,6 +105,15 @@ const ELITES := {
 	"E-B005": {"title": "永春镇守", "roster": ["sakura_beast", "rotten_blossom_witch", "withered_guard", "wind_ranger", "petal_archer"]},
 }
 
+const SUMMER_ELITES := {
+	"E-S001": {"title": "百枝鹿王·根庭", "difficulty": DIFFICULTY_HARD, "roster": ["summer_elite_branch_king", "summer_mantis", "summer_cicada"]},
+	"E-S002": {"title": "百枝鹿王·烈冠", "difficulty": DIFFICULTY_HARD, "roster": ["summer_elite_branch_king", "summer_shellback", "summer_sunbee"]},
+	"E-S003": {"title": "腐花母株·菌环", "difficulty": DIFFICULTY_HARD, "roster": ["summer_elite_rotbloom_matriarch", "summer_shellback", "summer_cicada"]},
+	"E-S004": {"title": "腐花母株·盛腐", "difficulty": DIFFICULTY_HARD, "roster": ["summer_elite_rotbloom_matriarch", "summer_sunbee", "summer_mantis"]},
+	"E-S005": {"title": "空蜕之主·蜕影", "difficulty": DIFFICULTY_HARD, "roster": ["summer_elite_hollow_molt", "summer_mantis", "summer_sunbee"]},
+	"E-S006": {"title": "空蜕之主·空庭", "difficulty": DIFFICULTY_HARD, "roster": ["summer_elite_hollow_molt", "summer_cicada", "summer_shellback"]},
+}
+
 ## §15 boss table. Each fight has one boss plus its approved elite/ordinary escort.
 ## The four core enemy stats are increased by 20% in these encounters only.
 const BOSSES := {
@@ -140,6 +149,27 @@ const SEASONAL_ENCOUNTERS: Array = [SUMMER_ENCOUNTERS, AUTUMN_ENCOUNTERS, WINTER
 ## 夏之境从名册里轮换，秋固定千枝、冬固定春之回声（见各自的档案）。
 const BOSS_ROTATION: Array[String] = ["boss_petalfall", "boss_thousand_boughs", "boss_spring_echo"]
 
+const SUMMER_BOSSES := {
+	"boss_thousand_eyes_crown": {
+		"title": "万目花冠",
+		"roster": ["boss_thousand_eyes_crown", "summer_cicada", "summer_sunbee"],
+		"hint": "凝视射线会覆盖预告中的整条路径；摧毁眼花节点可削弱后续阶段。",
+	},
+	"boss_return_to_root": {
+		"title": "万物归根",
+		"roster": ["boss_return_to_root", "summer_shellback", "summer_cicada"],
+		"hint": "生态节点分别强化攻击、防御与恢复；优先决定要切断哪一条循环。",
+	},
+	"boss_reversed_sun": {
+		"title": "逆生之日",
+		"roster": ["boss_reversed_sun", "summer_mantis", "summer_sunbee"],
+		"hint": "观察逆生层数与蜕变预告，在核心暴露时打断它的循环。",
+	},
+}
+const SUMMER_BOSS_ROTATION: Array[String] = [
+	"boss_reversed_sun", "boss_return_to_root", "boss_thousand_eyes_crown"
+]
+
 ## Board geometry (§13 leaves it open; one rule serves all twenty fights).
 const BOARD_SIZE: Vector2i = Vector2i(8, 8)
 const HERO_CELL: Vector2i = Vector2i(3, 6)
@@ -155,7 +185,7 @@ const OBSTACLE_SLOTS: Array[Vector2i] = [
 	Vector2i(0, 4), Vector2i(7, 4), Vector2i(0, 2), Vector2i(7, 2), Vector2i(3, 4), Vector2i(4, 5),
 ]
 
-const RANGED_ACTIONS: Array[String] = ["light_shot", "aimed_shot", "echo_bolt"]
+const RANGED_ACTIONS: Array[String] = ["light_shot", "aimed_shot", "echo_bolt", "rot_curse", "mycelium_link", "rotbloom_mend", "thousand_gaze", "root_spread", "reversed_sun"]
 
 
 static func has_encounter(encounter_id: StringName) -> bool:
@@ -164,13 +194,13 @@ static func has_encounter(encounter_id: StringName) -> bool:
 
 static func status_of(encounter_id: StringName) -> String:
 	var key := String(encounter_id)
-	if SPECIAL_ENCOUNTERS.has(key):
+	if SPECIAL_ENCOUNTERS.has(key) or SUMMER_ELITES.has(key):
 		return "elite"
 	if ENCOUNTERS.has(key) or not _seasonal_entry(key).is_empty():
 		return "battle"
 	if ELITES.has(key):
 		return "elite"
-	if BOSSES.has(key):
+	if BOSSES.has(key) or SUMMER_BOSSES.has(key):
 		return "boss"
 	return ""
 
@@ -195,7 +225,7 @@ static func difficulty_of(encounter_id: StringName) -> String:
 
 static func is_elite_or_boss(encounter_id: StringName) -> bool:
 	var key := String(encounter_id)
-	return ELITES.has(key) or BOSSES.has(key) or SPECIAL_ENCOUNTERS.has(key)
+	return ELITES.has(key) or BOSSES.has(key) or SUMMER_ELITES.has(key) or SUMMER_BOSSES.has(key) or SPECIAL_ENCOUNTERS.has(key)
 
 
 static func _seasonal_entry(key: String) -> Dictionary:
@@ -216,8 +246,12 @@ static func _entry(encounter_id: StringName) -> Dictionary:
 		return seasonal
 	if ELITES.has(key):
 		return ELITES[key]
+	if SUMMER_ELITES.has(key):
+		return SUMMER_ELITES[key]
 	if BOSSES.has(key):
 		return BOSSES[key]
+	if SUMMER_BOSSES.has(key):
+		return SUMMER_BOSSES[key]
 	return {}
 
 
@@ -254,12 +288,26 @@ static func build(encounter_id: StringName, character_ids: Array[String] = []) -
 		return null
 
 	var slots := _enemy_slots(roster)
+	if String(encounter_id) == "S004" and slots.size() >= 2:
+		# The second cicada approaches on the left flank and reaches echo-bolt
+		# range on turn two without crossing the lead cicada's center route.
+		slots[1] = Vector2i(2, 1)
+	if String(encounter_id) == "S005":
+		# Keep the lead sunbee's vertical mark lane open and give the second bee
+		# a two-step approach lane; allied units and cover block real line of sight.
+		slots[0] = Vector2i(2, 2)
+		slots[2] = Vector2i(4, 0)
 	if SPECIAL_ENCOUNTERS.has(String(encounter_id)):
-		# The 3x3 footprint is centered on the board, not placed on the ordinary
-		# front-rank slot used by small enemies.
+		# The mushroom encounter has a 3x3 boss and one special escort.
 		slots.clear()
 		slots.append(Vector2i(3, 3))
 		slots.append(Vector2i(1, 1))
+	elif SUMMER_BOSSES.has(String(encounter_id)):
+		# Summer bosses use a 3x3 footprint; two escorts hold the flanks.
+		slots.clear()
+		slots.append(Vector2i(3, 3))
+		slots.append(Vector2i(1, 2))
+		slots.append(Vector2i(5, 2))
 	if slots.size() != roster.size():
 		return null
 
@@ -269,7 +317,7 @@ static func build(encounter_id: StringName, character_ids: Array[String] = []) -
 	definition.tactical_hint_zh = str(entry.get("hint", _default_hint(encounter_id)))
 	definition.player_cell = HERO_CELL
 	definition.character_ids = party
-	definition.ally_cells = []
+	definition.ally_cells.clear()
 	if party.size() >= 2:
 		definition.ally_cells.append(Vector2i(2, 6))
 	if party.size() >= 3:
@@ -277,14 +325,14 @@ static func build(encounter_id: StringName, character_ids: Array[String] = []) -
 	definition.enemy_archetypes = roster
 	for cell in slots:
 		definition.enemy_cells.append(cell)
-	if SPECIAL_ENCOUNTERS.has(String(encounter_id)):
+	if SPECIAL_ENCOUNTERS.has(String(encounter_id)) or SUMMER_BOSSES.has(String(encounter_id)):
 		definition.obstacles.clear()
 	else:
 		definition.obstacles = _obstacles_for(encounter_id, slots)
 	# Empty chest_items keeps the existing random-loot behaviour. §12 makes the
 	# chest's presence probabilistic and leaves the probability open, so nothing
 	# here pins a chest count.
-	definition.chest_items = []
+	definition.chest_items.clear()
 	# §15.2: only 千枝神将 brings the 春之结界 nodes with it.
 	definition.ward_nodes = int(entry.get("ward_nodes", 0))
 	definition.enemy_stat_multiplier = float(entry.get("enemy_stat_multiplier", 1.0))
@@ -300,7 +348,7 @@ static func _enemy_slots(roster: Array[String]) -> Array[Vector2i]:
 	for archetype in roster:
 		if prefers_back_rank(archetype):
 			if back_cursor >= BACK_SLOTS.size():
-				return []
+				return result
 			result.append(BACK_SLOTS[back_cursor])
 			back_cursor += 1
 		else:
@@ -315,6 +363,12 @@ static func _enemy_slots(roster: Array[String]) -> Array[Vector2i]:
 ## same cover, and never on a cell an enemy or the hero occupies.
 static func _obstacles_for(encounter_id: StringName, enemy_cells: Array[Vector2i]) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
+	if String(encounter_id) in ["S004", "S005"]:
+		# S004 teaches a paired cicada pulse and S005 a mark-then-advance pattern.
+		# Both need the center firing lane to remain open after the first approach.
+		result.append(Vector2i(0, 4))
+		result.append(Vector2i(7, 4))
+		return result
 	var taken: Dictionary = {HERO_CELL: true}
 	for cell in enemy_cells:
 		taken[cell] = true
@@ -334,9 +388,11 @@ static func _default_hint(encounter_id: StringName) -> String:
 	var key := String(encounter_id)
 	if ENCOUNTERS.has(key):
 		return "敌人从上风处压来，读准预告再落子。"
-	if ELITES.has(key):
+	if SUMMER_ENCOUNTERS.has(key):
+		return "夏日热浪与骤雨交替来袭，留意敌人的专属行动预告。"
+	if ELITES.has(key) or SUMMER_ELITES.has(key):
 		return "精英带队：先拆掉随行的小兵，还是直接压精英，由你决定。"
-	if BOSSES.has(key):
+	if BOSSES.has(key) or SUMMER_BOSSES.has(key):
 		return "首领在前，这一战决定本局能走多远。"
 	return ""
 
@@ -350,6 +406,12 @@ static func all_ids() -> Array[String]:
 	for key in ELITES.keys():
 		ids.append(String(key))
 	for key in BOSSES.keys():
+		ids.append(String(key))
+	for key in SUMMER_ENCOUNTERS.keys():
+		ids.append(String(key))
+	for key in SUMMER_ELITES.keys():
+		ids.append(String(key))
+	for key in SUMMER_BOSSES.keys():
 		ids.append(String(key))
 	for key in SPECIAL_ENCOUNTERS.keys():
 		ids.append(String(key))

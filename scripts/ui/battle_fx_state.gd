@@ -251,6 +251,138 @@ func on_event(
 			if target != null:
 				append_popup(Palette.cell_center(target.cell) + Vector2(-24.0, -60.0), "减速", Color("#a7c9ee"), 0.9)
 			return true
+		"summer_boss_ready":
+			var ready_boss = controller.get_actor(str(event.get("actor_id", "")))
+			if ready_boss != null:
+				append_popup(Palette.cell_center(ready_boss.cell) + Vector2(-58.0, -150.0), str(event.get("phase_name", "第一阶段")), Color("#f3cf78"), 1.3)
+			return true
+		"summer_boss_phase_changed":
+			var boss = controller.get_actor(str(event.get("actor_id", "")))
+			var phase_name: String = str(event.get("phase_name", "阶段变化"))
+			if boss != null:
+				append_popup(Palette.cell_center(boss.cell) + Vector2(-52.0, -132.0), phase_name, Color("#f3cf78"), 1.7)
+			out_status.append("%s进入%s。" % [boss.display_name_zh if boss != null else "夏季首领", phase_name])
+			return true
+		"summer_object_spawned":
+			var object_id: String = str(event.get("target_id", ""))
+			for cell in controller.beacons:
+				if str(controller.beacons[cell].get("id", "")) == object_id:
+					var label: String = str(controller.beacons[cell].get("label", "场地目标"))
+					append_popup(Palette.cell_center(cell) + Vector2(-28.0, -48.0), label, Color("#c7e18a"), 1.0)
+					break
+			return true
+		"summer_object_spawn_canceled":
+			var source = controller.get_actor(str(event.get("actor_id", "")))
+			if source != null:
+				append_popup(Palette.cell_center(source.cell) + Vector2(-48.0, -112.0), "目标未能生成", Color("#d9b38a"), 1.0)
+			out_status.append("场地目标未能生成：位置被占用，或该敌人的同类目标已达到数量上限。")
+			return true
+		"summer_object_expired":
+			var expired_id: String = str(event.get("target_id", ""))
+			for cell in controller.beacons:
+				var expired_beacon: Dictionary = controller.beacons[cell]
+				if str(expired_beacon.get("id", "")) == expired_id:
+					append_popup(Palette.cell_center(cell) + Vector2(-28.0, -48.0), str(expired_beacon.get("label", "场地目标")) + " 消散", Color("#b9c2a0"), 1.0)
+					break
+			return true
+		"summer_node_spawned":
+			out_status.append("首领场地装置已出现：可攻击并摧毁其节点，削弱对应机制。")
+			return true
+		"summer_crown_ward":
+			var warded = controller.get_actor(str(event.get("target_id", "")))
+			if warded != null:
+				append_popup(Palette.cell_center(warded.cell) + Vector2(-32.0, -68.0), "护盾 +%d" % int(event.get("shield", 0)), Color("#a9d8f2"), 1.0)
+			return true
+		"summer_ecology_node_destroyed":
+			out_status.append("万物归根的生态节点被摧毁，对应强化效果已解除。")
+			return true
+		"summer_mycelium_link_broken":
+			out_status.append("菌丝链接断裂；腐花母株将在下一敌方阶段承受枯萎反噬。")
+			return true
+		"summer_mycelium_link_expired":
+			out_status.append("腐花母株的一组菌丝链接自然消散。")
+			return true
+		"summer_wither_recoil":
+			var withered = controller.get_actor(str(event.get("actor_id", "")))
+			if withered != null:
+				append_popup(Palette.cell_center(withered.cell) + Vector2(-48.0, -130.0), "枯萎反噬 -%d" % int(event.get("damage", 0)), Color("#c6a7a0"), 1.25)
+			out_status.append("腐花母株受到枯萎反噬，并失去一次腐殖回春次数。")
+			return true
+		"summer_mycelium_absorb":
+			var mother = controller.get_actor(str(event.get("actor_id", "")))
+			if mother != null:
+				append_popup(Palette.cell_center(mother.cell) + Vector2(-40.0, -118.0), "分担 +%d" % int(event.get("transferred", 0)), Color("#c5e7a5"), 1.0)
+			return true
+		"summer_mycelium_linked":
+			for target_id in event.get("target_ids", []):
+				var linked = controller.get_actor(str(target_id))
+				if linked != null:
+					append_popup(Palette.cell_center(linked.cell) + Vector2(-34.0, -66.0), "菌丝链接", Color("#a9e5a1"), 1.0)
+			out_status.append("腐花母株连接了场上的普通敌人；链接目标受到攻击时会分担部分伤害。")
+			return true
+		"summer_rotbloom_heal":
+			var healed = controller.get_actor(str(event.get("target_id", "")))
+			if healed != null:
+				append_popup(Palette.cell_center(healed.cell) + Vector2(-26.0, -58.0), "+%d" % int(event.get("healed", 0)), Color("#91e2a4"), 1.0)
+			return true
+		"summer_rotbloom_mend":
+			out_status.append("腐花母株完成一次菌丝回春（本场已使用 %d/3 次）。" % int(event.get("uses", 0)))
+			return true
+		"summer_root_phase_heal":
+			var rooted_boss = controller.get_actor(str(event.get("actor_id", "")))
+			if rooted_boss != null:
+				append_popup(Palette.cell_center(rooted_boss.cell) + Vector2(-36.0, -130.0), "腐殖回生 +%d" % int(event.get("healed", 0)), Color("#a9d18b"), 1.25)
+			return true
+		"summer_molt_core_destroyed":
+			var sun_boss = controller.get_actor(str(event.get("target_id", "")))
+			if sun_boss != null:
+				append_popup(Palette.cell_center(sun_boss.cell) + Vector2(-46.0, -132.0), "蜕变被打断", Color("#ffd28a"), 1.35)
+			out_status.append("逆生之日的蜕变核心被摧毁，下一次逆生日蚀将被削弱。")
+			return true
+		"summer_reversed_sun_weakened":
+			var weakened_boss = controller.get_actor(str(event.get("actor_id", "")))
+			if weakened_boss != null:
+				append_popup(Palette.cell_center(weakened_boss.cell) + Vector2(-58.0, -142.0), "核心破坏 · 攻击削弱", Color("#ffd28a"), 1.25)
+			out_status.append("蜕变核心的破坏效果已消耗，本次逆生日蚀伤害降低。")
+			return true
+		"summer_boss_objects_cleared":
+			out_status.append("夏季首领倒下，属于它的场地装置全部失效。")
+			return true
+		"summer_molt_lunge_canceled":
+			out_status.append("空壳已在突袭结算前被摧毁，空蜕之主的破壳突袭取消，未执行移动。")
+			return true
+		"summer_husk_burst":
+			out_status.append("空壳震裂：四向相邻格受到爆裂伤害。")
+			return true
+		"summer_reversed_stack_changed":
+			var stack_boss = controller.get_actor(str(event.get("actor_id", "")))
+			if stack_boss != null:
+				append_popup(Palette.cell_center(stack_boss.cell) + Vector2(-38.0, -116.0), "逆生 %d/3" % int(event.get("stacks", 0)), Color("#e8bd80"), 0.9)
+			return true
+		"summer_reversed_molt_telegraph":
+			var boss = controller.get_actor(str(event.get("actor_id", "")))
+			if boss != null:
+				append_popup(Palette.cell_center(boss.cell) + Vector2(-72.0, -150.0), "逆生 3/3 · 蜕变将至", Color("#f2b878"), 1.55)
+			out_status.append("逆生之日积累了三层逆生；下一敌方阶段将完成蜕变，先摧毁蜕变核心。")
+			return true
+		"summer_molt_core_unavailable":
+			out_status.append("蜕变核心已被永久摧毁，逆生之日无法再次生成核心。")
+			return true
+		"summer_molt_core_revealed":
+			var boss = controller.get_actor(str(event.get("actor_id", "")))
+			if boss != null:
+				append_popup(Palette.cell_center(boss.cell) + Vector2(-48.0, -132.0), "蜕变核心出现", Color("#ffd28a"), 1.3)
+			return true
+		"summer_reversed_molt_resolved":
+			var boss = controller.get_actor(str(event.get("actor_id", "")))
+			if boss != null:
+				append_popup(Palette.cell_center(boss.cell) + Vector2(-44.0, -138.0), "形态蜕变", Color("#e6b0ff"), 1.3)
+			return true
+		"summer_root_consumed_remains":
+			var boss = controller.get_actor(str(event.get("actor_id", "")))
+			if boss != null:
+				append_popup(Palette.cell_center(boss.cell) + Vector2(-38.0, -132.0), "吞噬残骸 +%d" % int(event.get("healed", 0)), Color("#a9d18b"), 1.2)
+			return true
 		"damage_applied":
 			trigger_damage_fx(event, controller)
 			return true

@@ -61,6 +61,10 @@
 | [`ECHO_SPRING_LAYERED_MAP_REDESIGN`](design/content/ECHO_SPRING_LAYERED_MAP_REDESIGN_2026-11-29.md) | 春之境地图重设计：删除体力与跑图，改为每局随机生成的分层节点图（10 层、多岔路、Boss 终点）及其生成算法 |
 | [`echo-world-collectible-expansion`](design/echo-world-collectible-expansion.md) | 四季藏品扩充的主题、分支与内容规划 |
 | [`spring-100-collectibles`](design/spring-100-collectibles.md) | 春之境 100 件藏品的分批实施清单与完成状态 |
+| [`SUMMER_REALM_PLAN`](design/realms/SUMMER_REALM_PLAN.md) | 夏之境完整更新目标、七阶段实施路线与验收门槛 |
+| [`SUMMER_ENEMY_ROSTER`](design/realms/SUMMER_ENEMY_ROSTER.md) | 夏之境四种普通敌人原型、技能行为与遭遇设计基线 |
+| [`SUMMER_ENCOUNTER_REVIEW`](design/realms/SUMMER_ENCOUNTER_REVIEW.md) | 夏之境 S001–S009 普通遭遇的初步战术审查、反制窗口与待实测难度观察项 |
+| [`SUMMER_ELITE_BOSS_SPEC`](design/realms/SUMMER_ELITE_BOSS_SPEC.md) | 夏之境三种精英、三种首领的技能、阶段、场地目标与反制规格 |
 
 ## 视觉与美术（`design/art/`）
 
@@ -75,6 +79,12 @@
 |---|---|
 | [`ARCHITECTURE`](engineering/architecture/ARCHITECTURE.md) | 技术栈、场景与状态循环、逐模块索引、审计发现与优化项 |
 | [`COLLECTIBLE_COMPATIBILITY_QA`](engineering/architecture/COLLECTIBLE_COMPATIBILITY_QA.md) | 藏品效果资源读写契约、冲突检测、事件依赖与回归验证 |
+
+## 工程治理（`engineering/`）
+
+| 文档 | 核心内容 |
+|---|---|
+| [`ENGINEERING_GOVERNANCE`](engineering/ENGINEERING_GOVERNANCE.md) | 开发与架构治理规范：模块划分、依赖方向、UI 职责边界、审查与变更流程 |
 
 ## 质量与基线（`engineering/quality/`）
 

@@ -12,7 +12,7 @@ const SUPPORTED_EFFECT_KINDS := [
 	"max_health", "reveal_hidden", "battle_rule", "mushroom_rage", "mushroom_war_spirit",
 ]
 const REACTIVE_FIELDS := ["triggers", "emits", "reads", "writes"]
-const STACK_POLICIES := ["additive", "capped_additive", "bounded_additive", "boolean_or", "highest_only", "refresh_duration", "independent"]
+const STACK_POLICIES := ["additive", "multiplicative", "capped_additive", "bounded_additive", "boolean_or", "highest_only", "refresh_duration", "independent"]
 const TRIGGER_SCOPES := ["per_action", "per_turn", "per_battle", "per_layer", "per_run"]
 
 

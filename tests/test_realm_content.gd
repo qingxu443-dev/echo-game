@@ -126,11 +126,15 @@ func _test_summer_uses_its_own_pools() -> void:
 			if place.kind == PlaceScript.Kind.BATTLE:
 				_check(EncounterScript.SUMMER_ENCOUNTERS.has(payload),
 					"seed %d: %s is a summer encounter" % [run_seed, payload])
+			elif place.kind == PlaceScript.Kind.ELITE:
+				_check(EncounterScript.SUMMER_ELITES.has(payload), "seed %d: %s is a summer elite encounter" % [run_seed, payload])
+			elif place.kind == PlaceScript.Kind.BOSS:
+				_check(EncounterScript.SUMMER_BOSSES.has(payload), "seed %d: %s is a summer boss" % [run_seed, payload])
 			elif place.kind == PlaceScript.Kind.EVENT:
 				_check(payload.begins_with("summer_") or payload == RealmScript.SUMMER_GUARANTEED_EVENT,
 					"seed %d: %s comes from the summer event table or its guaranteed special event" % [run_seed, payload])
 		summer_bosses[_boss_of(run_seed, RealmScript.SUMMER)] = true
-	_check(summer_bosses.size() == EncounterScript.BOSS_ROTATION.size(),
+	_check(summer_bosses.size() == EncounterScript.SUMMER_BOSS_ROTATION.size(),
 		"the summer boss pool rotates every candidate", str(summer_bosses.keys()))
 
 	# The mushroom event is mandatory once per summer run, but its node is
@@ -186,7 +190,7 @@ func _test_a_spring_run_can_travel_into_summer() -> void:
 	_check(run.region_id == RealmScript.SUMMER, "the run moved to summer")
 	_check(run.map != null, "the summer map exists")
 	if run.map != null:
-		_check(_boss_of_run(run) == "boss_petalfall", "the summer map came from the summer pool", _boss_of_run(run))
+		_check(EncounterScript.SUMMER_BOSS_ROTATION.has(_boss_of_run(run)), "the summer map came from the summer pool", _boss_of_run(run))
 	_check(not run.travel_to_region(&"no_such_region"), "an unknown region is refused")
 	_check(run.region_id == RealmScript.SUMMER, "a refused travel leaves the run where it was")
 
@@ -212,7 +216,7 @@ func _test_a_summer_run_builds_from_its_own_pool() -> void:
 					"seed %d: %s is a summer encounter" % [run_seed, place.payload])
 				saw_summer_fight = true
 		_check(saw_summer_fight, "seed %d: a summer run has fights to open" % run_seed)
-		_check(EncounterScript.BOSS_ROTATION.has(_boss_of_run(run)),
+		_check(EncounterScript.SUMMER_BOSS_ROTATION.has(_boss_of_run(run)),
 			"seed %d: the boss comes from the rotation" % run_seed, _boss_of_run(run))
 
 
@@ -221,7 +225,7 @@ func _test_a_summer_save_restores_a_summer_run() -> void:
 	_check(run.region_id == RealmScript.SUMMER, "a summer run keeps its region id")
 	_check(run.region_name() == "夏之境", "the run reports the summer name", run.region_name())
 	var boss_before := _boss_of_run(run)
-	_check(EncounterScript.BOSS_ROTATION.has(boss_before), "the summer run drew from the rotation", boss_before)
+	_check(EncounterScript.SUMMER_BOSS_ROTATION.has(boss_before), "the summer run drew from the rotation", boss_before)
 	var restored = SaveScript.restore(SaveScript.image(run))
 	_check(restored != null, "the summer save reads back")
 	if restored == null:

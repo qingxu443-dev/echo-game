@@ -59,19 +59,34 @@ static func fill(map: SpringRunMap, run_seed: int, region: StringName = RealmCon
 	# 用独立 RNG 从本局所有普通事件节点中抽一个，既覆盖前/中/后段，
 	# 也不改变这张地图其余遭遇与事件的既有抽签序列。
 	var guaranteed_event: String = str(profile.get("guaranteed_event", ""))
+	var exchange_event: String = str(profile.get("guaranteed_exchange_event", ""))
 	var guaranteed_place_id: StringName = &""
-	if not guaranteed_event.is_empty():
+	var exchange_place_id: StringName = &""
+	if not guaranteed_event.is_empty() or not exchange_event.is_empty():
 		var candidates: Array = []
 		for candidate in map.all_nodes():
 			if candidate.kind == SpringPlace.Kind.EVENT:
 				candidates.append(candidate)
-		if not candidates.is_empty():
-			var position_rng := RandomNumberGenerator.new()
-			position_rng.seed = content_seed(run_seed) ^ 0x4D555348
-			var chosen = candidates[position_rng.randi_range(0, candidates.size() - 1)]
-			guaranteed_place_id = chosen.id
+		var position_rng := RandomNumberGenerator.new()
+		position_rng.seed = content_seed(run_seed) ^ 0x4D555348
+		if not guaranteed_event.is_empty() and not candidates.is_empty():
+			var first_index: int = position_rng.randi_range(0, candidates.size() - 1)
+			var first = candidates[first_index]
+			guaranteed_place_id = first.id
+			if not exchange_event.is_empty():
+				var separate_layer_candidates: Array = []
+				for candidate in candidates:
+					if candidate.layer != first.layer:
+						separate_layer_candidates.append(candidate)
+				if not separate_layer_candidates.is_empty():
+					var second = separate_layer_candidates[position_rng.randi_range(0, separate_layer_candidates.size() - 1)]
+					exchange_place_id = second.id
+				else:
+					push_error("SpringMapContent: guaranteed exchange has no event node on a separate layer")
+		elif not exchange_event.is_empty() and not candidates.is_empty():
+			exchange_place_id = candidates[position_rng.randi_range(0, candidates.size() - 1)].id
 		else:
-			push_error("SpringMapContent: guaranteed event has no eligible event node")
+			push_error("SpringMapContent: guaranteed summer events have no eligible event nodes")
 
 	for layer in range(map.layer_count()):
 		var band: Array = bands[layer] if layer < bands.size() else ["普通", "较高"]
@@ -98,6 +113,8 @@ static func fill(map: SpringRunMap, run_seed: int, region: StringName = RealmCon
 					var event_id: String = ""
 					if place.id == guaranteed_place_id and not guaranteed_event.is_empty():
 						event_id = guaranteed_event
+					elif place.id == exchange_place_id and not exchange_event.is_empty():
+						event_id = exchange_event
 					elif not anchor_placed and not anchor_event.is_empty():
 						event_id = anchor_event
 						anchor_placed = true

@@ -12,6 +12,7 @@ extends RefCounted
 const IntentScript = preload("res://scripts/battle/battle_intent.gd")
 const P = preload("res://scripts/ui/theme_palette.gd")
 const BoardThreatViewScript = preload("res://scripts/ui/board_threat_view.gd")
+const SummerBoardObjectsViewScript = preload("res://scripts/ui/summer_board_objects_view.gd")
 
 const ACTOR_SPRITE_DIR: String = "res://assets/actors/"
 
@@ -22,6 +23,8 @@ const ACTOR_SPRITE_DIR: String = "res://assets/actors/"
 ## One entry pass per frame: collect every depth participant, sort, draw.
 static func draw_depth_sorted_objects(canvas: CanvasItem, controller, fx_state: Dictionary) -> void:
 	var items: Array = []
+
+	SummerBoardObjectsViewScript.draw_mycelium_tethers(canvas, controller)
 
 	for cell in controller.blocked_cells:
 		if not P.is_inside_board(cell, controller.grid_size):
@@ -69,8 +72,11 @@ static func draw_depth_sorted_objects(canvas: CanvasItem, controller, fx_state: 
 		if item["kind"] == "obstacle":
 			_draw_obstacle_pillar(canvas, item["cell"])
 		elif item["kind"] == "beacon":
-			if str(item["beacon"].get("kind", "")) == "ward_node":
+			var beacon_kind: String = str(item["beacon"].get("kind", ""))
+			if beacon_kind == "ward_node":
 				_draw_ward_node(canvas, controller, item["cell"], item["beacon"], fx_state)
+			elif beacon_kind.begins_with("summer_"):
+				SummerBoardObjectsViewScript.draw_summer_object(canvas, controller, item["cell"], item["beacon"], fx_state)
 			else:
 				_draw_relic_beacon(canvas, controller, item["cell"], item["beacon"], fx_state)
 		else:
@@ -235,7 +241,8 @@ static func _draw_ward_node(canvas: CanvasItem, controller, cell: Vector2i, node
 	canvas.draw_string(font, tag_box.position + Vector2(0.0, 12.5), tag, HORIZONTAL_ALIGNMENT_CENTER, tag_box.size.x, 10, tag_col)
 
 
-# --- standee actors ----------------------------------------------------------------
+## Seasonal battlefield objects have their own silhouette and label; they are
+## never drawn as treasure chests or spring ward crystals.
 
 static func _draw_single_actor(canvas: CanvasItem, controller, actor_id: String, actor, base_pos: Vector2, fx_state: Dictionary) -> void:
 	if String(actor.archetype) == "mushroom_boss":

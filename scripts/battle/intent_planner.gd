@@ -96,10 +96,42 @@ static func plan(battle) -> Array:
 		formation["threatened_cells"] = threatened_cells
 		formation["used_axes"] = used_axes
 
+	# Plan actor-lock actions first so their visible sight corridors can be
+	# reserved before another enemy chooses a movement path through them.
+	var enemy_ids: Array[String] = []
+	var preplanned_lock_intents: Dictionary = {}
 	for actor_id in actors:
-		var enemy = actors[actor_id]
-		if not enemy.is_alive() or enemy.team != "enemy":
+		var candidate = actors[actor_id]
+		if not candidate.is_alive() or candidate.team != "enemy":
 			continue
+		var enemy_id: String = String(actor_id)
+		enemy_ids.append(enemy_id)
+		if (MushroomBossRuntimeScript.is_boss(candidate) or MushroomBossRuntimeScript.is_spore(candidate)) and not battle.mushroom_boss_state.is_empty():
+			continue
+		var preview_target = _pick_target_for_enemy(battle, candidate, {}, formation)
+		if preview_target == null:
+			continue
+		var preview = _choose_intent(battle, candidate, preview_target, occupied, {}, {}, formation)
+		if preview != null and preview.action_id in ["lock_on", "sun_mark", "locked_shot", "sun_pierce"]:
+			preplanned_lock_intents[enemy_id] = preview
+	enemy_ids.sort_custom(func(a, b):
+		var a_locked: bool = preplanned_lock_intents.has(a)
+		var b_locked: bool = preplanned_lock_intents.has(b)
+		if a_locked != b_locked:
+			return a_locked
+		return a < b
+	)
+
+	# Reserve every actor-lock corridor before ANY enemy plans movement. Doing
+	# this in the main loop is too late: a non-lock actor may already have
+	# selected a path through a later sniper's telegraphed lane.
+	for lock_actor_id in enemy_ids:
+		var lock_intent = preplanned_lock_intents.get(lock_actor_id)
+		if lock_intent != null:
+			_reserve_actor_lock_corridor(battle, lock_intent, reserved_cells)
+
+	for actor_id in enemy_ids:
+		var enemy = actors[actor_id]
 		var target = _pick_target_for_enemy(battle, enemy, claimed_cells, formation)
 		if (MushroomBossRuntimeScript.is_boss(enemy) or MushroomBossRuntimeScript.is_spore(enemy)) and not battle.mushroom_boss_state.is_empty():
 			var special_intent = MushroomBossRuntimeScript.plan_actor(battle, enemy, target)
@@ -111,9 +143,12 @@ static func plan(battle) -> Array:
 			continue
 		if target == null:
 			continue
-		var intent = _choose_intent(battle, enemy, target, occupied, claimed_cells, reserved_cells, formation)
+		var intent = preplanned_lock_intents.get(actor_id)
+		if intent == null:
+			intent = _choose_intent(battle, enemy, target, occupied, claimed_cells, reserved_cells, formation)
 		if intent != null:
 			generated.append(intent)
+			_reserve_actor_lock_corridor(battle, intent, reserved_cells)
 			if intent.action_id not in ["wait", "pursuit", "ward_ally", "ward_stance"]:
 				claimed_cells[intent.target_cell] = true
 				for c in intent.affected_cells:
@@ -125,9 +160,17 @@ static func plan(battle) -> Array:
 					if axis >= 0:
 						used_axes[axis] = true
 			if not intent.move_path.is_empty():
-				reserved_cells[intent.move_path[intent.move_path.size() - 1]] = true
+				# Reserve the complete route, not just its landing tile. A later
+				# enemy must not walk through a unit's planned path and block a
+				# telegraphed line or collide with its movement.
+				for path_cell in intent.move_path:
+					reserved_cells[path_cell] = true
 			elif intent.action_id == "pursuit" and not intent.affected_cells.is_empty():
-				reserved_cells[intent.affected_cells[intent.affected_cells.size() - 1]] = true
+				# Pursuit stores its route in affected_cells rather than move_path.
+				# Reserve every traversed tile so later actors cannot cut through
+				# an earlier unit's route and displace it from a firing lane.
+				for path_cell in intent.affected_cells:
+					reserved_cells[path_cell] = true
 			if int(enemy.tier) >= 2 and not (target is Dictionary):
 				var combo = TacticalPressureScript.build_boss_combo_intent(battle, enemy, intent, target, threatened_cells)
 				if combo != null:
@@ -188,9 +231,16 @@ static func _choose_intent(battle, enemy, target, occupied: Dictionary, claimed_
 	if locked_intent != null:
 		return locked_intent
 	var actions: Array[StringName] = actions_for(enemy)
-	if "lock_target_id" in enemy and not String(enemy.lock_target_id).is_empty() and actions.has(&"pursuit") and battle.turn_number > 1:
+	if "lock_target_id" in enemy and not String(enemy.lock_target_id).is_empty():
 		var lock_target = battle.actors.get(String(enemy.lock_target_id))
-		if lock_target != null and lock_target.is_alive():
+		# A tracking attack belongs to the actor who was marked. If that actor
+		# is gone, or no legal shot can be recovered around cover, do not silently
+		# fall through to a normal attack against a different party member.
+		if lock_target == null or not lock_target.is_alive():
+			# Planning is read-only: leave lock cleanup to the resolver's
+			# end-of-phase sweep so a second planning pass cannot retarget.
+			return _wait_intent(battle, enemy)
+		if actions.has(&"pursuit") and battle.turn_number > 1:
 			var lock_path: Array[Vector2i] = IntentSupportScript.ranged_reposition_path(battle, enemy, lock_target, 1, 6, true, _move_steps_of(enemy), true, reserved_cells, formation)
 			if not lock_path.is_empty():
 				var origin_l: Vector2i = enemy.cell
@@ -205,6 +255,7 @@ static func _choose_intent(battle, enemy, target, occupied: Dictionary, claimed_
 				if moved_lock != null:
 					moved_lock.move_path = lock_path
 					return moved_lock
+		return _wait_intent(battle, enemy)
 
 	# 1. Try any non-movement attack from the current tile first.
 	var area_mask: Dictionary = formation.get("threatened_cells", claimed_cells)
@@ -228,7 +279,7 @@ static func _choose_intent(battle, enemy, target, occupied: Dictionary, claimed_
 			enemy.cell = dest
 			var follow_intent = null
 			for action_id in actions:
-				if action_id == &"pursuit" or action_id == &"shadow_raid":
+				if action_id == &"pursuit" or action_id == &"shadow_raid" or action_id == &"summer_dash":
 					continue
 				follow_intent = _build_intent(battle, enemy, target, occupied, action_id, area_mask)
 				if follow_intent != null:
@@ -255,10 +306,27 @@ static func _choose_intent(battle, enemy, target, occupied: Dictionary, claimed_
 	return _wait_intent(battle, enemy)
 
 
+static func _reserve_actor_lock_corridor(battle, intent, reserved_cells: Dictionary) -> void:
+	if intent.action_id not in ["lock_on", "sun_mark", "locked_shot", "sun_pierce"]:
+		return
+	var source = battle.actors.get(intent.source_actor_id)
+	var target = battle.actors.get(intent.target_actor_id)
+	if source == null or target == null:
+		return
+	var delta: Vector2i = target.cell - source.cell
+	if delta.x != 0 and delta.y != 0 and absi(delta.x) != absi(delta.y):
+		return
+	var step := Vector2i(signi(delta.x), signi(delta.y))
+	var cursor: Vector2i = source.cell + step
+	while cursor != target.cell:
+		reserved_cells[cursor] = true
+		cursor += step
+
+
 static func _is_ranged_kit(actions: Array[StringName]) -> bool:
 	if actions.has(&"basic_melee"):
 		return false
-	for a in [&"aimed_shot", &"lock_on", &"light_shot", &"ground_pulse", &"echo_bolt", &"spring_bloom"]:
+	for a in [&"aimed_shot", &"lock_on", &"light_shot", &"ground_pulse", &"echo_bolt", &"spring_bloom", &"thunder_pulse", &"sun_mark", &"rot_curse", &"thousand_gaze", &"root_spread", &"reversed_sun"]:
 		if actions.has(a):
 			return true
 	return false
@@ -273,7 +341,14 @@ static func _has_ready_ortho_cleave(enemy, actions: Array[StringName]) -> bool:
 	return false
 
 
-static func _compute_move_path(battle, enemy, target, reserved_cells: Dictionary = {}, formation: Dictionary = {}) -> Array[Vector2i]:
+static func _compute_move_path(
+	battle,
+	enemy,
+	target,
+	reserved_cells: Dictionary = {},
+	formation: Dictionary = {},
+	strict_destination: bool = true
+) -> Array[Vector2i]:
 	var steps: int = _move_steps_of(enemy)
 	var actions: Array[StringName] = actions_for(enemy)
 	# Hybrid bruisers carrying basic_melee (e.g. 千枝神将 with mid-range quake)
@@ -283,11 +358,18 @@ static func _compute_move_path(battle, enemy, target, reserved_cells: Dictionary
 			var shot = EnemySkillCatalogScript.get_skill(&"aimed_shot")
 			var keep: int = shot.reposition_min_range if shot.reposition_min_range > 0 else shot.min_range
 			return IntentSupportScript.ranged_reposition_path(battle, enemy, target, keep, shot.max_range, true, steps, true, reserved_cells, formation)
-		if actions.has(&"ground_pulse") or actions.has(&"echo_bolt") or actions.has(&"spring_bloom"):
-			var spec_id: StringName = &"spring_bloom" if actions.has(&"spring_bloom") else (&"ground_pulse" if actions.has(&"ground_pulse") else &"echo_bolt")
+		if actions.has(&"ground_pulse") or actions.has(&"echo_bolt") or actions.has(&"spring_bloom") or actions.has(&"thunder_pulse") or actions.has(&"rot_curse") or actions.has(&"thousand_gaze") or actions.has(&"root_spread") or actions.has(&"reversed_sun"):
+			var spec_id: StringName = &"thousand_gaze" if actions.has(&"thousand_gaze") else (&"root_spread" if actions.has(&"root_spread") else (&"reversed_sun" if actions.has(&"reversed_sun") else (&"rot_curse" if actions.has(&"rot_curse") else (&"thunder_pulse" if actions.has(&"thunder_pulse") else (&"spring_bloom" if actions.has(&"spring_bloom") else (&"ground_pulse" if actions.has(&"ground_pulse") else &"echo_bolt"))))))
 			var pulse = EnemySkillCatalogScript.get_skill(spec_id)
-			var need_sight: bool = actions.has(&"rot_curse") or actions.has(&"spring_bloom")
-			return IntentSupportScript.ranged_reposition_path(battle, enemy, target, pulse.min_range, pulse.max_range, false, steps, need_sight, reserved_cells, formation)
+			var need_sight: bool = actions.has(&"rot_curse") or actions.has(&"spring_bloom") or actions.has(&"thunder_pulse") or actions.has(&"thousand_gaze") or actions.has(&"reversed_sun")
+			# During a pursuit, a cicada may need more than one turn to reach
+			# its firing band. Allow a useful partial path; strict destination
+			# validation is only for a same-turn reposition-and-fire attempt.
+			var strict_firing_tile: bool = strict_destination and actions.has(&"thunder_pulse")
+			return IntentSupportScript.ranged_reposition_path(
+				battle, enemy, target, pulse.min_range, pulse.max_range,
+				false, steps, need_sight, reserved_cells, formation, strict_firing_tile
+			)
 	return IntentSupportScript.melee_tactical_path(battle, enemy, target, steps, _has_ready_ortho_cleave(enemy, actions), reserved_cells, formation)
 
 
@@ -365,7 +447,18 @@ static func _basic_melee(battle, enemy, target):
 
 
 static func _pursuit(battle, enemy, target, reserved_cells: Dictionary = {}, formation: Dictionary = {}):
-	var pursuit_path: Array[Vector2i] = _compute_move_path(battle, enemy, target, reserved_cells, formation)
+	# Pursuit is allowed to close distance incrementally. Requiring a firing
+	# tile within this one movement budget makes distant seasonal casters wait.
+	var pursuit_path: Array[Vector2i] = _compute_move_path(battle, enemy, target, reserved_cells, formation, false)
+	# A ranged enemy can be unable to reach a valid firing tile within one
+	# movement budget, especially when the real encounter has a chest or beacon
+	# in its lane. It must still make visible progress toward the player instead
+	# of silently choosing "wait" for the whole turn.
+	if pursuit_path.is_empty() and _is_ranged_kit(actions_for(enemy)):
+		pursuit_path = IntentSupportScript.pursuit_path(
+			battle, enemy.cell, target.cell, String(enemy.actor_id),
+			_move_steps_of(enemy), reserved_cells
+		)
 	if pursuit_path.is_empty():
 		return null
 	return BattleIntentScript.new(IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "pursuit", BattleIntentScript.TargetMode.NONE, "", pursuit_path[pursuit_path.size() - 1], pursuit_path, 0, 2)

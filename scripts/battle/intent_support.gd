@@ -136,6 +136,8 @@ static func pursuit_path(
 	var dist_map := {start: 0}
 	var directions: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 	var occupied: Dictionary = battle.get_occupied_cells(actor_id)
+	for reserved_cell in reserved_cells:
+		occupied[reserved_cell] = "reserved"
 	var found_cell := start
 	var found := false
 	var best_close_cell := start
@@ -154,7 +156,7 @@ static func pursuit_path(
 			var next: Vector2i = current + direction
 			if not GridRulesScript.is_inside_bounds(next, battle.grid_size):
 				continue
-			if battle.blocked_cells.has(next) or occupied.has(next) or came_from.has(next):
+			if battle.blocked_cells.has(next) or occupied.has(next) or reserved_cells.has(next) or came_from.has(next):
 				continue
 			came_from[next] = current
 			dist_map[next] = int(dist_map[current]) + 1
@@ -270,15 +272,21 @@ static func _find_ranged_detour_path(
 	max_steps: int,
 	occupied: Dictionary,
 	sight_blockers: Dictionary,
-	reserved_cells: Dictionary
+	reserved_cells: Dictionary,
+	strict_destination: bool = false
 ) -> Array[Vector2i]:
 	var start: Vector2i = enemy.cell
 	var queue: Array[Vector2i] = [start]
 	var came_from := {start: start}
+	var distance_from_start := {start: 0}
 	var goal_cell := start
 	var found := false
 	while not queue.is_empty():
 		var cur: Vector2i = queue.pop_front()
+		# Summer cicadas must finish this turn on a firing tile; other ranged
+		# enemies retain the established longer detour/pursuit behavior.
+		if strict_destination and int(distance_from_start[cur]) > max_steps:
+			continue
 		if cur != start and not reserved_cells.has(cur):
 			var dist: int = maxi(absi(cur.x - target.cell.x), absi(cur.y - target.cell.y)) if require_line else GridRulesScript.manhattan_distance(cur, target.cell)
 			if dist >= eff_min and dist <= max_range:
@@ -296,9 +304,10 @@ static func _find_ranged_detour_path(
 			var nxt: Vector2i = cur + dir
 			if not GridRulesScript.is_inside_bounds(nxt, battle.grid_size):
 				continue
-			if battle.blocked_cells.has(nxt) or occupied.has(nxt) or came_from.has(nxt):
+			if battle.blocked_cells.has(nxt) or occupied.has(nxt) or reserved_cells.has(nxt) or came_from.has(nxt):
 				continue
 			came_from[nxt] = cur
+			distance_from_start[nxt] = int(distance_from_start[cur]) + 1
 			queue.append(nxt)
 	if not found:
 		return []
@@ -331,6 +340,8 @@ static func melee_tactical_path(
 	formation: Dictionary = {}
 ) -> Array[Vector2i]:
 	var occupied: Dictionary = battle.get_occupied_cells(enemy.actor_id)
+	for reserved_cell in reserved_cells:
+		occupied[reserved_cell] = "reserved"
 	var sight_blockers: Dictionary = battle.get_sight_blockers(enemy.actor_id)
 	var form_id: String = str(formation.get("id", ""))
 	var ranged_cells: Array = formation.get("ranged_cells", [])
@@ -403,9 +414,12 @@ static func ranged_reposition_path(
 	max_steps: int,
 	need_sight: bool = false,
 	reserved_cells: Dictionary = {},
-	formation: Dictionary = {}
+	formation: Dictionary = {},
+	strict_destination: bool = false
 ) -> Array[Vector2i]:
 	var occupied: Dictionary = battle.get_occupied_cells(enemy.actor_id)
+	for reserved_cell in reserved_cells:
+		occupied[reserved_cell] = "reserved"
 	var sight_blockers: Dictionary = battle.get_sight_blockers(enemy.actor_id)
 	var ideal_dist: int = clampi(min_range + 1, min_range, max_range)
 	var eff_min: int = 2 if require_line else min_range
@@ -483,12 +497,25 @@ static func ranged_reposition_path(
 				best_score = score
 				best_path = path
 
+	# When a different enemy has reserved a visible actor-lock corridor, do
+	# not send this ranged unit on a long detour that moves it farther away.
+	# Advance along the nearest legal flank first; it can establish a firing
+	# lane on a later turn without crossing the marked corridor.
+	if not found_clear_local and not reserved_cells.is_empty() and not strict_destination:
+		var flank_path := pursuit_path(battle, enemy.cell, target.cell, String(enemy.actor_id), max_steps, reserved_cells)
+		if not flank_path.is_empty():
+			return flank_path
+
 	# When walls or chests occlude every local cell, route smoothly around them
 	# toward the nearest unobstructed firing lane instead of hugging the wall.
 	if not found_clear_local:
-		var detour := _find_ranged_detour_path(battle, enemy, target, eff_min, max_range, require_line, need_sight, max_steps, occupied, sight_blockers, reserved_cells)
+		var detour := _find_ranged_detour_path(battle, enemy, target, eff_min, max_range, require_line, need_sight, max_steps, occupied, sight_blockers, reserved_cells, strict_destination)
 		if not detour.is_empty():
 			return detour
+		# Strict seasonal actions must not return a merely reachable tile when
+		# every candidate is occluded; legacy ranged units keep their pursuit fallback.
+		if strict_destination and (require_line or need_sight):
+			return []
 	return best_path
 
 

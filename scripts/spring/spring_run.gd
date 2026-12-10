@@ -488,6 +488,10 @@ func consume_collectible() -> StringName:
 	return CollectibleRulesScript.consume_collectible(self)
 
 
+func remove_collectible(collectible_id: StringName) -> bool:
+	return CollectibleRulesScript.remove_collectible(self, collectible_id)
+
+
 func collectible_name(collectible_id: StringName) -> String:
 	return CollectibleRulesScript.collectible_name(collectible_id)
 
@@ -553,11 +557,7 @@ func leave_shop() -> void:
 	ShopLedgerScript.leave(self)
 
 
-# --- persistence (§16.2) -----------------------------------------------------
-##
-## The image itself lives in spring_run_save.gd; this file only forwards. The
-## split keeps "how a run is played" and "how a run is stored" from growing into
-## each other, and keeps both modules inside the line budget.
+## Persistence serialization is implemented in spring_run_save.gd.
 
 func to_dict() -> Dictionary:
 	return SpringRunSave.image(self)

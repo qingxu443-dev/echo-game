@@ -12,6 +12,7 @@ const RARITY_LEGENDARY: String = "传说"
 
 const CatalogBase = preload("res://scripts/spring/spring_collectible_catalog_base.gd")
 const CatalogExpansion = preload("res://scripts/spring/spring_collectible_catalog_expansion.gd")
+const CatalogSummer = preload("res://scripts/spring/spring_collectible_catalog_summer.gd")
 
 ## 两个数据文件的合并视图。只读：目录条目在运行时不应被改写。
 static var COLLECTIBLES: Dictionary = _merged_catalog()
@@ -42,6 +43,7 @@ const CHOICES: Dictionary = {
 static func _merged_catalog() -> Dictionary:
 	var merged: Dictionary = CatalogBase.ENTRIES.duplicate(true)
 	merged.merge(CatalogExpansion.ENTRIES, true)
+	merged.merge(CatalogSummer.ENTRIES, true)
 	return merged
 
 static func all_ids() -> Array[String]:
@@ -102,10 +104,16 @@ static func effect_of(collectible_id: StringName) -> Dictionary:
 	return COLLECTIBLES.get(String(collectible_id), {}).get("effect", {}).duplicate(true)
 
 ## Normal battles draw common items; elites exclude epic; bosses may draw the full pool.
-static func candidates_for(source: String) -> Array[String]:
+static func candidates_for(source: String, region: StringName = &"spring") -> Array[String]:
 	var result: Array[String] = []
 	for key in COLLECTIBLES.keys():
 		var entry: Dictionary = COLLECTIBLES[key]
+		var entry_region: String = str(entry.get("region", ""))
+		if not entry_region.is_empty() and entry_region != String(region):
+			continue
+		var source_only: String = str(entry.get("source_only", ""))
+		if not source_only.is_empty() and source != source_only:
+			continue
 		var rarity: String = str(entry.get("rarity", RARITY_COMMON))
 		var boss_only: bool = str(entry.get("pool", "any")) == "boss"
 		var special_only: bool = str(entry.get("pool", "any")) == "special"
@@ -140,3 +148,66 @@ static func candidates_for(source: String) -> Array[String]:
 		result.append(String(key))
 	result.sort()
 	return result
+
+
+## 盛夏易物：只允许交换普通事件奖励池中的被动藏品。Boss/剧情专属、
+## 特殊奖励与消耗品不进入交易；奖励必须是未持有且不同于交出物的藏品。
+static func exchange_owned_candidates(run) -> Array[StringName]:
+	var result: Array[StringName] = []
+	for raw_id in run.collectibles:
+		var id := StringName(raw_id)
+		if not has_collectible(id) or is_consumable(id):
+			continue
+		var entry: Dictionary = COLLECTIBLES.get(String(id), {})
+		var pool: String = str(entry.get("pool", "any"))
+		if pool in ["boss", "special"]:
+			continue
+		result.append(id)
+	return result
+
+
+static func exchange_reward_candidates(run, surrendered: StringName, target_rarity: String) -> Array[StringName]:
+	var result: Array[StringName] = []
+	var source := "legendary" if target_rarity == RARITY_LEGENDARY else "event"
+	for raw_id in candidates_for(source, run.region_id):
+		var id := StringName(raw_id)
+		if id == surrendered or run.has_collectible(id):
+			continue
+		var entry: Dictionary = COLLECTIBLES.get(String(id), {})
+		var pool: String = str(entry.get("pool", "any"))
+		# Legendary is a rarity gate, not permission to trade boss-gated rewards.
+		# Keep the same ownership boundary as ordinary event rewards.
+		if pool in ["boss", "special"] or is_consumable(id):
+			continue
+		if rarity_of(id) == target_rarity:
+			result.append(id)
+	return result
+
+
+static func exchange_next_rarity(rarity: String) -> String:
+	match rarity:
+		RARITY_COMMON: return RARITY_RARE
+		RARITY_RARE: return RARITY_EPIC
+		RARITY_EPIC: return RARITY_LEGENDARY
+		_: return ""
+
+
+## 依照易物规则抽取奖励：普通/稀有/史诗分别有 80% 同阶、20% 升阶；
+## 传说不再升阶。目标阶无库存时回退同阶，仍无库存则返回空 id。
+static func roll_exchange_reward(run, surrendered: StringName, rng: RandomNumberGenerator) -> StringName:
+	if not has_collectible(surrendered):
+		return &""
+	var rarity := rarity_of(surrendered)
+	var same_tier := exchange_reward_candidates(run, surrendered, rarity)
+	var next_tier := exchange_next_rarity(rarity)
+	var higher_tier: Array[StringName] = []
+	if not next_tier.is_empty():
+		higher_tier = exchange_reward_candidates(run, surrendered, next_tier)
+	if same_tier.is_empty() and higher_tier.is_empty():
+		return &""
+	var chosen_pool := same_tier
+	if not higher_tier.is_empty() and (same_tier.is_empty() or (not next_tier.is_empty() and rng.randf() >= 0.8)):
+		chosen_pool = higher_tier
+	if chosen_pool.is_empty():
+		return &""
+	return chosen_pool[rng.randi_range(0, chosen_pool.size() - 1)]

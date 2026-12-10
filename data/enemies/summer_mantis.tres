@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"summer_mantis"
+display_name_zh = "逐日螳骑"
+lore_zh = "炎叶伏行的猎手，擅长借地形接近猎物。"
+mechanics_zh = "留意它的突进路径；保持距离并利用障碍限制其落点。"
+glyph = "螳"
+health = 1750
+attack = 1000
+defense = 240
+magic_resistance = 180
+actions = Array[StringName]([&"summer_dash", &"basic_melee", &"pursuit"])
+move_steps = 3

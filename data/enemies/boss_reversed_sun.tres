@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"boss_reversed_sun"
+display_name_zh = "逆生之日"
+lore_zh = "逆生之日让生命的生长与凋亡倒转。"
+mechanics_zh = "专属攻击积累逆生层数；三层后开放蜕变窗口。击破核心可削弱下一次攻击，核心此后不再生成。"
+glyph = "逆"
+footprint_size = Vector2i(3, 3)
+health = 6600
+attack = 1100
+defense = 380
+magic_resistance = 480
+actions = Array[StringName]([&"reversed_sun", &"basic_melee", &"pursuit"])
+move_steps = 2
+tier = 2

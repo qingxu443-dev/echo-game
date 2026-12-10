@@ -206,47 +206,39 @@ func _test_early_boss_death_cancels_spores() -> void:
 
 
 func _test_mushroom_event_choices_and_bridge() -> void:
-	var green = SpringRunScript.new()
-	green.seed_value = 17
-	var green_result: Dictionary = EventCatalogScript.resolve(green, &"mushroom_secret_realm", 1)
-	_check(bool(green_result.get("ok", false)), "green mushroom choice resolves")
-	_check(green.coins >= 50, "green mushroom guarantees at least its fixed 50 coins in addition to collectible effects")
-	_check(green.collectibles.size() == 2, "green mushroom grants two distinct ordinary collectibles")
-	for collectible_id in green.collectibles:
-		_check(CollectibleCatalogScript.rarity_of(collectible_id) == CollectibleCatalogScript.RARITY_COMMON,
-			"green mushroom never grants a non-common collectible")
+	var ring = SpringRunScript.begin(17, false, &"summer")
+	var ring_result: Dictionary = EventCatalogScript.resolve(ring, &"mushroom_secret_realm", 0)
+	_check(bool(ring_result.get("ok", false)), "glowing ring exploration resolves")
+	_check(ring.coins == 35, "glowing ring grants its fixed 35 coins")
+	_check(ring.hero_health == ring.effective_max_health() or ring.hero_health < ring.effective_max_health(),
+		"ring risk resolves without corrupting the expedition")
 
-	var pink = SpringRunScript.new()
-	pink.seed_value = 18
-	pink.supplies = 7
-	var pink_result: Dictionary = EventCatalogScript.resolve(pink, &"mushroom_secret_realm", 2)
-	_check(bool(pink_result.get("ok", false)), "pink mushroom choice resolves")
-	_check(pink.supplies == 0, "pink mushroom removes all carried supplies")
+	var root_run = SpringRunScript.begin(18, false, &"summer")
+	var root_result: Dictionary = EventCatalogScript.resolve(root_run, &"mushroom_secret_realm", 1)
+	_check(bool(root_result.get("ok", false)), "hollow root exploration resolves")
+	_check(root_run.memory_pages == 2, "hollow root grants two memory pages")
 
-	var battle_seed_found := false
-	var collectible_seed_found := false
-	for seed_value in range(256):
-		var red = SpringRunScript.new()
-		red.seed_value = seed_value
-		var red_result: Dictionary = EventCatalogScript.resolve(red, &"mushroom_secret_realm", 0)
-		if StringName(str(red_result.get("battle", ""))) == EncounterCatalogScript.MUSHROOM_SECRET_ENCOUNTER:
-			battle_seed_found = true
-		elif red.has_collectible(&"col_mushroom_rage"):
-			collectible_seed_found = true
-	_check(battle_seed_found, "red mushroom can roll the special boss battle")
-	_check(collectible_seed_found, "red mushroom can roll the rage mushroom collectible")
+	var mother = SpringRunScript.begin(19, false, &"summer")
+	mother.supplies = 2
+	var mother_result: Dictionary = EventCatalogScript.resolve(mother, &"mushroom_secret_realm", 2)
+	_check(bool(mother_result.get("ok", false)), "sleeping mother exploration resolves")
+	_check(mother.supplies == 0 and mother.has_collectible(&"col_summer_mushroom_heart"),
+		"sleeping mother spends two supplies and grants the source-locked Summer collectible")
+
+	var exit_run = SpringRunScript.begin(20, false, &"summer")
+	var exit_result: Dictionary = EventCatalogScript.resolve(exit_run, &"mushroom_secret_realm", 3)
+	_check(bool(exit_result.get("ok", false)), "early exit resolves without consuming an exploration location")
 
 	var party: Array[String] = ["sakura"]
 	var definition = EncounterCatalogScript.build(EncounterCatalogScript.MUSHROOM_SECRET_ENCOUNTER, party)
-	_check(definition != null and definition.is_valid(), "special mushroom encounter builds as a valid encounter")
+	_check(definition != null and definition.is_valid(), "special mushroom encounter remains a valid registered encounter")
 	if definition != null:
 		_check(definition.enemy_archetypes == ["mushroom_boss", "mushroom_spore"], "special encounter contains the boss and one initial spore")
 		_check(definition.enemy_cells.size() == 2 and definition.enemy_cells[0] == Vector2i(3, 3) and definition.enemy_cells[1] == Vector2i(1, 1),
 			"3x3 mushroom boss is centered and the initial spore starts outside its footprint")
 		_check(definition.obstacles.is_empty(), "special boss arena has no conflicting obstacle placements")
 
-	var run = SpringRunScript.new()
-	run.seed_value = 19
+	var run = SpringRunScript.begin(21, false, &"summer")
 	run.party_character_ids = party
 	_check(run.grant_collectible(&"col_mushroom_rage"), "rage mushroom collectible can be owned by the expedition")
 	_check(BattleBridgeScript.prepare(run, EncounterCatalogScript.MUSHROOM_SECRET_ENCOUNTER, &"test_mushroom_event"),

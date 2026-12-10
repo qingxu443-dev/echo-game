@@ -23,6 +23,7 @@ const SpringBattleBridgeScript = preload("res://scripts/spring/spring_battle_bri
 const SpringEncounterCatalogScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
 const SpringRunScript = preload("res://scripts/spring/spring_run.gd")
 const SpringSettlementHandoffScript = preload("res://scripts/spring/spring_battle_settlement_handoff.gd")
+const VfxPlayerScript = preload("res://scripts/ui/vfx_player.gd")
 
 ## Prototype skill bar. Self-target skills resolve on press; actor-target skills wait for confirmation.
 ## Number keys 1–5 mirror the visible order, and nothing is selected by default.
@@ -40,6 +41,10 @@ var selected_skill: int = -1
 
 ## Procedural animation & visual feedback state (P1: owned by BattleFxState).
 var fx: BattleFxState = BattleFxState.new()
+## Sprite-animation layer (PVFX Foundry subset). Separate from BattleFxState on
+## purpose: that one advances hand-drawn primitives every frame, this one owns
+## short-lived AnimatedSprite2D nodes driven by combat events.
+var vfx: VfxPlayer
 var hover_cell: Vector2i = Vector2i(-1, -1)
 var hovered_skill: int = -1
 var skill_scroll_offset: float = 0.0
@@ -55,6 +60,9 @@ var spring_mode: bool = false
 @export var encounter_override: EncounterDefinition
 
 func _ready() -> void:
+	vfx = VfxPlayerScript.new()
+	vfx.name = "VfxLayer"
+	add_child(vfx)
 	var suspended := SessionSave.consume("battle")
 	if not suspended.is_empty() and BattleSession.restore(self, suspended):
 		_record_playtest_battle(true)
@@ -184,6 +192,8 @@ func _record_playtest_battle(restored: bool) -> void:
 
 func _reset_fx_for_encounter() -> void:
 	fx.reset_for_encounter(controller)
+	if vfx != null:
+		vfx.clear()
 
 func _process(delta: float) -> void:
 	if controller == null:
@@ -588,6 +598,10 @@ func _on_battle_event(event: Dictionary) -> void:
 	var out_status: Array = []
 	var out_selected: Array = []
 	fx.on_event(event_type, event, controller, out_status, out_selected)
+	# 精灵特效层只看事件，不改任何战斗状态；顺序放在 fx 之后，保证同一帧里
+	# 飘字先决定，特效只负责画。
+	if vfx != null:
+		vfx.on_battle_event(event_type, event, controller)
 	if not out_status.is_empty():
 		status_message = str(out_status[0])
 	if not out_selected.is_empty():

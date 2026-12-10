@@ -179,10 +179,13 @@ project.godot → scenes/menu/main_menu.tscn → scenes/lobby/lobby.tscn
 | 模块 | 职责 |
 |---|---|
 | `battle_fx_state.gd` | 瞬态 FX 状态：角色视觉位置/跳跃插值/受击闪烁/突进、飘字与冲击环老化、敌方分步演出计时；`snapshot()` 生成下游 board/hud 视图只读消费的字典 |
+| `vfx_pack.gd` | PVFX Foundry 1.3 接入子集：40 个特效的画布、pivot、帧数与帧时长。切帧只依赖这张表，不解析 manifest；列数按表宽推导，单行表不假设 8 列 |
+| `vfx_bindings.gd` | 招式到特效的映射：专属映射优先，伤害类型兜底；非伤害招式（护盾/锁定/标记）挂施法者；位移与持续伤害显式静默 |
+| `vfx_player.gd` | 精灵特效层：AtlasTexture 逐帧切表、pivot 对齐格子、180ms 同目标节流、同屏 32 上限、播完即释放；循环素材也按一次性播放 |
 | `battle_banner_text.gd` | 状态栏文案单一来源：部署提示、教学关分步引导与回落逻辑；只读不改状态 |
 | `battle_skill_input.gd` | 技能选择/确认与费用反馈；支持地格目标，拒绝非法空地操作，成功后清理选中状态 |
 | `board_threat_tiles.gd` | 意图到地格的统一投影与高亮合成；单主填色/边框、固定优先级与重叠攻击短角标，供危险查询共用 |
-| `battle_view.gd` | 编排：关卡流程、点击分发、`Q/E` 旋转视角与 `B` 键背包切换、FX/文案组件委托；另有春之境单场模式，由 `spring_battle_bridge` 注入一场遭遇，结账后回地图 |
+| `battle_view.gd` | 编排：关卡流程、点击分发、`Q/E` 旋转视角与 `B` 键背包切换、FX/文案组件委托与精灵特效事件转发；另有春之境单场模式，由 `spring_battle_bridge` 注入一场遭遇，结账后回地图 |
 | `board_view.gd` | 编排层：等距石板棋盘与侧棱、移动/悬停/目标提示、目标谓词 `can_target()` / `can_target_ally()`；其余绘制转发给威胁层与实体层 |
 | `board_threat_view.gd` | 威胁层：敌方攻击预告（警戒斜条纹）、落点伤害标签、打击闪爆、飘字、受威压呼吸红晕，以及全家族共用的 `is_cell_in_danger()` 查询 |
 | `board_objects_view.gd` | 实体层：按等距深度排序的废墟立柱、遗迹宝箱、4 向动态立绘与受击动画、地面掉落光柱、血条/充能条与头顶徽标；持有精灵纹理缓存 |

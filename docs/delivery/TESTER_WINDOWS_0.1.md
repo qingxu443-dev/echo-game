@@ -1,5 +1,7 @@
 # ECHO Prototype 0.1 — Windows 10/11 首次运行说明
 
+2026-12-10 更新：Android 横屏实机验收已单独恢复推进；本文继续作为 Windows 测试者说明。Android 安装包与检查步骤见 [Android 实机验收记录](ANDROID_DEVICE_ACCEPTANCE.md)。
+
 本说明供协助测试的朋友使用。目标仅为首次导入、启动和观察原型，不要求修改代码或访问 GitHub。
 
 Boss 收尾复测：胜利结算后应进入春之境收尾过场，明确显示「夏之境尚未开放，后续内容敬请期待」，等待玩家返回标题；不得自动开一局或消耗下一次打包补给。第一次跳过只展开提示，再次确认才返回。回流、存档与原生画面见 [收尾报告](../engineering/quality/SPRING_OUTRO_2026-11-29.md)。

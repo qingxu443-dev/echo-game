@@ -80,6 +80,12 @@
 | [`ARCHITECTURE`](engineering/architecture/ARCHITECTURE.md) | 技术栈、场景与状态循环、逐模块索引、审计发现与优化项 |
 | [`COLLECTIBLE_COMPATIBILITY_QA`](engineering/architecture/COLLECTIBLE_COMPATIBILITY_QA.md) | 藏品效果资源读写契约、冲突检测、事件依赖与回归验证 |
 
+## 工程治理（`engineering/`）
+
+| 文档 | 核心内容 |
+|---|---|
+| [`ENGINEERING_GOVERNANCE`](engineering/ENGINEERING_GOVERNANCE.md) | 开发与架构治理规范：模块划分、依赖方向、UI 职责边界、审查与变更流程 |
+
 ## 质量与基线（`engineering/quality/`）
 
 | 文档 | 核心内容 |

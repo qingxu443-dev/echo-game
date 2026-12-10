@@ -221,7 +221,17 @@ func _test_silent_actions_stay_silent() -> void:
 		var event := _damage_event(action_id, "physical")
 		var shown: bool = _vfx.on_battle_event("damage_applied", event, _controller)
 		_check(not shown, action_id + " stays silent")
-	_check(_vfx.played_total - before == 0, "silent actions draw nothing", str(_vfx.played_total - before))
+	_check(_vfx.played_total - before == 0, "non-lethal silent actions draw nothing", str(_vfx.played_total - before))
+
+	# DOT / 危险地格仍不画普通命中特效；若其击杀目标，死亡反馈不能被静默规则吞掉。
+	var lethal := _damage_event("dest_lee_ignition_dot", "physical")
+	lethal["health"] = 0
+	var lethal_before: int = _vfx.played_total
+	var death_shown: bool = _vfx.on_battle_event("damage_applied", lethal, _controller)
+	_check(death_shown, "silent lethal damage still shows the death effect")
+	_check(_vfx.played_total == lethal_before + 1, "silent lethal damage shows death only", str(_vfx.played_total - lethal_before))
+	_check(_vfx.last_sprite.sprite_frames.get_frame_count(&"play") == VfxPack.frame_count(VfxBindings.DEATH_EFFECT),
+		"silent lethal damage uses the shared death effect")
 
 
 func _test_unknown_action_falls_back_by_type() -> void:

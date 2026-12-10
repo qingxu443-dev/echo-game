@@ -121,6 +121,7 @@
 |---|---|
 | [`TESTER_WINDOWS_0.1`](delivery/TESTER_WINDOWS_0.1.md) | Windows 试玩包内容、启动步骤、观察项与安全边界 |
 | [`WINDOWS_DELIVERY`](delivery/WINDOWS_DELIVERY.md) | 从指定提交构建 Windows 试玩包、校验值与人工交接流程 |
+| [`ANDROID_DEVICE_ACCEPTANCE`](delivery/ANDROID_DEVICE_ACCEPTANCE.md) | Android 横屏 Debug APK 的安装、触控、地图/战斗流程、存档与性能实机验收记录 |
 
 ## 历史归档（`archive/`，只读）
 

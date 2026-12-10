@@ -1,5 +1,7 @@
 # Windows 构建与人工交接
 
+2026-12-10 更新：Android 验收现已恢复推进。本文仍只负责 Windows 桌面构建与人工验收；Android 横屏的设备信息、安装/触控/流程/性能记录统一见 [Android 实机验收记录](ANDROID_DEVICE_ACCEPTANCE.md)。Android Debug APK 已可由 GitHub Actions 导出，但不等于真机通过。
+
 2026-11-28：ECHO-501 的工程构建入口已实施。按用户指令停止 agent 界面验证，Windows 交互、整局和目标设备性能交由人工完成；ECHO-301～306、502/503 不因生成 exe 而勾选。ECHO-504 已准备交付说明与反馈/回滚流程，正式交付仍依赖 503。Android 暂缓，Boss 败北规则继续待裁决。
 
 ## 从指定提交构建

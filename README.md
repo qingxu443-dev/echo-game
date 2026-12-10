@@ -41,10 +41,10 @@ ECHO 是一款使用 **Godot 4.7.2 Standard** 与 **GDScript** 开发的 **2.5D 
   * **破甲爆弹**（全敌 -1 层重甲并造成 350 真伤）、**镇定香囊**（清空全场敌方近战容忍度并降低 1 格技能充能）、**瞬影樱符**（+2 剑意或能量并获得 450 护盾）。
 
 ### 2. 「未尽之春」赛季模式（春之境完整一局）
-* **5×5 地图探索**：3 套固定结构模板，每套 11 个地点（4 场普通战、1 场精英、1 名 Boss、3 个固定事件、1 个随机事件、1 家春日行商）及 0–1 个隐藏地点；探索消耗 **10 点体力**（按曼哈顿距离扣除）。
+* **分层节点地图**：春之境采用 10 层路线节点图，按连线选择路径；地图中包含普通战、精英、Boss、事件、行商与隐藏地点。困难模式可规划连线路径，具体地图结构由种子生成。
 * **20 个敌方遭遇定义**：包含 12 场普通战、5 场精英战与 3 名 Boss（**凋樱剑主** / **千枝神将** / **春痕回响**）。三套地图的主路线共引用其中 18 个，默认领队为**樱**，也可使用营地所选最多三人编队。
 * **事件、行商与本局存档**：10 个可交互事件与隐秘之地、春日行商三页交易与刷新、战败续行机制；本局进度持久化于 `user://spring_run.json`，恢复不重抽。
-* **Boss 楼层推进**：Boss 胜利后结束春之境；后续区域必须同时满足持久解锁与场景存在才允许交接。当前夏之境场景尚未交付，即使已解锁也会安全结束，不会跳转到不存在的场景。
+* **跨区域推进**：春之境 Boss 胜利后解锁并进入夏之境，保留同一局资源与进度；夏之境为 10 层独立地图，含 9 组普通遭遇、6 组精英遭遇、3 组 Boss 遭遇、10 个普通事件与 2 个特殊事件，以及 25 件夏季专属藏品。夏季 Boss 胜利后以独立结局结束本局，秋之境仍未开放。夏之境内容已进入 main，完整实战、平衡与视觉验收仍待完成。
 
 ### 3. 教学遗迹（3 关快速上手）
 * 由主控角色**瑟弗林**引导完成三课教学（`蓄力规避` → `射线走位` → `多敌混编`），用于快速掌握移动、位移击退、视线与敌方充能节奏。
@@ -108,7 +108,7 @@ python tools/fetch_windows_template.py
 ./tools/build_windows.ps1 -Godot 'C:/Godot/Godot_v4.7.2-stable_win64_console.exe'
 ```
 
-产物在 `build/windows/`，含 ZIP、exe、来源提交/校验值、资源清单、日志和测试者说明。构建复现与待人工验收表见 [Windows 交接](docs/delivery/WINDOWS_DELIVERY.md)，初次运行见 [测试说明](docs/delivery/TESTER_WINDOWS_0.1.md)。Windows 实机验收交由人工，Android 暂缓。`build/` 为本地产物目录，不入库。
+产物在 `build/windows/`，含 ZIP、exe、来源提交/校验值、资源清单、日志和测试者说明。构建复现与待人工验收表见 [Windows 交接](docs/delivery/WINDOWS_DELIVERY.md)，初次运行见 [测试说明](docs/delivery/TESTER_WINDOWS_0.1.md)。Android arm64 Debug APK 由 GitHub Actions 在 PR 上自动导出；当前已进入横屏真机验收准备，安装、触控、完整流程与性能记录见 [Android 实机验收表](docs/delivery/ANDROID_DEVICE_ACCEPTANCE.md)。`build/` 为本地产物目录，不入库。
 
 ---
 
@@ -166,12 +166,12 @@ doc-index: ok
 | **角色与数值** | [`OATHKEEPER_V2_DESIGN_SPEC_v1.0`](docs/design/characters/OATHKEEPER_V2_DESIGN_SPEC_v1.0_zh-CN.md)、[`数值基准（历史 v0.3.2）`](docs/design/systems/ECHO_COMBAT_SYSTEM_AND_CHARACTER_NUMERICAL_PLAN_v0.3.2_zh-CN.md)、[`skill_design_principles`](docs/design/systems/skill_design_principles_zh-CN.md)、[`battle_status_system`](docs/design/systems/battle_status_system_zh-CN.md) |
 | **赛季内容** | [`未尽之春设计汇总`](docs/design/content/ECHO_SPRING_THAT_NEVER_FINISHED_DESIGN_SUMMARY_2026-11-26.md)、[`四季藏品扩充规划`](docs/design/echo-world-collectible-expansion.md)、[`春之境 100 件藏品清单`](docs/design/spring-100-collectibles.md)、[`夏之境完整更新预案`](docs/design/realms/SUMMER_REALM_PLAN.md)、[`夏之境普通敌人设计`](docs/design/realms/SUMMER_ENEMY_ROSTER.md)、[`夏之境普通遭遇战术审查`](docs/design/realms/SUMMER_ENCOUNTER_REVIEW.md)、[`夏之境精英与 Boss 完整规格`](docs/design/realms/SUMMER_ELITE_BOSS_SPEC.md) |
 | **工程与基线** | [`ARCHITECTURE`](docs/engineering/architecture/ARCHITECTURE.md)、[`COLLECTIBLE_COMPATIBILITY_QA`](docs/engineering/architecture/COLLECTIBLE_COMPATIBILITY_QA.md)、[`BASELINE`](docs/engineering/quality/BASELINE.md)、[`DECISIONS_AND_OPEN_QUESTIONS`](docs/engineering/decisions/DECISIONS_AND_OPEN_QUESTIONS.md) |
-| **计划与交付** | [`PROJECT_STATUS`](docs/planning/PROJECT_STATUS.md)、[`TASK_PLAN`](docs/planning/TASK_PLAN.md)、[`TESTER_WINDOWS_0.1`](docs/delivery/TESTER_WINDOWS_0.1.md)、[`WINDOWS_DELIVERY`](docs/delivery/WINDOWS_DELIVERY.md) |
+| **计划与交付** | [`PROJECT_STATUS`](docs/planning/PROJECT_STATUS.md)、[`TASK_PLAN`](docs/planning/TASK_PLAN.md)、[`TESTER_WINDOWS_0.1`](docs/delivery/TESTER_WINDOWS_0.1.md)、[`WINDOWS_DELIVERY`](docs/delivery/WINDOWS_DELIVERY.md)、[`ANDROID_DEVICE_ACCEPTANCE`](docs/delivery/ANDROID_DEVICE_ACCEPTANCE.md) |
 | **历史归档** | [`README_LEGACY`](docs/archive/README_LEGACY.md)、[`sevrin_skill_kit`](docs/archive/sevrin_skill_kit_zh-CN.md)、[`GODOT_ENGINE_VALIDATION`](docs/archive/GODOT_ENGINE_VALIDATION_zh-CN.md) |
 
 ## 仓库结构
 
-当前版本终点：[春之境通关收尾](docs/engineering/quality/SPRING_OUTRO_2026-11-29.md)。Boss 奖励确认后播放过场，提示夏之境尚未制作并等待主动返回标题，已完成档不再自动开启新局。
+当前章节终点：[夏之境完整更新预案](docs/design/realms/SUMMER_REALM_PLAN.md)。春季 Boss 胜利后进入夏之境，夏季 Boss 胜利后结束本局；Android 横屏真机验收仍待执行。
 
 最近界面修复：[HUD 控件遮挡与缩放命中检查](docs/engineering/quality/HUD_LAYOUT_2026-11-29.md)，含藏品/暂停分栏、侧栏/弹层占位与原生截图。
 

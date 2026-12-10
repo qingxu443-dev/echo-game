@@ -127,6 +127,13 @@ static func prepare(run, encounter_id: StringName, place_id: StringName, kind: S
 	var collectible_snapshot: Array[String] = []
 	for collectible_id in run.collectibles:
 		collectible_snapshot.append(String(collectible_id))
+	# The Thousand Eyes fragment is a guaranteed boss-exclusive reward. Make its
+	# battle rule available during this boss's phase transitions, but only persist
+	# ownership after the boss is actually defeated in settle_result().
+	if run.region_id == RealmContent.SUMMER and encounter_id == &"boss_thousand_eyes_crown":
+		var fragment_id: String = "col_summer_thousand_eye_fragment"
+		if not collectible_snapshot.has(fragment_id):
+			collectible_snapshot.append(fragment_id)
 	pending = {
 		"encounter": encounter_id,
 		"character_ids": run.party_character_ids.duplicate(),

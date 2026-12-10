@@ -1,6 +1,6 @@
 # ECHO Prototype 0.1｜项目状态与开发任务清单
 
-2026-12-10 主线状态更新：PR #296 已将夏之境内容整合进 main，PR #297 已接入 PVFX 战斗特效。当前 main（审查提交 `a2bb618`）Windows/Linux CI 为 89 套件、15,463 条断言、0 失败；Android arm64 Debug APK 导出成功。夏之境已进入主线，但完整实战、数值/视觉验收和 Android 真机触控仍未完成。当前工作以 `fix/device-acceptance-readiness` 分支推进，不将旧 PR #254 的 Draft 状态误作当前交付状态。
+2026-12-10 主线状态更新：PR #296 已将夏之境内容整合进 main，PR #297 已接入 PVFX 战斗特效。当前 main（审查提交 `a2bb618`）的 Windows/Linux CI 均通过、无测试失败；Android arm64 Debug APK 导出成功。实时套件数与断言数只在 [工程基线](../engineering/quality/BASELINE.md) 维护。夏之境已进入主线，但完整实战、数值/视觉验收和 Android 真机触控仍未完成。当前工作以 `fix/device-acceptance-readiness` 分支推进，不将旧 PR #254 的 Draft 状态误作当前交付状态。
 
 2026-11-29 美术接续：按现有敌人、战利品、工坊和藏品目录补缺图，精英按用户反馈重做轮廓，Boss 使用独有形体与分级体量；图片接入真实棋盘与物品界面。范围、生成来源、验证和仍需设计的序幕／动画等见 [素材补齐记录](../design/art/ASSET_COMPLETION_2026-11-29.md)。完成与合入证据以实施 PR 为准。
 

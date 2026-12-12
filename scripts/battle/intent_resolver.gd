@@ -71,7 +71,7 @@ static func resolve_one_active(battle) -> bool:
 		match intent.action_id:
 			"basic_melee", "light_shot", "echo_bolt":
 				_tile_locked_attack(battle, intent)
-			"ground_pulse", "charged_strike", "aimed_shot", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse", "frost_reap", "gale_feather", "frost_dust":
+			"ground_pulse", "charged_strike", "aimed_shot", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse", "frost_reap", "gale_feather", "frost_dust", "harvest_cleave", "amber_toll", "wither_herding", "scale_verdict", "crimson_gale", "granary_seal":
 				_area_attack(battle, intent)
 			"pursuit":
 				_pursuit(battle, intent)
@@ -114,6 +114,7 @@ static func resolve_one_active(battle) -> bool:
 			var boss = battle.actors.get(intent.source_actor_id)
 			if boss != null:
 				SummerEnemyResolverScript.on_boss_attack_resolved(battle, boss, intent.action_id)
+		AutumnEnemyResolverScript.on_action_resolved(battle, intent)
 		if battle.ledger.absolute_guard_hit_intents.has(intent.intent_id):
 			absolute_guard_counter(battle, intent)
 			battle.ledger.absolute_guard_hit_intents.erase(intent.intent_id)
@@ -308,7 +309,7 @@ static func _tile_locked_attack(battle, intent) -> void:
 static func _area_attack(battle, intent) -> void:
 	var actors = battle.actors
 	var source = actors.get(intent.source_actor_id)
-	if intent.action_id in ["charged_strike", "aimed_shot", "ground_pulse", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse", "thousand_gaze", "root_spread", "reversed_sun", "thorn_gore", "molt_lunge"] and source != null:
+	if intent.action_id in ["charged_strike", "aimed_shot", "ground_pulse", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse", "thousand_gaze", "root_spread", "reversed_sun", "thorn_gore", "molt_lunge", "frost_reap", "gale_feather", "frost_dust", "harvest_cleave", "amber_toll", "wither_herding", "scale_verdict", "crimson_gale", "granary_seal"] and source != null:
 		source.skill_charge = 0
 	var hit_any := false
 	var targets: Array[String] = []

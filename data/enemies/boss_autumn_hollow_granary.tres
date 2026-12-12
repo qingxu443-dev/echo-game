@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"boss_autumn_hollow_granary"
+display_name_zh = "空仓守墓"
+lore_zh = "在早已搬空的古粮仓前永不离去的守望巨像，用霜封守住最后一粒空壳。"
+mechanics_zh = "三阶段守阵首领。携两座结界节点强化防御，发动斜向交叉「霜仓封镇」与「结界守护」；先拆结界节点可大幅降低其护甲与盾量。"
+glyph = "仓"
+footprint_size = Vector2i(3, 3)
+health = 6800
+attack = 1020
+defense = 480
+magic_resistance = 460
+actions = Array[StringName]([&"granary_seal", &"ward_stance", &"basic_melee", &"pursuit"])
+move_steps = 1
+skill_charge_max = 2
+stance_shield_percent = 0.08
+stance_node_bonus_percent = 0.02
+tier = 2

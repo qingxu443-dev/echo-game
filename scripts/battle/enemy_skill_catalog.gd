@@ -106,6 +106,30 @@ static func _ensure_loaded() -> void:
 	frost_dust.hazard_multiplier = 0.2
 	frost_dust.hazard_duration_turns = 1
 
+	# 秋之境精英与首领专属招式。
+	var harvest_cleave = _register(&"harvest_cleave", "霜降横刈", DefinitionScript.PAYLOAD_DAMAGE, 1.22, "physical", 1, 3, true, 0)
+	harvest_cleave.move_steps = 2
+	harvest_cleave.hazard_kind = "frost_rime"
+	harvest_cleave.hazard_multiplier = 0.22
+	harvest_cleave.hazard_duration_turns = 1
+	var amber_toll = _register(&"amber_toll", "琥珀晚钟", DefinitionScript.PAYLOAD_DAMAGE, 0.95, "magical", 2, 5, true, 1)
+	amber_toll.hazard_kind = "frost_rime"
+	amber_toll.hazard_multiplier = 0.2
+	amber_toll.hazard_duration_turns = 1
+	_register(&"wither_herding", "枯野驱风", DefinitionScript.PAYLOAD_DAMAGE, 0.95, "physical", 2, 5, true, 1)
+	var scale_verdict = _register(&"scale_verdict", "双盘裁决", DefinitionScript.PAYLOAD_DAMAGE, 0.95, "magical", 1, 6, true, 0)
+	scale_verdict.hazard_kind = "frost_rime"
+	scale_verdict.hazard_multiplier = 0.22
+	scale_verdict.hazard_duration_turns = 1
+	var crimson_gale = _register(&"crimson_gale", "赤枫乱流", DefinitionScript.PAYLOAD_DAMAGE, 0.90, "magical", 1, 6, true, 0)
+	crimson_gale.hazard_kind = "frost_rime"
+	crimson_gale.hazard_multiplier = 0.22
+	crimson_gale.hazard_duration_turns = 1
+	var granary_seal = _register(&"granary_seal", "霜仓封镇", DefinitionScript.PAYLOAD_DAMAGE, 1.00, "physical", 1, 5, true, 0)
+	granary_seal.hazard_kind = "frost_rime"
+	granary_seal.hazard_multiplier = 0.24
+	granary_seal.hazard_duration_turns = 1
+
 	for action_id in _skills:
 		var spec = _skills[action_id]
 		if not spec.is_valid():

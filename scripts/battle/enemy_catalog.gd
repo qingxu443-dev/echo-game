@@ -85,6 +85,16 @@ const SUMMER_ELITE_DEFINITIONS: Array = [
 const SUMMER_BOSS_DEFINITIONS: Array = [
 	SUMMER_THOUSAND_EYES_DEFINITION, SUMMER_RETURN_TO_ROOT_DEFINITION, SUMMER_REVERSED_SUN_DEFINITION,
 ]
+const AUTUMN_ELITE_DEFINITIONS: Array = [
+	preload("res://data/enemies/autumn_elite_frost_harvester.tres"),
+	preload("res://data/enemies/autumn_elite_amber_bell.tres"),
+	preload("res://data/enemies/autumn_elite_wither_shepherd.tres"),
+]
+const AUTUMN_BOSS_DEFINITIONS: Array = [
+	preload("res://data/enemies/boss_autumn_reaping_scale.tres"),
+	preload("res://data/enemies/boss_autumn_crimson_canopy.tres"),
+	preload("res://data/enemies/boss_autumn_hollow_granary.tres"),
+]
 const MUSHROOM_DEFINITIONS: Array = [MUSHROOM_BOSS_DEFINITION, MUSHROOM_SPORE_DEFINITION]
 
 
@@ -98,6 +108,8 @@ static func definitions() -> Array:
 	all.append_array(SPRING_BOSS_DEFINITIONS)
 	all.append_array(SUMMER_ELITE_DEFINITIONS)
 	all.append_array(SUMMER_BOSS_DEFINITIONS)
+	all.append_array(AUTUMN_ELITE_DEFINITIONS)
+	all.append_array(AUTUMN_BOSS_DEFINITIONS)
 	return all
 
 

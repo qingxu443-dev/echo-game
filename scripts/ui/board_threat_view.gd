@@ -231,13 +231,13 @@ static func draw_telegraphs(canvas: CanvasItem, controller, fx_state: Dictionary
 
 		if not attacks_visible or not has_focus or not is_focus: continue
 		match intent.action_id:
-			"ground_pulse", "echo_bolt", "frost_dust":
+			"ground_pulse", "echo_bolt", "frost_dust", "amber_toll", "scale_verdict", "crimson_gale":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -34.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 20.0, dim)
-			"aimed_shot", "light_shot", "gale_feather":
+			"aimed_shot", "light_shot", "gale_feather", "wither_herding":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -34.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 8.0, dim)
-			"charged_strike", "sakura_shock", "frost_reap":
+			"charged_strike", "sakura_shock", "frost_reap", "harvest_cleave", "granary_seal":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -30.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 12.0, dim)
 			"blight_field":
@@ -437,9 +437,9 @@ static func _label_for_intent(controller, intent, ord_sym: String, defender: Bat
 		"rot_curse":
 			BattleThreatPreview.apply(controller, intent, defender)
 			return {"cell": intent.target_cell, "text": "%s 降防 %d" % [ord_sym, intent.damage], "short": "%s -%d防" % [ord_sym, intent.damage], "color": P.TELEGRAPH_PULSE_MARK, "dmg": 0}
-		"charged_strike", "basic_melee", "sakura_shock", "shadow_raid", "mushroom_cap_slam", "frost_reap":
+		"charged_strike", "basic_melee", "sakura_shock", "shadow_raid", "mushroom_cap_slam", "frost_reap", "harvest_cleave", "granary_seal":
 			color = P.TELEGRAPH_CHARGE_MARK
-		"mushroom_spore_burst", "mushroom_mycelium":
+		"mushroom_spore_burst", "mushroom_mycelium", "amber_toll", "scale_verdict", "crimson_gale", "wither_herding":
 			color = P.TELEGRAPH_PULSE_MARK
 		"mushroom_summon":
 			return {"cell": intent.target_cell, "text": "%s 召唤孢子" % ord_sym, "short": "%s 孢子" % ord_sym, "color": P.TELEGRAPH_PULSE_MARK, "dmg": 0}
@@ -480,6 +480,12 @@ static func action_label_zh(action_id: String) -> String:
 		"gale_feather": return "落羽风矢"
 		"husk_aegis": return "枯壳护佑"
 		"frost_dust": return "霜尘落印"
+		"harvest_cleave": return "霜降横刈"
+		"amber_toll": return "琥珀晚钟"
+		"wither_herding": return "枯野驱风"
+		"scale_verdict": return "双盘裁决"
+		"crimson_gale": return "赤枫乱流"
+		"granary_seal": return "霜仓封镇"
 		"tolerance_counter": return "容忍反击"
 		_: return ""
 

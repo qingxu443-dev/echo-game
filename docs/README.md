@@ -67,6 +67,7 @@
 | [`SUMMER_ELITE_BOSS_SPEC`](design/realms/SUMMER_ELITE_BOSS_SPEC.md) | 夏之境三种精英、三种首领的技能、阶段、场地目标与反制规格 |
 | [`AUTUMN_REALM_PLAN`](design/realms/AUTUMN_REALM_PLAN.md) | 秋之境四阶段更新规划、零冲突兼容约束与验收路线 |
 | [`AUTUMN_ENEMY_ROSTER`](design/realms/AUTUMN_ENEMY_ROSTER.md) | 秋之境四种普通敌人原型、技能行为与 `A001`–`A009` 遭遇基线 |
+| [`AUTUMN_ELITE_BOSS_SPEC`](design/realms/AUTUMN_ELITE_BOSS_SPEC.md) | 秋之境三种精英、三种首领的技能、三阶段机制与遭遇编组规格 |
 
 ## 视觉与美术（`design/art/`）
 

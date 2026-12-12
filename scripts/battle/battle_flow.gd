@@ -20,6 +20,7 @@ const LootCatalogScript = preload("res://scripts/battle/loot_catalog.gd")
 const TacticalPressureScript = preload("res://scripts/battle/tactical_pressure.gd")
 const MushroomBossRuntimeScript = preload("res://scripts/battle/mushroom_boss_runtime.gd")
 const SummerEnemyResolverScript = preload("res://scripts/battle/summer_enemy_resolver.gd")
+const AutumnEnemyResolverScript = preload("res://scripts/battle/autumn_enemy_resolver.gd")
 const FragmentStoreScript = preload("res://scripts/fragments/fragment_store.gd")
 const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
 
@@ -212,6 +213,7 @@ static func start_encounter(
 	if ward_nodes > 0:
 		battle.spawn_ward_nodes(ward_nodes)
 	SummerEnemyResolverScript.configure_boss(battle)
+	AutumnEnemyResolverScript.configure_boss(battle)
 
 	# §11.1: the board, the enemies, the obstacles and the chests are all placed
 	# before deployment, and the deployment phase itself spends no AP, advances no

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"autumn_elite_amber_bell"
+display_name_zh = "琥珀丧钟"
+lore_zh = "悬在枯树间的黄铜大钟，每次鸣响都催落一整片林叶。"
+mechanics_zh = "远程发动五格十字法术「琥珀晚钟」并留霜痕，也可为同伴升起护盾；对角格是十字空档。"
+glyph = "钟"
+health = 3400
+attack = 880
+defense = 320
+magic_resistance = 400
+actions = Array[StringName]([&"amber_toll", &"husk_aegis", &"echo_bolt", &"pursuit"])
+move_steps = 1
+skill_charge_max = 2
+ward_shield = 360
+stance_shield_percent = 0.14
+tier = 1

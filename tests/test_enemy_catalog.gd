@@ -15,9 +15,9 @@ func _run() -> void:
 
 func _test_catalog_contents() -> void:
 	var definitions: Array = CatalogScript.all_definitions()
-	# 3 prototype + 5 春 + 4 夏 + 4 秋 ordinary + 6 春精英 + 3 夏精英 + 3 春首领 + 3 夏首领 + 2 蘑菇特殊.
-	_check(definitions.size() == 33, "all definitions include existing profiles plus four autumn common enemies")
-	_check(CatalogScript.definitions().size() == 31, "special event profiles stay out of the general custom-level enemy palette")
+	# 3 prototype + 5 春 + 4 夏 + 4 秋 ordinary + 6 春精英 + 3 夏精英 + 3 秋精英 + 3 春首领 + 3 夏首领 + 3 秋首领 + 2 蘑菇特殊.
+	_check(definitions.size() == 39, "all definitions include existing profiles plus full autumn common/elite/boss rosters")
+	_check(CatalogScript.definitions().size() == 37, "special event profiles stay out of the general custom-level enemy palette")
 
 	for definition in definitions:
 		_check(definition != null, "profile %s loads from its .tres" % String(definition.archetype_id))

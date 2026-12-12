@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"autumn_elite_wither_shepherd"
+display_name_zh = "凋牧行者"
+lore_zh = "披着秋草斗篷的荒野驱赶者，总把猎物逼进无处借力的风口。"
+mechanics_zh = "沿视线发动三格风道「枯野驱风」，结算后自身获得护盾；避开直线风道并尽快压低其护盾。"
+glyph = "牧"
+health = 3550
+attack = 910
+defense = 380
+magic_resistance = 320
+actions = Array[StringName]([&"wither_herding", &"gale_feather", &"basic_melee", &"pursuit"])
+move_steps = 2
+skill_charge_max = 2
+ward_shield = 320
+tier = 1

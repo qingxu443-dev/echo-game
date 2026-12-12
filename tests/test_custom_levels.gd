@@ -35,10 +35,10 @@ func _test_model() -> void:
 	_check(level.paint(Vector2i(7, 7), "floor").is_empty() and not level.occupied(Vector2i(7, 7)), "removing a wall restores walkable floor")
 	_check(not level.resize_board(4, 4), "shrinking a map cannot silently erase out-of-bounds contents")
 	var grid := CustomLevelData.new()
-	_check(grid.resize_board(4, 8), "an empty map can use rectangular dimensions")
+	_check(grid.resize_board(5, 8), "an empty map can use rectangular dimensions")
 	for definition in EnemyCatalog.definitions():
 		var index: int = grid.data.enemies.size()
-		var cell := Vector2i(index % 4, index / 4)
+		var cell := Vector2i(index % 5, index / 5)
 		_check(grid.place_unit("enemy", str(definition.archetype_id), cell).is_empty(), "the palette can place %s" % definition.display_name_zh)
 	_check(grid.error().is_empty(), "ordinary, elite and boss profiles remain valid authoring data")
 	var fresh := CustomLevelData.new()

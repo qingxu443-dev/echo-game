@@ -32,7 +32,7 @@ static func draw_header(canvas: CanvasItem, level, level_index: int, level_count
 static func draw_status(canvas: CanvasItem, controller, status_message: String, fx_state: Dictionary = {}) -> void:
 	var font := ThemeDB.fallback_font
 	_draw_turn_and_ap(canvas, font, controller, fx_state)
-	_draw_camera_controls(canvas, font, controller)
+	_draw_camera_controls(canvas, font, controller, fx_state)
 	_draw_active_mods(canvas, font, controller)
 	BattleOverlayInput.draw_button(canvas, fx_state.get("attack_tiles_visible", true))
 	_draw_guide_banner(canvas, font, status_message)
@@ -96,14 +96,17 @@ static func _draw_turn_and_ap(canvas: CanvasItem, font: Font, controller, fx_sta
 		canvas.draw_string(font, rect.position + Vector2(14, 96), "AP %d / %d" % [cur_ap, total_ap], HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 28, 10, P.GOLD_PALE)
 
 
-static func _draw_camera_controls(canvas: CanvasItem, font: Font, controller) -> void:
+static func _draw_camera_controls(canvas: CanvasItem, font: Font, controller, fx_state: Dictionary = {}) -> void:
 	_draw_card(canvas, P.CAM_LEFT_BTN, P.PANEL, P.PANEL_BORDER)
 	_draw_card(canvas, P.CAM_RIGHT_BTN, P.PANEL, P.PANEL_BORDER)
 	canvas.draw_string(font, P.CAM_LEFT_BTN.position + Vector2(18.0, 21.0), "[%s] 逆时针视角" % BattleShortcuts.label("echo_rotate_left"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_FAINT)
 	canvas.draw_string(font, P.CAM_RIGHT_BTN.position + Vector2(18.0, 21.0), "[%s] 顺时针视角" % BattleShortcuts.label("echo_rotate_right"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.TEXT_FAINT)
 	var law_text := EncounterLaws.summary(controller.law_overrides, controller.team_ap)
 	var label := "当前镜头：" + P.camera_label() if law_text.is_empty() else law_text
-	canvas.draw_string(font, Vector2(P.CAM_LEFT_BTN.position.x + 2.0, P.CAM_LEFT_BTN.end.y + 18.0), label, HORIZONTAL_ALIGNMENT_LEFT, P.TOP_LEFT_RECT.size.x - 4, 11, P.GOLD)
+	canvas.draw_string(font, Vector2(P.CAM_LEFT_BTN.position.x + 2.0, P.CAM_LEFT_BTN.end.y + 18.0), label, HORIZONTAL_ALIGNMENT_LEFT, P.SPEED_BTN.position.x - P.CAM_LEFT_BTN.position.x - 6.0, 11, P.GOLD)
+	var speed_label: String = str(fx_state.get("playback_speed_label", "1×"))
+	_draw_card(canvas, P.SPEED_BTN, P.BUTTON_BG if speed_label != "1×" else P.PANEL, P.GOLD if speed_label != "1×" else P.PANEL_BORDER)
+	canvas.draw_string(font, P.SPEED_BTN.position + Vector2(6.0, 15.0), "[F] 演播 %s" % speed_label, HORIZONTAL_ALIGNMENT_LEFT, P.SPEED_BTN.size.x - 10.0, 11, P.GOLD_PALE if speed_label != "1×" else P.TEXT_FAINT)
 
 
 static func _draw_active_mods(canvas: CanvasItem, font: Font, controller) -> void:

@@ -330,6 +330,7 @@ func complete_here() -> void:
 func finish_run(reason: String) -> void:
 	finished = true
 	finish_reason = reason
+	PlaytestLog.run_summary(self, reason)
 
 
 ## "第 3 / 10 层" for the HUD, or the entry label before the first move.

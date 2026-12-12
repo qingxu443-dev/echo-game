@@ -377,9 +377,12 @@ func handle_reward_tap(view, point: Vector2) -> void:
 	for index in range(view.run.reward_choices.size()):
 		if not CollectibleOverlayViewScript.reward_card_rect(index, view.run.reward_choices.size()).has_point(point):
 			continue
+		var offered: Array = view.run.reward_choices.duplicate()
 		var collectible_id: StringName = view.run.reward_choices[index]
 		# 藏品与「选择项」都由规则层统一结算，这里不再区分伪 ID。
 		var resolved: Dictionary = CollectibleRulesScript.resolve_reward_choice(view.run, collectible_id)
+		if bool(resolved.get("ok", false)):
+			PlaytestLog.reward_choice(view.run, offered, String(collectible_id))
 		view.status_message = str(resolved.get("message", ""))
 		view.run.reward_choices.clear()
 		if not bool(resolved.get("ok", false)):

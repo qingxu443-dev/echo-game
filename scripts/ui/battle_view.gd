@@ -227,7 +227,9 @@ func _draw() -> void:
 	fx_state["chest_guard"] = spring_mode and bool(SpringBattleBridgeScript.pending.get("chest_guard", false))
 	fx_state["skill_inspected"] = selected_skill >= 0 or hovered_skill >= 0
 	BoardThreatViewScript.prepare_frame(controller, fx_state)
+	draw_set_transform(fx.shake_offset, 0.0, Vector2.ONE)
 	BoardViewScript.draw(self, controller, selected_skill, skill_bar, fx_state)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	HudViewScript.draw_status(self, controller, _effective_banner_message(), fx_state)
 	HudViewScript.draw_party(self, controller)
 	SkillBarViewScript.draw(self, controller, skill_bar, selected_skill, hovered_skill, skill_scroll_offset)
@@ -282,6 +284,10 @@ func _input(event: InputEvent) -> void:
 		queue_redraw()
 		return
 	if SkillTouchInputScript.handle(self, event): return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F and not inventory_open:
+		_cycle_playback_speed()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseMotion:
 		var motion := event as InputEventMouseMotion
 		hovered_skill = -1
@@ -340,6 +346,12 @@ func _rotate_camera(step: int) -> void:
 	status_message = "已切换至 %s（按 %s / %s 旋转四角镜头）。" % [Palette.camera_label(), BattleShortcuts.label("echo_rotate_left"), BattleShortcuts.label("echo_rotate_right")]
 	queue_redraw()
 
+
+func _cycle_playback_speed() -> void:
+	fx.cycle_playback_speed()
+	status_message = "敌方回合演播速度已切换为：%s（快捷键 F）。" % fx.playback_speed_label()
+	queue_redraw()
+
 func _end_player_turn() -> void:
 	if controller.phase != ControllerScript.BattlePhase.PLAYER:
 		return
@@ -394,6 +406,9 @@ func _handle_deploy_tap(position: Vector2) -> void:
 	if Palette.CAM_RIGHT_BTN.has_point(position):
 		_rotate_camera(1)
 		return
+	if Palette.SPEED_BTN.has_point(position):
+		_cycle_playback_speed()
+		return
 	var cell := Palette.cell_at(position)
 	if not Palette.is_inside_board(cell, controller.grid_size):
 		return
@@ -447,6 +462,9 @@ func _handle_tap(position: Vector2) -> void:
 
 	if Palette.CAM_RIGHT_BTN.has_point(position):
 		_rotate_camera(1)
+		return
+	if Palette.SPEED_BTN.has_point(position):
+		_cycle_playback_speed()
 		return
 
 	var cell := Palette.cell_at(position)
@@ -622,6 +640,9 @@ func _on_battle_event(event: Dictionary) -> void:
 
 func _on_battle_finished(result: String) -> void:
 	inventory_open = false
+	var level := _current_level()
+	var spring_region := str(SpringBattleBridgeScript.pending.get("region_id", "")) if spring_mode else ""
+	PlaytestLog.battle_finished_summary(controller, result, String(level.level_id) if level != null else "", spring_region)
 	var rewards_saved := BattleRewards.settle(controller, spring_mode, atelier_save_path)
 	if result == "victory":
 		pending_rewards = controller.collect_remaining_chests()

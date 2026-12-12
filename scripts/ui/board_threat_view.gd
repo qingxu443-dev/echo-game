@@ -23,6 +23,7 @@ static func draw(canvas: CanvasItem, controller, fx_state: Dictionary) -> void:
 	draw_impact_flashes(canvas, fx_state)
 	draw_telegraph_labels(canvas, controller, fx_state)
 	draw_popups(canvas, fx_state)
+	draw_phase_banner(canvas, fx_state)
 	draw_danger_vignette(canvas, controller, fx_state)
 
 
@@ -568,8 +569,23 @@ static func draw_popups(canvas: CanvasItem, fx_state: Dictionary) -> void:
 		var base_color: Color = item.get("color", P.TEXT)
 		var alpha: float = 1.0 - maxf(0.0, (u - 0.55) / 0.45)
 		var text: String = str(item.get("text", ""))
-		canvas.draw_string(font, pos + Vector2(1.0, 1.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.04, 0.05, 0.07, alpha * 0.9))
-		canvas.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(base_color.r, base_color.g, base_color.b, alpha))
+		var tier: String = str(item.get("tier", "normal"))
+		var font_size: int = 22 if tier == "crit" else (19 if tier == "heavy" else 16)
+		canvas.draw_string(font, pos + Vector2(1.5, 1.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.04, 0.05, 0.07, alpha * 0.92))
+		canvas.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(base_color.r, base_color.g, base_color.b, alpha))
+
+
+static func draw_phase_banner(canvas: CanvasItem, fx_state: Dictionary) -> void:
+	var left: float = float(fx_state.get("phase_banner_left", 0.0))
+	var text: String = str(fx_state.get("phase_banner_text", ""))
+	if left <= 0.0 or text.is_empty():
+		return
+	var alpha: float = clampf(left / 0.45, 0.0, 1.0)
+	var font := ThemeDB.fallback_font
+	var rect := Rect2(440.0, 88.0, 400.0, 38.0)
+	canvas.draw_rect(rect, Color(0.14, 0.11, 0.08, 0.86 * alpha), true)
+	canvas.draw_rect(rect, Color(P.GOLD_LIGHT.r, P.GOLD_LIGHT.g, P.GOLD_LIGHT.b, 0.85 * alpha), false, 1.8)
+	canvas.draw_string(font, rect.position + Vector2(12.0, 25.0), text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 24.0, 16, Color(1.0, 0.94, 0.78, alpha))
 
 
 # --- helpers ------------------------------------------------------------------

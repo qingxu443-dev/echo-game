@@ -18,12 +18,22 @@ const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
 const Palette = preload("res://scripts/ui/theme_palette.gd")
 const BoardThreatViewScript = preload("res://scripts/ui/board_threat_view.gd")
 
+const PLAYBACK_1X := 1
+const PLAYBACK_2X := 2
+const PLAYBACK_SKIP := 0
+const PARTY_SWITCH_DURATION := 0.36
+
 var attack_tiles_visible: bool = true
 var move_actor_id: String = ""
 var time: float = 0.0
 var party_switch_left: float = 0.0
 var party_switch_id: String = ""
-const PARTY_SWITCH_DURATION := 0.36
+var enemy_playback_speed: int = PLAYBACK_1X
+var hitstop_left: float = 0.0
+var shake_strength: float = 0.0
+var shake_offset: Vector2 = Vector2.ZERO
+var phase_banner_text: String = ""
+var phase_banner_left: float = 0.0
 var actor_visual_pos: Dictionary = {}
 var actor_hop_state: Dictionary = {}
 var actor_hit_flash: Dictionary = {}
@@ -49,16 +59,41 @@ func reset_for_encounter(controller) -> void:
 	enemy_step_timer = 0.0
 	enemy_phase_finishing = false
 	acting_enemy_id = ""
+	hitstop_left = 0.0
+	shake_strength = 0.0
+	shake_offset = Vector2.ZERO
+	phase_banner_text = ""
+	phase_banner_left = 0.0
 	for actor_id in controller.actors:
 		var actor = controller.actors[actor_id]
 		actor_visual_pos[String(actor_id)] = Palette.cell_center(actor.cell)
 
 
+func cycle_playback_speed() -> int:
+	match enemy_playback_speed:
+		PLAYBACK_1X: enemy_playback_speed = PLAYBACK_2X
+		PLAYBACK_2X: enemy_playback_speed = PLAYBACK_SKIP
+		_: enemy_playback_speed = PLAYBACK_1X
+	return enemy_playback_speed
+
+
+func playback_speed_label() -> String:
+	match enemy_playback_speed:
+		PLAYBACK_2X: return "2×"
+		PLAYBACK_SKIP: return "跳过"
+		_: return "1×"
+
+
 ## 每帧推进：平滑跳跃插值、受击闪烁衰减、突进衰减、飘字/冲击环老化，
 ## 以及敌方回合的分步演出。返回是否需要调用方 queue_redraw()。
 func advance(delta: float, controller) -> bool:
-	time += delta
-	party_switch_left = maxf(0.0, party_switch_left - delta)
+	hitstop_left = maxf(0.0, hitstop_left - delta)
+	phase_banner_left = maxf(0.0, phase_banner_left - delta)
+	shake_strength = maxf(0.0, shake_strength - delta * 26.0)
+	var visual_delta := delta * 0.25 if hitstop_left > 0.0 else delta
+	time += visual_delta
+	shake_offset = Vector2(sin(time * 74.0) * shake_strength, cos(time * 58.0) * shake_strength * 0.7) if shake_strength > 0.05 else Vector2.ZERO
+	party_switch_left = maxf(0.0, party_switch_left - visual_delta)
 
 	# Smooth hop-interpolated movement for every living/downed actor
 	for actor_id in controller.actors:
@@ -69,7 +104,7 @@ func advance(delta: float, controller) -> bool:
 			actor_visual_pos[key] = target_pos
 		if actor_hop_state.has(key):
 			var hop: Dictionary = actor_hop_state[key]
-			hop["age"] = float(hop["age"]) + delta
+			hop["age"] = float(hop["age"]) + visual_delta
 			var u: float = clampf(float(hop["age"]) / maxf(0.05, float(hop["duration"])), 0.0, 1.0)
 			var ease_u: float = 1.0 - pow(1.0 - u, 3.0)
 			var base: Vector2 = Vector2(hop["from"]).lerp(target_pos, ease_u)
@@ -81,13 +116,13 @@ func advance(delta: float, controller) -> bool:
 		else:
 			var cur: Vector2 = actor_visual_pos[key]
 			if cur.distance_to(target_pos) > 1.0:
-				actor_visual_pos[key] = cur.lerp(target_pos, minf(1.0, delta * 18.0))
+				actor_visual_pos[key] = cur.lerp(target_pos, minf(1.0, visual_delta * 18.0))
 			else:
 				actor_visual_pos[key] = target_pos
 
 	# Decay hit flashes
 	for key in actor_hit_flash.keys():
-		var left: float = float(actor_hit_flash[key]) - delta * 3.8
+		var left: float = float(actor_hit_flash[key]) - visual_delta * 3.8
 		if left <= 0.0:
 			actor_hit_flash.erase(key)
 		else:
@@ -96,7 +131,7 @@ func advance(delta: float, controller) -> bool:
 	# Decay attack lunges
 	for key in actor_lunge.keys():
 		var vec: Vector2 = actor_lunge[key]
-		vec = vec.lerp(Vector2.ZERO, minf(1.0, delta * 14.0))
+		vec = vec.lerp(Vector2.ZERO, minf(1.0, visual_delta * 14.0))
 		if vec.length() < 0.4:
 			actor_lunge.erase(key)
 		else:
@@ -105,7 +140,7 @@ func advance(delta: float, controller) -> bool:
 	# Advance floating damage/shield popups
 	var alive_popups: Array = []
 	for item in floating_popups:
-		item["age"] = float(item["age"]) + delta
+		item["age"] = float(item["age"]) + visual_delta
 		if float(item["age"]) < float(item["duration"]):
 			alive_popups.append(item)
 	floating_popups = alive_popups
@@ -113,7 +148,7 @@ func advance(delta: float, controller) -> bool:
 	# Advance impact flash rings
 	var alive_impacts: Array = []
 	for item in impact_flashes:
-		item["age"] = float(item["age"]) + delta
+		item["age"] = float(item["age"]) + visual_delta
 		if float(item["age"]) < float(item["duration"]):
 			alive_impacts.append(item)
 	impact_flashes = alive_impacts
@@ -124,7 +159,22 @@ func advance(delta: float, controller) -> bool:
 ## 敌方分步演出：由调用方在 _process 中按 BattlePhase.ENEMY 条件调用。
 ## 返回状态栏消息（若攻势结束），否则返回空字符串。
 func step_enemy_phase(delta: float, controller) -> String:
-	enemy_step_timer -= delta
+	if enemy_playback_speed == PLAYBACK_SKIP:
+		var guard := 0
+		while guard < 32 and controller.phase == ControllerScript.BattlePhase.ENEMY:
+			guard += 1
+			if not controller.resolve_next_enemy_intent():
+				break
+		if controller.phase == ControllerScript.BattlePhase.ENEMY:
+			controller.finish_enemy_phase_stepped()
+		acting_enemy_id = ""
+		enemy_phase_finishing = false
+		enemy_step_timer = 0.0
+		if controller.phase == ControllerScript.BattlePhase.PLAYER:
+			return "敌方攻势结束，轮到你的回合！"
+		return ""
+	var effective_delta := delta * 2.0 if enemy_playback_speed == PLAYBACK_2X else delta
+	enemy_step_timer -= effective_delta
 	if enemy_step_timer > 0.0:
 		return ""
 	if enemy_phase_finishing:
@@ -181,6 +231,10 @@ func snapshot(hover_cell: Vector2i) -> Dictionary:
 		"lunge": actor_lunge,
 		"popups": floating_popups,
 		"impacts": impact_flashes,
+		"shake_offset": shake_offset,
+		"phase_banner_text": phase_banner_text,
+		"phase_banner_left": phase_banner_left,
+		"playback_speed_label": playback_speed_label(),
 	}
 
 
@@ -212,10 +266,18 @@ func on_event(
 				actor_hop_state[mover_id] = {"from": from_pos, "age": 0.0, "duration": 0.18}
 			BoardThreatViewScript.push_event_callout(controller, event, floating_popups, impact_flashes)
 			return true
-		"enemy_action_resolved", "counter_resolved", "boss_enraged":
+		"enemy_action_resolved", "counter_resolved":
 			var callout: String = BoardThreatViewScript.push_event_callout(controller, event, floating_popups, impact_flashes)
 			if not callout.is_empty():
 				out_status.append(callout)
+			return true
+		"boss_enraged":
+			var enrage_callout: String = BoardThreatViewScript.push_event_callout(controller, event, floating_popups, impact_flashes)
+			phase_banner_text = "强敌进入二阶段狂暴！"
+			phase_banner_left = 1.8
+			shake_strength = maxf(shake_strength, 6.5)
+			if not enrage_callout.is_empty():
+				out_status.append(enrage_callout)
 			return true
 		"healing_applied", "mushroom_boss_healed":
 			trigger_healing_fx(event, controller)
@@ -256,12 +318,16 @@ func on_event(
 			if ready_boss != null:
 				append_popup(Palette.cell_center(ready_boss.cell) + Vector2(-58.0, -150.0), str(event.get("phase_name", "第一阶段")), Color("#f3cf78"), 1.3)
 			return true
-		"summer_boss_phase_changed":
+		"summer_boss_phase_changed", "autumn_boss_phase_changed":
 			var boss = controller.get_actor(str(event.get("actor_id", "")))
 			var phase_name: String = str(event.get("phase_name", "阶段变化"))
+			var boss_label: String = boss.display_name_zh if boss != null else "首领"
 			if boss != null:
-				append_popup(Palette.cell_center(boss.cell) + Vector2(-52.0, -132.0), phase_name, Color("#f3cf78"), 1.7)
-			out_status.append("%s进入%s。" % [boss.display_name_zh if boss != null else "夏季首领", phase_name])
+				append_popup(Palette.cell_center(boss.cell) + Vector2(-52.0, -132.0), phase_name, Color("#f3cf78"), 1.7, "heavy")
+			phase_banner_text = "%s · %s" % [boss_label, phase_name]
+			phase_banner_left = 1.8
+			shake_strength = maxf(shake_strength, 7.0)
+			out_status.append("%s进入%s。" % [boss_label, phase_name])
 			return true
 		"summer_object_spawned":
 			var object_id: String = str(event.get("target_id", ""))
@@ -432,13 +498,14 @@ func on_event(
 	return false
 
 
-func append_popup(pos: Vector2, text: String, color: Color, duration: float) -> void:
+func append_popup(pos: Vector2, text: String, color: Color, duration: float, tier: String = "normal") -> void:
 	floating_popups.append({
 		"pos": pos,
 		"text": text,
 		"color": color,
 		"age": 0.0,
 		"duration": duration,
+		"tier": tier,
 	})
 
 
@@ -505,22 +572,32 @@ func trigger_damage_fx(event: Dictionary, controller) -> void:
 
 	var target = controller.get_actor(target_id)
 	var source = controller.get_actor(source_id)
+	var was_critical: bool = bool(event.get("critical", false))
+	var tier := "normal"
+	if was_critical:
+		tier = "crit"
+	elif applied >= 250 or (target != null and applied * 5 >= maxi(1, target.max_health)):
+		tier = "heavy"
 	if target != null:
 		actor_hit_flash[target_id] = 1.0
 		var pos: Vector2 = actor_visual_pos.get(target_id, Palette.cell_center(target.cell)) + Vector2(-14.0, -56.0)
 		if applied > 0:
-			append_popup(
-				pos,
-				"-%d" % applied,
-				Palette.WARN if target.team == "player" else Palette.GOLD_PALE,
-				0.85
-			)
+			var label := ("暴击 -%d" % applied) if was_critical else ("-%d" % applied)
+			var col := Color("#ffd970") if was_critical else (Palette.WARN if target.team == "player" else Palette.GOLD_PALE)
+			append_popup(pos, label, col, 0.95 if tier != "normal" else 0.85, tier)
+			if tier == "crit":
+				hitstop_left = maxf(hitstop_left, 0.055)
+				shake_strength = maxf(shake_strength, 6.5)
+			elif tier == "heavy":
+				hitstop_left = maxf(hitstop_left, 0.04)
+				shake_strength = maxf(shake_strength, 3.8)
 		elif absorbed > 0:
 			append_popup(
 				pos,
 				"格挡 %d" % absorbed,
 				Palette.CYAN,
-				0.85
+				0.85,
+				"normal"
 			)
 	if source != null and target != null and source_id != target_id:
 		var src_pos: Vector2 = Palette.cell_center(source.cell)

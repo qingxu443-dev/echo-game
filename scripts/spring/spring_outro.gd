@@ -9,6 +9,7 @@ const DURATION := 3.2
 ## 区域结束提示按 finish_reason 区分：春季版本结束提示夏之境，夏季版本结束提示秋之境。
 const NOTICE := "夏之境尚未开放，后续内容敬请期待。"
 const NOTICE_BY_REASON := {
+	"autumn_cleared": "冬之境暂未开放，本局未尽之春结束。",
 	"summer_cleared": "秋之境暂未开放，本局未尽之春结束。",
 	"cleared": "夏之境尚未开放，后续内容敬请期待。",
 	"finale": "四季旅程已抵达终点。",
@@ -23,7 +24,7 @@ var leaving := false
 
 
 static func is_complete(candidate: SpringRun) -> bool:
-	return candidate != null and candidate.finished and candidate.finish_reason in ["cleared", "summer_cleared", "finale"]
+	return candidate != null and candidate.finished and candidate.finish_reason in ["cleared", "summer_cleared", "autumn_cleared", "finale"]
 
 
 func _ready() -> void:

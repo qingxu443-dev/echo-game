@@ -393,15 +393,15 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 					outcome["message"] += " 终章需要集齐四时花露，还差：%s。" % "、".join(PackedStringArray(missing_names))
 					run.finish_run("cleared")
 					outcome["finished_run"] = true
-			elif run.region_id == RealmContent.SUMMER:
-				# 夏之境是本次开放的最后一层；结算时结束本局，不尝试进入秋之境。
+			elif run.region_id == RealmContent.AUTUMN:
+				# 秋之境是本次开放的最后一层；结算时结束本局，不尝试进入冬之境。
 				transition["status"] = "content_unavailable"
 				transition["scene_available"] = false
 				transition["can_enter"] = false
 				outcome["region_transition"] = transition
-				run.finish_run("summer_cleared")
+				run.finish_run("autumn_cleared")
 				outcome["finished_run"] = true
-				outcome["message"] += " 秋之境暂未开放，本局未尽之春结束。"
+				outcome["message"] += " 冬之境暂未开放，本局未尽之春结束。"
 			else:
 				# 「同一局接着走」：能进下一层就把这一局带过去，而不是结束它。`can_enter`
 				# 只说明"解锁了且场景存在"，内容档案有没有到位由 `travel_to_region` 再判一次。

@@ -58,6 +58,9 @@ static func enemy_entries() -> Array[Dictionary]:
 	_append_enemy_group(entries, EnemyCatalogScript.SUMMER_COMMON_DEFINITIONS, "普通", "summer")
 	_append_enemy_group(entries, EnemyCatalogScript.SUMMER_ELITE_DEFINITIONS, "精英", "summer")
 	_append_enemy_group(entries, EnemyCatalogScript.SUMMER_BOSS_DEFINITIONS, "首领", "summer")
+	_append_enemy_group(entries, EnemyCatalogScript.AUTUMN_COMMON_DEFINITIONS, "普通", "autumn")
+	_append_enemy_group(entries, EnemyCatalogScript.AUTUMN_ELITE_DEFINITIONS, "精英", "autumn")
+	_append_enemy_group(entries, EnemyCatalogScript.AUTUMN_BOSS_DEFINITIONS, "首领", "autumn")
 	return entries
 
 

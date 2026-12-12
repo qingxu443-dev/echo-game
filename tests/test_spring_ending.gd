@@ -14,12 +14,13 @@ func _run() -> void:
 	_test_cleared_leaves_the_choice_open()
 	_test_unknown_reason_falls_back()
 	_test_summer_ending_is_distinct()
+	_test_autumn_ending_is_distinct()
 	_test_no_ending_unlocks_next_region()
 	_report()
 
 
 func _test_all_reasons_have_an_ending() -> void:
-	for reason in ["cleared", "summer_cleared", "defeat", "ended_by_player", "finale"]:
+	for reason in ["cleared", "summer_cleared", "autumn_cleared", "defeat", "ended_by_player", "finale"]:
 		_check(EndingScript.has_ending(reason), "%s has a dedicated ending" % reason)
 
 
@@ -49,6 +50,13 @@ func _test_summer_ending_is_distinct() -> void:
 	_check(EndingScript.has_ending("summer_cleared"), "summer completion has a dedicated ending")
 	_check(str(ending.get("title", "")).contains("夏境"), "summer ending identifies the completed Summer chapter")
 	_check(str(ending.get("footer", "")).contains("秋之境尚未开放"), "summer ending says Autumn is not open")
+
+
+func _test_autumn_ending_is_distinct() -> void:
+	var ending: Dictionary = EndingScript.ending_for("autumn_cleared")
+	_check(EndingScript.has_ending("autumn_cleared"), "autumn completion has a dedicated ending")
+	_check(str(ending.get("title", "")).contains("秋境"), "autumn ending identifies the completed Autumn chapter")
+	_check(str(ending.get("footer", "")).contains("冬之境尚未开放"), "autumn ending says Winter is not open")
 
 
 func _test_unknown_reason_falls_back() -> void:

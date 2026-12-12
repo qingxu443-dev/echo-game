@@ -107,6 +107,9 @@ func _test_enemy_roster_is_complete() -> void:
 		+ EnemyCatalogScript.SUMMER_COMMON_DEFINITIONS.size()
 		+ EnemyCatalogScript.SUMMER_ELITE_DEFINITIONS.size()
 		+ EnemyCatalogScript.SUMMER_BOSS_DEFINITIONS.size()
+		+ EnemyCatalogScript.AUTUMN_COMMON_DEFINITIONS.size()
+		+ EnemyCatalogScript.AUTUMN_ELITE_DEFINITIONS.size()
+		+ EnemyCatalogScript.AUTUMN_BOSS_DEFINITIONS.size()
 	)
 	_check(entries.size() == expected, "the bestiary contains every registered spring enemy")
 	_check(view.filtered_enemies().size() == EnemyCatalogScript.SPRING_COMMON_DEFINITIONS.size(),
@@ -129,6 +132,18 @@ func _test_enemy_roster_is_complete() -> void:
 			"summer bestiary entries include lore and counterplay: " + str(definition.archetype_id))
 	for definition in EnemyCatalogScript.SUMMER_BOSS_DEFINITIONS:
 		_check(definition.footprint_size == Vector2i(3, 3), "summer bosses use their intended 3x3 footprint")
+	view.enemy_filter = "秋之境"
+	_check(view.filtered_enemies().size() == (
+		EnemyCatalogScript.AUTUMN_COMMON_DEFINITIONS.size()
+		+ EnemyCatalogScript.AUTUMN_ELITE_DEFINITIONS.size()
+		+ EnemyCatalogScript.AUTUMN_BOSS_DEFINITIONS.size()
+	), "autumn realm filter contains all autumn enemies, elites and bosses")
+	for entry in view.filtered_enemies():
+		var definition: EnemyDefinition = entry.definition
+		_check(not definition.lore_zh.is_empty() and not definition.mechanics_zh.is_empty(),
+			"autumn bestiary entries include lore and counterplay: " + str(definition.archetype_id))
+	for definition in EnemyCatalogScript.AUTUMN_BOSS_DEFINITIONS:
+		_check(definition.footprint_size == Vector2i(3, 3), "autumn bosses use their intended 3x3 footprint")
 	for entry in entries:
 		var definition: EnemyDefinition = entry.definition
 		_check(definition.is_valid(), "enemy profile is valid: " + str(definition.archetype_id))

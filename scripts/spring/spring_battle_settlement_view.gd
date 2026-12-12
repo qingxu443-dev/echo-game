@@ -90,15 +90,16 @@ func _prepare_once() -> void:
 		return
 	var scene_available: bool = RegionProgressionScript.next_scene_available(run.region_id)
 	var unlocked_regions: Array[StringName] = RegionProgressionScript.get_unlocked_region_ids()
-	# 春之境首领胜利是本次版本的夏之境解锁条件。先把解锁放进本次结算
+	# 春/夏首领胜利分别解锁下一季（夏之境 / 秋之境）。先把解锁放进本次结算
 	# 的临时判定，让玩家能看到并进入下一层；永久解锁在玩家确认结算时提交。
-	var spring_boss_clear := (
-		run.region_id == &"spring"
-		and str(result.get("kind", "")) == BridgeScript.KIND_BOSS
+	var is_boss_victory := (
+		str(result.get("kind", "")) == BridgeScript.KIND_BOSS
 		and str(result.get("result", "")) == "victory"
 	)
-	if spring_boss_clear and not unlocked_regions.has(&"summer"):
+	if is_boss_victory and run.region_id == &"spring" and not unlocked_regions.has(&"summer"):
 		unlocked_regions.append(&"summer")
+	elif is_boss_victory and run.region_id == &"summer" and not unlocked_regions.has(&"autumn"):
+		unlocked_regions.append(&"autumn")
 	outcome = BridgeScript.settle_result(
 		run,
 		result,
@@ -151,13 +152,14 @@ func _confirm_and_return() -> void:
 		queue_redraw()
 		return
 	var transition: Dictionary = outcome.get("region_transition", {})
-	if (
-		StringName(str(transition.get("from_region", ""))) == &"spring"
-		and StringName(str(transition.get("next_region", ""))) == &"summer"
-		and bool(transition.get("can_enter", false))
-		and not RegionProgressionScript.unlock_region(&"summer")
-	):
-		status_message = "夏之境解锁记录暂时无法保存。战后奖励已安全入账，请重试结算。"
+	var from_region := StringName(str(transition.get("from_region", "")))
+	var next_region := StringName(str(transition.get("next_region", "")))
+	var should_persist_unlock := (
+		bool(transition.get("can_enter", false))
+		and ((from_region == &"spring" and next_region == &"summer") or (from_region == &"summer" and next_region == &"autumn"))
+	)
+	if should_persist_unlock and not RegionProgressionScript.unlock_region(next_region):
+		status_message = "%s解锁记录暂时无法保存。战后奖励已安全入账，请重试结算。" % RegionProgressionScript.display_name_for(next_region)
 		queue_redraw()
 		return
 	if not already_settled: PlaytestLog.settlement(run, shards)

@@ -38,6 +38,7 @@ const BattleLootServiceScript = preload("res://scripts/battle/battle_loot_servic
 const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
 const SummerEnemyResolverScript = preload("res://scripts/battle/summer_enemy_resolver.gd")
 const TacticalSynergyScript = preload("res://scripts/battle/tactical_synergy.gd")
+const SynergyRuntimeScript = preload("res://scripts/battle/collectible_synergy_runtime.gd")
 
 ## Maximum straight-line steps for one player move action. The UI reads this
 ## constant so the movement-range rule has a single source of truth.
@@ -509,6 +510,7 @@ func interrupt_enemy_charge(actor_id: String, reason: String) -> bool:
 			source.skill_charge = 0
 		_emit_event("enemy_skill_interrupted", actor_id, "", "action=%s reason=%s" % [intent.action_id, reason])
 		TacticalSynergyScript.on_enemy_interrupted(self, active_character_id, actor_id)
+		SynergyRuntimeScript.on_enemy_interrupted(self, source, active_character_id)
 		return true
 	return false
 

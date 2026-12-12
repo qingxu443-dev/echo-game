@@ -527,7 +527,7 @@ func _handle_shop_tap(point: Vector2) -> void:
 			shop_message = str(refreshed.get("message", ""))
 			_save()
 		ShopViewScript.ACTION_SERVICE:
-			var served: Dictionary = run.shop.use_service(SpringShop.SERVICE_REST, run)
+			var served: Dictionary = run.shop.use_service(SpringShop.SERVICE_REFORGE if int(hit.get("index", 0)) == 1 else SpringShop.SERVICE_REST, run)
 			shop_message = str(served.get("message", ""))
 			_save()
 		ShopViewScript.ACTION_PAGE_PREV:

@@ -182,6 +182,14 @@ static func service_note(shop, run) -> String:
 	return "生命 %d / %d" % [run.hero_health, run.effective_max_health()]
 
 
+static func reforge_note(shop, run) -> String:
+	if shop != null and shop.services_done.has(ShopScript.SERVICE_REFORGE):
+		return "这次已经重铸过了。"
+	if run == null or run.collectibles.is_empty():
+		return "还没有可重铸的藏品。"
+	return "随机替换一件非专属藏品（优先升阶）"
+
+
 static func _draw_service(canvas: CanvasItem, font: Font, shop, run) -> void:
 	if shop == null:
 		return
@@ -197,6 +205,17 @@ static func _draw_service(canvas: CanvasItem, font: Font, shop, run) -> void:
 	canvas.draw_rect(action_rect, P.BUTTON_BG if enabled else P.BUTTON_BG_DISABLED, true)
 	canvas.draw_rect(action_rect, P.BUTTON_BORDER if enabled else P.PANEL_BORDER, false, 1.2)
 	canvas.draw_string(font, action_rect.position + Vector2(36.0, 23.0), "疗养", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.BUTTON_TEXT if enabled else P.TEXT_DISABLED)
+
+	var reforge_rect := row_rect(1)
+	var can_reforge: bool = shop.can_use_service(ShopScript.SERVICE_REFORGE, run)
+	canvas.draw_rect(reforge_rect, P.PANEL if can_reforge else P.PANEL_DISABLED, true)
+	canvas.draw_rect(reforge_rect, P.PANEL_BORDER, false, 1.2)
+	canvas.draw_string(font, reforge_rect.position + Vector2(18.0, 26.0), ShopScript.service_label(ShopScript.SERVICE_REFORGE, run), HORIZONTAL_ALIGNMENT_LEFT, 620.0, 17, P.TEXT if can_reforge else P.TEXT_DISABLED)
+	canvas.draw_string(font, reforge_rect.position + Vector2(18.0, 48.0), reforge_note(shop, run), HORIZONTAL_ALIGNMENT_LEFT, 620.0, 12, P.TEXT_MUTED)
+	var reforge_btn := row_action_rect(1)
+	canvas.draw_rect(reforge_btn, P.BUTTON_BG if can_reforge else P.BUTTON_BG_DISABLED, true)
+	canvas.draw_rect(reforge_btn, P.BUTTON_BORDER if can_reforge else P.PANEL_BORDER, false, 1.2)
+	canvas.draw_string(font, reforge_btn.position + Vector2(36.0, 23.0), "重铸", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.BUTTON_TEXT if can_reforge else P.TEXT_DISABLED)
 
 
 static func _draw_button(canvas: CanvasItem, font: Font, rect: Rect2, label: String, enabled: bool) -> void:
@@ -243,8 +262,8 @@ static func hit(position: Vector2, shop, run, tab: int, sell_page: int) -> Dicti
 				if sell_rect.has_point(position):
 					return {"action": ACTION_SELL, "index": index}
 		TAB_SERVICE:
-			var service_row := row_rect(0)
-			var action_rect := row_action_rect(0)
-			if action_rect.has_point(position):
+			if row_action_rect(0).has_point(position):
 				return {"action": ACTION_SERVICE, "index": 0}
+			if row_action_rect(1).has_point(position):
+				return {"action": ACTION_SERVICE, "index": 1}
 	return {"action": ACTION_NONE, "index": -1}

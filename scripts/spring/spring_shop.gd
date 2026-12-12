@@ -57,6 +57,8 @@ const SELL_RATE := 0.5
 const SERVICE_REST: String = "rest"
 const SERVICE_REST_COST: int = 30
 const SERVICE_REST_FRACTION: float = 0.25
+const SERVICE_REFORGE: String = "reforge"
+const SERVICE_REFORGE_COST: int = 45
 
 ## Slot plan: the guaranteed categories first, then two wildcard slots.
 ## 第五格固定卖一件藏品：商店是"把钱换成永久成长"的地方，不给藏品留位置
@@ -306,6 +308,11 @@ func service_price(run) -> int:
 	return SERVICE_REST_COST + _debt_note_surcharge(SERVICE_REST_COST, run)
 
 
+func service_price_for(service_id: String, run) -> int:
+	var base: int = SERVICE_REFORGE_COST if service_id == SERVICE_REFORGE else SERVICE_REST_COST
+	return base + _debt_note_surcharge(base, run)
+
+
 func _debt_note_surcharge(base: int, run) -> int:
 	if run == null or not bool(run.collectible_state.get("debt_note_active_shop", false)):
 		return 0
@@ -503,31 +510,79 @@ func refresh(run) -> Dictionary:
 
 # --- services ----------------------------------------------------------------
 
+func _reforge_pair(run) -> Dictionary:
+	if run == null:
+		return {}
+	var owned: Array[StringName] = CollectibleCatalogScript.exchange_owned_candidates(run)
+	if owned.is_empty():
+		return {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%d|reforge|%d" % [seed_value, run.collectibles.size()])
+	var start_idx: int = rng.randi_range(0, owned.size() - 1)
+	for step in range(owned.size()):
+		var surrendered: StringName = owned[(start_idx + step) % owned.size()]
+		var rarity: String = CollectibleCatalogScript.rarity_of(surrendered)
+		var next_tier: String = CollectibleCatalogScript.exchange_next_rarity(rarity)
+		var pool: Array[StringName] = CollectibleCatalogScript.exchange_reward_candidates(run, surrendered, next_tier) if not next_tier.is_empty() else []
+		if pool.is_empty():
+			pool = CollectibleCatalogScript.exchange_reward_candidates(run, surrendered, rarity)
+		if not pool.is_empty():
+			var replacement: StringName = pool[rng.randi_range(0, pool.size() - 1)]
+			return {"old": surrendered, "new": replacement}
+	return {}
+
+
 func can_use_service(service_id: String, run) -> bool:
-	if service_id != SERVICE_REST:
-		return false
 	if services_done.has(service_id):
 		return false
-	if not SpringVitality.any_wounded(run):
-		return false
-	return run.coins >= service_price(run)
+	if service_id == SERVICE_REST:
+		if not SpringVitality.any_wounded(run):
+			return false
+		return run.coins >= service_price_for(SERVICE_REST, run)
+	if service_id == SERVICE_REFORGE:
+		if run == null or _reforge_pair(run).is_empty():
+			return false
+		return run.coins >= service_price_for(SERVICE_REFORGE, run)
+	return false
 
 
 ## One service per shop (§7.2 keeps "已完成服务" across visits). The rest is
 ## capped at max health, and the coin leaves only if there is health to restore.
 func use_service(service_id: String, run) -> Dictionary:
 	var result := {"ok": false, "message": ""}
-	if service_id != SERVICE_REST:
+	if service_id != SERVICE_REST and service_id != SERVICE_REFORGE:
 		result["message"] = "没有这项服务。"
 		return result
 	if services_done.has(service_id):
 		result["message"] = "这项服务已经用过了。"
 		return result
+	if service_id == SERVICE_REFORGE:
+		var pair: Dictionary = _reforge_pair(run)
+		if pair.is_empty():
+			result["message"] = "当前没有可用于重铸的普通藏品。"
+			return result
+		var r_price: int = service_price_for(SERVICE_REFORGE, run)
+		if not run.spend_coins(r_price):
+			result["message"] = "花钿不足：重铸需要 %d。" % r_price
+			return result
+		var old_id: StringName = pair["old"]
+		var new_id: StringName = pair["new"]
+		if not run.remove_collectible(old_id) or not run.grant_collectible(new_id):
+			run.add_coins(r_price)
+			result["message"] = "藏品重铸暂时失败，花钿已退回。"
+			return result
+		services_done.append(SERVICE_REFORGE)
+		_commit_debt_note_surcharge(SERVICE_REFORGE_COST, r_price, run)
+		result["ok"] = true
+		result["old_id"] = String(old_id)
+		result["new_id"] = String(new_id)
+		result["message"] = "以「%s」重铸出「%s」。" % [CollectibleCatalogScript.name_of(old_id), CollectibleCatalogScript.name_of(new_id)]
+		return result
 	if not SpringVitality.any_wounded(run):
 		result["message"] = "生命已满，不需要疗养。"
 		return result
 	var base_price: int = SERVICE_REST_COST
-	var price: int = service_price(run)
+	var price: int = service_price_for(SERVICE_REST, run)
 	if not run.spend_coins(price):
 		result["message"] = "花钿不足：疗养需要 %d。" % price
 		return result
@@ -543,7 +598,12 @@ static func service_label(service_id: String, run = null) -> String:
 	if service_id == SERVICE_REST:
 		var price: int = SERVICE_REST_COST
 		if run != null:
-			price = SpringShop.new().service_price(run)
+			price = SpringShop.new().service_price_for(SERVICE_REST, run)
 		return "疗养（%d 花钿 · 回复 %d%% 生命）" % [price, int(SERVICE_REST_FRACTION * 100.0)]
+	if service_id == SERVICE_REFORGE:
+		var r_price: int = SERVICE_REFORGE_COST
+		if run != null:
+			r_price = SpringShop.new().service_price_for(SERVICE_REFORGE, run)
+		return "藏品重铸（%d 花钿 · 以旧换新）" % r_price
 	return service_id
 

@@ -299,6 +299,13 @@ func _draw() -> void:
 			WrappedText.draw(self, font, "战利品  " + "、".join(loot_names), Vector2(124, 338), 1032, 16, Color("#bdcfd0"), 2)
 		if not str(outcome.get("receipt", "")).is_empty():
 			WrappedText.draw(self, font, str(outcome.receipt), Vector2(124, 384), 1032, 15, Color("#92dcb8"), 4)
+		var contrib_lines: Array = battle_result.get("collectible_summary", [])
+		if not contrib_lines.is_empty():
+			var contrib_parts: Array[String] = []
+			for line in contrib_lines:
+				contrib_parts.append(str(line))
+			var contrib_y: float = 388.0 if str(outcome.get("receipt", "")).is_empty() else 442.0
+			draw_string(font, Vector2(124, contrib_y), "构筑贡献  " + "  ·  ".join(PackedStringArray(contrib_parts)), HORIZONTAL_ALIGNMENT_LEFT, 1032, 14, Color("#a9c1c7"))
 		if is_terminal_region_outcome(outcome):
 			draw_rect(Rect2(124.0, 466.0, 980.0, 76.0), Color("#263a40"), true)
 			draw_rect(Rect2(124.0, 466.0, 980.0, 76.0), Color("#d9bd82"), false, 1.5)

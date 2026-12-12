@@ -13,6 +13,7 @@ const RARITY_LEGENDARY: String = "传说"
 const CatalogBase = preload("res://scripts/spring/spring_collectible_catalog_base.gd")
 const CatalogExpansion = preload("res://scripts/spring/spring_collectible_catalog_expansion.gd")
 const CatalogSummer = preload("res://scripts/spring/spring_collectible_catalog_summer.gd")
+const CatalogAutumn = preload("res://scripts/spring/spring_collectible_catalog_autumn.gd")
 
 ## 两个数据文件的合并视图。只读：目录条目在运行时不应被改写。
 static var COLLECTIBLES: Dictionary = _merged_catalog()
@@ -44,6 +45,7 @@ static func _merged_catalog() -> Dictionary:
 	var merged: Dictionary = CatalogBase.ENTRIES.duplicate(true)
 	merged.merge(CatalogExpansion.ENTRIES, true)
 	merged.merge(CatalogSummer.ENTRIES, true)
+	merged.merge(CatalogAutumn.ENTRIES, true)
 	return merged
 
 static func all_ids() -> Array[String]:

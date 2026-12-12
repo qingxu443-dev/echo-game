@@ -20,6 +20,8 @@ const SUMMER: StringName = &"summer"
 const SUMMER_GUARANTEED_EVENT: String = "mushroom_secret_realm"
 const SUMMER_EXCHANGE_EVENT: String = "summer_exchange"
 const AUTUMN: StringName = &"autumn"
+const AUTUMN_GUARANTEED_EVENT: String = "autumn_frost_granary"
+const AUTUMN_EXCHANGE_EVENT: String = "autumn_scale_exchange"
 const WINTER: StringName = &"winter"
 ## 冬之后的终章。进它需要集齐四时花露（用户 2026-11-29 定），所以它不是一个
 ## 普通区域，入口判定单独走。
@@ -53,7 +55,7 @@ const SPRING_LAYER_SPEC: Array = [
 	{"min": 2, "max": 2, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": []},
 	{"min": 2, "max": 3, "must": [PlaceScript.Kind.EVENT], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
 	{"min": 3, "max": 4, "must": [PlaceScript.Kind.SHOP], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT, PlaceScript.Kind.EVENT]},
-	{"min": 3, "max": 4, "must": [PlaceScript.Kind.REST], "may": [PlaceScript.Kind.EVENT, PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
+	{"min": 3, "max": 4, "must": [PlaceScript.Kind.REST, PlaceScript.Kind.EVENT], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
 	{"min": 2, "max": 3, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": [PlaceScript.Kind.BATTLE]},
 	{"min": 3, "max": 4, "must": [PlaceScript.Kind.ELITE], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT, PlaceScript.Kind.EVENT]},
 	{"min": 3, "max": 4, "must": [PlaceScript.Kind.SHOP], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT, PlaceScript.Kind.EVENT]},
@@ -92,7 +94,7 @@ const AUTUMN_LAYER_SPEC: Array = [
 	{"min": 2, "max": 2, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": []},
 	{"min": 2, "max": 3, "must": [PlaceScript.Kind.EVENT], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
 	{"min": 3, "max": 4, "must": [PlaceScript.Kind.SHOP], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT, PlaceScript.Kind.EVENT]},
-	{"min": 3, "max": 4, "must": [PlaceScript.Kind.REST], "may": [PlaceScript.Kind.EVENT, PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
+	{"min": 3, "max": 4, "must": [PlaceScript.Kind.REST, PlaceScript.Kind.EVENT], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
 	{"min": 2, "max": 3, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": [PlaceScript.Kind.BATTLE]},
 	{"min": 3, "max": 4, "must": [PlaceScript.Kind.ELITE], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT, PlaceScript.Kind.EVENT]},
 	{"min": 2, "max": 3, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": [PlaceScript.Kind.ELITE]},
@@ -111,7 +113,7 @@ const WINTER_LAYER_SPEC: Array = [
 	{"min": 2, "max": 2, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": []},
 	{"min": 2, "max": 3, "must": [PlaceScript.Kind.EVENT], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
 	{"min": 3, "max": 4, "must": [PlaceScript.Kind.SHOP], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT, PlaceScript.Kind.EVENT]},
-	{"min": 3, "max": 4, "must": [PlaceScript.Kind.REST], "may": [PlaceScript.Kind.EVENT, PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
+	{"min": 3, "max": 4, "must": [PlaceScript.Kind.REST, PlaceScript.Kind.EVENT], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
 	{"min": 3, "max": 4, "must": [PlaceScript.Kind.ELITE], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT, PlaceScript.Kind.EVENT]},
 	{"min": 2, "max": 3, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": [PlaceScript.Kind.ELITE]},
 	{"min": 2, "max": 3, "must": [PlaceScript.Kind.REST], "may": [PlaceScript.Kind.EVENT, PlaceScript.Kind.BATTLE]},
@@ -161,6 +163,8 @@ static func _autumn_profile() -> Dictionary:
 		# 秋之境没有"没有寄出的信"——那是春之境的锚点，塞进别的季节就是错的故事。
 		"anchor_event": "",
 		"reveal_only_event": "",
+		"guaranteed_event": AUTUMN_GUARANTEED_EVENT,
+		"guaranteed_exchange_event": AUTUMN_EXCHANGE_EVENT,
 		"battle_pool": _sorted(EncounterScript.AUTUMN_ENCOUNTERS.keys()),
 		"elite_pool": _sorted(EncounterScript.ELITES.keys()),
 		"boss_pool": ["boss_thousand_boughs"],
@@ -256,7 +260,7 @@ static func _summer_profile() -> Dictionary:
 static func _event_pool(table: Dictionary) -> Array:
 	var pool: Array = []
 	for event_id in _sorted(table.keys()):
-		if event_id == SPRING_REVEAL_ONLY_EVENT or event_id == SPRING_ANCHOR_EVENT or event_id == SUMMER_GUARANTEED_EVENT or event_id == SUMMER_EXCHANGE_EVENT:
+		if event_id == SPRING_REVEAL_ONLY_EVENT or event_id == SPRING_ANCHOR_EVENT or event_id == SUMMER_GUARANTEED_EVENT or event_id == SUMMER_EXCHANGE_EVENT or event_id == AUTUMN_GUARANTEED_EVENT or event_id == AUTUMN_EXCHANGE_EVENT:
 			continue
 		pool.append(event_id)
 	return pool

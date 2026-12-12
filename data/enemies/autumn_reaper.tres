@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"autumn_reaper"
+display_name_zh = "霜镰收割者"
+lore_zh = "穿行在秋末枯野中的收割构造体，借寒镰横斩收拢战线。"
+mechanics_zh = "满充能时预告前方三格霜镰收割，可借击退或控制打断，也可撤出红区规避。"
+glyph = "镰"
+health = 1900
+attack = 1080
+defense = 260
+magic_resistance = 200
+actions = Array[StringName]([&"frost_reap", &"basic_melee", &"pursuit"])
+move_steps = 2
+interruptible_skill = true

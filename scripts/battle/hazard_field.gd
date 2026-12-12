@@ -19,6 +19,7 @@ const KIND_BLIGHT: String = "blight"
 const KIND_LINGERING_SPRING: String = "lingering_spring"
 const KIND_AFTERSHOCK: String = "aftershock"
 const KIND_SUMMER_ROOT_ROT: String = "summer_root_rot"
+const KIND_FROST_RIME: String = "frost_rime"
 
 ## Display names live here rather than in the UI so the event log, the board and
 ## the HUD all call the same tile the same thing.
@@ -27,6 +28,7 @@ const KIND_LABELS: Dictionary = {
 	KIND_LINGERING_SPRING: "残春",
 	KIND_AFTERSHOCK: "余雷",
 	KIND_SUMMER_ROOT_ROT: "根蚀",
+	KIND_FROST_RIME: "霜痕",
 }
 
 

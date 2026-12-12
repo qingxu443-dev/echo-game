@@ -155,6 +155,8 @@ static func draw_hazard_tiles(canvas: CanvasItem, controller, fx_state: Dictiona
 				_draw_lingering_tile(canvas, cell, pulse)
 			HazardFieldScript.KIND_SUMMER_ROOT_ROT:
 				_draw_summer_root_rot_tile(canvas, cell, pulse)
+			HazardFieldScript.KIND_FROST_RIME:
+				_draw_frost_rime_tile(canvas, cell, pulse)
 
 
 static func _draw_blight_tile(canvas: CanvasItem, cell: Vector2i, pulse: float) -> void:
@@ -177,6 +179,17 @@ static func _draw_summer_root_rot_tile(canvas: CanvasItem, cell: Vector2i, pulse
 	for offset in [-1, 0, 1]:
 		var x: float = float(offset) * 10.0
 		canvas.draw_line(center + Vector2(x - 5.0, 13.0), center + Vector2(x + 5.0, -13.0), Color("#d0b17b", 0.72), 2.0, true)
+
+
+static func _draw_frost_rime_tile(canvas: CanvasItem, cell: Vector2i, pulse: float) -> void:
+	var diamond := P.cell_diamond(cell, 6.0)
+	var fill := Color("#5f8ca8")
+	var line := Color("#b8e4f7")
+	canvas.draw_colored_polygon(diamond, Color(fill.r, fill.g, fill.b, 0.30 + 0.12 * pulse))
+	P.draw_polyline_closed(canvas, diamond, Color(line.r, line.g, line.b, 0.58 + 0.25 * pulse), 1.6)
+	var center := P.cell_center(cell)
+	canvas.draw_line(center + Vector2(-9.0, 0.0), center + Vector2(9.0, 0.0), Color(line.r, line.g, line.b, 0.85), 1.5, true)
+	canvas.draw_line(center + Vector2(0.0, -6.0), center + Vector2(0.0, 6.0), Color(line.r, line.g, line.b, 0.85), 1.5, true)
 
 
 static func _draw_lingering_tile(canvas: CanvasItem, cell: Vector2i, pulse: float) -> void:
@@ -218,13 +231,13 @@ static func draw_telegraphs(canvas: CanvasItem, controller, fx_state: Dictionary
 
 		if not attacks_visible or not has_focus or not is_focus: continue
 		match intent.action_id:
-			"ground_pulse", "echo_bolt":
+			"ground_pulse", "echo_bolt", "frost_dust":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -34.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 20.0, dim)
-			"aimed_shot", "light_shot":
+			"aimed_shot", "light_shot", "gale_feather":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -34.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 8.0, dim)
-			"charged_strike", "sakura_shock":
+			"charged_strike", "sakura_shock", "frost_reap":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -30.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 12.0, dim)
 			"blight_field":
@@ -411,9 +424,9 @@ static func _label_for_intent(controller, intent, ord_sym: String, defender: Bat
 	var name := action_label_zh(intent.action_id)
 	var color := P.TELEGRAPH_CHARGE_MARK
 	match intent.action_id:
-		"ground_pulse", "echo_bolt":
+		"ground_pulse", "echo_bolt", "frost_dust":
 			color = P.TELEGRAPH_PULSE_MARK
-		"aimed_shot", "light_shot", "locked_shot":
+		"aimed_shot", "light_shot", "locked_shot", "gale_feather":
 			color = P.TELEGRAPH_SHOT_MARK
 		"lock_on":
 			return {"cell": intent.target_cell, "text": "%s 锁命" % ord_sym, "short": "%s 锁命" % ord_sym, "color": P.TELEGRAPH_SHOT_MARK, "dmg": 0}
@@ -424,7 +437,7 @@ static func _label_for_intent(controller, intent, ord_sym: String, defender: Bat
 		"rot_curse":
 			BattleThreatPreview.apply(controller, intent, defender)
 			return {"cell": intent.target_cell, "text": "%s 降防 %d" % [ord_sym, intent.damage], "short": "%s -%d防" % [ord_sym, intent.damage], "color": P.TELEGRAPH_PULSE_MARK, "dmg": 0}
-		"charged_strike", "basic_melee", "sakura_shock", "shadow_raid", "mushroom_cap_slam":
+		"charged_strike", "basic_melee", "sakura_shock", "shadow_raid", "mushroom_cap_slam", "frost_reap":
 			color = P.TELEGRAPH_CHARGE_MARK
 		"mushroom_spore_burst", "mushroom_mycelium":
 			color = P.TELEGRAPH_PULSE_MARK
@@ -463,6 +476,10 @@ static func action_label_zh(action_id: String) -> String:
 		"mushroom_cap_slam": return "菌盖重击"
 		"mushroom_spore_burst": return "暴怒喷发"
 		"mushroom_mycelium": return "菌丝蔓延"
+		"frost_reap": return "霜镰收割"
+		"gale_feather": return "落羽风矢"
+		"husk_aegis": return "枯壳护佑"
+		"frost_dust": return "霜尘落印"
 		"tolerance_counter": return "容忍反击"
 		_: return ""
 

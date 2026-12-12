@@ -154,7 +154,7 @@ static func plan(battle) -> Array:
 				for c in intent.affected_cells:
 					threatened_cells[c] = true
 				threatened_cells[intent.target_cell] = true
-				if intent.action_id in ["aimed_shot", "light_shot", "locked_shot", "lock_on", "gale_feather"]:
+				if intent.action_id in ["aimed_shot", "light_shot", "locked_shot", "lock_on", "gale_feather", "wither_herding"]:
 					var fire_from: Vector2i = intent.move_path[intent.move_path.size() - 1] if not intent.move_path.is_empty() else enemy.cell
 					var axis: int = IntentSupportScript.fire_axis_of(fire_from, intent.target_cell)
 					if axis >= 0:
@@ -326,14 +326,14 @@ static func _reserve_actor_lock_corridor(battle, intent, reserved_cells: Diction
 static func _is_ranged_kit(actions: Array[StringName]) -> bool:
 	if actions.has(&"basic_melee"):
 		return false
-	for a in [&"aimed_shot", &"lock_on", &"light_shot", &"ground_pulse", &"echo_bolt", &"spring_bloom", &"thunder_pulse", &"sun_mark", &"rot_curse", &"thousand_gaze", &"root_spread", &"reversed_sun", &"gale_feather", &"frost_dust"]:
+	for a in [&"aimed_shot", &"lock_on", &"light_shot", &"ground_pulse", &"echo_bolt", &"spring_bloom", &"thunder_pulse", &"sun_mark", &"rot_curse", &"thousand_gaze", &"root_spread", &"reversed_sun", &"gale_feather", &"frost_dust", &"amber_toll", &"wither_herding", &"scale_verdict", &"crimson_gale"]:
 		if actions.has(a):
 			return true
 	return false
 
 
 static func _has_ready_ortho_cleave(enemy, actions: Array[StringName]) -> bool:
-	for a in [&"charged_strike", &"sakura_shock", &"blight_field", &"frost_reap"]:
+	for a in [&"charged_strike", &"sakura_shock", &"blight_field", &"frost_reap", &"harvest_cleave"]:
 		if actions.has(a):
 			var spec = EnemySkillCatalogScript.get_skill(a)
 			if spec != null and IntentSupportScript.charge_ready(enemy, spec):
@@ -359,8 +359,8 @@ static func _compute_move_path(
 			var shot = EnemySkillCatalogScript.get_skill(shot_id)
 			var keep: int = shot.reposition_min_range if shot.reposition_min_range > 0 else shot.min_range
 			return IntentSupportScript.ranged_reposition_path(battle, enemy, target, keep, shot.max_range, true, steps, true, reserved_cells, formation)
-		if actions.has(&"ground_pulse") or actions.has(&"echo_bolt") or actions.has(&"spring_bloom") or actions.has(&"thunder_pulse") or actions.has(&"frost_dust") or actions.has(&"rot_curse") or actions.has(&"thousand_gaze") or actions.has(&"root_spread") or actions.has(&"reversed_sun"):
-			var spec_id: StringName = &"thousand_gaze" if actions.has(&"thousand_gaze") else (&"root_spread" if actions.has(&"root_spread") else (&"reversed_sun" if actions.has(&"reversed_sun") else (&"rot_curse" if actions.has(&"rot_curse") else (&"frost_dust" if actions.has(&"frost_dust") else (&"thunder_pulse" if actions.has(&"thunder_pulse") else (&"spring_bloom" if actions.has(&"spring_bloom") else (&"ground_pulse" if actions.has(&"ground_pulse") else &"echo_bolt")))))))
+		if actions.has(&"ground_pulse") or actions.has(&"echo_bolt") or actions.has(&"spring_bloom") or actions.has(&"thunder_pulse") or actions.has(&"frost_dust") or actions.has(&"amber_toll") or actions.has(&"rot_curse") or actions.has(&"thousand_gaze") or actions.has(&"root_spread") or actions.has(&"reversed_sun"):
+			var spec_id: StringName = &"thousand_gaze" if actions.has(&"thousand_gaze") else (&"root_spread" if actions.has(&"root_spread") else (&"reversed_sun" if actions.has(&"reversed_sun") else (&"rot_curse" if actions.has(&"rot_curse") else (&"amber_toll" if actions.has(&"amber_toll") else (&"frost_dust" if actions.has(&"frost_dust") else (&"thunder_pulse" if actions.has(&"thunder_pulse") else (&"spring_bloom" if actions.has(&"spring_bloom") else (&"ground_pulse" if actions.has(&"ground_pulse") else &"echo_bolt"))))))))
 			var pulse = EnemySkillCatalogScript.get_skill(spec_id)
 			var need_sight: bool = actions.has(&"rot_curse") or actions.has(&"spring_bloom") or actions.has(&"thunder_pulse") or actions.has(&"frost_dust") or actions.has(&"thousand_gaze") or actions.has(&"reversed_sun")
 			# During a pursuit, a cicada may need more than one turn to reach

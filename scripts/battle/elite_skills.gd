@@ -290,6 +290,12 @@ static func executors() -> Dictionary:
 		&"gale_feather": Callable(AutumnEnemySkillsScript, "gale_feather"),
 		&"husk_aegis": Callable(AutumnEnemySkillsScript, "husk_aegis"),
 		&"frost_dust": Callable(AutumnEnemySkillsScript, "frost_dust"),
+		&"harvest_cleave": Callable(AutumnEnemySkillsScript, "harvest_cleave"),
+		&"amber_toll": Callable(AutumnEnemySkillsScript, "amber_toll"),
+		&"wither_herding": Callable(AutumnEnemySkillsScript, "wither_herding"),
+		&"scale_verdict": Callable(AutumnEnemySkillsScript, "scale_verdict"),
+		&"crimson_gale": Callable(AutumnEnemySkillsScript, "crimson_gale"),
+		&"granary_seal": Callable(AutumnEnemySkillsScript, "granary_seal"),
 	}
 
 

@@ -59,10 +59,16 @@ const ACTION_EFFECTS: Dictionary = {
 	"molt_lunge": "movement/air-dash-burst",
 	"summer_dash": "movement/air-dash-burst",
 
-	# —— 秋之境普通敌人 ——
+	# —— 秋之境普通、精英与首领 ——
 	"frost_reap": "melee/greatsword-sweep",
 	"gale_feather": "wind/petal-gust",
 	"frost_dust": "impacts/magic-hit",
+	"harvest_cleave": "melee/greatsword-sweep",
+	"amber_toll": "impacts/shockwave-ring",
+	"wither_herding": "wind/petal-gust",
+	"scale_verdict": "holy/holy-smite",
+	"crimson_gale": "wind/petal-gust",
+	"granary_seal": "nature/earth-spike",
 }
 
 ## 不造成伤害的招式：由 enemy_action_resolved 播放，挂在施法者身上。

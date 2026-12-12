@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"boss_autumn_reaping_scale"
+display_name_zh = "秋秤裁决者"
+lore_zh = "执掌秋实与欠账的双盘巨秤，在霜降之日称量每一条归途。"
+mechanics_zh = "三阶段首领。发动可打断的正交长轴「双盘裁决」并留霜痕；70% 与 35% 生命转阶段时会升起护盾并拉长裁决轴线。"
+glyph = "秤"
+footprint_size = Vector2i(3, 3)
+health = 6500
+attack = 1080
+defense = 440
+magic_resistance = 480
+actions = Array[StringName]([&"scale_verdict", &"basic_melee", &"pursuit"])
+move_steps = 1
+skill_charge_max = 2
+interruptible_skill = true
+tier = 2

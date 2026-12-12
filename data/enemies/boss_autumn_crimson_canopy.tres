@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"boss_autumn_crimson_canopy"
+display_name_zh = "赤枫穹冠"
+lore_zh = "燃烧般垂落的千丈红叶之冠，将整座秋林笼罩在落叶风暴之下。"
+mechanics_zh = "三阶段首领。「赤枫乱流」一阶段为五格菱形，进入二阶段后扩张为 3x3 整片风暴并持续留下霜痕。"
+glyph = "枫"
+footprint_size = Vector2i(3, 3)
+health = 6300
+attack = 1040
+defense = 410
+magic_resistance = 520
+actions = Array[StringName]([&"crimson_gale", &"basic_melee", &"pursuit"])
+move_steps = 1
+skill_charge_max = 2
+tier = 2

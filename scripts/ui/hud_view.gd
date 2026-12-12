@@ -431,13 +431,13 @@ static func _intent_color(action_id: String) -> Color:
 			return P.TELEGRAPH_CHARGE_LINE
 		"rot_curse":
 			return P.TELEGRAPH_PULSE_LINE
-		"basic_melee", "frost_reap":
+		"basic_melee", "frost_reap", "harvest_cleave", "granary_seal":
 			return P.RING_MELEE
 		"pursuit":
 			return P.GOLD
 		"mushroom_cap_slam":
 			return P.TELEGRAPH_CHARGE_LINE
-		"mushroom_summon", "mushroom_spore_erosion", "mushroom_spore_burst", "mushroom_mycelium":
+		"mushroom_summon", "mushroom_spore_erosion", "mushroom_spore_burst", "mushroom_mycelium", "amber_toll", "wither_herding", "scale_verdict", "crimson_gale":
 			return P.TELEGRAPH_PULSE_LINE
 		_:
 			return P.TEXT_DIM
@@ -529,5 +529,17 @@ static func action_description(action_id: String) -> String:
 			return "【满充能技】优先为 2 格内最脆弱的无盾普通同伴套上护盾，无合适同伴时保护自己。"
 		"frost_dust":
 			return "【满充能技】三格法术霜尘爆发，并在命中格留下一回合「霜痕」地格。"
+		"harvest_cleave":
+			return "【精英满充能技】可突进靠近后三格横刈并留下「霜痕」；蓄势可被控制或击退打断。"
+		"amber_toll":
+			return "【精英满充能技】远程五格十字法术爆发并铺开「霜痕」；斜向对角格为十字空档。"
+		"wither_herding":
+			return "【精英满充能技】沿直线贯射三格风道，结算后自身获得护盾。"
+		"scale_verdict":
+			return "【首领满充能技】以目标为中心的正交双盘裁决轴并留「霜痕」，可被打断；转阶段会拉长轴线。"
+		"crimson_gale":
+			return "【首领满充能技】一阶段五格菱形风暴、二阶段起扩张为 3×3 落叶风暴并留「霜痕」。"
+		"granary_seal":
+			return "【首领满充能技】斜向交叉霜印封镇并留「霜痕」，二阶段扩展南北封镇格。"
 		_:
 			return "敌方正在准备行动。"

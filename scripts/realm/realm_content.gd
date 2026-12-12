@@ -166,8 +166,8 @@ static func _autumn_profile() -> Dictionary:
 		"guaranteed_event": AUTUMN_GUARANTEED_EVENT,
 		"guaranteed_exchange_event": AUTUMN_EXCHANGE_EVENT,
 		"battle_pool": _sorted(EncounterScript.AUTUMN_ENCOUNTERS.keys()),
-		"elite_pool": _sorted(EncounterScript.ELITES.keys()),
-		"boss_pool": ["boss_thousand_boughs"],
+		"elite_pool": _sorted(EncounterScript.AUTUMN_ELITES.keys()),
+		"boss_pool": EncounterScript.AUTUMN_BOSS_ROTATION.duplicate(),
 		"event_pool": _event_pool(EventScript.seasonal_events("autumn")),
 	}
 

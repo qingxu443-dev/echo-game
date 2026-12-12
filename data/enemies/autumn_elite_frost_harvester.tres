@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"autumn_elite_frost_harvester"
+display_name_zh = "霜降收割长"
+lore_zh = "领队的霜镰执刑者，收割季里最先踏入麦田的长影。"
+mechanics_zh = "满充能时可突进并发动可打断的三格「霜降横刈」，在覆盖格留下霜痕；控制或击退可打断蓄势。"
+glyph = "镰"
+health = 3650
+attack = 940
+defense = 360
+magic_resistance = 280
+actions = Array[StringName]([&"harvest_cleave", &"frost_reap", &"basic_melee", &"pursuit"])
+move_steps = 2
+skill_charge_max = 2
+interruptible_skill = true
+tier = 1

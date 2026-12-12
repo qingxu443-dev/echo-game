@@ -16,6 +16,7 @@ const CombatMathScript = preload("res://scripts/battle/combat_math.gd")
 const TacticalPressureScript = preload("res://scripts/battle/tactical_pressure.gd")
 const MushroomBossRuntimeScript = preload("res://scripts/battle/mushroom_boss_runtime.gd")
 const SummerEnemyResolverScript = preload("res://scripts/battle/summer_enemy_resolver.gd")
+const AutumnEnemyResolverScript = preload("res://scripts/battle/autumn_enemy_resolver.gd")
 const DestLeeSkillEffectsScript = preload("res://scripts/battle/dest_lee_skill_effects.gd")
 const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
 
@@ -188,4 +189,5 @@ static func apply(
 	elif was_hit and target.team == "enemy" and target.is_alive():
 		TacticalPressureScript.on_enemy_hit(battle, attacker, target, action_id)
 		SummerEnemyResolverScript.on_enemy_hit(battle, target)
+		AutumnEnemyResolverScript.on_enemy_hit(battle, target)
 		SummerEnemyResolverScript.on_linked_ally_damaged(battle, target, applied, attacker)

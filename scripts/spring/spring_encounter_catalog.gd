@@ -169,6 +169,62 @@ const SUMMER_BOSS_ROTATION: Array[String] = [
 	"boss_reversed_sun", "boss_return_to_root", "boss_thousand_eyes_crown"
 ]
 
+const AUTUMN_ELITES := {
+	"E-A001": {
+		"title": "霜降巡猎",
+		"roster": ["autumn_elite_frost_harvester", "autumn_gale_owl", "autumn_frost_moth"],
+		"hint": "霜降收割长蓄势可被打断；先躲开横刈与风矢交错线。",
+	},
+	"E-A002": {
+		"title": "琥珀钟阵",
+		"roster": ["autumn_elite_amber_bell", "autumn_husk_warden", "autumn_reaper"],
+		"hint": "琥珀晚钟覆盖五格十字并留霜痕，对角格是安全空档。",
+	},
+	"E-A003": {
+		"title": "枯野牧群",
+		"roster": ["autumn_elite_wither_shepherd", "autumn_reaper", "autumn_gale_owl"],
+		"hint": "凋牧行者直线风道结算后会获护盾，别让收割者趁机贴身。",
+	},
+	"E-A004": {
+		"title": "霜镰合围",
+		"roster": ["autumn_elite_frost_harvester", "autumn_husk_warden", "autumn_frost_moth"],
+		"hint": "枯壳守卫会替普通同伴上盾，优先打断收割长再逐个拆阵。",
+	},
+	"E-A005": {
+		"title": "晚钟霜雾",
+		"roster": ["autumn_elite_amber_bell", "autumn_frost_moth", "autumn_gale_owl"],
+		"hint": "远程压迫极强且满地霜痕，多用位移绕开连续霜痕地格。",
+	},
+	"E-A006": {
+		"title": "落风重盾",
+		"roster": ["autumn_elite_wither_shepherd", "autumn_husk_warden", "autumn_reaper"],
+		"hint": "前后排护盾叠加，优先集火击破护盾薄弱目标。",
+	},
+}
+
+const AUTUMN_BOSSES := {
+	"boss_autumn_reaping_scale": {
+		"title": "秋秤裁决者",
+		"roster": ["boss_autumn_reaping_scale", "autumn_reaper", "autumn_gale_owl"],
+		"hint": "双盘裁决沿正交长轴扫击且可被打断；转阶段会升盾并拉长轴线。",
+	},
+	"boss_autumn_crimson_canopy": {
+		"title": "赤枫穹冠",
+		"roster": ["boss_autumn_crimson_canopy", "autumn_frost_moth", "autumn_gale_owl"],
+		"hint": "二阶段起赤枫乱流扩张为 3x3 风暴并铺霜痕，留好位移避开中心。",
+	},
+	"boss_autumn_hollow_granary": {
+		"title": "空仓守墓",
+		"roster": ["boss_autumn_hollow_granary", "autumn_husk_warden", "autumn_reaper"],
+		"hint": "两座结界节点强化防御与盾量；先拆节点再压本体更稳妥。",
+		"ward_nodes": 2,
+	},
+}
+
+const AUTUMN_BOSS_ROTATION: Array[String] = [
+	"boss_autumn_reaping_scale", "boss_autumn_crimson_canopy", "boss_autumn_hollow_granary"
+]
+
 ## Board geometry (§13 leaves it open; one rule serves all twenty fights).
 const BOARD_SIZE: Vector2i = Vector2i(8, 8)
 const HERO_CELL: Vector2i = Vector2i(3, 6)
@@ -184,7 +240,7 @@ const OBSTACLE_SLOTS: Array[Vector2i] = [
 	Vector2i(0, 4), Vector2i(7, 4), Vector2i(0, 2), Vector2i(7, 2), Vector2i(3, 4), Vector2i(4, 5),
 ]
 
-const RANGED_ACTIONS: Array[String] = ["light_shot", "aimed_shot", "echo_bolt", "rot_curse", "mycelium_link", "rotbloom_mend", "thousand_gaze", "root_spread", "reversed_sun", "gale_feather", "frost_dust"]
+const RANGED_ACTIONS: Array[String] = ["light_shot", "aimed_shot", "echo_bolt", "rot_curse", "mycelium_link", "rotbloom_mend", "thousand_gaze", "root_spread", "reversed_sun", "gale_feather", "frost_dust", "amber_toll", "wither_herding", "scale_verdict", "crimson_gale"]
 
 
 static func has_encounter(encounter_id: StringName) -> bool:
@@ -193,13 +249,13 @@ static func has_encounter(encounter_id: StringName) -> bool:
 
 static func status_of(encounter_id: StringName) -> String:
 	var key := String(encounter_id)
-	if SPECIAL_ENCOUNTERS.has(key) or SUMMER_ELITES.has(key):
+	if SPECIAL_ENCOUNTERS.has(key) or SUMMER_ELITES.has(key) or AUTUMN_ELITES.has(key):
 		return "elite"
 	if ENCOUNTERS.has(key) or not _seasonal_entry(key).is_empty():
 		return "battle"
 	if ELITES.has(key):
 		return "elite"
-	if BOSSES.has(key) or SUMMER_BOSSES.has(key):
+	if BOSSES.has(key) or SUMMER_BOSSES.has(key) or AUTUMN_BOSSES.has(key):
 		return "boss"
 	return ""
 
@@ -224,7 +280,7 @@ static func difficulty_of(encounter_id: StringName) -> String:
 
 static func is_elite_or_boss(encounter_id: StringName) -> bool:
 	var key := String(encounter_id)
-	return ELITES.has(key) or BOSSES.has(key) or SUMMER_ELITES.has(key) or SUMMER_BOSSES.has(key) or SPECIAL_ENCOUNTERS.has(key)
+	return ELITES.has(key) or BOSSES.has(key) or SUMMER_ELITES.has(key) or SUMMER_BOSSES.has(key) or AUTUMN_ELITES.has(key) or AUTUMN_BOSSES.has(key) or SPECIAL_ENCOUNTERS.has(key)
 
 
 static func _seasonal_entry(key: String) -> Dictionary:
@@ -247,10 +303,14 @@ static func _entry(encounter_id: StringName) -> Dictionary:
 		return ELITES[key]
 	if SUMMER_ELITES.has(key):
 		return SUMMER_ELITES[key]
+	if AUTUMN_ELITES.has(key):
+		return AUTUMN_ELITES[key]
 	if BOSSES.has(key):
 		return BOSSES[key]
 	if SUMMER_BOSSES.has(key):
 		return SUMMER_BOSSES[key]
+	if AUTUMN_BOSSES.has(key):
+		return AUTUMN_BOSSES[key]
 	return {}
 
 

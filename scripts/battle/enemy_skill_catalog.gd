@@ -97,6 +97,15 @@ static func _ensure_loaded() -> void:
 	roots.hazard_duration_turns = 1
 	_register(&"reversed_sun", "逆生日蚀", DefinitionScript.PAYLOAD_DAMAGE, 0.8, "magical", 2, 5, true, 0)
 
+	# 秋之境普通敌人专属招式：霜镰收割、落羽风矢、枯壳护佑、霜尘落印。
+	_register(&"frost_reap", "霜镰收割", DefinitionScript.PAYLOAD_DAMAGE, 1.25, "physical", 1, 2, true, 0)
+	_register(&"gale_feather", "落羽风矢", DefinitionScript.PAYLOAD_DAMAGE, 1.05, "physical", 2, 6, true, 2).reposition_min_range = 3
+	_register(&"husk_aegis", "枯壳护佑", DefinitionScript.PAYLOAD_SHIELD, 0.0, "physical", 0, 2, true, 0)
+	var frost_dust = _register(&"frost_dust", "霜尘落印", DefinitionScript.PAYLOAD_DAMAGE, 0.85, "magical", 2, 5, true, 1)
+	frost_dust.hazard_kind = "frost_rime"
+	frost_dust.hazard_multiplier = 0.2
+	frost_dust.hazard_duration_turns = 1
+
 	for action_id in _skills:
 		var spec = _skills[action_id]
 		if not spec.is_valid():

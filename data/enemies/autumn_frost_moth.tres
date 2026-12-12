@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"autumn_frost_moth"
+display_name_zh = "霜尘蛾"
+lore_zh = "振翅撒落寒尘的秋夜灵蛾，以法术霜域压缩对手站位。"
+mechanics_zh = "满充能时释放三格霜尘落印并留下一回合霜痕地格；避开红区与霜痕即可。"
+glyph = "蛾"
+health = 1750
+attack = 920
+defense = 220
+magic_resistance = 380
+actions = Array[StringName]([&"frost_dust", &"echo_bolt", &"pursuit"])
+move_steps = 2

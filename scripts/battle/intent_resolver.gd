@@ -18,6 +18,7 @@ const TacticalPressureScript = preload("res://scripts/battle/tactical_pressure.g
 const DestLeeSkillEffectsScript = preload("res://scripts/battle/dest_lee_skill_effects.gd")
 const MushroomBossResolverScript = preload("res://scripts/battle/mushroom_boss_resolver.gd")
 const SummerEnemyResolverScript = preload("res://scripts/battle/summer_enemy_resolver.gd")
+const AutumnEnemyResolverScript = preload("res://scripts/battle/autumn_enemy_resolver.gd")
 
 const ABSOLUTE_GUARD_COUNTER_MULTIPLIER: float = 1.5
 ## Same six-cell reach the planner uses for 百花锁命. Kept here because the shot
@@ -70,7 +71,7 @@ static func resolve_one_active(battle) -> bool:
 		match intent.action_id:
 			"basic_melee", "light_shot", "echo_bolt":
 				_tile_locked_attack(battle, intent)
-			"ground_pulse", "charged_strike", "aimed_shot", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse":
+			"ground_pulse", "charged_strike", "aimed_shot", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse", "frost_reap", "gale_feather", "frost_dust":
 				_area_attack(battle, intent)
 			"pursuit":
 				_pursuit(battle, intent)
@@ -80,6 +81,8 @@ static func resolve_one_active(battle) -> bool:
 				_ward_stance(battle, intent)
 			"shell_guard":
 				SummerEnemyResolverScript.resolve_shell_guard(battle, intent)
+			"husk_aegis":
+				AutumnEnemyResolverScript.resolve_husk_aegis(battle, intent)
 			"root_seed", "hollow_decoy", "crown_ward", "mycelium_link", "rotbloom_mend":
 				SummerEnemyResolverScript.resolve_special(battle, intent)
 			"root_consume":
@@ -205,7 +208,7 @@ static func redirect_to_guardian(battle, intent, guardian_id: String) -> void:
 	# 身上会直接失效（菌王的召唤会落在被占的格子上，然后静默取消）。
 	if not intent.is_attack_payload():
 		return
-	if intent.action_id in ["wait", "pursuit", "ward_ally", "ward_stance", "lock_on", "sun_mark", "root_seed", "hollow_decoy", "crown_ward", "mycelium_link", "rotbloom_mend"]:
+	if intent.action_id in ["wait", "pursuit", "ward_ally", "ward_stance", "husk_aegis", "lock_on", "sun_mark", "root_seed", "hollow_decoy", "crown_ward", "mycelium_link", "rotbloom_mend"]:
 		return
 	var target = actors[guardian_id]
 	intent.redirect_to(guardian_id, target.cell)

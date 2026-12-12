@@ -66,6 +66,12 @@ const SUMMER_COMMON_DEFINITIONS: Array = [
 	preload("res://data/enemies/summer_shellback.tres"),
 	preload("res://data/enemies/summer_sunbee.tres"),
 ]
+const AUTUMN_COMMON_DEFINITIONS: Array = [
+	preload("res://data/enemies/autumn_reaper.tres"),
+	preload("res://data/enemies/autumn_gale_owl.tres"),
+	preload("res://data/enemies/autumn_husk_warden.tres"),
+	preload("res://data/enemies/autumn_frost_moth.tres"),
+]
 const SPRING_ELITE_DEFINITIONS: Array = [
 	CRIMSON_SWORD_GUARD_DEFINITION, HUNDRED_BLOOM_SNIPER_DEFINITION, ANCIENT_BULWARK_DEFINITION,
 	GALE_BLADE_DEFINITION, ROTTEN_BLOSSOM_WITCH_DEFINITION, SAKURA_BEAST_DEFINITION,
@@ -87,6 +93,7 @@ static func definitions() -> Array:
 	all.append_array(PROTOTYPE_DEFINITIONS)
 	all.append_array(SPRING_COMMON_DEFINITIONS)
 	all.append_array(SUMMER_COMMON_DEFINITIONS)
+	all.append_array(AUTUMN_COMMON_DEFINITIONS)
 	all.append_array(SPRING_ELITE_DEFINITIONS)
 	all.append_array(SPRING_BOSS_DEFINITIONS)
 	all.append_array(SUMMER_ELITE_DEFINITIONS)

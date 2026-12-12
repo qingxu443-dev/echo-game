@@ -70,19 +70,18 @@ const SUMMER_ENCOUNTERS := {
 	"S009": {"title": "长夏无尽", "difficulty": DIFFICULTY_HARD, "roster": ["summer_mantis", "summer_cicada", "summer_shellback", "summer_sunbee"]},
 }
 
-## §14 elite table. 1-2 elites plus 2-3 ordinary enemies, 3-5 total.
-## 秋之境：用春之境只在精英战里出现的硬单位做常规敌人，所以同样的层数下
-## 每一场都更贵。这是"秋之境自己的遭遇池"，不是春之境换个标签。
+## 秋之境（Phase 1）：独立秋季普通敌人阵容（霜镰收割者 / 落风鸮 / 枯壳守卫 / 霜尘蛾），
+## 不复用春/夏敌人；保持三档难度带与 9 场常规编成。
 const AUTUMN_ENCOUNTERS := {
-	"A001": {"title": "初霜", "difficulty": DIFFICULTY_EASY, "roster": ["petal_warrior", "petal_warrior", "withered_guard"]},
-	"A002": {"title": "霜叶行者", "difficulty": DIFFICULTY_NORMAL, "roster": ["crimson_sword_guard", "petal_warrior", "petal_warrior"]},
-	"A003": {"title": "枯枝哨卫", "difficulty": DIFFICULTY_NORMAL, "roster": ["hundred_bloom_sniper", "withered_guard", "petal_archer"]},
-	"A004": {"title": "落果之阵", "difficulty": DIFFICULTY_NORMAL, "roster": ["rotten_blossom_witch", "petal_warrior", "spring_blight"]},
-	"A005": {"title": "晚照猎队", "difficulty": DIFFICULTY_NORMAL, "roster": ["gale_blade", "wind_ranger", "petal_archer"]},
-	"A006": {"title": "秋实守卫", "difficulty": DIFFICULTY_HARD, "roster": ["sakura_beast", "withered_guard", "petal_warrior"]},
-	"A007": {"title": "霜刃巡行", "difficulty": DIFFICULTY_HARD, "roster": ["crimson_sword_guard", "crimson_sword_guard", "hundred_bloom_sniper"]},
-	"A008": {"title": "腐花低语", "difficulty": DIFFICULTY_HARD, "roster": ["rotten_blossom_witch", "rotten_blossom_witch", "spring_blight"]},
-	"A009": {"title": "满山红叶", "difficulty": DIFFICULTY_HARD, "roster": ["gale_blade", "sakura_beast", "petal_archer", "petal_warrior"]},
+	"A001": {"title": "初霜", "difficulty": DIFFICULTY_EASY, "roster": ["autumn_reaper", "autumn_husk_warden"]},
+	"A002": {"title": "霜叶行者", "difficulty": DIFFICULTY_NORMAL, "roster": ["autumn_reaper", "autumn_reaper", "autumn_gale_owl"]},
+	"A003": {"title": "枯枝哨卫", "difficulty": DIFFICULTY_NORMAL, "roster": ["autumn_husk_warden", "autumn_gale_owl", "autumn_frost_moth"]},
+	"A004": {"title": "落果之阵", "difficulty": DIFFICULTY_NORMAL, "roster": ["autumn_frost_moth", "autumn_reaper", "autumn_husk_warden"]},
+	"A005": {"title": "晚照猎队", "difficulty": DIFFICULTY_NORMAL, "roster": ["autumn_gale_owl", "autumn_gale_owl", "autumn_reaper"]},
+	"A006": {"title": "秋实守卫", "difficulty": DIFFICULTY_HARD, "roster": ["autumn_husk_warden", "autumn_husk_warden", "autumn_frost_moth"]},
+	"A007": {"title": "霜刃巡行", "difficulty": DIFFICULTY_HARD, "roster": ["autumn_reaper", "autumn_reaper", "autumn_gale_owl", "autumn_frost_moth"]},
+	"A008": {"title": "霜尘低语", "difficulty": DIFFICULTY_HARD, "roster": ["autumn_frost_moth", "autumn_frost_moth", "autumn_husk_warden", "autumn_gale_owl"]},
+	"A009": {"title": "满山红叶", "difficulty": DIFFICULTY_HARD, "roster": ["autumn_reaper", "autumn_gale_owl", "autumn_husk_warden", "autumn_frost_moth"]},
 }
 
 ## 冬之境：四季里最硬的一池，古木壁垒与风刃开始成群出现。
@@ -185,7 +184,7 @@ const OBSTACLE_SLOTS: Array[Vector2i] = [
 	Vector2i(0, 4), Vector2i(7, 4), Vector2i(0, 2), Vector2i(7, 2), Vector2i(3, 4), Vector2i(4, 5),
 ]
 
-const RANGED_ACTIONS: Array[String] = ["light_shot", "aimed_shot", "echo_bolt", "rot_curse", "mycelium_link", "rotbloom_mend", "thousand_gaze", "root_spread", "reversed_sun"]
+const RANGED_ACTIONS: Array[String] = ["light_shot", "aimed_shot", "echo_bolt", "rot_curse", "mycelium_link", "rotbloom_mend", "thousand_gaze", "root_spread", "reversed_sun", "gale_feather", "frost_dust"]
 
 
 static func has_encounter(encounter_id: StringName) -> bool:

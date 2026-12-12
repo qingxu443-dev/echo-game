@@ -415,9 +415,9 @@ static func _intent_color(action_id: String) -> Color:
 	match action_id:
 		"charged_strike":
 			return P.TELEGRAPH_CHARGE_LINE
-		"aimed_shot", "light_shot":
+		"aimed_shot", "light_shot", "gale_feather":
 			return P.TELEGRAPH_SHOT_LINE
-		"ground_pulse", "echo_bolt":
+		"ground_pulse", "echo_bolt", "frost_dust":
 			return P.TELEGRAPH_PULSE_LINE
 		"blight_field":
 			return P.HAZARD_BLIGHT_LINE
@@ -431,7 +431,7 @@ static func _intent_color(action_id: String) -> Color:
 			return P.TELEGRAPH_CHARGE_LINE
 		"rot_curse":
 			return P.TELEGRAPH_PULSE_LINE
-		"basic_melee":
+		"basic_melee", "frost_reap":
 			return P.RING_MELEE
 		"pursuit":
 			return P.GOLD
@@ -459,7 +459,7 @@ static func actor_name(controller, actor_id: String) -> String:
 
 ## Actions whose integer payload is a shield amount rather than damage.
 static func _is_shield_action(action_id: String) -> bool:
-	return action_id in ["ward_ally", "ward_stance"]
+	return action_id in ["ward_ally", "ward_stance", "shell_guard", "crown_ward", "husk_aegis"]
 
 
 static func action_name(action_id: String) -> String:
@@ -521,5 +521,13 @@ static func action_description(action_id: String) -> String:
 			return "【首领喷发】对标记范围造成高额法术爆发伤害，注意规避或举盾。"
 		"mushroom_mycelium":
 			return "【菌丝蔓延】锁定一片区域持续压迫并造成法术伤害，及时转移站位。"
+		"frost_reap":
+			return "【满充能技】蓄势横斩前方三格！可借击退或控制打断蓄势，或撤出红区规避。"
+		"gale_feather":
+			return "【满充能技】沿直线扫出两格落羽风矢，横向移出直线轴即可躲避。"
+		"husk_aegis":
+			return "【满充能技】优先为 2 格内最脆弱的无盾普通同伴套上护盾，无合适同伴时保护自己。"
+		"frost_dust":
+			return "【满充能技】三格法术霜尘爆发，并在命中格留下一回合「霜痕」地格。"
 		_:
 			return "敌方正在准备行动。"

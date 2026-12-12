@@ -58,6 +58,11 @@ const ACTION_EFFECTS: Dictionary = {
 	"hollow_decoy": "smoke/smoke-bomb",
 	"molt_lunge": "movement/air-dash-burst",
 	"summer_dash": "movement/air-dash-burst",
+
+	# —— 秋之境普通敌人 ——
+	"frost_reap": "melee/greatsword-sweep",
+	"gale_feather": "wind/petal-gust",
+	"frost_dust": "impacts/magic-hit",
 }
 
 ## 不造成伤害的招式：由 enemy_action_resolved 播放，挂在施法者身上。
@@ -67,6 +72,7 @@ const SUPPORT_ACTIONS: Dictionary = {
 	"ward_stance": "holy/barrier-block",
 	"shell_guard": "holy/barrier-block",
 	"crown_ward": "holy/barrier-block",
+	"husk_aegis": "holy/barrier-block",
 	"lock_on": "telegraphs/lock-on-reticle",
 	"sun_mark": "telegraphs/lock-on-reticle",
 	"oath_shield": "holy/shield-bubble",

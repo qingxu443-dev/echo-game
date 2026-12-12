@@ -15,9 +15,9 @@ func _run() -> void:
 
 func _test_catalog_contents() -> void:
 	var definitions: Array = CatalogScript.all_definitions()
-	# 3 prototype + 5 春 + 4 夏 ordinary + 6 elites + 3 bosses (§13, §14, §15).
-	_check(definitions.size() == 29, "all definitions include the existing seventeen profiles plus mushroom boss and spore")
-	_check(CatalogScript.definitions().size() == 27, "special event profiles stay out of the general custom-level enemy palette")
+	# 3 prototype + 5 春 + 4 夏 + 4 秋 ordinary + 6 春精英 + 3 夏精英 + 3 春首领 + 3 夏首领 + 2 蘑菇特殊.
+	_check(definitions.size() == 33, "all definitions include existing profiles plus four autumn common enemies")
+	_check(CatalogScript.definitions().size() == 31, "special event profiles stay out of the general custom-level enemy palette")
 
 	for definition in definitions:
 		_check(definition != null, "profile %s loads from its .tres" % String(definition.archetype_id))
@@ -30,6 +30,8 @@ func _test_catalog_contents() -> void:
 	_check(ids.has("area_controller"), "catalog knows the area controller")
 	for summer_id in ["summer_mantis", "summer_cicada", "summer_shellback", "summer_sunbee"]:
 		_check(ids.has(summer_id), "catalog knows the summer archetype %s" % summer_id)
+	for autumn_id in ["autumn_reaper", "autumn_gale_owl", "autumn_husk_warden", "autumn_frost_moth"]:
+		_check(ids.has(autumn_id), "catalog knows the autumn archetype %s" % autumn_id)
 	for spring_id in ["petal_warrior", "petal_archer", "withered_guard", "wind_ranger", "spring_blight"]:
 
 		_check(ids.has(spring_id), "catalog knows the 春之境 archetype %s" % spring_id)

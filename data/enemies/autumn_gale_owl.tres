@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"autumn_gale_owl"
+display_name_zh = "落风鸮"
+lore_zh = "盘踞在枯枝高处的风羽哨影，擅长沿直线借秋风贯射。"
+mechanics_zh = "满充能时沿直线扫出两格落羽风矢；横向移出直线轴即可躲避。"
+glyph = "鸮"
+health = 1650
+attack = 960
+defense = 210
+magic_resistance = 240
+actions = Array[StringName]([&"gale_feather", &"light_shot", &"pursuit"])
+move_steps = 2

@@ -20,6 +20,7 @@ static var _run_number := 0
 static var _battle_number := 0
 static var _previous_checkpoint: Dictionary = {}
 static var _latest_battle := 0
+static var _battle_start_ms: Dictionary = {}
 
 
 static func enabled() -> bool:
@@ -48,6 +49,7 @@ static func new_run(run: SpringRun) -> void:
 	if not _enabled: return
 	_run_number += 1
 	_latest_battle = 0
+	_battle_start_ms.clear()
 	_previous_checkpoint.clear()
 	checkpoint(run, "run_started")
 
@@ -78,6 +80,7 @@ static func begin_battle(level_id: String, spring: bool, restored: bool, party: 
 	if not _enabled: return 0
 	_battle_number += 1
 	_latest_battle = _battle_number
+	_battle_start_ms[_battle_number] = Time.get_ticks_msec()
 	_write("battle_opened", {
 		"battle": _battle_number, "encounter": level_id, "spring": spring,
 		"restored": restored, "party": party,
@@ -120,6 +123,63 @@ static func settlement(run: SpringRun, shards: int) -> void:
 	if not _enabled: return
 	checkpoint(run, "battle_settled")
 	_write("settlement", {"battle": _latest_battle, "shards": shards})
+
+
+static func battle_finished_summary(controller: Node, result: String, encounter: String = "", region: String = "") -> void:
+	if not _enabled or controller == null:
+		return
+	var id := battle_id(controller)
+	if id <= 0:
+		id = _latest_battle
+	var started_ms := int(_battle_start_ms.get(id, Time.get_ticks_msec()))
+	var duration_ms := maxi(0, Time.get_ticks_msec() - started_ms)
+	var top_collectible := ""
+	var top_count := 0
+	if controller.ledger != null:
+		for raw_id in controller.ledger.collectible_contributions:
+			var cnt := int(controller.ledger.collectible_contributions[raw_id])
+			if cnt > top_count:
+				top_count = cnt
+				top_collectible = String(raw_id)
+	_write("battle_summary", {
+		"battle": id,
+		"result": result,
+		"encounter": encounter,
+		"region": region,
+		"turns": int(controller.turn_number),
+		"duration_ms": duration_ms,
+		"damage_dealt": int(controller.damage_dealt),
+		"damage_taken": int(controller.damage_taken),
+		"top_collectible": top_collectible,
+	})
+
+
+static func reward_choice(run: SpringRun, offered: Array, picked: String) -> void:
+	if not _enabled or run == null:
+		return
+	var offered_ids: Array[String] = []
+	for item in offered:
+		offered_ids.append(String(item))
+	_write("reward_choice", {
+		"seed": str(run.seed_value),
+		"region": String(run.region_id),
+		"layer": run.layer_here(),
+		"offered": offered_ids,
+		"picked": picked,
+	})
+
+
+static func run_summary(run: SpringRun, reason: String) -> void:
+	if not _enabled or run == null:
+		return
+	_write("run_summary", {
+		"seed": str(run.seed_value),
+		"region": String(run.region_id),
+		"layers_cleared": maxi(0, run.layer_here() + 1),
+		"battles_won": int(run.battles_won),
+		"finish_reason": reason,
+		"collectible_count": run.collectibles.size(),
+	})
 
 
 static func _write(kind: String, data: Dictionary) -> void:

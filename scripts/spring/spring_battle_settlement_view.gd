@@ -238,10 +238,12 @@ func _pick_reward(point: Vector2) -> void:
 	for index in range(run.reward_choices.size()):
 		if not OverlayViewScript.reward_card_rect(index, run.reward_choices.size()).has_point(point):
 			continue
+		var offered: Array = run.reward_choices.duplicate()
 		var collectible_id: StringName = run.reward_choices[index]
 		var resolved: Dictionary = CollectibleRulesScript.resolve_reward_choice(run, collectible_id)
 		status_message = "" if bool(resolved.get("ok", false)) else str(resolved.get("message", ""))
 		if bool(resolved.get("ok", false)):
+			PlaytestLog.reward_choice(run, offered, String(collectible_id))
 			var receipt := str(outcome.get("receipt", ""))
 			var label := str(resolved.get("message", ""))
 			if SpringCollectibleCatalog.effect_of(collectible_id).get("kind", "") == "battle_rule":

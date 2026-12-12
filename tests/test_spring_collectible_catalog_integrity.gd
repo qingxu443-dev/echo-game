@@ -2,9 +2,10 @@ extends "res://tests/framework/test_case.gd"
 
 const CatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const SummerRuntimeScript = preload("res://scripts/battle/summer_collectible_battle_runtime.gd")
+const AutumnRuntimeScript = preload("res://scripts/battle/autumn_collectible_battle_runtime.gd")
 
-const EXPECTED_TOTAL := 127
-const EXPECTED_STANDARD := 123
+const EXPECTED_TOTAL := 136
+const EXPECTED_STANDARD := 132
 const EXPECTED_SPECIAL := 4
 const VALID_RARITIES := ["普通", "稀有", "史诗", "传说"]
 const VALID_POOLS := ["any", "boss", "special"]
@@ -22,6 +23,8 @@ func _run() -> void:
 	_test_exchange_reward_roll_is_valid()
 	_test_summer_entries_are_region_scoped_and_tiered()
 	_test_all_summer_collectible_rules_have_runtime_handlers()
+	_test_autumn_entries_are_region_scoped_and_tiered()
+	_test_all_autumn_collectible_rules_have_runtime_handlers()
 
 
 func _test_catalog_counts_and_special_visibility() -> void:
@@ -32,11 +35,11 @@ func _test_catalog_counts_and_special_visibility() -> void:
 		if str(entry.get("pool", "any")) == "special":
 			special_count += 1
 	_check(ids.size() == EXPECTED_TOTAL,
-		"the merged catalogue contains 127 registered entries", str(ids.size()))
+		"the merged catalogue contains 136 registered entries", str(ids.size()))
 	_check(special_count == EXPECTED_SPECIAL,
 		"four Spring/Summer special entries are reserved for the special pool", str(special_count))
 	_check(ids.size() - special_count == EXPECTED_STANDARD,
-		"the standard catalogue exposes 123 non-special entries", str(ids.size() - special_count))
+		"the standard catalogue exposes 132 non-special entries", str(ids.size() - special_count))
 	_check(CatalogScript.has_collectible(&"col_mushroom_rage")
 		and CatalogScript.has_collectible(&"col_mushroom_war_spirit")
 		and CatalogScript.has_collectible(&"col_summer_mushroom_heart")
@@ -188,6 +191,37 @@ func _test_all_summer_collectible_rules_have_runtime_handlers() -> void:
 		_check(SummerRuntimeScript.supports_rule(rule), "%s has an explicit Summer runtime handler (%s)" % [id, rule])
 		checked += 1
 	_check(checked == 25, "runtime coverage enumerates all 25 Summer collectibles", str(checked))
+
+
+func _test_autumn_entries_are_region_scoped_and_tiered() -> void:
+	var autumn_ids := []
+	for id in CatalogScript.all_ids():
+		if str(CatalogScript.COLLECTIBLES[id].get("region", "")) == "autumn":
+			autumn_ids.append(id)
+	_check(autumn_ids.size() == 9, "the Autumn catalogue registers exactly 9 dedicated entries", str(autumn_ids.size()))
+	var autumn_rare := CatalogScript.candidates_for("elite", &"autumn")
+	var autumn_epic := CatalogScript.candidates_for("boss_epic", &"autumn")
+	var autumn_legendary := CatalogScript.candidates_for("legendary", &"autumn")
+	_check(autumn_rare.filter(func(id): return str(id).begins_with("col_autumn_")).size() == 4, "all 4 Autumn rare collectibles enter the Autumn elite pool")
+	_check(autumn_epic.filter(func(id): return str(id).begins_with("col_autumn_")).size() == 3, "all 3 Autumn epic collectibles enter the Autumn boss epic pool")
+	_check(autumn_legendary.filter(func(id): return str(id).begins_with("col_autumn_")).size() == 2, "all 2 Autumn legendary collectibles enter the Autumn legendary gate")
+	_check(not CatalogScript.candidates_for("elite", &"spring").has("col_autumn_frost_sickle"), "Autumn collectibles never leak into Spring pools")
+	_check(not CatalogScript.candidates_for("elite", &"summer").has("col_autumn_frost_sickle"), "Autumn collectibles never leak into Summer pools")
+	_check(not CatalogScript.candidates_for("boss_epic", &"autumn").has("col_summer_mantis_bone"), "Summer collectibles never leak into Autumn pools")
+
+
+func _test_all_autumn_collectible_rules_have_runtime_handlers() -> void:
+	var checked := 0
+	for id in CatalogScript.all_ids():
+		var entry: Dictionary = CatalogScript.COLLECTIBLES[id]
+		if str(entry.get("region", "")) != "autumn":
+			continue
+		var effect: Dictionary = entry.get("effect", {})
+		var rule := str(effect.get("rule", ""))
+		_check(effect.get("kind", "") == "battle_rule", "%s uses the battle runtime" % id)
+		_check(AutumnRuntimeScript.supports_rule(rule), "%s has an explicit Autumn runtime handler (%s)" % [id, rule])
+		checked += 1
+	_check(checked == 9, "runtime coverage enumerates all 9 Autumn collectibles", str(checked))
 
 
 class _ExchangeRun:

@@ -382,66 +382,10 @@ static func get_event(event_id: StringName) -> Dictionary:
 const SummerEventDataScript = preload("res://scripts/spring/summer_event_data.gd")
 const SUMMER_EVENTS := SummerEventDataScript.EVENTS
 
-## 秋之境：收成、落叶与告别。四件事，每一件都只有"拿一点"或"留一点"。
-const AUTUMN_EVENTS := {
-	"autumn_harvest": {
-		"title": "秋收的田",
-		"risk": RISK_SAFE,
-		"text": "田里的人手不够，稻束还立在雨里。有人朝你喊了一声。",
-		"options": [
-			{"label": "帮着收完", "hint": "换几份补给", "effects": [
-				{"kind": EFFECT_SUPPLIES, "amount": 3},
-			]},
-			{"label": "趁天还没黑赶路", "hint": "什么也不会发生", "effects": []},
-			{"label": "拿走一捆没人看管的", "hint": "能换花钿；被撞见会很难看", "effects": [
-				{"kind": EFFECT_COINS, "amount": 35},
-				{"kind": EFFECT_RISK, "chance": 0.35, "label": "被田主拦住", "effects": [
-					{"kind": EFFECT_SUPPLIES, "amount": -2},
-				]},
-			]},
-		],
-	},
-	"autumn_lantern": {
-		"title": "引路灯",
-		"risk": RISK_UNKNOWN,
-		"text": "一盏灯挂在枯枝上，油快尽了。灯下的石板上刻着字，被霜盖住。",
-		"options": [
-			{"label": "添油，把字读清", "hint": "会记下一些东西", "effects": [
-				{"kind": EFFECT_PAGES, "amount": 2},
-			]},
-			{"label": "把灯取下来带走", "hint": "能换花钿", "effects": [
-				{"kind": EFFECT_COINS, "amount": 25},
-			]},
-			{"label": "让它亮着，继续走", "hint": "什么也不会发生", "effects": []},
-		],
-	},
-	"autumn_frost": {
-		"title": "初霜的早晨",
-		"risk": RISK_SAFE,
-		"text": "草叶上结了一层白。手指冻得不太听话，火折子还能用。",
-		"options": [
-			{"label": "生火暖一暖", "hint": "恢复一些生命", "effects": [
-				{"kind": EFFECT_HEALTH, "amount": 60},
-			]},
-			{"label": "趁霜还没化赶路", "hint": "省下时间换补给", "effects": [
-				{"kind": EFFECT_SUPPLIES, "amount": 1},
-			]},
-		],
-	},
-	"autumn_last_grain": {
-		"title": "最后一捧谷",
-		"risk": RISK_SAFE,
-		"text": "有人在分最后一捧谷子。轮到你时，筐底已经见了光。",
-		"options": [
-			{"label": "取一份", "hint": "得到一滴秋实", "effects": [
-				{"kind": EFFECT_DEW, "dew_kind": "autumn", "amount": 1},
-			]},
-			{"label": "让给后面的人", "hint": "换花钿", "effects": [
-				{"kind": EFFECT_COINS, "amount": 30},
-			]},
-		],
-	},
-}
+## 秋之境：霜降、收成、遗坛与告别。事件定义独立放在 `autumn_event_data.gd`，
+## 保留原四条秋季事件 ID 兼容旧引用，并扩充至 8 条常规 + 2 条双保底事件。
+const AutumnEventDataScript = preload("res://scripts/spring/autumn_event_data.gd")
+const AUTUMN_EVENTS := AutumnEventDataScript.EVENTS
 
 ## 冬之境：寒、绝境与守望。这里的每一件事都更贵。
 const WINTER_EVENTS := {

@@ -175,6 +175,14 @@ const EVENTS := {
 				{"kind": EFFECT_HEALTH, "fraction": 0.08},
 				{"kind": EFFECT_SUPPLIES, "amount": 1},
 			]},
+			{"label": "深入霜心盗取封存藏品", "hint": "生命 -240，必得 1 件藏品与 40 花钿（高概率惊动守卫）", "effects": [
+				{"kind": EFFECT_HEALTH, "amount": -240},
+				{"kind": EFFECT_COINS, "amount": 40},
+				{"kind": EFFECT_COLLECTIBLE, "count": 1},
+				{"kind": EFFECT_RISK, "chance": 0.40, "label": "霜锁断裂，惊醒了沉睡守卫", "effects": [
+					{"kind": EFFECT_BATTLE, "encounter": "A007"},
+				]},
+			]},
 		],
 	},
 	"autumn_scale_exchange": {

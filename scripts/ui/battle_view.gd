@@ -23,6 +23,7 @@ const SpringBattleBridgeScript = preload("res://scripts/spring/spring_battle_bri
 const SpringEncounterCatalogScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
 const SpringRunScript = preload("res://scripts/spring/spring_run.gd")
 const SpringSettlementHandoffScript = preload("res://scripts/spring/spring_battle_settlement_handoff.gd")
+const BossDialogueCatalogScript = preload("res://scripts/spring/boss_dialogue_catalog.gd")
 const VfxPlayerScript = preload("res://scripts/ui/vfx_player.gd")
 
 ## Prototype skill bar. Self-target skills resolve on press; actor-target skills wait for confirmation.
@@ -132,6 +133,10 @@ func _begin_spring_fight() -> void:
 	controller.ledger.collectible_flags["endless_equation_tags"] = Array(payload.get("endless_equation_tags", [])).duplicate()
 	CollectibleBattleRuntimeScript.on_intents_planned(controller)
 	_restore_spring_party_vitals(payload)
+	var boss_intro := BossDialogueCatalogScript.intro_line(encounter_id)
+	if not boss_intro.is_empty():
+		fx.phase_banner_text = boss_intro
+		fx.phase_banner_left = 2.6
 
 ## Hands the outcome back to the map scene. Called from the settlement button.
 func _spring_run_lead():

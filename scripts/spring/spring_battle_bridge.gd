@@ -6,6 +6,7 @@ const SquadLoadoutStoreScript = preload("res://scripts/meta/squad_loadout_store.
 const CharacterCatalogScript = preload("res://scripts/battle/character_catalog.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const SynergyRuntimeScript = preload("res://scripts/battle/collectible_synergy_runtime.gd")
+const BossDialogueCatalogScript = preload("res://scripts/spring/boss_dialogue_catalog.gd")
 
 ## Carries one fight between the map scene and the battle scene.
 ##
@@ -164,6 +165,8 @@ static func prepare(run, encounter_id: StringName, place_id: StringName, kind: S
 		"mushroom_rage": run.has_collectible(&"col_mushroom_rage"),
 		"mushroom_war_spirit": run.has_collectible(&"col_mushroom_war_spirit"),
 		"ashen_ticket_enemy_health_bonus": _pending_ashen_ticket_bonus(run),
+		"region_id": String(run.region_id),
+		"dew_snapshot": run.dew.duplicate(true),
 	}
 	return true
 
@@ -191,6 +194,9 @@ static func apply_payload(run_state, payload: Dictionary) -> void:
 	run_state.collectible_ids.clear()
 	for collectible_id in payload.get("collectible_ids", []):
 		run_state.collectible_ids.append(StringName(str(collectible_id)))
+	run_state.region_id = StringName(str(payload.get("region_id", "")))
+	var raw_dew: Variant = payload.get("dew_snapshot", {})
+	run_state.dew_snapshot = (raw_dew as Dictionary).duplicate(true) if raw_dew is Dictionary else {}
 	run_state.hero_max_health = run_state.effective_max_health()
 	run_state.hero_health = clampi(int(payload.get("hero_health", run_state.hero_max_health)), 1, run_state.hero_max_health)
 
@@ -293,8 +299,9 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 		run.complete_node(place_id, won)
 
 	if not won:
-		var pity_shards: int = 20
+		var pity_shards: int = 20 + mini(40, run.battles_won * 8)
 		outcome["atelier_shards"] = pity_shards
+		outcome["run_summary"] = "本局胜场 %d · 藏品 %d 件 · 带回 %d 工坊残晶" % [run.battles_won, run.collectibles.size(), pity_shards]
 		outcome["message"] = "这一处失守了（带回 %d 工坊残晶）。" % pity_shards
 		if carry.get("single_active_party", false):
 			run.revive_prompt = false
@@ -354,6 +361,9 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 			else:
 				run.add_coins(60)
 				outcome["message"] = "击败了首领。藏品已收集齐全，换得 60 花钿。"
+			var boss_outro := BossDialogueCatalogScript.outro_line(StringName(str(result.get("encounter", ""))))
+			if not boss_outro.is_empty():
+				outcome["message"] = boss_outro + "\n" + str(outcome["message"])
 			# Bosses also guarantee one unique relic while the relic pool remains.
 			var relic_rng := RandomNumberGenerator.new()
 			relic_rng.seed = hash("%d|boss_relic|%d" % [int(result.get("seed", run.seed_value)), run.battles_won])

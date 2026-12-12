@@ -14,6 +14,7 @@ extends RefCounted
 ## swept before the stay-damage tick of turn T+3 - exactly two whole turns.
 
 const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
+const RealmBattleRulesScript = preload("res://scripts/battle/realm_battle_rules.gd")
 
 const KIND_BLIGHT: String = "blight"
 const KIND_LINGERING_SPRING: String = "lingering_spring"
@@ -177,6 +178,7 @@ static func trigger_enemy_knockback(battle, enemy, caster = null) -> int:
 		battle.hazards.erase(cell_hit)
 		if enemy.is_alive():
 			battle.interrupt_enemy_charge(String(enemy.actor_id), "frost_shatter")
+		RealmBattleRulesScript.on_frost_shattered(battle, caster_id)
 		battle._emit_event("hazard_shattered", caster_id, String(enemy.actor_id),
 			"kind=%s cell=%s damage=%d" % [kind, str(cell_hit), shatter_damage],
 			{"kind": kind, "damage": shatter_damage})

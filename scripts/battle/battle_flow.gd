@@ -23,6 +23,7 @@ const SummerEnemyResolverScript = preload("res://scripts/battle/summer_enemy_res
 const AutumnEnemyResolverScript = preload("res://scripts/battle/autumn_enemy_resolver.gd")
 const FragmentStoreScript = preload("res://scripts/fragments/fragment_store.gd")
 const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
+const RealmBattleRulesScript = preload("res://scripts/battle/realm_battle_rules.gd")
 
 
 ## Validates the whole setup before touching live state: a rejected call must
@@ -447,6 +448,7 @@ static func begin_player_turn(battle) -> void:
 		if member.team == "player" and member.is_alive() and member.has_resource():
 			member.gain_resource(1)
 	SupplyFoodEffects.grant_turn_ap(battle)
+	RealmBattleRulesScript.on_player_turn_start(battle)
 	battle.phase = battle.BattlePhase.PLAYER
 	# The commanded member may have gone down during the enemy phase. Hand command
 	# to the first one still standing, otherwise the turn starts on a character

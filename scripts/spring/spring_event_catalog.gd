@@ -234,6 +234,12 @@ static func resolve_option(run, event_id: StringName, index: int, option: Dictio
 	var echo: String = MemoryThreadScript.echo_for(event_id, index, run.event_log)
 	if not echo.is_empty():
 		log.append(echo)
+	if (event_id == &"autumn_wind_mill" or event_id == &"autumn_scale_exchange") and run != null:
+		var caravan_log: Variant = run.event_log.get("stranded_caravan", {})
+		if caravan_log is Dictionary and int(caravan_log.get("option", -1)) == 0 and not bool(run.collectible_state.get("caravan_chain_paid", false)):
+			run.collectible_state["caravan_chain_paid"] = true
+			run.add_coins(25)
+			log.append("春日受助的商队领队认出了你，顺手塞来 25 花钿酬谢。")
 	result["ok"] = true
 	result["log"] = log
 	result["battle"] = ctx["battle"]

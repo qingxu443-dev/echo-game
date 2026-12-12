@@ -9,12 +9,13 @@ const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const RouteOverlayScript = preload("res://scripts/spring/spring_route_overlay.gd")
 const DewRulesScript = preload("res://scripts/spring/spring_run_dew.gd")
 
-const REST_PANEL := Rect2(380.0, 280.0, 520.0, 220.0)
+const REST_PANEL := Rect2(380.0, 252.0, 520.0, 276.0)
 ## 三个选项等宽：恢复 / 补给 / 取露。原来只有前两个，各 230 宽；
 ## 加入"取本区域的露"之后必须缩窄，否则第三个按钮没有位置。
 const REST_HEAL_BTN := Rect2(400.0, 410.0, 150.0, 46.0)
 const REST_SUPPLY_BTN := Rect2(570.0, 410.0, 150.0, 46.0)
 const REST_DEW_BTN := Rect2(740.0, 410.0, 150.0, 46.0)
+const REST_RESONANCE_BTN := Rect2(400.0, 472.0, 490.0, 44.0)
 
 
 static func draw_top_bar(view) -> void:
@@ -54,9 +55,10 @@ static func draw_bottom_bar(view) -> void:
 	if not view.route_preview_message.is_empty():
 		_draw_summary_line(view, font, view.route_preview_message, 711.0, 850.0, 12, P.GOLD_PALE)
 	else:
-		var guide := JourneyGuide.map_message(run, view.selected_node)
+		var intel: String = node_intel_preview(run, view.selected_node)
+		var guide := intel if not intel.is_empty() else JourneyGuide.map_message(run, view.selected_node)
 		if not guide.is_empty():
-			_draw_summary_line(view, font, guide, 711.0, 510.0, 12, P.TEXT_BODY)
+			_draw_summary_line(view, font, guide, 711.0, 510.0, 12, P.GOLD_PALE if not intel.is_empty() else P.TEXT_BODY)
 	if RouteOverlayScript.draw_bottom_controls(view, run):
 		return
 	if not run.finished:
@@ -88,6 +90,54 @@ static func draw_rest(view) -> void:
 	view._draw_button(REST_SUPPLY_BTN, "获得 3 份补给", true)
 	var dew_kind: String = RealmContent.dew_kind_of(run.region_id)
 	view._draw_button(REST_DEW_BTN, "取一滴%s" % RealmContent.dew_name_of(dew_kind), rest_dew_available(run))
+	var res_label: String = "花露共鸣（%s已持有 · 生命上限 +60 / 花钿 +20）" % RealmContent.dew_name_of(dew_kind)
+	if not rest_resonance_available(run):
+		var done_res: bool = bool(run.collectible_state.get("dew_resonance_%s" % String(run.region_id), false))
+		res_label = "本区域花露共鸣已完成" if done_res else "需先持有%s方可共鸣" % RealmContent.dew_name_of(dew_kind)
+	view._draw_button(REST_RESONANCE_BTN, res_label, rest_resonance_available(run))
+
+
+static func resource_purpose_hint(resource_key: String) -> String:
+	match resource_key:
+		"coins": return "行商购置藏品、装备、疗养与重铸"
+		"supplies": return "战败续行（3份）、事件抉择与行军"
+		"pages": return "刷新行商货架与特殊事件兑换"
+		"dew": return "集齐四味进终章，每滴附带战斗祈福"
+		_: return ""
+
+
+static func node_intel_preview(run, place_id: StringName) -> String:
+	if run == null or run.map == null or place_id == &"":
+		return ""
+	var place: SpringPlace = run.map.node(place_id)
+	if place == null:
+		return ""
+	match place.kind:
+		SpringPlace.Kind.BATTLE, SpringPlace.Kind.ELITE, SpringPlace.Kind.BOSS:
+			var roster := SpringEncounterCatalog.roster_of(place.payload)
+			var title := SpringEncounterCatalog.title_of(place.payload)
+			var kind_tag := "首领战" if place.kind == SpringPlace.Kind.BOSS else ("精英战" if place.kind == SpringPlace.Kind.ELITE else "战斗")
+			var reward_tag := "首领三选一 + 专属残晶" if place.kind == SpringPlace.Kind.BOSS else ("高概率藏品 + 55 残晶" if place.kind == SpringPlace.Kind.ELITE else "宝箱花钿 + 概率藏品")
+			return "情报 · %s「%s」（%d 敌）· 预期收益：%s" % [kind_tag, title, roster.size(), reward_tag]
+		SpringPlace.Kind.SHOP:
+			var pct := roundi(run.shop_price_multiplier * 100.0)
+			return "情报 · 行商驿站（当前行情 %d%%）：购买、出售、疗养与重铸藏品" % pct
+		SpringPlace.Kind.EVENT, SpringPlace.Kind.HIDDEN:
+			var risk := SpringEventCatalog.risk_of(place.payload)
+			return "情报 · 事件「%s」· 风险：%s" % [SpringEventCatalog.title_of(place.payload), risk]
+		SpringPlace.Kind.REST:
+			return "情报 · 休整节点：50%% 疗伤 / +3 补给 / 取露 / 花露共鸣四选一"
+	return ""
+
+
+static func rest_resonance_available(run) -> bool:
+	if run == null:
+		return false
+	var dew_kind: String = RealmContent.dew_kind_of(run.region_id)
+	if dew_kind.is_empty() or int(run.dew.get(dew_kind, 0)) <= 0:
+		return false
+	var key := "dew_resonance_%s" % String(run.region_id)
+	return not bool(run.collectible_state.get(key, false))
 
 
 ## 取露按钮能不能按：这一味还没到手，且总容量还有空。
@@ -126,3 +176,13 @@ static func handle_rest_tap(view, point: Vector2) -> void:
 			view.status_message = "「%s」已经持有一滴，四时花露每种只带一滴。" % RealmContent.dew_name_of(dew_kind)
 		else:
 			view.status_message = "四时花露已满，这一滴带不走。"
+	elif REST_RESONANCE_BTN.has_point(point):
+		var dew_kind: String = RealmContent.dew_kind_of(run.region_id)
+		if rest_resonance_available(run):
+			run.collectible_state["dew_resonance_%s" % String(run.region_id)] = true
+			run.add_bonus_max_health(60)
+			run.add_coins(20)
+			view.status_message = "与%s产生共鸣：最大生命 +60，拾得 20 花钿。" % RealmContent.dew_name_of(dew_kind)
+			view._finish_rest()
+		else:
+			view.status_message = "需先持有本区域花露，且每区域只能共鸣一次。"

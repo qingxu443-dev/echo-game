@@ -121,6 +121,9 @@ project.godot → scenes/menu/main_menu.tscn → scenes/lobby/lobby.tscn
 | `battle_loot_service.gd` | 敌方夺箱属性、装备死亡掉落、移动拾取和胜利收集 | 不持有静态状态；控制器保留原接口、事件与对象表；结界节点不作为宝箱奖励 |
 | `knockback_service.gd` | 两技能入口共用的位移、碰撞伤害、预告平移与可打断蓄势 | 兼容既有碰撞事件开关差异；固定型大型 Boss 免疫位移，伤害仍经 DamagePipeline |
 | `battle_ledger.gd` | 单场机制账本、返 AP 额度、压力施法序号与奖励结算标记 | 回合/遭遇统一重置；暂停快照包含账本，不使用全局实例索引 |
+| `tactical_synergy.gd` | 换人接力锐势与打断蓄势破绽联动 | 手动切人与成功打断时写入账本标志，隔离非玩家合成探针 |
+| `collectible_synergy_runtime.gd` | 藏品六大流派连携与连携新藏品的战斗及结算运行时 | 由开战、换人、打断、出伤与战后桥接统一调用 |
+| `realm_battle_rules.gd` | 区域战斗律令（春生/夏烈/秋肃）与四时花露被动祈福 | 默认空 `region_id` 完全旁路，保持独立战斗测试零耦合 |
 
 #### 数据与规则件
 
@@ -211,6 +214,9 @@ project.godot → scenes/menu/main_menu.tscn → scenes/lobby/lobby.tscn
 | `atelier_stash.gd` | 工坊残晶、六种配方、购买退款、出征打包和局外存档 | 独立于春之境行商和战斗战利品 |
 | `squad_loadout_store.gd` | 三套编队的保存、活动队与成员约束 | 每队最多三人；教学不读取该文件，单局开始后使用阵容快照 |
 | `battle_rewards.gd` | 按教学/春之境模式分派战后局外结算 | 教学奖励由账本标记一次性，保存失败可重试；春之境由桥接事务记账 |
+| `collectible_synergy_catalog.gd` | 藏品六大流派连携分组、2/4 件阈值与奖励卡连携预览标签 | 按藏品目录 `branch` 映射，支持四时汇流跨流派计数 |
+| `spring_collectible_catalog_synergy.gd` | 连携机制扩充藏品纯数据目录 | 合入 `SpringCollectibleCatalog` 并声明完整交互契约 |
+| `boss_dialogue_catalog.gd` | 春/夏/秋 9 位首领开场白与战败收尾对白 | 分别在战斗开场横幅与结算界面读取，不影响规则结算 |
 
 ### 共享存储与历史入口
 

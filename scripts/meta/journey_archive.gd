@@ -31,6 +31,11 @@ static func read(path: String = PATH) -> Dictionary:
 			if not entry.get(key) is String: return {}
 		if not entry.get("layer") is float and not entry.get("layer") is int: return {}
 		if entry.has("memory_choices") and not _valid_memory_choices(entry.memory_choices): return {}
+	if parsed.has("milestones"):
+		var milestones: Variant = parsed.get("milestones")
+		if not milestones is Dictionary: return {}
+		for m_key in milestones:
+			if not m_key is String or not milestones[m_key] is bool: return {}
 	return parsed
 
 
@@ -87,6 +92,12 @@ static func project(run: SpringRun, saved: Dictionary, encounter: StringName = &
 		_record_encounter(archive, encounter, region)
 	if run.finished:
 		_record_finished(archive.recent, run, memory_choices)
+		if run.finish_reason in ["cleared", "autumn_cleared", "finale"]:
+			var milestones: Dictionary = archive.get("milestones", {}).duplicate() if archive.get("milestones") is Dictionary else {}
+			var key := "first_clear_%s" % String(run.region_id)
+			if not milestones.has(key):
+				milestones[key] = true
+			archive["milestones"] = milestones
 	return archive
 
 

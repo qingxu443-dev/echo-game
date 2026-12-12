@@ -14,6 +14,7 @@ const CharacterCatalogScript = preload("res://scripts/battle/character_catalog.g
 const EnemyCatalogScript = preload("res://scripts/battle/enemy_catalog.gd")
 const BoardThreatViewScript = preload("res://scripts/ui/board_threat_view.gd")
 const EnemySkillCatalogScript = preload("res://scripts/battle/enemy_skill_catalog.gd")
+const RealmBattleRulesScript = preload("res://scripts/battle/realm_battle_rules.gd")
 
 const PORTRAIT_DIR: String = "res://assets/actors/portraits/"
 
@@ -118,6 +119,14 @@ static func _draw_active_mods(canvas: CanvasItem, font: Font, controller) -> voi
 	var a_tag: String = "有甲" if not controller.run_state.equipped_armor.is_empty() else "无甲"
 	_draw_card(canvas, P.BAG_BTN, P.BUTTON_BG if bag_n > 0 else P.PANEL, P.GOLD_LIGHT if bag_n > 0 else P.PANEL_BORDER)
 	canvas.draw_string(font, P.BAG_BTN.position + Vector2(14.0, 22.0), "[%s] 装备/背包 (%d) · %s/%s" % [BattleShortcuts.label("echo_inventory"), bag_n, w_tag, a_tag], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.BUTTON_TEXT if bag_n > 0 else P.TEXT_FAINT)
+
+	if controller.run_state.region_id != &"":
+		var law := RealmBattleRulesScript.describe(controller.run_state.region_id)
+		if not law.is_empty():
+			var law_rect := Rect2(24.0, 230.0, 284.0, 36.0)
+			_draw_card(canvas, law_rect, Color(0.11, 0.14, 0.16, 0.92), P.GOLD)
+			canvas.draw_string(font, law_rect.position + Vector2(10.0, 14.0), str(law.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, law_rect.size.x - 18.0, 11, P.GOLD_LIGHT)
+			canvas.draw_string(font, law_rect.position + Vector2(10.0, 29.0), str(law.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, law_rect.size.x - 18.0, 10, P.TEXT_BODY)
 
 	var names: Array[String] = controller.run_state.active_mod_names()
 	var war_spirit_active: bool = controller.run_state.mushroom_war_spirit_enabled

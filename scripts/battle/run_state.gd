@@ -25,6 +25,8 @@ var hero_max_health: int = 3200
 var hero_health: int = 3200
 ## Snapshot of SpringRun collectibles for this battle; never read the live map object.
 var collectible_ids: Array[StringName] = []
+var region_id: StringName = &""
+var dew_snapshot: Dictionary = {}
 var mods: Array[StringName] = []
 var equipped_weapon: Dictionary = {}
 var equipped_armor: Dictionary = {}
@@ -110,6 +112,8 @@ func reset(p_max_health: int = 3200, p_attack: int = 650, p_defense: int = 360, 
 	party_retired.clear()
 	party_owner_id = ""
 	collectible_ids.clear()
+	region_id = &""
+	dew_snapshot.clear()
 	mods.clear()
 	equipped_weapon = {}
 	equipped_armor = {}

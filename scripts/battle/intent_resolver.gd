@@ -59,6 +59,9 @@ static func resolve_one_active(battle) -> bool:
 			continue
 		if not intent.move_path.is_empty():
 			if not _apply_reposition(battle, intent):
+				# Never retry an aborted step indefinitely. An earlier, more
+				# specific cancellation reason is retained by BattleIntent.cancel.
+				intent.cancel("reposition_failed")
 				battle._check_battle_end()
 				return true
 		var guardian_id: String = battle.get_absolute_guardian()
@@ -617,9 +620,7 @@ static func _apply_reposition(battle, intent) -> bool:
 		battle._emit_event("actor_moved", intent.source_actor_id, "", "reposition dest=%s" % str(cursor))
 	if blocking_player != null and GridRulesScript.manhattan_distance(source.cell, blocking_player.cell) == 1:
 		if intent.action_id == "basic_melee" or intent.action_id == "shadow_raid":
-			intent.target_cell = blocking_player.cell
-			intent.target_actor_id = blocking_player.actor_id
-			intent.affected_cells = [blocking_player.cell]
+			intent.redirect_to(blocking_player.actor_id, blocking_player.cell)
 		elif intent.action_id == "ward_stance":
 			var slam_dmg: int = IntentSupportScript.plain_attack_damage(source, 0.8)
 			battle._apply_damage(blocking_player.actor_id, slam_dmg, intent.source_actor_id, "basic_melee", "physical", true, intent.intent_id)

@@ -224,6 +224,8 @@ func _draw() -> void:
 		return
 	HudViewScript.draw_header(self, _current_level(), current_level, levels.size())
 	var fx_state := fx.snapshot(hover_cell)
+	fx_state["chest_guard"] = spring_mode and bool(SpringBattleBridgeScript.pending.get("chest_guard", false))
+	fx_state["skill_inspected"] = selected_skill >= 0 or hovered_skill >= 0
 	BoardThreatViewScript.prepare_frame(controller, fx_state)
 	BoardViewScript.draw(self, controller, selected_skill, skill_bar, fx_state)
 	HudViewScript.draw_status(self, controller, _effective_banner_message(), fx_state)
@@ -232,7 +234,7 @@ func _draw() -> void:
 	if inventory_open:
 		InventoryViewScript.draw(self, run_state, InventoryInput.lead_actor(self), inventory_page)
 	elif controller.phase == ControllerScript.BattlePhase.FINISHED:
-		SettlementViewScript.draw(self, controller, _current_level(), _has_next_level(), pending_rewards, spring_mode)
+		SettlementViewScript.draw(self, controller, _current_level(), _has_next_level(), pending_rewards, spring_mode, fx_state["chest_guard"])
 
 ## The active character's display name, for prompts that name who is being
 ## placed. Read from the sheet so swapping the lead does not leave a stale name
@@ -469,7 +471,11 @@ func _handle_tap(position: Vector2) -> void:
 			if selected_skill >= 0: _use_skill_on(str(b["id"]))
 			else: status_message = "春之结界：为首领提供 +80 防御！请先选攻击技能再点击击破。"; queue_redraw()
 			return
-		status_message = "遗迹宝箱：保护至通关即可开启收进背包！若被怪拆毁，怪物会立刻获得增益。"; queue_redraw(); return
+		status_message = "遗迹宝箱 · 胜利时自动开启，被拆毁会强化敌人。"
+		if spring_mode and bool(SpringBattleBridgeScript.pending.get("chest_guard", false)):
+			status_message = "在宝箱上下左右一格结束回合或取胜，完成驻守。保住全部宝箱可将奖励升至稀有。"
+		queue_redraw()
+		return
 
 	for actor_id in controller.actors:
 		var actor = controller.actors[actor_id]
@@ -622,14 +628,12 @@ func _on_battle_finished(result: String) -> void:
 		var hero = controller.get_active_character()
 		if hero != null and run_state != null:
 			PartyLoadout.capture(controller) if controller.single_active_party else run_state.sync_from_actor(hero)
-		if spring_mode:
-			status_message = "战斗胜利！保住 %d 个遗迹宝箱，战利品已收入背包。按 %s 查看，或点「返回春之境」继续探索。" % [pending_rewards.size(), BattleShortcuts.label("echo_inventory")]
-		else:
-			status_message = "遭遇战胜利！保住 %d 个遗迹宝箱，战利品已收入背包。按 %s 打开背包穿戴装备 / 激活铭文后再进下一关。" % [pending_rewards.size(), BattleShortcuts.label("echo_inventory")]
+		var kept := BattleLootService.chest_counts(controller).x
+		status_message = "战斗胜利！保住 %d 个宝箱，收获 %d 件战利品。按 %s 查看背包。" % [kept, pending_rewards.size(), BattleShortcuts.label("echo_inventory")]
 	else:
 		pending_rewards.clear()
 		if spring_mode:
-			status_message = "全员退场，本局探索结束。返回春之境结算。"
+			status_message = "全员退场，本局探索结束。请查看战后结算。"
 		else:
 			status_message = "遭遇战失败，点击重开将清空本局装备与背包重新开始。"
 	if not rewards_saved:

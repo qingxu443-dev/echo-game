@@ -122,8 +122,8 @@ func retarget_cell(battle, cell: Vector2i) -> bool:
 	return true
 
 
-## 把意图改指向某个守护者：目标、落点、范围一起换，避免只改一半。
-## 嘲讽是唯一调用点；位移、换人、堵路仍各自直接写字段（审计报告里的遗留项）。
+## 嘲讽与挡路共用此入口，同时更新目标、落点与强类型范围。
+## CONTRACT: _test_body_block_resolves_once
 func redirect_to(actor_id: String, cell: Vector2i) -> void:
 	target_actor_id = actor_id
 	target_cell = cell

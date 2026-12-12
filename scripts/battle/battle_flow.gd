@@ -259,6 +259,7 @@ static func _apply_fragment_modules(unit, character_id: String) -> void:
 static func start_enemy_phase_stepped(battle) -> bool:
 	if battle.phase != battle.BattlePhase.PLAYER:
 		return false
+	BattleLootService.record_guard(battle)
 	expire_oath_shields_for_current_turn(battle)
 	var expired_statuses: int = battle.statuses.expire_all_boundary(&"player_phase_end")
 	if expired_statuses > 0:
@@ -372,18 +373,8 @@ static func _actor_at(battle, cell: Vector2i) -> String:
 
 
 static func end_player_turn(battle) -> bool:
-	if battle.phase != battle.BattlePhase.PLAYER:
+	if not start_enemy_phase_stepped(battle):
 		return false
-	expire_oath_shields_for_current_turn(battle)
-	var expired_statuses: int = battle.statuses.expire_all_boundary(&"player_phase_end")
-	if expired_statuses > 0:
-		battle._emit_event("statuses_expired", "", "", "boundary=player_phase_end count=%d" % expired_statuses)
-	var ap_remaining: int = battle.ap.current
-	battle.ap.clear()
-	TacticalPressureScript.reset_turn_tolerance(battle)
-	battle.phase = battle.BattlePhase.ENEMY
-	SummerEnemyResolverScript.begin_enemy_phase(battle)
-	battle._emit_event("turn_ended", battle.active_character_id, "", "turn=%d" % battle.turn_number, {"ap_remaining": ap_remaining})
 	IntentResolverScript.resolve_phase(battle)
 	return true
 
@@ -501,6 +492,8 @@ static func check_battle_end(battle) -> void:
 static func finish_battle(battle, result: String) -> void:
 	if battle.phase == battle.BattlePhase.FINISHED:
 		return
+	if result == "victory":
+		BattleLootService.record_guard(battle)
 	MushroomBossRuntimeScript.cancel_unresolved_spores(battle)
 	MushroomBossRuntimeScript.restore_temporary_max_health(battle)
 	if battle.run_state != null and battle.run_state.mushroom_war_spirit_enabled:

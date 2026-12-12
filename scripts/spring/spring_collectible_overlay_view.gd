@@ -52,10 +52,23 @@ static func visible_ids(view) -> Array[String]:
 	var start: int = view.collectible_page * PAGE_SIZE
 	return ids.slice(start, mini(start + PAGE_SIZE, ids.size()))
 
-static func draw_reward_choices(view) -> void:
+static func reward_heading(run) -> String:
+	var count: int = run.reward_choices.size()
+	var suffix := "领取" if count == 1 else ("二选一" if count == 2 else "三选一")
+	var title := "首领战利品"
+	if count > 0 and CollectibleCatalogScript.is_choice(run.reward_choices[0]):
+		title = "灰烬车票"
+	elif run.collectible_state.has(SpringChestGuard.PENDING):
+		title = "驻守成功 · 稀有藏品" if run.collectible_state[SpringChestGuard.PENDING] == "rare" else "护宝成功 · 普通藏品"
+	elif run.collectible_state.has("false_star_pending_place"):
+		title = "隐藏回响"
+	return title + " · " + suffix
+
+
+static func draw_reward_choices(view, pointer := Vector2(-1, -1)) -> void:
 	var font := ThemeDB.fallback_font
 	view.draw_rect(Rect2(Vector2.ZERO, view.VIEW), P.OVERLAY_SCRIM, true)
-	var panel := Rect2(180.0, 140.0, 920.0, 420.0)
+	var panel := Rect2(180.0, 140.0, 920.0, 442.0)
 	view.draw_rect(panel, P.OVERLAY_BG, true)
 	view.draw_rect(panel, P.GOLD, false, 2.0)
 	# 「选择项」不是藏品，标题与描述都从目录取，和结算逻辑共用一份数据。
@@ -65,19 +78,27 @@ static func draw_reward_choices(view) -> void:
 			is_ashen_ticket = true
 			break
 	var is_hidden_choice: bool = view.run.collectible_state.has("false_star_pending_place")
-	var heading: String = "灰烬车票 · 二选一" if is_ashen_ticket else ("隐藏回响 · 三选一" if is_hidden_choice else "首领战利品 · 三选一")
-	var subheading: String = "选择 50 花钿或 1 份补给；本区域下一场战斗敌人生命 +8%。" if is_ashen_ticket else ("本次藏品奖励总量不变，只把随机奖励改为三选一。" if is_hidden_choice else "击败首领后从中挑一件。被动藏品不重复，已拥有的不会出现。")
-	view.draw_string(font, Vector2(216.0, 196.0), heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, P.GOLD_PALE)
+	var guard: bool = view.run.collectible_state.has(SpringChestGuard.PENDING)
+	var subheading := "点击一件藏品带走，本局已持有的藏品不会再次出现。"
+	if is_ashen_ticket:
+		subheading = "选择 50 花钿或 1 份补给，本区域下一场战斗敌人生命 +8%。"
+	elif guard:
+		subheading = "本区域首次护宝成功。点击一件加入本局构筑，宝箱里的战利品照常保留。"
+	elif is_hidden_choice:
+		subheading = "从隐藏地点带走一件藏品。"
+	view.draw_string(font, Vector2(216.0, 196.0), reward_heading(view.run), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, P.GOLD_PALE)
 	view.draw_string(font, Vector2(216.0, 226.0), subheading, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_MUTED)
 	for index in range(view.run.reward_choices.size()):
-		var rect := reward_card_rect(index)
+		var rect := reward_card_rect(index, view.run.reward_choices.size())
 		var collectible_id: StringName = view.run.reward_choices[index]
-		view.draw_rect(rect, P.PANEL, true)
+		var hovered := rect.has_point(pointer)
+		view.draw_rect(rect, Color("#303c43") if hovered else P.PANEL, true)
+		if hovered: view.draw_rect(rect.grow(5), P.GOLD_PALE, false, 2.0)
 		if CollectibleCatalogScript.is_choice(collectible_id):
 			var choice: Dictionary = CollectibleCatalogScript.choice_of(collectible_id)
 			view.draw_rect(rect, P.GOLD, false, 2.2)
 			view.draw_string(font, rect.position + Vector2(18.0, 38.0), str(choice.get("label", "")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36.0, 22, P.GOLD_LIGHT)
-			view.draw_multiline_string(font, rect.position + Vector2(18.0, 82.0), str(choice.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36.0, 14, 4, P.TEXT_BODY)
+			WrappedText.draw(view, font, str(choice.get("desc", "")), rect.position + Vector2(18.0, 82.0), rect.size.x - 36.0, 15, P.TEXT_BODY, 6)
 			continue
 		var rarity: String = CollectibleCatalogScript.rarity_of(collectible_id)
 		# 稀有度以上给卡片描边：不用读字，扫一眼就知道哪张更值钱。
@@ -86,14 +107,17 @@ static func draw_reward_choices(view) -> void:
 			view.draw_rect(rect, P.BUTTON_BORDER, false, 1.4)
 		else:
 			view.draw_rect(rect, border, false, 2.2)
-		view.draw_string(font, rect.position + Vector2(18.0, 30.0), CollectibleCatalogScript.name_of(collectible_id), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36.0, 18, P.GOLD_LIGHT)
-		view.draw_string(font, rect.position + Vector2(18.0, 56.0), rarity, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, RarityScript.color_of(rarity))
-		ItemArtView.draw(view, String(collectible_id), Rect2(rect.position + Vector2(18, 73), Vector2(64, 64)))
-		view.draw_multiline_string(font, rect.position + Vector2(94.0, 90.0), CollectibleCatalogScript.desc_of(collectible_id), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 112.0, 13, 3, P.TEXT_BODY)
+		ItemArtView.draw(view, String(collectible_id), Rect2(rect.position + Vector2(16, 14), Vector2(64, 64)))
+		view.draw_string(font, rect.position + Vector2(92, 39), CollectibleCatalogScript.name_of(collectible_id), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 102, 18, P.GOLD_LIGHT)
+		var tag := rarity + ("  ·  " + SpringChestGuard.category(collectible_id) if guard else "")
+		view.draw_string(font, rect.position + Vector2(92, 66), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, RarityScript.color_of(rarity))
+		view.draw_line(rect.position + Vector2(18, 94), rect.position + Vector2(262, 94), P.PANEL_BORDER)
+		view.draw_multiline_string(font, rect.position + Vector2(18, 124), CollectibleCatalogScript.desc_of(collectible_id), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36, 15, 8, P.TEXT_BODY)
 
 
-static func reward_card_rect(index: int) -> Rect2:
-	return Rect2(216.0 + float(index) * 300.0, 260.0, 280.0, 180.0)
+static func reward_card_rect(index: int, count: int = 3) -> Rect2:
+	var left := 640.0 - (300.0 * count - 20.0) * 0.5
+	return Rect2(left + float(index) * 300.0, 250.0, 280.0, 304.0)
 
 
 ## 地图右上角入口：只列出本局已获得的被动藏品，不展示未发现条目。

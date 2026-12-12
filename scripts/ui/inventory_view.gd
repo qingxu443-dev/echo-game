@@ -78,7 +78,7 @@ static func draw(canvas: CanvasItem, run_state, hero, page: int = 0) -> void:
 	var count: int = run_state.backpack.size()
 	canvas.draw_string(font, Vector2(492.0, 166.0), "背包物品 (%d) · 点击穿戴 / 使用" % count, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.GOLD)
 	if count == 0:
-		canvas.draw_string(font, Vector2(492.0, 224.0), "背包空空如也。走到遗迹宝箱旁 1 格点击即可免费开箱！", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_DIM)
+		canvas.draw_string(font, Vector2(492.0, 224.0), "背包空空如也。胜利时，保住的宝箱会自动开启。", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.TEXT_DIM)
 		return
 
 	var pages: int = maxi(1, int(ceil(float(count) / float(PAGE_SIZE))))

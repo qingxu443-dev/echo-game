@@ -375,7 +375,7 @@ func close_event(view) -> void:
 
 func handle_reward_tap(view, point: Vector2) -> void:
 	for index in range(view.run.reward_choices.size()):
-		if not CollectibleOverlayViewScript.reward_card_rect(index).has_point(point):
+		if not CollectibleOverlayViewScript.reward_card_rect(index, view.run.reward_choices.size()).has_point(point):
 			continue
 		var collectible_id: StringName = view.run.reward_choices[index]
 		# 藏品与「选择项」都由规则层统一结算，这里不再区分伪 ID。

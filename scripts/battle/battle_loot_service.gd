@@ -74,12 +74,43 @@ static func pickup_dropped_loot_at(battle, cell: Vector2i) -> Array[Dictionary]:
 	return picked
 
 
+## Legacy and custom chests have no kind. Wards and seasonal devices use
+## the same cell table, but must survive collection and never pay chest coins.
+static func is_chest(beacon: Dictionary) -> bool:
+	return str(beacon.get("kind", "")).is_empty()
+
+
+static func beside_chest(battle) -> bool:
+	var hero = battle.get_active_character()
+	if hero == null or not hero.is_alive(): return false
+	for step in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		var beacon: Dictionary = battle.beacons.get(hero.cell + step, {})
+		if int(beacon.get("health", 0)) > 0 and is_chest(beacon): return true
+	return false
+
+
+static func record_guard(battle) -> void:
+	if battle.phase == BattleController.BattlePhase.PLAYER and not battle.ledger.guarded_chest:
+		battle.ledger.guarded_chest = beside_chest(battle)
+
+
+## The same tally works before and after collection, even when stolen gear
+## is recovered from the ground along with actual chest loot.
+static func chest_counts(battle) -> Vector2i:
+	var tally := Vector2i.ZERO
+	for beacon in battle.beacons.values():
+		if not is_chest(beacon): continue
+		tally.y += 1
+		if int(beacon.get("health", 0)) > 0 or bool(beacon.get("opened", false)):
+			tally.x += 1
+	return tally
+
+
 static func collect_remaining_chests(battle) -> Array[Dictionary]:
 	var claimed: Array[Dictionary] = []
 	for cell in battle.beacons:
 		var b: Dictionary = battle.beacons[cell]
-		# Ward nodes are never counted as saved chests or awarded as loot.
-		if str(b.get("kind", "")) == "ward_node":
+		if not is_chest(b):
 			continue
 		if int(b.get("health", 0)) > 0 and not bool(b.get("opened", false)):
 			b["health"] = 0

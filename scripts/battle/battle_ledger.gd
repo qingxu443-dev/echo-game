@@ -52,6 +52,7 @@ var party_damage_dealt: Dictionary = {}
 var party_damage_taken: Dictionary = {}
 var collectible_contributions: Dictionary = {}
 var manual_switch_used := false
+var guarded_chest := false
 
 
 ## 每场遭遇开始时清空全部账本。旧版分散在 BattleFlow.start_encounter 的
@@ -85,6 +86,7 @@ func reset_for_encounter() -> void:
 	party_damage_taken.clear()
 	collectible_contributions.clear()
 	manual_switch_used = false
+	guarded_chest = false
 
 
 ## 反击去重现在按 intent_id 在意图解析阶段完成；保留空回合钩子以兼容 BattleFlow。
@@ -115,4 +117,5 @@ func snapshot() -> Dictionary:
 		"party_damage_taken": party_damage_taken.duplicate(),
 		"collectible_contributions": collectible_contributions.duplicate(),
 		"manual_switch_used": manual_switch_used,
+		"guarded_chest": guarded_chest,
 	}

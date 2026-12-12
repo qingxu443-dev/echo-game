@@ -11,6 +11,7 @@ const HudViewScript = preload("res://scripts/ui/hud_view.gd")
 
 
 func _run() -> void:
+	_test_body_block_resolves_once()
 	_test_mushroom_boss_targeting_and_ui()
 	_test_knockback_collision_interrupts_charge()
 	_test_ground_pulse_charge_gating()
@@ -25,6 +26,31 @@ func _new_battle() -> BattleController:
 	b.run_state.reset()
 	root.add_child(b)
 	return b
+
+
+## A broken redirect used to leave the same intent ACTIVE indefinitely.
+## Step it explicitly so a regression fails here instead of hanging the suite.
+func _test_body_block_resolves_once() -> void:
+	for action in ["basic_melee", "shadow_raid"]:
+		var b := _new_battle()
+		_check(b.start_encounter(Vector2i(3, 4), [Vector2i(3, 1)], [], ["petal_archer"], ["sevrin"]), "body block fixture " + action)
+		b.beacons.clear()
+		var hero: BattleActor = b.get_active_character()
+		var enemy: BattleActor = b.get_actor("petal_archer_00")
+		var raid: bool = action == "shadow_raid"
+		var mode := BattleIntent.TargetMode.ACTOR_LOCKED if raid else BattleIntent.TargetMode.TILE_LOCKED
+		var intent := BattleIntent.new("blocked", enemy.actor_id, action, mode, hero.actor_id if raid else "", hero.cell, [hero.cell], 300)
+		intent.move_path.assign([Vector2i(3, 2), Vector2i(3, 3)])
+		b.intents.assign([intent])
+		_check(b.request_player_move([Vector2i(3, 3)]) and b.start_enemy_phase_stepped(), "step into forecast path")
+		var before := hero.health
+		_check(b.resolve_next_enemy_intent() and intent.state == BattleIntent.IntentState.RESOLVED, "blocking consumes the action " + action)
+		_check(enemy.cell == Vector2i(3, 2) and intent.target_actor_id == hero.actor_id and intent.target_cell == hero.cell and intent.affected_cells == [hero.cell], "redirect matches the blocker and stops adjacent")
+		var after := hero.health
+		_check(after < before and not b.resolve_next_enemy_intent() and hero.health == after, "cannot apply the interception twice")
+		b.finish_enemy_phase_stepped()
+		_check(b.phase == b.BattlePhase.PLAYER and b.turn_number == 2, "player regains control on turn two")
+		b.free()
 
 
 func _test_mushroom_boss_targeting_and_ui() -> void:

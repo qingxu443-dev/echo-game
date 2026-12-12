@@ -169,7 +169,7 @@ func _draw() -> void:
 	elif shop_open:
 		ShopViewScript.draw(self, run.shop, run, shop_tab, shop_sell_page, shop_message)
 	elif not run.reward_choices.is_empty():
-		CollectibleOverlayViewScript.draw_reward_choices(self)
+		CollectibleOverlayViewScript.draw_reward_choices(self, _to_view(get_local_mouse_position()))
 	elif run != null and run.pending_item_pickup != &"":
 		CollectibleOverlayViewScript.draw_item_pickup(self)
 	elif items_open:

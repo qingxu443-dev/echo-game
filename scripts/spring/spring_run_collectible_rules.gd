@@ -68,6 +68,8 @@ static func grant_random_collectible(run, rng: RandomNumberGenerator, source: St
 ## 选择项按目录里的 effect 发资源，并把灰烬车票的下场战斗加成记在 run 上；
 ## 真实藏品走原来的授予 + 效果结算。
 static func resolve_reward_choice(run, choice_id: StringName) -> Dictionary:
+	if run.reward_choices.has(choice_id):
+		run.collectible_state.erase(SpringChestGuard.PENDING)
 	if CollectibleCatalogScript.is_choice(choice_id):
 		var entry: Dictionary = CollectibleCatalogScript.choice_of(choice_id)
 		var applied: Dictionary = apply_effect(run, entry.get("effect", {}), str(entry.get("message", "")))

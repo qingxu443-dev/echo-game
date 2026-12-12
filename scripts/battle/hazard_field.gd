@@ -149,3 +149,29 @@ static func cells_of_kind(battle, kind: String) -> Array[Vector2i]:
 static func damage_at(battle, cell: Vector2i) -> int:
 	var hazard: Dictionary = battle.hazards.get(cell, {})
 	return int(hazard.get("damage", 0))
+
+
+## 地面危害双刃剑：把敌人击退落入地格时引发震碎反噬，霜痕被击碎后直接消散并尝试打断蓄势。
+static func trigger_enemy_knockback(battle, enemy, caster = null) -> int:
+	if battle == null or enemy == null or not enemy.is_alive() or enemy.team != "enemy":
+		return 0
+	var hazard: Dictionary = battle.hazards.get(enemy.cell, {})
+	if hazard.is_empty():
+		return 0
+	var kind: String = str(hazard.get("kind", ""))
+	var shatter_damage: int = maxi(120, int(hazard.get("damage", 0)) * 2)
+	var caster_id: String = String(caster.actor_id) if caster != null else ""
+	var cell_hit: Vector2i = enemy.cell
+	var was_alive: bool = enemy.is_alive()
+	battle._apply_damage(String(enemy.actor_id), shatter_damage, caster_id, "hazard_shatter_" + kind, "magical", false)
+	if kind == KIND_FROST_RIME:
+		battle.hazards.erase(cell_hit)
+		if enemy.is_alive():
+			battle.interrupt_enemy_charge(String(enemy.actor_id), "frost_shatter")
+		battle._emit_event("hazard_shattered", caster_id, String(enemy.actor_id),
+			"kind=%s cell=%s damage=%d" % [kind, str(cell_hit), shatter_damage],
+			{"kind": kind, "damage": shatter_damage})
+	else:
+		battle._emit_event("hazard_triggered", caster_id, String(enemy.actor_id),
+			"kind=%s cell=%s damage=%d" % [kind, str(cell_hit), shatter_damage])
+	return 1 if (was_alive and enemy.is_defeated()) else 0

@@ -208,6 +208,54 @@ static func _reactive_cells_for_intent(controller, intent) -> Array[Vector2i]:
 	return TacticalPressure.reactive_cells(controller, intent)
 
 
+static func telegraph_badges(controller, intent) -> Array[String]:
+	var badges: Array[String] = []
+	if intent == null:
+		return badges
+	if intent.interruptible:
+		badges.append("interruptible")
+	if not intent.hazard_cells.is_empty():
+		badges.append("hazard")
+	if intent.target_mode == IntentScript.TargetMode.ACTOR_LOCKED:
+		badges.append("actor_locked")
+	var source = controller.get_actor(intent.source_actor_id) if controller != null else null
+	if source != null and int(source.tier) >= 2:
+		badges.append("boss")
+	return badges
+
+
+static func _draw_semantic_overlays(canvas: CanvasItem, controller, fx_state: Dictionary, intent, badges: Array[String], dim: float) -> void:
+	var t: float = float(fx_state.get("time", 0.0))
+	if badges.has("interruptible"):
+		var pulse := 0.65 + 0.35 * sin(t * 4.2)
+		var gold := Color(0.98, 0.84, 0.38, 0.90 * pulse * dim)
+		for cell in ThreatTiles.cells_for(controller, intent):
+			if P.is_inside_board(cell, controller.grid_size):
+				P.draw_polyline_closed(canvas, P.cell_diamond(cell, 2.5), gold, 2.2)
+		var source = controller.get_actor(intent.source_actor_id)
+		if source != null and source.is_alive():
+			_draw_telegraph_tag(canvas, P.cell_center(source.cell) + Vector2(0.0, -48.0), "可打断", Color("#ffd86b"))
+	if badges.has("hazard"):
+		var frost_col := Color(0.50, 0.86, 0.98, 0.85 * dim)
+		for h_cell in intent.hazard_cells:
+			if not P.is_inside_board(h_cell, controller.grid_size):
+				continue
+			var pts := P.cell_diamond(h_cell, 11.0)
+			for idx in range(4):
+				canvas.draw_line(pts[idx], pts[idx].lerp(pts[(idx + 1) % 4], 0.32), frost_col, 2.0, true)
+	if badges.has("actor_locked"):
+		var lock_cells := ThreatTiles.cells_for(controller, intent)
+		var l_cell: Vector2i = lock_cells[0] if not lock_cells.is_empty() else intent.target_cell
+		if P.is_inside_board(l_cell, controller.grid_size):
+			var c := P.cell_center(l_cell)
+			var r_col := Color(1.0, 0.72, 0.42, 0.90 * dim)
+			canvas.draw_arc(c, 15.0, 0.0, TAU, 24, r_col, 2.0)
+			canvas.draw_line(c + Vector2(-20, 0), c + Vector2(-11, 0), r_col, 2.0, true)
+			canvas.draw_line(c + Vector2(11, 0), c + Vector2(20, 0), r_col, 2.0, true)
+	if badges.has("boss") and P.is_inside_board(intent.target_cell, controller.grid_size):
+		P.draw_polyline_closed(canvas, P.cell_diamond(intent.target_cell, 9.0), Color(0.95, 0.56, 0.48, 0.78 * dim), 2.0)
+
+
 static func draw_telegraphs(canvas: CanvasItem, controller, fx_state: Dictionary, paint_tiles: bool = true) -> void:
 	var attacks_visible: bool = fx_state.get("attack_tiles_visible", true)
 	if paint_tiles and attacks_visible: ThreatTiles.draw(canvas, controller, 0.0)
@@ -230,6 +278,10 @@ static func draw_telegraphs(canvas: CanvasItem, controller, fx_state: Dictionary
 		var aim_cell: Vector2i = target_cells[0] if intent.target_mode == IntentScript.TargetMode.ACTOR_LOCKED and not target_cells.is_empty() else intent.target_cell
 		var origin_cell: Vector2i = intent.move_path[intent.move_path.size() - 1] if not intent.move_path.is_empty() else (source.cell if source != null else Vector2i.ZERO)
 
+		if attacks_visible:
+			var badges := telegraph_badges(controller, intent)
+			if not badges.is_empty() and (not has_focus or is_focus):
+				_draw_semantic_overlays(canvas, controller, fx_state, intent, badges, dim)
 		if not attacks_visible or not has_focus or not is_focus: continue
 		match intent.action_id:
 			"ground_pulse", "echo_bolt", "frost_dust", "amber_toll", "scale_verdict", "crimson_gale":

@@ -76,6 +76,7 @@ static func battle_result(view) -> Dictionary:
 		"chests_total": tally.y,
 		"guarded_chest": view.controller.ledger.guarded_chest,
 		"loot": view.pending_rewards.duplicate(true),
+		"collectible_summary": BattleContribution.top_summary_lines(view.controller.ledger, 3),
 		# Four settlement readers roll their rewards from this seed.
 		"seed": LootCatalog.current_seed(),
 	}

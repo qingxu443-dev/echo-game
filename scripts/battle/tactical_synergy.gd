@@ -7,6 +7,8 @@ extends RefCounted
 ##      该破绽目标时伤害 +25% 并返还 1 AP（每回合至多返还 1 次且不超过临时 AP 上限）。
 
 const SkillRegistryScript = preload("res://scripts/battle/skill_registry.gd")
+const SynergyCatalogScript = preload("res://scripts/spring/collectible_synergy_catalog.gd")
+const SynergyRuntimeScript = preload("res://scripts/battle/collectible_synergy_runtime.gd")
 
 const PLAYER_DIRECT_ACTIONS: Array[String] = [
 	"basic_attack",
@@ -34,6 +36,7 @@ static func on_manual_switch(battle, incoming) -> void:
 	flags["relay_momentum_actor"] = String(incoming.actor_id)
 	flags["relay_momentum_turn"] = battle.turn_number
 	battle._emit_event("tactical_synergy_queued", String(incoming.actor_id), "", "kind=relay_momentum bonus=20")
+	SynergyRuntimeScript.on_manual_switch(battle, String(incoming.actor_id))
 
 
 static func on_enemy_interrupted(battle, source_actor_id: String, enemy_id: String) -> void:
@@ -57,8 +60,11 @@ static func consumes_outgoing_extras(battle, attacker, target, action_id: String
 		flags.erase("relay_momentum_actor")
 		flags.erase("relay_momentum_turn")
 		flags["relay_used_turn"] = battle.turn_number
-		extras.append({"extra": 0.20, "cap": 0})
-		battle._emit_event("tactical_synergy_triggered", String(attacker.actor_id), String(target.actor_id), "kind=relay_momentum bonus=20")
+		var relay_bonus: float = 0.20
+		if battle.run_state != null and int(SynergyCatalogScript.active_tiers(battle.run_state.collectible_ids).get(SynergyCatalogScript.SYN_TEMPO, 0)) >= 4:
+			relay_bonus += 0.15
+		extras.append({"extra": relay_bonus, "cap": 0})
+		battle._emit_event("tactical_synergy_triggered", String(attacker.actor_id), String(target.actor_id), "kind=relay_momentum bonus=%d" % roundi(relay_bonus * 100.0))
 
 	var exp_key: String = "interrupt_exposed:%s" % String(target.actor_id)
 	if int(flags.get(exp_key, -1)) == battle.turn_number:

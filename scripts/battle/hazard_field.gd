@@ -110,6 +110,15 @@ static func trigger_for(battle, actor) -> int:
 	var damage: int = int(hazard.get("damage", 0))
 	if damage <= 0:
 		return 0
+	if actor.team == "player" and battle.run_state != null and battle.run_state.collectible_ids.has(&"col_hazard_walker_boots"):
+		var uses: int = int(battle.ledger.collectible_flags.get("hazard_walker_uses", 0))
+		if uses < 2:
+			battle.ledger.collectible_flags["hazard_walker_uses"] = uses + 1
+			battle.ledger.collectible_flags["hazard_walker_buff:%s" % String(actor.actor_id)] = true
+			battle.ledger.hazard_trigger_turn[actor.actor_id] = battle.turn_number
+			battle._emit_event("collectible_effect_resolved", "", String(actor.actor_id),
+				"collectible=col_hazard_walker_boots effect=hazard_immune amount=%d" % damage, {"amount": damage})
+			return 0
 	battle.ledger.hazard_trigger_turn[actor.actor_id] = battle.turn_number
 	var kind: String = str(hazard.get("kind", ""))
 	var damage_type: String = str(hazard.get("damage_type", "physical"))

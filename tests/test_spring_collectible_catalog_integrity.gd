@@ -4,8 +4,8 @@ const CatalogScript = preload("res://scripts/spring/spring_collectible_catalog.g
 const SummerRuntimeScript = preload("res://scripts/battle/summer_collectible_battle_runtime.gd")
 const AutumnRuntimeScript = preload("res://scripts/battle/autumn_collectible_battle_runtime.gd")
 
-const EXPECTED_TOTAL := 136
-const EXPECTED_STANDARD := 132
+const EXPECTED_TOTAL := 140
+const EXPECTED_STANDARD := 136
 const EXPECTED_SPECIAL := 4
 const VALID_RARITIES := ["普通", "稀有", "史诗", "传说"]
 const VALID_POOLS := ["any", "boss", "special"]

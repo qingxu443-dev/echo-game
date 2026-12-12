@@ -89,8 +89,8 @@ func _test_compendium_uses_live_catalogs() -> void:
 	for raw_id in CollectibleCatalogScript.all_ids():
 		if CollectibleCatalogScript.rarity_of(StringName(raw_id)) == CollectibleCatalogScript.RARITY_LEGENDARY:
 			legendary_count += 1
-	_check(view.filtered_collectibles().size() == legendary_count and legendary_count == 16,
-		"the 传说 filter finds all sixteen legendary collectibles")
+	_check(view.filtered_collectibles().size() == legendary_count and legendary_count == 17,
+		"the 传说 filter finds all seventeen legendary collectibles")
 	view.queue_free()
 	await process_frame
 

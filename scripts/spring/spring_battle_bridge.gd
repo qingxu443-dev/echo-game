@@ -5,6 +5,7 @@ const RegionProgressionScript = preload("res://scripts/spring/spring_region_prog
 const SquadLoadoutStoreScript = preload("res://scripts/meta/squad_loadout_store.gd")
 const CharacterCatalogScript = preload("res://scripts/battle/character_catalog.gd")
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
+const SynergyRuntimeScript = preload("res://scripts/battle/collectible_synergy_runtime.gd")
 
 ## Carries one fight between the map scene and the battle scene.
 ##
@@ -315,8 +316,11 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 	run.battles_won += 1
 	var chests: int = int(result.get("chests_saved", 0))
 	var coins: int = chests * CHEST_COINS
-	if coins > 0:
-		run.add_coins(coins)
+	var syn_coins: int = SynergyRuntimeScript.post_battle_coin_bonus(run, coins)
+	if coins + syn_coins > 0:
+		run.add_coins(coins + syn_coins)
+	if syn_coins > 0:
+		outcome["synergy_coins"] = syn_coins
 
 	var loot_names: Array[String] = []
 	for item in result.get("loot", []):

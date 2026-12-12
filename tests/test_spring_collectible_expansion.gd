@@ -39,7 +39,7 @@ func _test_full_standard_catalog_is_100_and_all_new_entries_are_pool_eligible() 
 		if str(CatalogScript.COLLECTIBLES[raw_id].get("pool", "any")) == "special":
 			continue
 		standard_count += 1
-	_check(standard_count == 132, "the merged non-special collectible set contains 132 entries", str(standard_count))
+	_check(standard_count == 136, "the merged non-special collectible set contains 136 entries", str(standard_count))
 	var new_ids: Array[String] = [
 		"col_warmth_flask", "col_silent_spur", "col_hunters_lens", "col_broken_mask",
 		"col_last_petals", "col_scout_pin", "col_debt_note", "col_hungry_blade",
@@ -66,11 +66,11 @@ func _test_full_standard_catalog_is_100_and_all_new_entries_are_pool_eligible() 
 	var boss := CatalogScript.candidates_for("boss")
 	var boss_epic := CatalogScript.candidates_for("boss_epic")
 	var legendary := CatalogScript.candidates_for("legendary")
-	_check(normal.size() == 30 and elite.size() == 65 and boss.size() == 90,
+	_check(normal.size() == 30 and elite.size() == 65 and boss.size() == 93,
 		"all rarity bands are represented in their intended battle pools",
 		"normal=%d elite=%d boss=%d" % [normal.size(), elite.size(), boss.size()])
-	_check(boss_epic.size() == 25, "the boss epic draw excludes special mushroom collectibles")
-	_check(legendary.size() == 10, "the independent legendary draw contains all ten legendary collectibles")
+	_check(boss_epic.size() == 28, "the boss epic draw excludes special mushroom collectibles")
+	_check(legendary.size() == 11, "the independent legendary draw contains all eleven legendary collectibles")
 
 
 
@@ -286,7 +286,7 @@ func _test_grave_compass_previews_before_commit_and_charges_once() -> void:
 
 func _test_first_expansion_batch_is_registered() -> void:
 	var ids := CatalogScript.all_ids()
-	_check(ids.size() == 136, "the catalogue contains 132 standard collectibles plus four Spring/Summer special collectibles", str(ids.size()))
+	_check(ids.size() == 140, "the catalogue contains 136 standard collectibles plus four Spring/Summer special collectibles", str(ids.size()))
 	var counts := {
 		CatalogScript.RARITY_COMMON: 0,
 		CatalogScript.RARITY_RARE: 0,
@@ -301,8 +301,8 @@ func _test_first_expansion_batch_is_registered() -> void:
 			counts[rarity] += 1
 	_check(counts[CatalogScript.RARITY_COMMON] == 30, "common pool now has 30 entries", str(counts))
 	_check(counts[CatalogScript.RARITY_RARE] == 51, "rare pool contains all 51 registered entries", str(counts))
-	_check(counts[CatalogScript.RARITY_EPIC] == 39, "epic pool includes 38 standard entries plus the special Mushroom Heart", str(counts))
-	_check(counts[CatalogScript.RARITY_LEGENDARY] == 16, "all sixteen legendary entries are registered, including Summer, Autumn, and boss-gated entries", str(counts))
+	_check(counts[CatalogScript.RARITY_EPIC] == 42, "epic pool includes 41 standard entries plus the special Mushroom Heart", str(counts))
+	_check(counts[CatalogScript.RARITY_LEGENDARY] == 17, "all seventeen legendary entries are registered, including Summer, Autumn, Synergy, and boss-gated entries", str(counts))
 
 
 func _test_new_common_effects_use_supported_effect_kinds() -> void:
@@ -334,8 +334,8 @@ func _test_pool_boundaries_remain_intact() -> void:
 	var legendary := CatalogScript.candidates_for("legendary")
 	_check(normal.size() == 30, "normal pool contains only the 30 common entries", str(normal.size()))
 	_check(elite.size() == 65, "elite pool contains common and rare entries only", str(elite.size()))
-	_check(boss.size() == 90, "boss pool contains common through epic entries", str(boss.size()))
-	_check(legendary.size() == 10 and legendary.has("col_eternal_spring") and legendary.has("col_endless_equation"),
+	_check(boss.size() == 93, "boss pool contains common through epic entries", str(boss.size()))
+	_check(legendary.size() == 11 and legendary.has("col_eternal_spring") and legendary.has("col_endless_equation") and legendary.has("col_season_convergence"),
 		"legendary remains an independent boss-only draw", str(legendary))
 	for id in normal:
 		_check(CatalogScript.rarity_of(StringName(id)) == CatalogScript.RARITY_COMMON, "%s is common" % id)
@@ -351,8 +351,8 @@ func _test_shop_and_event_pools_exclude_boss_gated_entries() -> void:
 	var elite := CatalogScript.candidates_for("elite")
 	var normal := CatalogScript.candidates_for("normal")
 	var boss := CatalogScript.candidates_for("boss")
-	_check(shop.size() == 88, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
-	_check(event.size() == 88, "event pool contains common, rare and non-boss epic entries", str(event.size()))
+	_check(shop.size() == 91, "shop pool contains common, rare and non-boss epic entries", str(shop.size()))
+	_check(event.size() == 91, "event pool contains common, rare and non-boss epic entries", str(event.size()))
 	for source_pool in [shop, event]:
 		_check(not source_pool.has("col_keeper_seal"), "boss-gated keeper seal cannot leak into ordinary pools")
 		_check(not source_pool.has("col_petalfall_crown"), "boss-gated petalfall crown cannot leak into ordinary pools")

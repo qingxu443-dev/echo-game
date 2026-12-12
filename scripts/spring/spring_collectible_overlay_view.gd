@@ -5,6 +5,7 @@ const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectibl
 const RarityScript = preload("res://scripts/spring/spring_rarity_style.gd")
 const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
+const SynergyCatalogScript = preload("res://scripts/spring/collectible_synergy_catalog.gd")
 const PAGE_SIZE := 8
 const OWNED_PAGE_SIZE := 4
 const PREVIOUS_PAGE := Rect2(334, 576, 96, 28)
@@ -113,6 +114,9 @@ static func draw_reward_choices(view, pointer := Vector2(-1, -1)) -> void:
 		view.draw_string(font, rect.position + Vector2(92, 66), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, RarityScript.color_of(rarity))
 		view.draw_line(rect.position + Vector2(18, 94), rect.position + Vector2(262, 94), P.PANEL_BORDER)
 		view.draw_multiline_string(font, rect.position + Vector2(18, 124), CollectibleCatalogScript.desc_of(collectible_id), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36, 15, 8, P.TEXT_BODY)
+		var syn_tag := SynergyCatalogScript.preview_tag_for(view.run.collectibles, collectible_id)
+		if not syn_tag.is_empty():
+			view.draw_string(font, rect.position + Vector2(18, rect.size.y - 16.0), syn_tag, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36, 13, P.CYAN)
 
 
 static func reward_card_rect(index: int, count: int = 3) -> Rect2:

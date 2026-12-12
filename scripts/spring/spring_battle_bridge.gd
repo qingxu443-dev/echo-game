@@ -136,6 +136,7 @@ static func prepare(run, encounter_id: StringName, place_id: StringName, kind: S
 			collectible_snapshot.append(fragment_id)
 	pending = {
 		"encounter": encounter_id,
+		"chest_guard": run.map != null and SpringChestGuard.available(run, run.map.node(place_id), kind),
 		"character_ids": run.party_character_ids.duplicate(),
 		"party_vitals": run.party_vitals.duplicate(true),
 		"hero_character_id": run.hero_character_id,
@@ -332,6 +333,10 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 			var drop_note: String = Drops._settle_kill_drops(run, result)
 			if not drop_note.is_empty():
 				outcome["message"] = drop_note
+			var guard_note := SpringChestGuard.offer(run, source_place, result)
+			if not guard_note.is_empty():
+				outcome["message"] += guard_note
+				outcome["reward_choices"] = run.reward_choices.duplicate()
 		KIND_BOSS:
 			# §15.4: one random exclusive reward. Drawn once - calling the roll
 			# twice would hand out two different answers to the same question.
@@ -458,6 +463,9 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 			run.add_coins(60)
 			outcome["message"] += " 已拥有「菌王战意」，重复战利品折合 60 花钿。"
 
+	# The map still needs a standalone summary. The settlement page can put
+	# the chest and loot totals on their own line without duplicating them.
+	outcome["story"] = str(outcome["message"])
 	var parts: Array[String] = []
 	parts.append("战斗胜利")
 	parts.append("+%d 工坊残晶" % win_shards)

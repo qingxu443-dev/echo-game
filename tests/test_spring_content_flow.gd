@@ -720,7 +720,8 @@ func _test_ashen_ticket_choices_settle_and_save() -> void:
 	view.run = run
 	var coin_index: int = run.reward_choices.find(&"ashen_ticket_coins")
 	var coins_before: int = run.coins
-	view._pick_reward(SettlementViewScript.OverlayViewScript.reward_card_rect(coin_index).get_center())
+	var coin_center := SettlementViewScript.OverlayViewScript.reward_card_rect(coin_index, 2).get_center()
+	view._pick_reward(coin_center)
 	_check(run.coins == coins_before + 50, "the settlement screen pays exactly 50 coins for the choice",
 		"%d -> %d" % [coins_before, run.coins])
 	_check(run.reward_choices.is_empty(), "the hand clears after the pick")
@@ -731,7 +732,7 @@ func _test_ashen_ticket_choices_settle_and_save() -> void:
 	# 结算页把状态文案画成错误色、并按它把返回按钮切成「重试保存并返回」，
 	# 所以成功领奖必须不留文案，否则一次正常领奖看起来像失败。
 	_check(view.status_message.is_empty(), "a successful settlement pick leaves no error text")
-	view._pick_reward(SettlementViewScript.OverlayViewScript.reward_card_rect(coin_index).get_center())
+	view._pick_reward(coin_center)
 	_check(run.coins == coins_before + 50, "a second tap on the settlement screen does nothing")
 	view.free()
 
@@ -743,11 +744,12 @@ func _test_ashen_ticket_choices_settle_and_save() -> void:
 	stub.run = map_run
 	var supply_index: int = map_run.reward_choices.find(&"ashen_ticket_supplies")
 	var supplies_before: int = map_run.supplies
-	MapFlowScript.new().handle_reward_tap(stub, OverlayViewScript.reward_card_rect(supply_index).get_center())
+	var supply_center := OverlayViewScript.reward_card_rect(supply_index, 2).get_center()
+	MapFlowScript.new().handle_reward_tap(stub, supply_center)
 	_check(map_run.supplies == supplies_before + 1, "the map pays exactly one supply for the choice",
 		"%d -> %d" % [supplies_before, map_run.supplies])
 	_check(map_run.reward_choices.is_empty(), "the map hand clears after the pick")
-	MapFlowScript.new().handle_reward_tap(stub, OverlayViewScript.reward_card_rect(supply_index).get_center())
+	MapFlowScript.new().handle_reward_tap(stub, supply_center)
 	_check(map_run.supplies == supplies_before + 1, "a second tap on the map does nothing")
 
 
@@ -786,11 +788,12 @@ func _test_the_ticket_choice_queued_behind_the_boss_reward_is_not_lost() -> void
 		"the return button stays blocked until the ticket choice is made")
 	var supplies_before: int = run.supplies
 	var supply_index: int = run.reward_choices.find(&"ashen_ticket_supplies")
-	view._pick_reward(SettlementViewScript.OverlayViewScript.reward_card_rect(supply_index).get_center())
+	var supply_center := SettlementViewScript.OverlayViewScript.reward_card_rect(supply_index, 2).get_center()
+	view._pick_reward(supply_center)
 	_check(run.supplies == supplies_before + 1, "the ticket choice pays exactly one supply")
 	_check(run.reward_choices.is_empty(), "the ticket hand clears after the pick")
 	_check(view.status_message.is_empty(), "the ticket pick leaves no error text either")
-	view._pick_reward(SettlementViewScript.OverlayViewScript.reward_card_rect(supply_index).get_center())
+	view._pick_reward(supply_center)
 	_check(run.supplies == supplies_before + 1, "a second tap on the ticket card does nothing")
 	view.free()
 

@@ -448,11 +448,14 @@ func trigger_beacon_fx(event: Dictionary, controller) -> void:
 	var source = controller.get_actor(source_id)
 	for b_cell in controller.beacons:
 		if str(controller.beacons[b_cell]["id"]) == str(event.get("target_id", "")):
-			var is_ward := str(controller.beacons[b_cell].get("kind", "")) == "ward_node"
+			var beacon: Dictionary = controller.beacons[b_cell]
+			var is_ward := str(beacon.get("kind", "")) == "ward_node"
+			var label := "宝箱" if BattleLootService.is_chest(beacon) else str(beacon.get("label", "装置"))
+			if is_ward: label = "结界"
 			impact_flashes.append({"cell": b_cell, "color": Color("#6ef2c8") if is_ward else Palette.TELEGRAPH_CHARGE_LINE, "age": 0.0, "duration": 0.38})
 			append_popup(
 				Palette.cell_center(b_cell) + Vector2(-24.0, -54.0),
-				("结界 -%d" if is_ward else "宝箱 -%d") % applied,
+				"%s -%d" % [label, applied],
 				Color("#8ef5d4") if is_ward else Palette.WARN,
 				0.95
 			)

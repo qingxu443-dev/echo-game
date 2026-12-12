@@ -22,7 +22,7 @@ const CHEST_BAG_BTN := Rect2(370.0, 520.0, 240.0, 50.0)
 const CHEST_NEXT_BTN := Rect2(660.0, 520.0, 240.0, 50.0)
 
 
-static func draw(canvas: CanvasItem, controller, level, has_next: bool, claimed_loot: Array[Dictionary] = [], spring: bool = false) -> void:
+static func draw(canvas: CanvasItem, controller, level, has_next: bool, claimed_loot: Array[Dictionary] = [], spring: bool = false, guard_active: bool = false) -> void:
 	var font := ThemeDB.fallback_font
 	var won: bool = controller.battle_result == "victory"
 
@@ -53,7 +53,13 @@ static func draw(canvas: CanvasItem, controller, level, has_next: bool, claimed_
 	_row(canvas, font, 436.0, "剩余生命", health_label)
 
 	if spring:
-		_button(canvas, font, P.RESTART_BTN, "返回春之境")
+		var tally := chest_counts(controller)
+		var earned := won and guard_active and tally.x > 0
+		_button(canvas, font, P.RESTART_BTN, "挑选护宝奖励" if earned else "查看战后结算")
+		if won and tally.y > 0:
+			var caption := "保住宝箱 %d/%d" % [tally.x, tally.y]
+			if earned: caption += "  ·  驻守成功" if tally.x == tally.y and controller.ledger.guarded_chest else "  ·  护宝成功"
+			canvas.draw_string(font, Vector2(638, 496), caption, HORIZONTAL_ALIGNMENT_LEFT, 292, 16, P.GOLD_LIGHT)
 	else:
 		_button(canvas, font, P.RESTART_BTN, "重新开局")
 		if won:
@@ -65,16 +71,7 @@ static func draw(canvas: CanvasItem, controller, level, has_next: bool, claimed_
 ## numerator. Returns (kept, total) over relic chests only: a chest is kept while
 ## it still has health, regardless of whether its loot was collected.
 static func chest_counts(controller) -> Vector2i:
-	var total: int = 0
-	var kept: int = 0
-	for beacon in controller.beacons.values():
-		var entry: Dictionary = beacon
-		if str(entry.get("kind", "")) == "ward_node":
-			continue
-		total += 1
-		if int(entry.get("health", 0)) > 0 or bool(entry.get("opened", false)):
-			kept += 1
-	return Vector2i(kept, total)
+	return BattleLootService.chest_counts(controller)
 
 
 static func _draw_chest_settlement(canvas: CanvasItem, font: Font, controller, level, claimed_loot: Array[Dictionary]) -> void:

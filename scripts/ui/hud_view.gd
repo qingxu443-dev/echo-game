@@ -31,7 +31,7 @@ static func draw_header(canvas: CanvasItem, level, level_index: int, level_count
 
 static func draw_status(canvas: CanvasItem, controller, status_message: String, fx_state: Dictionary = {}) -> void:
 	var font := ThemeDB.fallback_font
-	_draw_turn_and_ap(canvas, font, controller)
+	_draw_turn_and_ap(canvas, font, controller, fx_state)
 	_draw_camera_controls(canvas, font, controller)
 	_draw_active_mods(canvas, font, controller)
 	BattleOverlayInput.draw_button(canvas, fx_state.get("attack_tiles_visible", true))
@@ -54,24 +54,33 @@ static func ap_bar_total(controller) -> int:
 	return maxi(1, controller.ap.display_ceiling())
 
 
-static func _draw_turn_and_ap(canvas: CanvasItem, font: Font, controller) -> void:
+static func chest_label(tally: Vector2i, guard: bool, stationed: bool = false) -> String:
+	if not guard or tally.y == 0: return "遗迹宝箱 %d/%d" % [tally.x, tally.y]
+	if tally.x == 0: return "宝箱失守 · 下战再试"
+	var tier := "驻守升稀有" if not stationed else "全保选稀有"
+	return "护宝 %d/%d · %s" % [tally.x, tally.y, tier if tally.x == tally.y else "守住选普通"]
+
+
+static func _draw_turn_and_ap(canvas: CanvasItem, font: Font, controller, fx_state: Dictionary) -> void:
+	var guard := bool(fx_state.get("chest_guard", false))
 	var rect := P.TOP_LEFT_RECT
 	canvas.draw_string(font, rect.position + Vector2(14.0, 56.0), "回合 %02d" % controller.turn_number, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, P.TEXT_STRONG)
 
 	var ap_label_pos := rect.position + Vector2(106.0, 55.0)
-	# 春之结界 nodes live in the same table as the relic chests (that is how the
-	# battle layer holds a cell), but they are not loot and must not be counted as
-	# chests the player can still save.
-	var b_alive: int = 0
-	var b_total: int = 0
-	for cell in controller.beacons:
-		var beacon: Dictionary = controller.beacons[cell]
-		if str(beacon.get("kind", "")) == "ward_node":
-			continue
-		b_total += 1
-		if int(beacon.get("health", 0)) > 0:
-			b_alive += 1
-	canvas.draw_string(font, ap_label_pos, "遗迹宝箱 %d/%d" % [b_alive, b_total], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.GOLD_PALE if b_alive > 1 else P.WARN)
+	var tally := BattleLootService.chest_counts(controller)
+	var color := P.CYAN if guard and tally.x == tally.y else P.GOLD_PALE
+	if tally.x == 0: color = P.WARN if tally.y > 0 else P.TEXT_MUTED
+	canvas.draw_string(font, ap_label_pos, chest_label(tally, guard, controller.ledger.guarded_chest), HORIZONTAL_ALIGNMENT_LEFT, 168, 13, color)
+
+	if guard and tally.x > 0 and controller.phase != BattleController.BattlePhase.FINISHED and not fx_state.get("skill_inspected", false):
+		var text := "护宝  ·  保住至少一箱，胜利可选普通藏品。"
+		if tally.x == tally.y:
+			text = "护宝  ·  保住宝箱可选普通藏品。在任一宝箱上下左右一格结束回合或取胜，并全保，升至稀有。"
+			if controller.ledger.guarded_chest:
+				text = "驻守完成  ·  现在可以离开宝箱。保住全部宝箱，胜利后挑选稀有藏品。"
+			elif controller.phase == BattleController.BattlePhase.PLAYER and BattleLootService.beside_chest(controller):
+				text = "已在宝箱旁  ·  现在结束回合或取胜即可完成驻守。全保可选稀有藏品。"
+		canvas.draw_string(font, Vector2(332, 590), text, HORIZONTAL_ALIGNMENT_LEFT, 916, 14, color)
 
 	var pip_start := rect.position + Vector2(14.0, 74.0)
 	var total_ap: int = ap_bar_total(controller)

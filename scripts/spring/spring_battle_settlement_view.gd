@@ -9,7 +9,7 @@ const OverlayViewScript = preload("res://scripts/spring/spring_collectible_overl
 const CollectibleRulesScript = preload("res://scripts/spring/spring_run_collectible_rules.gd")
 
 const VIEW := Vector2(1280.0, 720.0)
-const RETURN_BUTTON := Rect2(1000.0, 632.0, 232.0, 54.0)
+const RETURN_BUTTON := Rect2(936.0, 576.0, 232.0, 54.0)
 const MAP_SCENE_PATH := "res://scenes/spring/spring_map.tscn"
 const LOBBY_SCENE_PATH := "res://scenes/lobby/lobby.tscn"
 
@@ -116,6 +116,7 @@ func _prepare_once() -> void:
 	record["phase"] = "prepared"
 	record["outcome"] = {
 		"message": str(outcome.get("message", "")),
+		"story": str(outcome.get("story", outcome.get("message", ""))),
 		"atelier_shards": int(outcome.get("atelier_shards", 0)),
 		"finished_run": bool(outcome.get("finished_run", false)),
 		"needs_revive": bool(outcome.get("needs_revive", false)),
@@ -203,10 +204,12 @@ func _change_scene(path: String) -> Error:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
+	if event is InputEventMouseMotion and run != null and not run.reward_choices.is_empty():
+		queue_redraw()
+	elif event is InputEventMouseButton:
 		if event.device == InputEvent.DEVICE_ID_EMULATION: return
 		var mouse := event as InputEventMouseButton
-		if mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
+		if mouse.pressed and not mouse.double_click and mouse.button_index == MOUSE_BUTTON_LEFT:
 			_handle_confirm(mouse.position)
 	elif event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
@@ -231,11 +234,19 @@ func _handle_confirm(point: Vector2) -> void:
 ## 「重试保存并返回」，留着成功文案等于把一次正常领奖画成失败。失败才需要原因。
 func _pick_reward(point: Vector2) -> void:
 	for index in range(run.reward_choices.size()):
-		if not OverlayViewScript.reward_card_rect(index).has_point(point):
+		if not OverlayViewScript.reward_card_rect(index, run.reward_choices.size()).has_point(point):
 			continue
 		var collectible_id: StringName = run.reward_choices[index]
 		var resolved: Dictionary = CollectibleRulesScript.resolve_reward_choice(run, collectible_id)
 		status_message = "" if bool(resolved.get("ok", false)) else str(resolved.get("message", ""))
+		if bool(resolved.get("ok", false)):
+			var receipt := str(outcome.get("receipt", ""))
+			var label := str(resolved.get("message", ""))
+			if SpringCollectibleCatalog.effect_of(collectible_id).get("kind", "") == "battle_rule":
+				label = "已获得「%s」  %s" % [SpringCollectibleCatalog.name_of(collectible_id), SpringCollectibleCatalog.desc_of(collectible_id)]
+			outcome["receipt"] = label if receipt.is_empty() else receipt + "\n" + label
+			if run.pending_battle_settlement.has("outcome"):
+				run.pending_battle_settlement.outcome["receipt"] = outcome.receipt
 		run.reward_choices.clear()
 		# 首领三选一会把灰烬车票的二选一挤进 pending，而首领胜利即 `finish_run`，
 		# 结算页就是本局最后一面——不在这里接着摆出候选，这份奖励永远轮不到。
@@ -264,41 +275,48 @@ func _draw() -> void:
 	var title := "战斗胜利" if won else "战斗失败"
 	draw_string(font, Vector2(120.0, 122.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color("#f0dfb8"))
 	var region_label := run.region_name() if run != null else RegionProgressionScript.display_name_for(SpringRunScript.DEFAULT_REGION)
+	if not str(outcome.get("source_region_id", "")).is_empty():
+		region_label = RegionProgressionScript.display_name_for(StringName(str(outcome.source_region_id)))
 	draw_string(font, Vector2(120.0, 148.0), "%s · 战后结算" % region_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#a9c1c7"))
 	if prepared:
-		draw_multiline_string(font, Vector2(124.0, 220.0), str(outcome.get("message", "")), HORIZONTAL_ALIGNMENT_LEFT, 980.0, 21, 4, Color("#e5e9e4"))
 		var shards := int(outcome.get("atelier_shards", 0))
-		draw_string(font, Vector2(124.0, 340.0), "工坊残晶  +%d" % shards, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#d9bd82"))
-		var result: Dictionary = record.get("result", {})
-		var loot: Array = result.get("loot", [])
+		var summary := "工坊残晶  +%d" % shards
+		var saved := int(battle_result.get("chests_saved", 0))
+		if won and saved > 0:
+			summary += "      保住 %d 个宝箱  ·  花钿 +%d" % [saved, saved * BridgeScript.CHEST_COINS]
+		draw_string(font, Vector2(124, 202), summary, HORIZONTAL_ALIGNMENT_LEFT, 1032, 21, Color("#d9bd82"))
+		WrappedText.draw(self, font, str(outcome.get("story", outcome.get("message", ""))), Vector2(124, 239), 1032, 17, Color("#e5e9e4"), 4)
+		var loot: Array = battle_result.get("loot", [])
 		var loot_names: Array[String] = []
 		for item in loot:
 			if item is Dictionary and not str(item.get("name", "")).is_empty():
 				loot_names.append(str(item.get("name", "")))
 		if not loot_names.is_empty():
-			draw_multiline_string(font, Vector2(124.0, 392.0), "战利品：" + "、".join(loot_names), HORIZONTAL_ALIGNMENT_LEFT, 980.0, 18, 3, Color("#bdcfd0"))
+			WrappedText.draw(self, font, "战利品  " + "、".join(loot_names), Vector2(124, 338), 1032, 16, Color("#bdcfd0"), 2)
+		if not str(outcome.get("receipt", "")).is_empty():
+			WrappedText.draw(self, font, str(outcome.receipt), Vector2(124, 384), 1032, 15, Color("#92dcb8"), 4)
 		if is_terminal_region_outcome(outcome):
-			draw_rect(Rect2(124.0, 454.0, 980.0, 76.0), Color("#263a40"), true)
-			draw_rect(Rect2(124.0, 454.0, 980.0, 76.0), Color("#d9bd82"), false, 1.5)
+			draw_rect(Rect2(124.0, 466.0, 980.0, 76.0), Color("#263a40"), true)
+			draw_rect(Rect2(124.0, 466.0, 980.0, 76.0), Color("#d9bd82"), false, 1.5)
 			# 标题必须和下面那句提示指同一个区域：写死"夏之境"的话，等到夏之境开放、
 			# 玩家在夏之境收尾时，标题会说夏之境、提示却说秋之境。
 			var next_label: String = str(outcome.get("region_transition", {}).get("next_region_name", ""))
 			if next_label.is_empty():
 				next_label = "下一地区"
-			draw_string(font, Vector2(148.0, 484.0), "下一地区：%s" % next_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color("#f0dfb8"))
-			draw_string(font, Vector2(148.0, 512.0), terminal_region_notice(outcome), HORIZONTAL_ALIGNMENT_LEFT, 900.0, 16, Color("#bdcfd0"))
+			draw_string(font, Vector2(148.0, 496.0), "下一地区：%s" % next_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color("#f0dfb8"))
+			draw_string(font, Vector2(148.0, 524.0), terminal_region_notice(outcome), HORIZONTAL_ALIGNMENT_LEFT, 900.0, 16, Color("#bdcfd0"))
 		if not run.reward_choices.is_empty():
 			# 首领的三选一只能在这里挑：打赢首领同时 `finish_run("cleared")`，结算页
 			# 的返回目标会是收尾演出而不是地图，地图上的选择界面永远轮不到。把卡片
 			# 直接画在结算页上，挑完才允许离开。
-			OverlayViewScript.draw_reward_choices(self)
+			OverlayViewScript.draw_reward_choices(self, get_local_mouse_position())
 			return
 	else:
 		draw_multiline_string(font, Vector2(124.0, 230.0), status_message, HORIZONTAL_ALIGNMENT_LEFT, 980.0, 20, 5, Color("#e5e9e4"))
 	if not status_message.is_empty() and prepared:
-		draw_multiline_string(font, Vector2(124.0, 555.0), status_message, HORIZONTAL_ALIGNMENT_LEFT, 820.0, 15, 2, Color("#d99a86"))
+		draw_multiline_string(font, Vector2(124.0, 574.0), status_message, HORIZONTAL_ALIGNMENT_LEFT, 780.0, 15, 2, Color("#d99a86"))
 	draw_rect(RETURN_BUTTON, Color("#8c7150"), true)
 	draw_rect(RETURN_BUTTON, Color("#d9bd82"), false, 2.0)
 	var button_label := return_button_label(outcome, run) if prepared and status_message.is_empty() else ("重试保存并返回" if prepared else "返回")
 	if prepared and run != null and status_message.is_empty() and not is_terminal_region_outcome(outcome) and SpringOutroScript.is_complete(run): button_label = "观看%s收尾" % run.region_name()
-	draw_string(font, Vector2(RETURN_BUTTON.position.x + 32.0, RETURN_BUTTON.position.y + 34.0), button_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#fff7e7"))
+	draw_string(font, RETURN_BUTTON.position + Vector2(0, 34), button_label, HORIZONTAL_ALIGNMENT_CENTER, RETURN_BUTTON.size.x, 20, Color("#fff7e7"))

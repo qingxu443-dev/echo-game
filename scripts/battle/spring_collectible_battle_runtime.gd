@@ -21,6 +21,7 @@ const RulesAdvanced = preload("res://scripts/battle/spring_collectible_rules_adv
 const RulesEndless = preload("res://scripts/battle/spring_collectible_rules_endless.gd")
 const SummerRuntime = preload("res://scripts/battle/summer_collectible_battle_runtime.gd")
 const AutumnRuntime = preload("res://scripts/battle/autumn_collectible_battle_runtime.gd")
+const TacticalSynergyScript = preload("res://scripts/battle/tactical_synergy.gd")
 
 
 static func preview_incoming_flat_reduction(battle, target, attacker, raw_amount: int, damage_type: String, crit_multiplier: float = 1.0) -> int:
@@ -312,6 +313,7 @@ static func _outgoing_extras(battle, attacker, target, action_id: String) -> Arr
 	var autumn_multiplier: float = AutumnRuntime.outgoing_damage_multiplier(battle, attacker, target, action_id)
 	if autumn_multiplier > 1.0:
 		extras.append({"extra": autumn_multiplier - 1.0, "cap": 0})
+	extras.append_array(TacticalSynergyScript.consumes_outgoing_extras(battle, attacker, target, action_id))
 	if Shared.owns(battle, &"col_burning_contract") and Shared._has_damage_over_time(battle, target.actor_id):
 		var cost_key: String = "burning_contract_turn:%d" % battle.turn_number
 		if int(battle.ledger.collectible_flags.get(cost_key, 0)) == 0:

@@ -3,6 +3,8 @@ extends RefCounted
 
 ## Actual battle scenes use a single deployed unit; reserve actors retain their
 ## own combat state but cannot block, receive damage, assist or be targeted.
+const TacticalSynergyScript = preload("res://scripts/battle/tactical_synergy.gd")
+
 static func setup(battle, roster: Array[String]) -> void:
 	battle.party_order.assign(roster)
 	var state = battle.run_state
@@ -60,7 +62,9 @@ static func activate(battle, actor_id: String, automatic: bool) -> void:
 			intent.retarget_actor(battle, actor_id)
 	for enemy in battle.actors.values():
 		if enemy.team == "enemy" and enemy.lock_target_id == previous: enemy.lock_target_id = actor_id
-	if not automatic: battle.ledger.manual_switch_used = true
+	if not automatic:
+		battle.ledger.manual_switch_used = true
+		TacticalSynergyScript.on_manual_switch(battle, incoming)
 	battle._emit_event("party_switched", actor_id, previous, "automatic=%s" % str(automatic), {"automatic": automatic})
 
 

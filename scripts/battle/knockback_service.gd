@@ -3,6 +3,7 @@ extends RefCounted
 
 const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
+const HazardFieldScript = preload("res://scripts/battle/hazard_field.gd")
 
 static func apply(battle, caster, target, direction: Vector2i, collision_damage: int, collision_events: bool = true) -> int:
 	if direction == Vector2i.ZERO or target.movement_locked():
@@ -67,6 +68,8 @@ static func apply(battle, caster, target, direction: Vector2i, collision_damage:
 	battle.interrupt_enemy_charge(target.actor_id, "knockback")
 	shift_intents(battle, target.actor_id, step)
 	battle._emit_event("actor_moved", target.actor_id, caster.actor_id, "knockback dest=%s" % str(dest))
+	if target.team == "enemy" and battle.hazards.has(dest):
+		kills += HazardFieldScript.trigger_enemy_knockback(battle, target, caster)
 	return kills
 
 

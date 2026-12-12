@@ -114,6 +114,9 @@ project.godot → scenes/menu/main_menu.tscn → scenes/lobby/lobby.tscn
 | `mushroom_boss_runtime.gd` | 天才少蘑专属阶段状态机：五株孢子、侵蚀/治疗/防御成长、属性转化与技能循环 | 遭遇局内状态；五株孢子每株只结算一次；最大生命按战斗开始快照计算并在战斗结束恢复 |
 | `mushroom_boss_resolver.gd` | 孢子召唤/侵蚀与 Boss 三种最终阶段技能执行 | 只消费 IntentPlanner 生成的锁定快照；所有伤害仍经 DamagePipeline |
 | `summer_enemy_resolver.gd` | 夏之境专属敌人动作执行 | 处理夏季专属护盾等区域动作；通过 Intent 快照校验来源与状态 |
+| `autumn_enemy_skills.gd` | 秋之境普通、精英与首领专属技几何与意图构造 | 独立于春/夏模块，由 `EliteSkills.executors()` 统一路由 |
+| `autumn_enemy_resolver.gd` | 秋之境护盾动作与首领三阶段结算 | 阶段状态存于 `BattleLedger.collectible_flags`，兼容暂停/恢复 |
+| `autumn_collectible_battle_runtime.gd` | 秋之境 9 件区域限定藏品的战斗运行时 | 由 `spring_collectible_battle_runtime.gd` 统一分派，账本驱动防重放 |
 | `summon_service.gd` | 猎人通灵 | 大型目标周围按实际 footprint 找合法召唤格 |
 | `battle_loot_service.gd` | 敌方夺箱属性、装备死亡掉落、移动拾取和胜利收集 | 不持有静态状态；控制器保留原接口、事件与对象表；结界节点不作为宝箱奖励 |
 | `knockback_service.gd` | 两技能入口共用的位移、碰撞伤害、预告平移与可打断蓄势 | 兼容既有碰撞事件开关差异；固定型大型 Boss 免疫位移，伤害仍经 DamagePipeline |

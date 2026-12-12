@@ -239,11 +239,24 @@ func _test_the_handoff_checks_the_next_stops_own_scene() -> void:
 	)
 	var transition: Dictionary = outcome.get("region_transition", {})
 	_check(String(transition.get("next_region", "")) == "autumn", "summer's configured next region remains autumn")
-	_check(str(transition.get("status", "")) == "content_unavailable", "this release stops before entering autumn")
-	_check(not bool(transition.get("can_enter", true)), "autumn is not enterable from the summer boss clear")
-	_check(bool(outcome.get("finished_run", false)) and run.finished, "the summer boss closes the current run")
-	_check(String(run.region_id) == "summer", "the run remains in summer for its final settlement")
-	_check(str(outcome.get("message", "")).contains("秋之境暂未开放"), "the player is told autumn is not open")
+	_check(str(transition.get("status", "")) == "available" and bool(transition.get("can_enter", false)),
+		"defeating the summer boss opens the handoff into autumn")
+	_check(not bool(outcome.get("finished_run", true)) and not run.finished, "the summer boss continues the run into autumn")
+	_check(String(run.region_id) == "autumn", "the run advances to autumn in the same expedition")
+
+	var autumn_boss: SpringPlace = run.map.boss()
+	var autumn_outcome: Dictionary = BridgeScript.settle_result(
+		run, _victory(run, autumn_boss, BridgeScript.KIND_BOSS),
+		[&"spring", &"summer", &"autumn", &"winter"], RegionScript.next_scene_available(&"autumn")
+	)
+	var autumn_transition: Dictionary = autumn_outcome.get("region_transition", {})
+	_check(String(autumn_transition.get("next_region", "")) == "winter", "autumn's configured next region remains winter")
+	_check(str(autumn_transition.get("status", "")) == "content_unavailable", "this release stops before entering winter")
+	_check(not bool(autumn_transition.get("can_enter", true)), "winter is not enterable from the autumn boss clear")
+	_check(bool(autumn_outcome.get("finished_run", false)) and run.finished and run.finish_reason == "autumn_cleared",
+		"the autumn boss closes the current run with autumn_cleared")
+	_check(String(run.region_id) == "autumn", "the run remains in autumn for its final settlement")
+	_check(str(autumn_outcome.get("message", "")).contains("冬之境暂未开放"), "the player is told winter is not open")
 
 ## 冬季尽头是终章。它不是一张地图，而是一个收尾状态：四味齐了就以 "finale"
 ## 收局，不齐则照常收尾并说清差什么。

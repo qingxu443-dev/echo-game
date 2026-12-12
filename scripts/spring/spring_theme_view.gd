@@ -151,6 +151,9 @@ func filtered_enemies() -> Array[Dictionary]:
 		if enemy_filter == "夏之境":
 			if str(entry.get("realm", "spring")) == "summer":
 				result.append(entry)
+		elif enemy_filter == "秋之境":
+			if str(entry.get("realm", "spring")) == "autumn":
+				result.append(entry)
 		elif str(entry.get("realm", "spring")) == "spring" and str(entry.group) == enemy_filter:
 			result.append(entry)
 	_enemies_cache[enemy_filter] = result
@@ -228,10 +231,10 @@ func filter_tabs() -> Array[String]:
 	return tabs
 
 
-## 藏品按稀有度分五栏（全部 + 四档），敌人仍是三栏，所以两套宽度。
+## 藏品按稀有度分五栏（全部 + 四档），敌人为五栏（春三档 + 夏之境 + 秋之境）。
 func _category_rect(index: int, enemy: bool = false) -> Rect2:
 	if enemy:
-		return _r(728 + float(index) * 120.0, 142, 112, 34)
+		return _r(728 + float(index) * 100.0, 142, 92, 34)
 	return _r(838 + float(index) * 84.0, 142, 80, 34)
 
 
@@ -370,7 +373,7 @@ func _handle_click(point: Vector2) -> void:
 			queue_redraw()
 		return
 	var enemy_page := page == PAGE_ENEMIES
-	var tabs: Array = ["普通", "精英", "首领", "夏之境"] if enemy_page else filter_tabs()
+	var tabs: Array = ["普通", "精英", "首领", "夏之境", "秋之境"] if enemy_page else filter_tabs()
 	for i in range(tabs.size()):
 		if _category_rect(i, enemy_page).has_point(point):
 			if enemy_page: enemy_filter = tabs[i]
@@ -511,10 +514,11 @@ func _draw_collectibles(font: Font, sx: float, sy: float) -> void:
 func _draw_enemies(font: Font, sx: float, sy: float) -> void:
 	_draw_text(font, "BESTIARY  /  SPRING & SUMMER REALMS", 58, 124, 11, Color("#c58e9b"), 600)
 	_draw_text(font, "敌人图鉴", 58, 160, 28, Color("#fff0e7"), 500)
-	_draw_text(font, "资料读取当前敌人档案与技能目录；夏之境精英与首领已加入图鉴。", 58, 184, 11, Color("#bcaab2"), 650)
-	for i in range(4):
+	_draw_text(font, "资料读取当前敌人档案与技能目录；夏之境与秋之境精英、首领均已加入图鉴。", 58, 184, 11, Color("#bcaab2"), 650)
+	var enemy_tabs := ["普通", "精英", "首领", "夏之境", "秋之境"]
+	for i in range(enemy_tabs.size()):
 		var rect := _category_rect(i, true)
-		_draw_button(font, rect, ["普通", "精英", "首领", "夏之境"][i], enemy_filter == ["普通", "精英", "首领", "夏之境"][i], sx, sy, 11)
+		_draw_button(font, rect, enemy_tabs[i], enemy_filter == enemy_tabs[i], sx, sy, 11)
 	var entries := filtered_enemies()
 	_draw_panel(_r(54, 188, 432, 390), Color("#211923"), Color("#875a68"))
 	_draw_panel(_r(508, 188, 716, 390), Color("#211923"), Color("#875a68"))
@@ -545,7 +549,9 @@ func _draw_enemies(font: Font, sx: float, sy: float) -> void:
 		var icon := TextureCache.get_illustration("res://assets/actors/portraits/%s" % definition.archetype_id)
 		if icon != null: draw_texture_rect(icon, _r(1094, 208, 96, 96), false)
 		_draw_text(font, definition.display_name_zh, 552, 204, 25, Color("#fff0e7"), 500)
-		_draw_text(font, ("夏之境" if str(entry.get("realm", "spring")) == "summer" else "春之境") + " · " + str(entry.group) + " · " + JourneyArchive.source_label(discovery), 554, 232, 11, Color("#d8a0ab"), 540)
+		var realm_key: String = str(entry.get("realm", "spring"))
+		var realm_label: String = "秋之境" if realm_key == "autumn" else ("夏之境" if realm_key == "summer" else "春之境")
+		_draw_text(font, realm_label + " · " + str(entry.group) + " · " + JourneyArchive.source_label(discovery), 554, 232, 11, Color("#d8a0ab"), 540)
 		_draw_text(font, "生命  %d      攻击  %d      物理防御  %d      魔法抗性  %d" % [definition.health, definition.attack, definition.defense, definition.magic_resistance], 554, 276, 13, Color("#f0dfe1"), 520)
 		_draw_text(font, "行动与招式", 554, 326, 12, Color("#e4b8bf"), 620)
 		var actions: Array[String] = []

@@ -62,3 +62,28 @@ static func add_with_collectible_effect(run, kind: String, amount: int) -> bool:
 			run.collectible_state[key] = true
 			SpringVitality.heal_team_fraction_capped(run, 0.04, 90)
 	return true
+
+
+## 四时花露被动祈福：携带对应季节花露进入战斗时，按季节赋予全队轻量基础属性加成。
+static func battle_bonuses(dew: Dictionary) -> Dictionary:
+	var bonuses := {"hp_pct": 0.0, "atk_pct": 0.0, "def_pct": 0.0, "mres_pct": 0.0}
+	if int(dew.get("spring", 0)) > 0:
+		bonuses["hp_pct"] = 0.05
+	if int(dew.get("summer", 0)) > 0:
+		bonuses["atk_pct"] = 0.05
+	if int(dew.get("autumn", 0)) > 0:
+		bonuses["def_pct"] = 0.08
+	if int(dew.get("winter", 0)) > 0:
+		bonuses["mres_pct"] = 0.10
+	return bonuses
+
+
+static func blessing_summary(run) -> String:
+	if run == null:
+		return ""
+	var parts: Array[String] = []
+	if int(run.dew.get("spring", 0)) > 0: parts.append("春露(生命+5%)")
+	if int(run.dew.get("summer", 0)) > 0: parts.append("夏辉(攻击+5%)")
+	if int(run.dew.get("autumn", 0)) > 0: parts.append("秋实(防御+8%)")
+	if int(run.dew.get("winter", 0)) > 0: parts.append("冬霜(魔抗+10%)")
+	return " · ".join(PackedStringArray(parts))

@@ -119,6 +119,7 @@ func _prepare_once() -> void:
 		"message": str(outcome.get("message", "")),
 		"story": str(outcome.get("story", outcome.get("message", ""))),
 		"atelier_shards": int(outcome.get("atelier_shards", 0)),
+		"run_summary": str(outcome.get("run_summary", "")),
 		"finished_run": bool(outcome.get("finished_run", false)),
 		"needs_revive": bool(outcome.get("needs_revive", false)),
 		"region_transition": transition.duplicate(true),
@@ -290,6 +291,8 @@ func _draw() -> void:
 			summary += "      保住 %d 个宝箱  ·  花钿 +%d" % [saved, saved * BridgeScript.CHEST_COINS]
 		draw_string(font, Vector2(124, 202), summary, HORIZONTAL_ALIGNMENT_LEFT, 1032, 21, Color("#d9bd82"))
 		WrappedText.draw(self, font, str(outcome.get("story", outcome.get("message", ""))), Vector2(124, 239), 1032, 17, Color("#e5e9e4"), 4)
+		if not won and not str(outcome.get("run_summary", "")).is_empty():
+			draw_string(font, Vector2(124, 336), str(outcome.get("run_summary", "")), HORIZONTAL_ALIGNMENT_LEFT, 1032, 16, Color("#bdcfd0"))
 		var loot: Array = battle_result.get("loot", [])
 		var loot_names: Array[String] = []
 		for item in loot:

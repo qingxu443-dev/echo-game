@@ -65,7 +65,7 @@ const ENTRIES := {
 			"max_triggers": 1, "trigger_scope": "per_layer", "recursive": false},
 	},
 	"col_hungry_blade": {
-		"name": "饥饿之刃", "desc": "队伍攻击伤害 +12%；每次击杀后击杀者损失最大生命 3%（按基础最大生命计，基准 63），单次扣血上限 80；每场战斗最多结算 3 次，每个 action_id 最多扣 1 次，不能致死。多目标同一动作击杀仍只支付一次。", "rarity": RARITY_RARE,
+		"name": "饥饿之刃", "desc": "全队攻击伤害 +12%。击杀者损失自身最大生命的 3%，最多 80 点，至少保留 1 点生命。同回合同一招只扣一次，每场最多扣 3 次。", "rarity": RARITY_RARE,
 		"pool": "any", "type": "passive", "branch": "advanced",
 		"effect": {"kind": "battle_rule", "rule": "hungry_blade"},
 		"interaction": {"triggers": ["actor_defeated"], "emits": ["collectible_effect_resolved"],
@@ -289,7 +289,7 @@ const ENTRIES := {
 			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false},
 	},
 	"col_scales_of_worlds": {
-		"name": "诸界刻度", "desc": "队伍分别完成有效攻击、成功控制、有效治疗、获得护盾四类事件后，全队伤害+18%、受到伤害-12%，持续2个玩家回合；四类须来自不同action_id；每场1次。", "rarity": RARITY_LEGENDARY,
+		"name": "诸界刻度", "desc": "用不同招式分别完成有效攻击、成功控制、有效治疗和获得护盾后，全队伤害 +18%，受到伤害 -12%，持续 2 个我方回合。每场 1 次。", "rarity": RARITY_LEGENDARY,
 		"pool": "any", "type": "passive", "branch": "advanced",
 		"effect": {"kind": "battle_rule", "rule": "scales_of_worlds"},
 		"interaction": {"triggers": ["damage_applied","status_applied","healing_applied"], "emits": ["collectible_effect_resolved"],

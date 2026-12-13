@@ -506,36 +506,7 @@ func _close_event() -> void:
 	flow.close_event(self)
 
 func _handle_shop_tap(point: Vector2) -> void:
-	var hit: Dictionary = ShopViewScript.hit(point, run.shop, run, shop_tab, shop_sell_page)
-	match str(hit["action"]):
-		ShopViewScript.ACTION_CLOSE:
-			_close_shop()
-		ShopViewScript.ACTION_TAB:
-			shop_tab = int(hit["index"])
-			shop_message = ""
-		ShopViewScript.ACTION_BUY:
-			var bought: Dictionary = run.shop.buy(int(hit["index"]), run)
-			shop_message = str(bought.get("message", ""))
-			if run.pending_hidden_reveal: run.pending_hidden_reveal = false; _reveal_hidden_place()
-			_save()
-		ShopViewScript.ACTION_SELL:
-			var sold: Dictionary = run.shop.sell(run, int(hit["index"]))
-			shop_message = str(sold.get("message", ""))
-			_save()
-		ShopViewScript.ACTION_REFRESH:
-			var refreshed: Dictionary = run.shop.refresh(run)
-			shop_message = str(refreshed.get("message", ""))
-			_save()
-		ShopViewScript.ACTION_SERVICE:
-			var served: Dictionary = run.shop.use_service(SpringShop.SERVICE_REFORGE if int(hit.get("index", 0)) == 1 else SpringShop.SERVICE_REST, run)
-			shop_message = str(served.get("message", ""))
-			_save()
-		ShopViewScript.ACTION_PAGE_PREV:
-			shop_sell_page = maxi(0, shop_sell_page - 1)
-		ShopViewScript.ACTION_PAGE_NEXT:
-			shop_sell_page += 1
-		_:
-			pass
+	flow.handle_shop_tap(self, point)
 
 ## §7.2: the shop keeps its stock between visits, so leaving only drops the
 ## pending price effect and the overlay.

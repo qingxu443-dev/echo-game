@@ -10,6 +10,7 @@ const EventCatalogScript = preload("res://scripts/spring/spring_event_catalog.gd
 const EncounterCatalogScript = preload("res://scripts/spring/spring_encounter_catalog.gd")
 const RouteOverlayScript = preload("res://scripts/spring/spring_route_overlay.gd")
 const CollectibleRulesScript = preload("res://scripts/spring/spring_run_collectible_rules.gd")
+const ShopViewScript = preload("res://scripts/spring/spring_shop_view.gd")
 
 static func should_start_fresh_run(requested_mode: String, restored_run, has_battle_result: bool = false) -> bool:
 	if has_battle_result:
@@ -436,6 +437,45 @@ func handle_revive_tap(view, point: Vector2) -> void:
 		view.run.revive_prompt = false
 		view.run.finish_run("defeat")
 		view._save()
+
+
+func handle_shop_tap(view, point: Vector2) -> void:
+	var run = view.run
+	var hit := ShopViewScript.hit(point, run.shop, run, view.shop_tab, view.shop_sell_page)
+	var index := int(hit.get("index", -1))
+	var result: Dictionary
+	match str(hit.action):
+		ShopViewScript.ACTION_CLOSE:
+			view._close_shop()
+			return
+		ShopViewScript.ACTION_TAB:
+			view.shop_tab = index
+			view.shop_message = ""
+			return
+		ShopViewScript.ACTION_PAGE_PREV:
+			view.shop_sell_page = maxi(0, view.shop_sell_page - 1)
+			return
+		ShopViewScript.ACTION_PAGE_NEXT:
+			view.shop_sell_page += 1
+			return
+		ShopViewScript.ACTION_BUY:
+			result = run.shop.buy(index, run)
+		ShopViewScript.ACTION_SELL:
+			result = run.shop.sell(run, index)
+		ShopViewScript.ACTION_REFRESH:
+			result = run.shop.refresh(run)
+		ShopViewScript.ACTION_SERVICE:
+			if index == 0:
+				result = run.shop.use_service(SpringShop.SERVICE_REST, run)
+			else:
+				result = run.shop.use_service(SpringShop.SERVICE_REFORGE, run, index - 1, hit.pair)
+		_:
+			return
+	view.shop_message = str(result.get("message", ""))
+	if result.get("ok", false) and run.pending_hidden_reveal:
+		run.pending_hidden_reveal = false
+		view._reveal_hidden_place()
+	view._save()
 
 
 func open_shop(view) -> void:

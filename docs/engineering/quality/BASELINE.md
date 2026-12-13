@@ -12,7 +12,7 @@
 | 引擎 | Godot 4.7.2 Standard |
 | 平台 | Windows 10/11 x86_64 |
 | 测试套件 | 106 |
-| 断言总数 | 20810 |
+| 断言总数 | 20907 |
 | 覆盖下限 | `tests/framework/baseline.json`（套件数 / 断言数） |
 | 失败数 | 0（本地全量；双端 CI 以实施 PR 为准） |
 | 导入错误 | 0 |
@@ -41,8 +41,8 @@
 | `test_boss_pause.gd` | 107 | 菌王与孢子、归根及逆阳七种专属行动的真实预告、来源校验、暂停落盘、恢复场景、单次结算和特效位置 |
 | `test_build_skip_and_overview.gd` | 19 | 奖励三选一跳过换资源、灰烬车票不可跳过保护、本局五维构筑总览切页与多选一流派连携定向抽取 |
 | `test_character_framework.gd` | 188 | 角色框架、誓刃（含击退）、樱与行动归属（§15 / §19-24），含回锋击杀的剑意对照 |
-| `test_chest_guard.gd` | 212 | 三季护宝站位、真实宝箱计数、同档连携候选与收益预览、选牌与保底、结算与读档、防重领、鼠标和触屏命中 |
-| `test_collectible_synergy_and_reforge.gd` | 28 | 藏品六大流派连携阈值、4 件连携藏品战斗规则（含换人返 AP 上限防净赚）、行商重铸原子交易与累计贡献汇总 |
+| `test_chest_guard.gd` | 252 | 五区域护宝站位、真实宝箱计数、同档连携候选与收益预览、选牌与保底、结算与读档、防重领、鼠标和触屏命中 |
+| `test_collectible_synergy_and_reforge.gd` | 85 | 六大流派连携阈值与战斗规则、换人返 AP 上限、跨区域重铸三选一、实际扣费与即时交付、连携得失、贡献汇总和读档防重领 |
 | `test_communications_terminal.gd` | 82 | 通讯终端邮件、未读/待领奖、奖励领取和持久重放 |
 | `test_conventions.gd` | 268 | 执行器/敌档 action/战利品 kind/商店 id 约定、文档共享数字自动收敛 |
 | `test_coordination_boundaries.gd` | 33 | 协调故障/事件保持、模式奖励与旧档幂等、输入与载荷、技能说明单源 |
@@ -127,7 +127,7 @@
 | `test_winter_enemies_and_skills.gd` | 74 | 冬之境 Phase 1：4 种普通敌人、4 项招牌技、`ice_shard` 冰棱击退碎冰破防与冬凛律护盾蓄锋、`W001`–`W009` 遭遇池 |
 | `test_winter_events_and_collectibles.gd` | 1269 | 冬之境 Phase 2：10 条事件、双保底分层落位、跨区因果链、9 件冬境区域限定藏品与战斗运行时 |
 | `test_wrapped_text.gd` | 9 | 共享文字换行与宽度限制 |
-| **合计** | 20810 | 本次验证快照，后续以运行输出为准 |
+| **合计** | 20907 | 本次验证快照，后续以运行输出为准 |
 
 ## 持续集成
 

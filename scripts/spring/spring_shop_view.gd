@@ -73,7 +73,7 @@ static func draw(canvas: CanvasItem, shop, run, tab: int, sell_page: int, messag
 	canvas.draw_rect(PANEL, P.GOLD, false, 2.0)
 
 	canvas.draw_string(font, TITLE_POS, "春日行商", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, P.GOLD_PALE)
-	canvas.draw_string(font, Vector2(560.0, 118.0), "花钿 %d   补给 %d   残页 %d" % [run.coins, run.supplies, run.memory_pages], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, P.GOLD_LIGHT)
+	canvas.draw_string(font, Vector2(400.0, 116.0), "花钿 %d   补给 %d   残页 %d" % [run.coins, run.supplies, run.memory_pages], HORIZONTAL_ALIGNMENT_LEFT, 594, 16, P.GOLD_LIGHT)
 	if shop != null and not is_equal_approx(shop.price_multiplier, 1.0):
 		var tag: String = "行情：%d%%" % int(round(shop.price_multiplier * 100.0))
 		# 价格是被事件改的，只报倍数等于让玩家猜。理由最多列两条，再多就挤。
@@ -83,7 +83,7 @@ static func draw(canvas: CanvasItem, shop, run, tab: int, sell_page: int, messag
 				reasons.append(str(note))
 		if not reasons.is_empty():
 			tag += "（" + "、".join(PackedStringArray(reasons)) + "）"
-		canvas.draw_string(font, Vector2(820.0, 118.0), tag, HORIZONTAL_ALIGNMENT_LEFT, 430.0, 14, P.CYAN)
+		WrappedText.draw(canvas, font, tag, Vector2(640, 146), 464, 14, P.CYAN, 2)
 
 	canvas.draw_rect(CLOSE_BTN, P.BUTTON_BG, true)
 	canvas.draw_rect(CLOSE_BTN, P.BUTTON_BORDER, false, 1.4)
@@ -105,7 +105,10 @@ static func draw(canvas: CanvasItem, shop, run, tab: int, sell_page: int, messag
 			_draw_service(canvas, font, shop, run)
 
 	if not message.is_empty():
-		canvas.draw_string(font, Vector2(176.0, MESSAGE_Y), message, HORIZONTAL_ALIGNMENT_LEFT, 928.0, 15, P.TEXT_BODY)
+		if tab == TAB_BUY:
+			WrappedText.draw(canvas, font, message, Vector2(440, MESSAGE_Y), 664, 14, P.TEXT_BODY, 4)
+		else:
+			WrappedText.draw(canvas, font, message, Vector2(ROW_LEFT, MESSAGE_Y), ROW_WIDTH, 15, P.TEXT_BODY, 1 if tab == TAB_SELL else 2)
 
 
 static func _draw_buy(canvas: CanvasItem, font: Font, shop, run) -> void:
@@ -124,8 +127,11 @@ static func _draw_buy(canvas: CanvasItem, font: Font, shop, run) -> void:
 		canvas.draw_rect(rect, P.PANEL if remaining > 0 else P.PANEL_DISABLED, true)
 		canvas.draw_rect(rect, P.PANEL_BORDER if remaining > 0 else P.PANEL_BORDER_DISABLED, false, 1.2)
 		ItemArtView.draw(canvas, str(entry.get("id", "")), Rect2(rect.position + Vector2(16, 12), Vector2(44, 44)), Color.WHITE if remaining > 0 else Color(1, 1, 1, 0.35))
-		canvas.draw_string(font, rect.position + Vector2(72.0, 26.0), str(entry.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, 566.0, 17, P.TEXT if remaining > 0 else P.TEXT_DISABLED)
-		canvas.draw_string(font, rect.position + Vector2(72.0, 48.0), str(entry.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 566.0, 12, P.TEXT_MUTED)
+		if entry.get("category", "") == ShopScript.CATEGORY_COLLECTIBLE:
+			_draw_collectible(canvas, font, rect, entry, run, remaining > 0)
+		else:
+			canvas.draw_string(font, rect.position + Vector2(72.0, 26.0), str(entry.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, 566.0, 17, P.TEXT if remaining > 0 else P.TEXT_DISABLED)
+			canvas.draw_string(font, rect.position + Vector2(72.0, 48.0), str(entry.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 566.0, 12, P.TEXT_MUTED)
 		var price_label: String = "%d 花钿" % price
 		if remaining <= 0:
 			price_label = "已售完"
@@ -138,6 +144,38 @@ static func _draw_buy(canvas: CanvasItem, font: Font, shop, run) -> void:
 			canvas.draw_string(font, buy_rect.position + Vector2(36.0, 23.0), "买入", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.BUTTON_TEXT if affordable else P.TEXT_DISABLED)
 
 	_draw_button(canvas, font, REFRESH_BTN, "刷新货架（%d 残页）" % shop.refresh_cost(), shop.can_refresh(run))
+
+
+static func _draw_collectible(canvas: CanvasItem, font: Font, rect: Rect2, entry: Dictionary, run, available: bool) -> void:
+	var id := StringName(str(entry.get("id", "")))
+	var at := rect.position + Vector2(72, 19)
+	canvas.draw_string(font, at, str(entry.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, 180, 16, P.TEXT if available else P.TEXT_DISABLED)
+	if available:
+		var preview := CollectibleSynergyCatalog.reward_preview(run.collectibles, id)
+		var tag: String = preview.tag
+		var color := P.CYAN if preview.active else P.GOLD_PALE
+		if run.has_collectible(id):
+			tag = "已拥有"
+		elif not SpringReforge.deliverable(run, &"", id):
+			var warning := "即时效果受限"
+			if SpringCollectibleCatalog.effect_of(id).get("kind") == "pages":
+				warning = "只能带走 %d 页" % maxi(0, run.effective_page_cap() - run.memory_pages)
+			tag = warning + "  " + tag
+			color = P.GOLD_LIGHT
+		elif preview.active:
+			tag += "  " + preview.bonus
+		canvas.draw_string(font, at + Vector2(180, 0), tag, HORIZONTAL_ALIGNMENT_LEFT, 414, 12, color)
+	_item_lines(canvas, font, str(entry.get("desc", "")), at + Vector2(0, 16), 596, 2, P.TEXT_MUTED)
+
+
+static func _item_lines(canvas: CanvasItem, font: Font, text: String, at: Vector2, width: int, limit: int, color: Color) -> void:
+	for size_px in [12, 11]:
+		var rows := WrappedText.value_lines(font, text, width, size_px)
+		if rows.size() > limit: continue
+		for i in rows.size():
+			canvas.draw_string(font, at + Vector2(0, i * 16), rows[i], HORIZONTAL_ALIGNMENT_LEFT, width, size_px, color)
+		return
+	WrappedText.draw(canvas, font, text, at, width, 11, color, limit)
 
 
 static func _draw_sell(canvas: CanvasItem, font: Font, run, page: int) -> void:
@@ -182,12 +220,71 @@ static func service_note(shop, run) -> String:
 	return "生命 %d / %d" % [run.hero_health, run.effective_max_health()]
 
 
-static func reforge_note(shop, run) -> String:
-	if shop != null and shop.services_done.has(ShopScript.SERVICE_REFORGE):
-		return "这次已经重铸过了。"
-	if run == null or run.collectibles.is_empty():
-		return "还没有可重铸的藏品。"
-	return "随机替换一件非专属藏品（优先升阶）"
+static func reforge_button(index: int) -> Rect2:
+	return Rect2(row_action_rect(1).position + Vector2(0, 96 * index), row_action_rect(1).size)
+
+
+static func _draw_forged_item(canvas: CanvasItem, font: Font, receipt: Dictionary) -> void:
+	var card := Rect2(ROW_LEFT, row_rect(1).position.y + 24, ROW_WIDTH, 218)
+	var at := card.position + Vector2(192, 0)
+	var name := SpringCollectibleCatalog.name_of(receipt.new)
+	var old_name := SpringCollectibleCatalog.name_of(receipt.old)
+	var rarity := SpringCollectibleCatalog.rarity_of(receipt.new)
+	canvas.draw_rect(card, P.PANEL, true)
+	canvas.draw_rect(card, P.GOLD_LIGHT, false, 1.5)
+	var frame := Rect2(card.position + Vector2(26, 41), Vector2(136, 136))
+	canvas.draw_rect(frame, P.OVERLAY_BG, true)
+	canvas.draw_rect(frame, P.PANEL_BORDER, false, 1.5)
+	ItemArtView.draw(canvas, String(receipt.new), frame.grow(-6))
+	canvas.draw_string(font, at + Vector2(0, 40), "重铸完成    %s  ·  %s" % [name, rarity], HORIZONTAL_ALIGNMENT_LEFT, 710, 23, P.GOLD_PALE)
+	canvas.draw_string(font, at + Vector2(0, 70), "交出「%s」   花费 %d 花钿" % [old_name, receipt.price], HORIZONTAL_ALIGNMENT_LEFT, 710, 15, P.TEXT_MUTED)
+	WrappedText.draw(canvas, font, SpringCollectibleCatalog.desc_of(receipt.new), at + Vector2(0, 103), 710, 14, P.TEXT, 3)
+	if not receipt.change.is_empty():
+		canvas.draw_string(font, at + Vector2(0, 171), "连携变化    " + receipt.change, HORIZONTAL_ALIGNMENT_LEFT, 710, 16, Color("#ffab86") if receipt.loss else P.CYAN)
+		canvas.draw_string(font, at + Vector2(0, 195), receipt.bonus, HORIZONTAL_ALIGNMENT_LEFT, 710, 14, P.GOLD_LIGHT)
+
+
+static func _draw_reforge(canvas: CanvasItem, font: Font, shop, run) -> void:
+	var pairs: Array[Dictionary] = shop.reforge_offers(run)
+	if pairs.is_empty():
+		if shop.services_done.has(ShopScript.SERVICE_REFORGE) and not shop.last_reforge.is_empty():
+			_draw_forged_item(canvas, font, shop.last_reforge)
+			return
+		var note := "没有可完整交付的方案，请检查藏品与容量。"
+		if shop.services_done.has(ShopScript.SERVICE_REFORGE):
+			note = "本店重铸已完成。"
+		elif run.collectibles.is_empty():
+			note = "还没有可重铸的藏品。"
+		canvas.draw_string(font, row_rect(1).position + Vector2(18, 33), note, HORIZONTAL_ALIGNMENT_LEFT, 790, 15, P.TEXT_MUTED)
+		return
+	var cost: int = shop.service_price_for(ShopScript.SERVICE_REFORGE, run)
+	var can_pay: bool = run.coins >= cost
+	for index in pairs.size():
+		var pair := pairs[index]
+		var pos := row_rect(1).position + Vector2(0, 96 * index)
+		var card := Rect2(pos, Vector2(ROW_WIDTH, 90))
+		canvas.draw_rect(card, P.PANEL if can_pay else P.PANEL_DISABLED, true)
+		canvas.draw_rect(card, P.PANEL_BORDER, false, 1.2)
+		ItemArtView.draw(canvas, String(pair.new), Rect2(pos + Vector2(13, 15), Vector2(58, 58)))
+		var title := "交出「%s」  →  获得「%s」  ·  %s" % [
+			SpringCollectibleCatalog.name_of(pair.old), SpringCollectibleCatalog.name_of(pair.new), SpringCollectibleCatalog.rarity_of(pair.new)]
+		canvas.draw_string(font, pos + Vector2(84, 23), title, HORIZONTAL_ALIGNMENT_LEFT, 686, 16, P.GOLD_LIGHT)
+		var change: String = pair.change
+		if not change.is_empty(): change = "连携  " + change + "   " + pair.bonus
+		if SpringCollectibleCatalog.is_stat(pair.old):
+			change += "  失去加成  " + SpringCollectibleCatalog.desc_of(pair.old)
+		if not change.is_empty():
+			var tint := Color("#ffab86") if pair.loss or pair.change.is_empty() else P.CYAN
+			canvas.draw_string(font, pos + Vector2(84, 44), change.strip_edges(), HORIZONTAL_ALIGNMENT_LEFT, 686, 13, tint)
+		var desc := SpringCollectibleCatalog.desc_of(pair.new)
+		var y := 45 if change.is_empty() else 63
+		_item_lines(canvas, font, desc, pos + Vector2(84, y), 685, 3 if change.is_empty() else 2, P.TEXT_BODY)
+		var btn := reforge_button(index)
+		canvas.draw_rect(btn, P.BUTTON_BG if can_pay else P.BUTTON_BG_DISABLED, true)
+		canvas.draw_rect(btn, P.BUTTON_BORDER if can_pay else P.PANEL_BORDER, false, 1.3)
+		canvas.draw_string(font, btn.position + Vector2(0, 23), "重铸", HORIZONTAL_ALIGNMENT_CENTER, btn.size.x, 15, P.BUTTON_TEXT if can_pay else P.TEXT_DISABLED)
+		canvas.draw_string(font, pos + Vector2(776, 71), "%d 花钿" % cost, HORIZONTAL_ALIGNMENT_CENTER, 156, 14, P.GOLD_PALE if can_pay else P.TEXT_DISABLED)
+	canvas.draw_string(font, Vector2(ROW_LEFT, FOOTER_Y + 25), "每家店可重铸一次。交出藏品后，其持续效果与连携计数移除，已获得的即时收益保留。", HORIZONTAL_ALIGNMENT_LEFT, ROW_WIDTH, 14, P.TEXT_MUTED)
 
 
 static func _draw_service(canvas: CanvasItem, font: Font, shop, run) -> void:
@@ -206,16 +303,7 @@ static func _draw_service(canvas: CanvasItem, font: Font, shop, run) -> void:
 	canvas.draw_rect(action_rect, P.BUTTON_BORDER if enabled else P.PANEL_BORDER, false, 1.2)
 	canvas.draw_string(font, action_rect.position + Vector2(36.0, 23.0), "疗养", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.BUTTON_TEXT if enabled else P.TEXT_DISABLED)
 
-	var reforge_rect := row_rect(1)
-	var can_reforge: bool = shop.can_use_service(ShopScript.SERVICE_REFORGE, run)
-	canvas.draw_rect(reforge_rect, P.PANEL if can_reforge else P.PANEL_DISABLED, true)
-	canvas.draw_rect(reforge_rect, P.PANEL_BORDER, false, 1.2)
-	canvas.draw_string(font, reforge_rect.position + Vector2(18.0, 26.0), ShopScript.service_label(ShopScript.SERVICE_REFORGE, run), HORIZONTAL_ALIGNMENT_LEFT, 620.0, 17, P.TEXT if can_reforge else P.TEXT_DISABLED)
-	canvas.draw_string(font, reforge_rect.position + Vector2(18.0, 48.0), reforge_note(shop, run), HORIZONTAL_ALIGNMENT_LEFT, 620.0, 12, P.TEXT_MUTED)
-	var reforge_btn := row_action_rect(1)
-	canvas.draw_rect(reforge_btn, P.BUTTON_BG if can_reforge else P.BUTTON_BG_DISABLED, true)
-	canvas.draw_rect(reforge_btn, P.BUTTON_BORDER if can_reforge else P.PANEL_BORDER, false, 1.2)
-	canvas.draw_string(font, reforge_btn.position + Vector2(36.0, 23.0), "重铸", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, P.BUTTON_TEXT if can_reforge else P.TEXT_DISABLED)
+	_draw_reforge(canvas, font, shop, run)
 
 
 static func _draw_button(canvas: CanvasItem, font: Font, rect: Rect2, label: String, enabled: bool) -> void:
@@ -264,6 +352,9 @@ static func hit(position: Vector2, shop, run, tab: int, sell_page: int) -> Dicti
 		TAB_SERVICE:
 			if row_action_rect(0).has_point(position):
 				return {"action": ACTION_SERVICE, "index": 0}
-			if row_action_rect(1).has_point(position):
-				return {"action": ACTION_SERVICE, "index": 1}
+			if shop != null:
+				var offers: Array[Dictionary] = shop.reforge_offers(run)
+				for index in offers.size():
+					if reforge_button(index).has_point(position):
+						return {"action": ACTION_SERVICE, "index": index + 1, "pair": offers[index]}
 	return {"action": ACTION_NONE, "index": -1}

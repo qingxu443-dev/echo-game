@@ -48,7 +48,7 @@ func _test_pools_and_layout() -> void:
 				_check(Catalog.candidates_for("elite" if full else "normal").has(raw_id) and not Catalog.is_consumable(id), "eligible passive " + raw_id)
 				var lines := WrappedText.split(font, Catalog.desc_of(id), Overlay.reward_card_rect(0).size.x - 36, 15, 99)
 				_check(lines.size() <= 8, "complete guard description fits " + raw_id)
-		for region in [&"spring", &"summer", &"autumn"]:
+		for region in RealmContent.implemented_regions():
 			var run := SpringRun.begin(12, false, region)
 			var node: SpringPlace = run.map.places_of(SpringPlace.Kind.BATTLE)[0]
 			var cards := Guard.hand(run, full, node.id)
@@ -73,7 +73,7 @@ func _test_pools_and_layout() -> void:
 
 
 func _test_synergy_completion() -> void:
-	for region in [&"spring", &"summer", &"autumn"]:
+	for region in RealmContent.implemented_regions():
 		var run := SpringRun.begin(12, false, region)
 		var place: SpringPlace = run.map.places_of(SpringPlace.Kind.BATTLE)[0]
 		if region == &"spring":

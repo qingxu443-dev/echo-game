@@ -13,6 +13,7 @@ func _run() -> void:
 	_test_debt_note_consumes_surcharge_on_successful_purchases()
 	_test_debt_note_preserves_budget_on_failed_transactions()
 	_test_false_star_turns_hidden_hoard_into_a_three_item_choice()
+	_test_pending_rewards_are_reserved()
 	_test_unwritten_route_modifies_hidden_and_boss_reward_choices_per_layer()
 	_test_ashen_ticket_offers_resources_and_consumes_next_battle_bonus()
 	_test_mirror_tax_coin_balance_returns_to_the_run_after_battle()
@@ -596,6 +597,33 @@ func _test_false_star_turns_hidden_hoard_into_a_three_item_choice() -> void:
 	_check(run.collectibles.size() == before_count + 1,
 		"false star defers the ordinary collectible while leaving the event's separate stat collectible intact")
 
+
+
+func _test_pending_rewards_are_reserved() -> void:
+	# Both hidden-hoard modifiers defer the ordinary pick. The separate
+	# automatic stat roll must never invalidate a card that still awaits input.
+	for modifier in [&"col_false_star", &"col_unwritten_route"]:
+		for seed_value in [73111, 73121, 73152, 73240]:
+			var run := RunScript.begin(seed_value)
+			run.current_node = run.map.places_of(SpringPlace.Kind.HIDDEN)[0].id
+			run.grant_collectible(modifier)
+			EventCatalogScript.resolve(run, &"hidden_hoard", 0)
+			var live := run.reward_choices.size() == 3 and run.collectibles.size() == 2
+			for id in run.reward_choices:
+				live = live and not run.has_collectible(id)
+			_check(live, "every hidden reward stays claimable after the stat drop", "%s %d" % [modifier, seed_value])
+
+	var nearly_full := RunScript.begin(34)
+	var reserved := &"col_cinder_glove"
+	for raw_id in CatalogScript.all_ids():
+		if StringName(raw_id) != reserved:
+			nearly_full.grant_collectible(StringName(raw_id))
+	nearly_full.reward_choices.assign([reserved])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	_check(nearly_full.grant_random_stat(rng) == &"", "no automatic stat pickup may consume the last reserved card")
+	_check(nearly_full.grant_random_collectible(rng) == &"", "ordinary random grants also respect pending rewards")
+	_check(nearly_full.grant_collectible(reserved), "the player can still take a reserved card explicitly")
 
 
 func _test_unwritten_route_modifies_hidden_and_boss_reward_choices_per_layer() -> void:

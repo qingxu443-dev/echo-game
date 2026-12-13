@@ -35,14 +35,14 @@ const FAMILIES := {
 	SYN_CONTROL: {
 		"name": "连携·镇律",
 		"branches": ["control", "summer_control", "autumn_control"],
-		"tier2": "打断蓄力追加 100 魔法伤害",
-		"tier4": "打断蓄力额外全队 +60 护盾",
+		"tier2": "每回合首次打断追加 100 魔法伤害",
+		"tier4": "每回合首次打断再给全队 60 护盾",
 	},
 	SYN_SCALE: {
 		"name": "连携·权衡",
 		"branches": ["economy", "exploration", "autumn_scale"],
-		"tier2": "战后花钿奖励 +15%",
-		"tier4": "战后花钿奖励 +30% 且胜利 +15 花钿",
+		"tier2": "保住宝箱的花钿 +15%",
+		"tier4": "宝箱花钿 +30%，胜利再得 15 花钿",
 	},
 	SYN_ECHO: {
 		"name": "连携·深响",
@@ -106,19 +106,51 @@ static func active_tiers(collectible_ids: Array) -> Dictionary:
 
 
 static func preview_tag_for(owned_ids: Array, candidate_id: StringName) -> String:
+	return reward_preview(owned_ids, candidate_id).tag
+
+
+## Count both inventories with the combat rules. A single convergence card
+## can change several other families, even when its own tier stays unchanged.
+static func upgrades_for(owned_ids: Array, candidate_id: StringName) -> Dictionary:
+	return tier_changes(owned_ids, owned_ids + [candidate_id])
+
+
+static func tier_changes(previous_ids: Array, current_ids: Array) -> Dictionary:
+	var before := active_tiers(previous_ids)
+	var after := active_tiers(current_ids)
+	var upgrades := {}
+	for fam in FAMILIES:
+		if int(after.get(fam, 0)) > int(before.get(fam, 0)):
+			upgrades[fam] = after[fam]
+	return upgrades
+
+
+static func reward_preview(owned_ids: Array, candidate_id: StringName) -> Dictionary:
+	var changes := upgrades_for(owned_ids, candidate_id)
+	if not changes.is_empty(): return bonus_preview(changes)
 	var fam := family_of(candidate_id)
-	if fam.is_empty():
-		return ""
-	var before_counts := counts_for(owned_ids)
-	var before := int(before_counts.get(fam, 0))
-	var after := before + (0 if owned_ids.has(candidate_id) else 1)
-	var title := family_name(fam)
-	if before < 2 and after >= 2:
-		return "%s (%d→%d 激活 2件)" % [title, before, after]
-	if before < 4 and after >= 4:
-		return "%s (%d→%d 激活 4件)" % [title, before, after]
-	var next_cap := 2 if after < 2 else 4
-	return "%s (%d/%d)" % [title, after, next_cap]
+	var tag := ""
+	var next_bonus := ""
+	if not fam.is_empty():
+		var after := int(counts_for(owned_ids + [candidate_id]).get(fam, 0))
+		var threshold := 2 if after < 2 else 4
+		var progress := "已满阶" if after >= 4 else "%d/%d  ·  再集 %d 件" % [after, threshold, threshold - after]
+		if after < 4: next_bonus = FAMILIES[fam]["tier%d" % threshold]
+		tag = "%s  ·  %s" % [family_name(fam), progress]
+	return {"tag": tag, "bonus": next_bonus, "active": false}
+
+
+static func bonus_preview(changes: Dictionary) -> Dictionary:
+	if changes.size() > 1:
+		var labels: Array[String] = []
+		for fam in changes:
+			labels.append("%s%d" % [family_name(fam).trim_prefix("连携·"), changes[fam]])
+		return {"tag": "同时激活 %d 条连携" % changes.size(), "bonus": "  ".join(labels), "active": true}
+	if changes.is_empty(): return {"tag": "", "bonus": "", "active": false}
+	var family: String = changes.keys()[0]
+	var tier: int = changes[family]
+	var label := "%s  ·  激活 %d 件" % [family_name(family), tier]
+	return {"tag": label, "bonus": FAMILIES[family]["tier%d" % tier], "active": true}
 
 
 static func active_summary_lines(collectible_ids: Array, max_lines: int = 3) -> Array[String]:

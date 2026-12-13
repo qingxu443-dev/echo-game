@@ -6,6 +6,7 @@ const RarityScript = preload("res://scripts/spring/spring_rarity_style.gd")
 const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const SynergyCatalogScript = preload("res://scripts/spring/collectible_synergy_catalog.gd")
+const RewardRules = preload("res://scripts/spring/spring_run_collectible_rules.gd")
 const DewRulesScript = preload("res://scripts/spring/spring_run_dew.gd")
 const BuildOverviewScript = preload("res://scripts/spring/run_build_overview.gd")
 const PAGE_SIZE := 8
@@ -117,15 +118,38 @@ static func draw_reward_choices(view, pointer := Vector2(-1, -1)) -> void:
 		var tag := rarity + ("  ·  " + SpringChestGuard.category(collectible_id) if guard else "")
 		view.draw_string(font, rect.position + Vector2(92, 66), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, RarityScript.color_of(rarity))
 		view.draw_line(rect.position + Vector2(18, 94), rect.position + Vector2(262, 94), P.PANEL_BORDER)
-		view.draw_multiline_string(font, rect.position + Vector2(18, 124), CollectibleCatalogScript.desc_of(collectible_id), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36, 15, 8, P.TEXT_BODY)
-		var syn_tag := SynergyCatalogScript.preview_tag_for(view.run.collectibles, collectible_id)
-		if not syn_tag.is_empty():
-			view.draw_string(font, rect.position + Vector2(18, rect.size.y - 16.0), syn_tag, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36, 13, P.CYAN)
+		var preview := SynergyCatalogScript.reward_preview(view.run.collectibles, collectible_id)
+		var width := rect.size.x - 36.0
+		var body := reward_body(font, collectible_id, width, not preview.bonus.is_empty())
+		for row in body.lines.size():
+			var at := rect.position + Vector2(18, 116 + row * (body.size_px + 5))
+			view.draw_string(font, at, body.lines[row], HORIZONTAL_ALIGNMENT_LEFT, width, body.size_px, P.TEXT_BODY)
+		if preview.active:
+			view.draw_rect(Rect2(rect.position + Vector2(4, 244), Vector2(rect.size.x - 8, 56)), Color("#1e3839"), true)
+			view.draw_string(font, rect.position + Vector2(18, 266), preview.tag, HORIZONTAL_ALIGNMENT_LEFT, width, 14, P.CYAN)
+			view.draw_string(font, rect.position + Vector2(18, 288), preview.bonus, HORIZONTAL_ALIGNMENT_LEFT, width, 12, P.TEXT_STRONG)
+		elif not preview.bonus.is_empty():
+			view.draw_line(rect.position + Vector2(18, 244), rect.position + Vector2(262, 244), P.PANEL_BORDER)
+			view.draw_string(font, rect.position + Vector2(18, 266), preview.tag, HORIZONTAL_ALIGNMENT_LEFT, width, 14, P.TEXT_BODY)
+			view.draw_string(font, rect.position + Vector2(18, 288), preview.bonus, HORIZONTAL_ALIGNMENT_LEFT, width, 12, P.TEXT_MUTED)
+		elif not preview.tag.is_empty():
+			view.draw_string(font, rect.position + Vector2(18, 288), preview.tag, HORIZONTAL_ALIGNMENT_LEFT, width, 13, P.TEXT_MUTED)
 	if not is_ashen_ticket:
 		var skip_hovered := SKIP_REWARD_BTN.has_point(pointer)
 		view.draw_rect(SKIP_REWARD_BTN, Color("#3a464e") if skip_hovered else P.BUTTON_BG, true)
 		view.draw_rect(SKIP_REWARD_BTN, P.GOLD_PALE if skip_hovered else P.BUTTON_BORDER, false, 1.4)
-		view.draw_string(font, SKIP_REWARD_BTN.position + Vector2(0.0, 23.0), "跳过选择 · 换取 25 花钿 + 1 残页", HORIZONTAL_ALIGNMENT_CENTER, SKIP_REWARD_BTN.size.x, 14, P.BUTTON_TEXT)
+		view.draw_string(font, SKIP_REWARD_BTN.position + Vector2(0.0, 23.0), RewardRules.skip_label(view.run), HORIZONTAL_ALIGNMENT_CENTER, SKIP_REWARD_BTN.size.x, 14, P.BUTTON_TEXT)
+
+
+static func reward_body(font: Font, id: StringName, width: float, two_rows: bool) -> Dictionary:
+	var text := CollectibleCatalogScript.desc_of(id)
+	var last_baseline := 236 if two_rows else 262
+	for size_px in [15, 14, 13, 12, 11]:
+		var room := 1 + floori(float(last_baseline - 116) / float(size_px + 5))
+		var lines := WrappedText.value_lines(font, text, width, size_px)
+		if lines.size() <= room:
+			return {"size_px": size_px, "lines": lines}
+	return {"size_px": 11, "lines": WrappedText.split(font, text, width, 11, 8)}
 
 
 static func reward_card_rect(index: int, count: int = 3) -> Rect2:

@@ -247,7 +247,6 @@ func _pick_reward(point: Vector2) -> void:
 			outcome["receipt"] = label if receipt.is_empty() else receipt + "\n" + label
 			if run.pending_battle_settlement.has("outcome"):
 				run.pending_battle_settlement.outcome["receipt"] = outcome.receipt
-		run.reward_choices.clear()
 		var pending_skip: Array[StringName] = CollectibleRulesScript.take_pending_choices(run)
 		if not pending_skip.is_empty():
 			run.reward_choices.assign(pending_skip)
@@ -266,7 +265,7 @@ func _pick_reward(point: Vector2) -> void:
 			PlaytestLog.reward_choice(run, offered, String(collectible_id))
 			var receipt := str(outcome.get("receipt", ""))
 			var label := str(resolved.get("message", ""))
-			if SpringCollectibleCatalog.effect_of(collectible_id).get("kind", "") == "battle_rule":
+			if SpringCollectibleCatalog.effect_of(collectible_id).get("kind", "") == "battle_rule" and str(resolved.get("synergy", "")).is_empty():
 				label = "已获得「%s」  %s" % [SpringCollectibleCatalog.name_of(collectible_id), SpringCollectibleCatalog.desc_of(collectible_id)]
 			outcome["receipt"] = label if receipt.is_empty() else receipt + "\n" + label
 			if run.pending_battle_settlement.has("outcome"):
@@ -319,14 +318,15 @@ func _draw() -> void:
 				loot_names.append(str(item.get("name", "")))
 		if not loot_names.is_empty():
 			WrappedText.draw(self, font, "战利品  " + "、".join(loot_names), Vector2(124, 338), 1032, 16, Color("#bdcfd0"), 2)
-		if not str(outcome.get("receipt", "")).is_empty():
-			WrappedText.draw(self, font, str(outcome.receipt), Vector2(124, 384), 1032, 15, Color("#92dcb8"), 4)
 		var contrib_lines: Array = battle_result.get("collectible_summary", [])
+		if not str(outcome.get("receipt", "")).is_empty():
+			var room := 4 if contrib_lines.is_empty() else 3
+			WrappedText.draw(self, font, str(outcome.receipt), Vector2(124, 384), 1032, 15, Color("#92dcb8"), room)
 		if not contrib_lines.is_empty():
 			var contrib_parts: Array[String] = []
 			for line in contrib_lines:
 				contrib_parts.append(str(line))
-			var contrib_y: float = 388.0 if str(outcome.get("receipt", "")).is_empty() else 442.0
+			var contrib_y: float = 388.0 if str(outcome.get("receipt", "")).is_empty() else 448.0
 			draw_string(font, Vector2(124, contrib_y), "构筑贡献  " + "  ·  ".join(PackedStringArray(contrib_parts)), HORIZONTAL_ALIGNMENT_LEFT, 1032, 14, Color("#a9c1c7"))
 		if is_terminal_region_outcome(outcome):
 			draw_rect(Rect2(124.0, 466.0, 980.0, 76.0), Color("#263a40"), true)

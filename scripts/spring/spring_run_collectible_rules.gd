@@ -20,12 +20,13 @@ static func grant_random_stat(run, rng: RandomNumberGenerator) -> StringName:
 	var candidates: Array[StringName] = []
 	for raw_id in CollectibleCatalogScript.all_ids():
 		var id := StringName(raw_id)
-		if not CollectibleCatalogScript.is_stat(id) or run.collectibles.has(id):
+		# 隐藏宝库和首领会先摆出待选奖励，再独立发放永久强化。
+		if not CollectibleCatalogScript.is_stat(id) or run.collectibles.has(id) or run.reward_choices.has(id):
 			continue
 		candidates.append(id)
 	if candidates.is_empty():
 		return &""
-	candidates.sort()
+	# all_ids() 已按字符串排序。保持字典序，避免按 StringName 内部顺序重新排列。
 	var picked := StringName(candidates[rng.randi_range(0, candidates.size() - 1)])
 	return picked if grant_collectible(run, picked) else &""
 
@@ -56,7 +57,7 @@ static func grant_random_collectible(run, rng: RandomNumberGenerator, source: St
 	var candidates: Array[String] = []
 	for candidate_id in CollectibleCatalogScript.candidates_for(source, run.region_id):
 		var id := StringName(candidate_id)
-		if not run.collectibles.has(id):
+		if not run.collectibles.has(id) and not run.reward_choices.has(id):
 			candidates.append(candidate_id)
 	if candidates.is_empty():
 		return &""
@@ -87,11 +88,18 @@ static func resolve_reward_choice(run, choice_id: StringName) -> Dictionary:
 			run.collectible_state.erase("ashen_ticket_offer_region")
 			run.collectible_state[region_key] = offer_region
 		return {"ok": true, "message": str(applied.get("message", ""))}
+	var preview := CollectibleSynergyCatalog.reward_preview(run.collectibles, choice_id)
 	if not grant_collectible(run, choice_id):
 		return {"ok": false, "message": "这件藏品已不再可领取。"}
+	var bonus := ""
+	if preview.active:
+		bonus = "%s  %s" % [preview.tag, preview.bonus]
+	var note := collectible_acquisition_note(run, choice_id)
+	var label := "获得藏品「%s」" % collectible_name(choice_id)
 	return {
 		"ok": true,
-		"message": "获得藏品「%s」：%s" % [collectible_name(choice_id), collectible_acquisition_note(run, choice_id)],
+		"message": "%s  %s" % [label, note] if bonus.is_empty() else "%s  %s。%s" % [label, bonus, note],
+		"synergy": bonus,
 	}
 
 
@@ -104,10 +112,17 @@ static func can_skip_reward(run) -> bool:
 	return true
 
 
+static func skip_label(run) -> String:
+	var pages := mini(SKIP_REWARD_PAGES, maxi(0, run.effective_page_cap() - run.memory_pages))
+	var suffix := " + %d 残页" % pages if pages > 0 else "（残页已满）"
+	return "跳过选择 · 换取 %d 花钿%s" % [SKIP_REWARD_COINS, suffix]
+
+
 static func skip_reward_choice(run) -> Dictionary:
 	if not can_skip_reward(run):
 		return {"ok": false, "message": "当前奖励不可跳过。"}
 	run.collectible_state.erase(SpringChestGuard.PENDING)
+	run.reward_choices.clear()
 	run.add_coins(SKIP_REWARD_COINS)
 	var pages_before: int = run.memory_pages
 	run.add_memory_pages(SKIP_REWARD_PAGES)

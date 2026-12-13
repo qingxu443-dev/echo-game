@@ -70,6 +70,10 @@ func _test_large_footprint_and_spawn() -> void:
 	_check(battle.request_player_move(approach_path), "player can approach the boss footprint")
 	_check(not battle.request_player_move([Vector2i(3, 4)]), "player cannot enter a cell inside the boss footprint")
 	_check(_has_action(battle, "mushroom_summon"), "boss telegraphs its first spore summon")
+	for intent in battle.intents:
+		if intent.action_id == "mushroom_spore_erosion":
+			var description := EnemyIntentText.describe(battle, intent)
+			_check(description.contains("不加防") and description.contains("160"), "initial spore offers a free defense trade")
 	_check(battle.end_player_turn(), "first enemy phase resolves")
 	var initial_spore = battle.get_actor("mushroom_spore_01")
 	_check(initial_spore != null and initial_spore.is_defeated(), "the initial spore performs its one erosion action and resolves")
@@ -77,6 +81,16 @@ func _test_large_footprint_and_spawn() -> void:
 	_check(int(battle.mushroom_boss_state.get("resolved", 0)) == 0, "the initial spore does not count toward the five summoned spores")
 	var spore = battle.get_actor("mushroom_summoned_spore_01")
 	_check(spore != null and spore.is_alive(), "first summoned spore appears as a real enemy actor")
+	var angle := UiPalette.camera_quadrant
+	var rear_views := 0
+	for step in 4:
+		UiPalette.rotate_camera(1)
+		var center := UiPalette.cell_center(boss.cell)
+		if BoardObjectsView.mushroom_covers_actor(battle, center, {}):
+			rear_views += 1
+		_check(not BoardObjectsView.mushroom_covers_actor(battle, center, {spore.actor_id: center + Vector2(0, 60), "sevrin": center + Vector2(0, 80)}), "front actors do not fade the cap in view %d" % step)
+	UiPalette.camera_quadrant = angle
+	_check(rear_views > 0 and rear_views < 4, "only views with units behind the cap reveal them")
 	_check(spore.health == 650 and spore.attack == 0 and spore.defense == 80 and spore.magic_resistance == 50, "spore uses the finalized low-stat profile")
 	_check(spore.cell != boss.cell and battle.get_occupied_cells().has(spore.cell), "spore occupies a legal reserved tile")
 	battle.queue_free()
@@ -127,8 +141,14 @@ func _test_five_spores_and_final_stage() -> void:
 		var boss = battle.get_actor("mushroom_boss_00")
 		if index < 5:
 			_check(boss.defense == 1200 + 120 * index, "spore %d death adds exactly 120 defense" % index)
+			var rows := EnemyIntentText.mushroom_phase(battle)
+			_check(rows.size() == 3 and rows[1].contains("击破 %d" % index) and rows[2].contains("攻 %d" % (360 + 36 * index)), "spore kills update projected final attack")
+			for row in rows:
+				_check(ThemeDB.fallback_font.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= GameplayHudLayout.MUSHROOM_PHASE.size.x - 28, "phase panel fits " + row)
 		else:
 			_check(boss.attack == 540 and boss.defense == 1260, "fifth spore settlement converts the grown defense exactly once")
+			var summary := EnemyIntentText.mushroom_phase(battle)
+			_check(summary[2].contains("最终阶段") and summary[2].contains("540") and summary[0].contains("1260"), "final HUD uses actual attack and defense without converting twice")
 	var boss = battle.get_actor("mushroom_boss_00")
 	_check(int(battle.mushroom_boss_state.get("stage", 0)) == 2, "all five resolved spores trigger the final stage")
 	_check(boss.attack == 540 and boss.defense == 1260, "five defeated spores produce 540 ATK and 1260 DEF")
@@ -166,6 +186,13 @@ func _test_surviving_spore_erosion_and_heal() -> void:
 	var hero = battle.get_actor("sevrin")
 	_check(hero.max_health == 3040, "the initial spore has already reduced maximum health by five percent")
 	_check(_has_action(battle, "mushroom_spore_erosion"), "living spore telegraphs its single-target erosion")
+	var preview := ""
+	for intent in battle.intents:
+		if intent.action_id == "mushroom_spore_erosion":
+			preview = EnemyIntentText.describe(battle, intent)
+	_check(preview.contains("-160") and preview.contains("+100") and preview.contains("+120"), "preview shows original-max erosion, missing-HP heal and kill cost", preview)
+	_check(WrappedText.split(ThemeDB.fallback_font, preview, 256, 13, 99).size() <= 3, "both spore options fit in the enemy inspector")
+	_check(boss.health == 4200 and hero.max_health == 3040 and boss.defense == 1200, "inspecting the trade has no gameplay effect")
 	_check(battle.end_player_turn(), "living spore attacks and resolves")
 	_check(hero.max_health == 2880, "the initial spore and first summoned spore each reduce maximum health by five percent")
 	_check(boss.health == 4300, "surviving spore heals ten percent of the boss's missing health")

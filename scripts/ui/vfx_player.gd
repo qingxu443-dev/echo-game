@@ -107,6 +107,15 @@ func on_battle_event(event_type: String, event: Dictionary, controller) -> bool:
 			return _on_damage(event, controller)
 		"healing_applied":
 			return _on_heal(event, controller)
+		"mushroom_spore_spawned", "mushroom_max_health_eroded":
+			var target = controller.get_actor(str(event.get("target_id", "")))
+			if target == null: return false
+			var action := "mushroom_summon" if event_type == "mushroom_spore_spawned" else "mushroom_spore_erosion"
+			return _try_play(VfxBindings.effect_for_action(action), Palette.cell_center(target.cell), target, {})
+		"summer_root_consumed_remains":
+			return _play_on_actor(VfxBindings.effect_for_support("root_consume"), event, controller)
+		"summer_reversed_molt_resolved":
+			return _play_on_actor(VfxBindings.effect_for_support("reversed_molt"), event, controller)
 		"enemy_action_resolved":
 			return _on_enemy_action(event, controller)
 		"skill_resolved":

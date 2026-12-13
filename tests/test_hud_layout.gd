@@ -91,7 +91,8 @@ func _test_sidebar_regions() -> void:
 		_check("".join(rows) == text and rows.back().length() > 2, "%s dialogue fits without dropping the ending or orphaning punctuation" % id)
 	var slots := [GameplayHudLayout.REALM_LAW, GameplayHudLayout.MODS, UiPalette.BAG_BTN,
 		BattleOverlayInput.TOGGLE_RECT, GameplayHudLayout.PHASE_BANNER, GameplayHudLayout.BATTLE_PAUSE,
-		UiPalette.GUIDE_BANNER_RECT, UiPalette.SPEED_BTN, UiPalette.ORDER_CARD_RECT]
+		UiPalette.GUIDE_BANNER_RECT, UiPalette.SPEED_BTN, UiPalette.ORDER_CARD_RECT,
+		GameplayHudLayout.MUSHROOM_PHASE, BattleActionFeedback.AREA, UiPalette.ENEMY_INFO_RECT, UiPalette.END_TURN_RECT]
 	for i in range(slots.size()):
 		for j in range(i):
 			_check(not slots[i].intersects(slots[j]), "battle controls and realm/boss information do not overlap (%s, %s)" % [slots[i], slots[j]])

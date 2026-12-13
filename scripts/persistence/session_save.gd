@@ -123,7 +123,7 @@ static func valid(data: Dictionary) -> bool:
 			player_ids[id] = true
 			if grant_turn == int(state.get("turn_number", 0)): granted_food_bonus += 5
 		elif not EnemyCatalog.has_definition(str(actor.get("archetype", ""))): return false
-		ids[id] = true
+		ids[id] = str(actor.get("archetype", "")) if actor.team == "enemy" else ""
 	if food_bonus != granted_food_bonus: return false
 	if not player_ids.has(state.get("active_character_id", "")): return false
 	var intent_ids := {}
@@ -131,7 +131,8 @@ static func valid(data: Dictionary) -> bool:
 		if not intent is Dictionary or not ids.has(str(intent.get("source_actor_id", ""))): return false
 		for key in ["intent_id", "action_id"]:
 			if not intent.get(key) is String or str(intent[key]).is_empty(): return false
-		if intent_ids.has(intent.intent_id) or not EnemySkillCatalog.has(StringName(intent.action_id)): return false
+		var source: String = ids[str(intent.source_actor_id)]
+		if intent_ids.has(intent.intent_id) or source.is_empty() or not EnemySkillCatalog.valid_source(StringName(intent.action_id), source): return false
 		intent_ids[intent.intent_id] = true
 		if intent.get("state", 0) not in [0, 1, 2]: return false
 		if int(intent.get("target_mode", -1)) not in [0, 1, 2, 3]: return false

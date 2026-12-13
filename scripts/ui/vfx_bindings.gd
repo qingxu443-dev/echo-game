@@ -38,7 +38,8 @@ const ACTION_EFFECTS: Dictionary = {
 	"aimed_shot": "projectiles/arrow-impact",
 	"light_shot": "projectiles/arrow-impact",
 	"locked_shot": "projectiles/arrow-impact",
-	"sun_pierce": "projectiles/arrow-impact",	"echo_bolt": "projectiles/arcane-bolt-impact",
+	"sun_pierce": "projectiles/arrow-impact",
+	"echo_bolt": "projectiles/arcane-bolt-impact",
 	"ground_pulse": "nature/earth-spike",
 	"thunder_pulse": "lightning/lightning-strike",
 
@@ -58,6 +59,12 @@ const ACTION_EFFECTS: Dictionary = {
 	"hollow_decoy": "smoke/smoke-bomb",
 	"molt_lunge": "movement/air-dash-burst",
 	"summer_dash": "movement/air-dash-burst",
+	"mushroom_cap_slam": "impacts/shockwave-ring",
+	"mushroom_spore_burst": "nature/poison-cloud",
+	"mushroom_mycelium": "nature/vine-snare",
+	# 生成与侵蚀没有普通伤害事件，分别跟随实际生成的孢子和受侵蚀者。
+	"mushroom_summon": "nature/sprout-burst",
+	"mushroom_spore_erosion": "shadow/curse",
 
 	# —— 秋之境普通、精英与首领 ——
 	"frost_reap": "melee/greatsword-sweep",
@@ -71,9 +78,11 @@ const ACTION_EFFECTS: Dictionary = {
 	"granary_seal": "nature/earth-spike",
 }
 
-## 不造成伤害的招式：由 enemy_action_resolved 播放，挂在施法者身上。
+## 挂在施法者身上的招式。首领专属阶段由各自的结算事件驱动。
 ## 伤害型招式不在这里——它们的视觉由 damage_applied 按命中目标落点触发。
 const SUPPORT_ACTIONS: Dictionary = {
+	"root_consume": "nature/bloom-heal",
+	"reversed_molt": "shadow/void-implosion",
 	"ward_ally": "holy/barrier-block",
 	"ward_stance": "holy/barrier-block",
 	"shell_guard": "holy/barrier-block",

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"finale_echo_sentinel"
+display_name_zh = "残响哨卫"
+lore_zh = "凝固在终焉庭院里的旧日护卫影迹，每一次挥刃都重演着停滞春日的锋芒。"
+mechanics_zh = "满充能时发动可打断的三格「回响裂斩」并留下残春地格；可借击退或控制打断蓄势。"
+glyph = "响"
+health = 2250
+attack = 1160
+defense = 330
+magic_resistance = 260
+actions = Array[StringName]([&"echo_sever", &"basic_melee", &"pursuit"])
+move_steps = 2
+interruptible_skill = true

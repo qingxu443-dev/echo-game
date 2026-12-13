@@ -82,15 +82,20 @@ func _test_full_spring_summer_autumn_same_run_chain() -> void:
 	_check(run.has_collectible(&"col_traveler_coin"), "collectibles persist across Summer -> Autumn")
 	_check(not bool(o2.get("finished_run", true)), "Summer boss victory does not end the run")
 
-	# Autumn Boss -> autumn_cleared stop-gate before Winter
+	# Autumn Boss -> hands off into Winter; Winter without all 4 dews closes with winter_cleared (Ending 1)
 	var o3: Dictionary = BridgeScript.settle_result(
 		run, _boss_victory(run, 303), [&"spring", &"summer", &"autumn", &"winter"], RegionScript.next_scene_available(&"autumn")
 	)
-	_check(run.finished and run.finish_reason == "autumn_cleared", "Autumn boss victory closes run with autumn_cleared", run.finish_reason)
-	_check(bool(o3.get("finished_run", false)), "Autumn boss outcome marks finished_run=true")
-	_check(SettlementScript.is_terminal_region_outcome(o3), "settlement view recognizes Autumn completion as terminal outro")
-	_check(SettlementScript.post_settlement_scene_path(o3) == OutroScript.SCENE_PATH, "Autumn completion routes to SpringOutro scene")
-	_check(SettlementScript.return_button_label(o3, run).contains("秋之境"), "return button names Autumn chapter")
+	_check(run.region_id == RealmScript.WINTER and not run.finished, "Autumn boss victory transitions into Winter", String(run.region_id))
+	_check(not bool(o3.get("finished_run", true)), "Autumn boss victory continues the expedition into Winter")
+
+	var o4: Dictionary = BridgeScript.settle_result(
+		run, _boss_victory(run, 404), [&"spring", &"summer", &"autumn", &"winter", &"finale"], RegionScript.next_scene_available(&"winter")
+	)
+	_check(run.finished and run.finish_reason == "winter_cleared", "Winter boss without 4 dews closes run with winter_cleared (Ending 1)", run.finish_reason)
+	_check(bool(o4.get("finished_run", false)), "Winter incomplete-dew outcome marks finished_run=true")
+	_check(SettlementScript.is_terminal_region_outcome(o4), "settlement view recognizes incomplete-dew Winter clear as terminal outro")
+	_check(SettlementScript.post_settlement_scene_path(o4) == OutroScript.SCENE_PATH, "Ending 1 routes to SpringOutro scene")
 
 
 func _test_hard_mode_carries_across_summer_to_autumn() -> void:

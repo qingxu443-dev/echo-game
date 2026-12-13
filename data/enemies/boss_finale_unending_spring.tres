@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"boss_finale_unending_spring"
+display_name_zh = "未尽之春 · 时停之核"
+lore_zh = "将故乡永远挽留在灾厄前那一刻的回响核心，四时花露与整段旅程在此迎来终极问答。"
+mechanics_zh = "三阶段最终首领，带两座结界节点。发动可打断的「未尽回响」，三阶段依次拉长轴线并演化残春、霜痕与冰棱地格。"
+glyph = "核"
+footprint_size = Vector2i(3, 3)
+health = 7800
+attack = 1180
+defense = 500
+magic_resistance = 520
+actions = Array[StringName]([&"unending_spring_chorus", &"basic_melee", &"pursuit"])
+move_steps = 1
+skill_charge_max = 2
+interruptible_skill = true
+tier = 2

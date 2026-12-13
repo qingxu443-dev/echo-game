@@ -21,6 +21,8 @@ const TacticalPressureScript = preload("res://scripts/battle/tactical_pressure.g
 const MushroomBossRuntimeScript = preload("res://scripts/battle/mushroom_boss_runtime.gd")
 const SummerEnemyResolverScript = preload("res://scripts/battle/summer_enemy_resolver.gd")
 const AutumnEnemyResolverScript = preload("res://scripts/battle/autumn_enemy_resolver.gd")
+const WinterEnemyResolverScript = preload("res://scripts/battle/winter_enemy_resolver.gd")
+const FinaleEnemyResolverScript = preload("res://scripts/battle/finale_enemy_resolver.gd")
 const FragmentStoreScript = preload("res://scripts/fragments/fragment_store.gd")
 const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
 const RealmBattleRulesScript = preload("res://scripts/battle/realm_battle_rules.gd")
@@ -215,6 +217,8 @@ static func start_encounter(
 		battle.spawn_ward_nodes(ward_nodes)
 	SummerEnemyResolverScript.configure_boss(battle)
 	AutumnEnemyResolverScript.configure_boss(battle)
+	WinterEnemyResolverScript.configure_boss(battle)
+	FinaleEnemyResolverScript.configure_boss(battle)
 
 	# §11.1: the board, the enemies, the obstacles and the chests are all placed
 	# before deployment, and the deployment phase itself spends no AP, advances no
@@ -264,6 +268,7 @@ static func start_enemy_phase_stepped(battle) -> bool:
 		return false
 	BattleLootService.record_guard(battle)
 	expire_oath_shields_for_current_turn(battle)
+	RealmBattleRulesScript.on_player_turn_end(battle)
 	var expired_statuses: int = battle.statuses.expire_all_boundary(&"player_phase_end")
 	if expired_statuses > 0:
 		battle._emit_event("statuses_expired", "", "", "boundary=player_phase_end count=%d" % expired_statuses)

@@ -14,6 +14,8 @@ const CatalogBase = preload("res://scripts/spring/spring_collectible_catalog_bas
 const CatalogExpansion = preload("res://scripts/spring/spring_collectible_catalog_expansion.gd")
 const CatalogSummer = preload("res://scripts/spring/spring_collectible_catalog_summer.gd")
 const CatalogAutumn = preload("res://scripts/spring/spring_collectible_catalog_autumn.gd")
+const CatalogWinter = preload("res://scripts/spring/spring_collectible_catalog_winter.gd")
+const CatalogFinale = preload("res://scripts/spring/spring_collectible_catalog_finale.gd")
 const CatalogSynergy = preload("res://scripts/spring/spring_collectible_catalog_synergy.gd")
 
 ## 两个数据文件的合并视图。只读：目录条目在运行时不应被改写。
@@ -47,6 +49,8 @@ static func _merged_catalog() -> Dictionary:
 	merged.merge(CatalogExpansion.ENTRIES, true)
 	merged.merge(CatalogSummer.ENTRIES, true)
 	merged.merge(CatalogAutumn.ENTRIES, true)
+	merged.merge(CatalogWinter.ENTRIES, true)
+	merged.merge(CatalogFinale.ENTRIES, true)
 	merged.merge(CatalogSynergy.ENTRIES, true)
 	return merged
 

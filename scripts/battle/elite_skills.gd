@@ -12,6 +12,8 @@ const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
 const EnemySkillCatalogScript = preload("res://scripts/battle/enemy_skill_catalog.gd")
 const IntentSupportScript = preload("res://scripts/battle/intent_support.gd")
 const AutumnEnemySkillsScript = preload("res://scripts/battle/autumn_enemy_skills.gd")
+const WinterEnemySkillsScript = preload("res://scripts/battle/winter_enemy_skills.gd")
+const FinaleEnemySkillsScript = preload("res://scripts/battle/finale_enemy_skills.gd")
 
 
 ## 古木壁垒 (§14): shield one *ordinary* ally within two cells. Carried on the
@@ -296,6 +298,20 @@ static func executors() -> Dictionary:
 		&"scale_verdict": Callable(AutumnEnemySkillsScript, "scale_verdict"),
 		&"crimson_gale": Callable(AutumnEnemySkillsScript, "crimson_gale"),
 		&"granary_seal": Callable(AutumnEnemySkillsScript, "granary_seal"),
+		&"frost_lance": Callable(WinterEnemySkillsScript, "frost_lance"),
+		&"snow_bolt": Callable(WinterEnemySkillsScript, "snow_bolt"),
+		&"glacier_bulwark": Callable(WinterEnemySkillsScript, "glacier_bulwark"),
+		&"rime_lantern_burst": Callable(WinterEnemySkillsScript, "rime_lantern_burst"),
+		&"glacier_charge": Callable(WinterEnemySkillsScript, "glacier_charge"),
+		&"blizzard_hymn": Callable(WinterEnemySkillsScript, "blizzard_hymn"),
+		&"frost_pounce": Callable(WinterEnemySkillsScript, "frost_pounce"),
+		&"permafrost_judgment": Callable(WinterEnemySkillsScript, "permafrost_judgment"),
+		&"whiteout_storm": Callable(WinterEnemySkillsScript, "whiteout_storm"),
+		&"silent_ember_wave": Callable(WinterEnemySkillsScript, "silent_ember_wave"),
+		&"echo_sever": Callable(FinaleEnemySkillsScript, "echo_sever"),
+		&"season_weave": Callable(FinaleEnemySkillsScript, "season_weave"),
+		&"arbiter_decree": Callable(FinaleEnemySkillsScript, "arbiter_decree"),
+		&"unending_spring_chorus": Callable(FinaleEnemySkillsScript, "unending_spring_chorus"),
 	}
 
 

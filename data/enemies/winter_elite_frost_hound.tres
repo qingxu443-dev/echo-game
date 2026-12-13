@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"winter_elite_frost_hound"
+display_name_zh = "霜脊猎犬"
+lore_zh = "脊背生满冰刺的极夜猎兽，踏着风雪在战线侧翼高速穿插。"
+mechanics_zh = "满充能时机动追猎并贯射三格「霜脊扑猎」寒风走廊；注意封堵侧翼视线。"
+glyph = "猎"
+health = 3550
+attack = 1020
+defense = 320
+magic_resistance = 280
+actions = Array[StringName]([&"frost_pounce", &"basic_melee", &"pursuit"])
+move_steps = 3
+skill_charge_max = 2
+tier = 1

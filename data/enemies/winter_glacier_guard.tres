@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"winter_glacier_guard"
+display_name_zh = "冰川重卫"
+lore_zh = "身披厚重玄冰盾甲的极北守卫，在暴风雪中为同袍筑起冰墙。"
+mechanics_zh = "满充能时优先为 2 格内最脆弱的无盾普通同伴套上 420 护盾，无合适同伴则保护自己。"
+glyph = "冰"
+health = 2550
+attack = 900
+defense = 520
+magic_resistance = 280
+actions = Array[StringName]([&"glacier_bulwark", &"basic_melee", &"pursuit"])
+move_steps = 1
+ward_shield = 420
+ward_stance_percent = 0.14

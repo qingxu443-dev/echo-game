@@ -23,9 +23,12 @@ const AUTUMN: StringName = &"autumn"
 const AUTUMN_GUARANTEED_EVENT: String = "autumn_frost_granary"
 const AUTUMN_EXCHANGE_EVENT: String = "autumn_scale_exchange"
 const WINTER: StringName = &"winter"
-## 冬之后的终章。进它需要集齐四时花露（用户 2026-11-29 定），所以它不是一个
-## 普通区域，入口判定单独走。
+const WINTER_GUARANTEED_EVENT: String = "winter_glacier_sanctuary"
+const WINTER_EXCHANGE_EVENT: String = "winter_hearth_exchange"
+## 冬之后的第五区域「终焉之境」。进它需要集齐四时花露，采用 6 层紧凑短地图。
 const FINALE: StringName = &"finale"
+const FINALE_GUARANTEED_EVENT: String = "finale_season_altar"
+const FINALE_EXCHANGE_EVENT: String = "finale_echo_forge"
 
 ## 每个区域产自己那一味的露。四时花露因此天然是"走完四季"的凭证，
 ## 而不是散落在各处的收集品。
@@ -124,6 +127,22 @@ const WINTER_BANDS: Array = [
 	["较高"], ["较高"], [],
 ]
 
+## 终焉之境：6 层高密度终章短地图（1 商店、1 精英、1 休整、双保底共鸣/熔炉事件、1 最终首领）。
+const FINALE_LAYER_COUNT: int = 6
+const FINALE_MIN_PATHS: int = 8
+const FINALE_HIDDEN_LAYERS: Array = [1, 2, 3]
+const FINALE_LAYER_SPEC: Array = [
+	{"min": 2, "max": 2, "must": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.BATTLE], "may": []},
+	{"min": 2, "max": 3, "must": [PlaceScript.Kind.EVENT], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
+	{"min": 3, "max": 4, "must": [PlaceScript.Kind.SHOP], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
+	{"min": 3, "max": 4, "must": [PlaceScript.Kind.ELITE], "may": [PlaceScript.Kind.BATTLE, PlaceScript.Kind.EVENT]},
+	{"min": 2, "max": 3, "must": [PlaceScript.Kind.REST, PlaceScript.Kind.EVENT], "may": [PlaceScript.Kind.BATTLE]},
+	{"min": 1, "max": 1, "must": [PlaceScript.Kind.BOSS], "may": []},
+]
+const FINALE_BANDS: Array = [
+	["普通", "较高"], ["较高"], ["较高"], ["较高"], ["较高"], [],
+]
+
 ## Difficulty band per layer, read by `spring_map_content.fill`.
 const SPRING_BANDS: Array = [
 	["简单"], ["简单", "普通"], ["简单", "普通"], ["普通"], ["普通"],
@@ -182,18 +201,37 @@ static func _winter_profile() -> Dictionary:
 		"bands": WINTER_BANDS,
 		"anchor_event": "",
 		"reveal_only_event": "",
+		"guaranteed_event": WINTER_GUARANTEED_EVENT,
+		"guaranteed_exchange_event": WINTER_EXCHANGE_EVENT,
 		"battle_pool": _sorted(EncounterScript.WINTER_ENCOUNTERS.keys()),
-		"elite_pool": _sorted(EncounterScript.ELITES.keys()),
-		"boss_pool": ["boss_spring_echo"],
+		"elite_pool": _sorted(EncounterScript.WINTER_ELITES.keys()),
+		"boss_pool": EncounterScript.WINTER_BOSS_ROTATION.duplicate(),
 		"event_pool": _event_pool(EventScript.seasonal_events("winter")),
 	}
 
 
-## 可游玩的区域。四季各有一份档案（层表、难度带、遭遇池、事件池、Boss 池），
-## 所以"能走通四季"和"每一季长得不一样"是同一件事。
-## 终章不在表里：它不是一张地图，是集齐四时花露之后的收尾（见 `settle_result`）。
+static func _finale_profile() -> Dictionary:
+	return {
+		"region": FINALE,
+		"layer_count": FINALE_LAYER_COUNT,
+		"min_paths": FINALE_MIN_PATHS,
+		"hidden_layers": FINALE_HIDDEN_LAYERS,
+		"layer_spec": FINALE_LAYER_SPEC,
+		"bands": FINALE_BANDS,
+		"anchor_event": "",
+		"reveal_only_event": "",
+		"guaranteed_event": FINALE_GUARANTEED_EVENT,
+		"guaranteed_exchange_event": FINALE_EXCHANGE_EVENT,
+		"battle_pool": _sorted(EncounterScript.FINALE_ENCOUNTERS.keys()),
+		"elite_pool": _sorted(EncounterScript.FINALE_ELITES.keys()),
+		"boss_pool": EncounterScript.FINALE_BOSS_ROTATION.duplicate(),
+		"event_pool": _event_pool(EventScript.seasonal_events("finale")),
+	}
+
+
+## 可游玩的五个区域（春、夏、秋、冬与集齐四时花露后开启的第五区域「终焉之境」）。
 static func implemented_regions() -> Array[StringName]:
-	return [SPRING, SUMMER, AUTUMN, WINTER]
+	return [SPRING, SUMMER, AUTUMN, WINTER, FINALE]
 
 
 static func is_implemented(region: StringName) -> bool:
@@ -214,6 +252,8 @@ static func profile(region: StringName) -> Dictionary:
 		built = _autumn_profile()
 	elif region == WINTER:
 		built = _winter_profile()
+	elif region == FINALE:
+		built = _finale_profile()
 	_cache[region] = built
 	return built
 
@@ -260,7 +300,7 @@ static func _summer_profile() -> Dictionary:
 static func _event_pool(table: Dictionary) -> Array:
 	var pool: Array = []
 	for event_id in _sorted(table.keys()):
-		if event_id == SPRING_REVEAL_ONLY_EVENT or event_id == SPRING_ANCHOR_EVENT or event_id == SUMMER_GUARANTEED_EVENT or event_id == SUMMER_EXCHANGE_EVENT or event_id == AUTUMN_GUARANTEED_EVENT or event_id == AUTUMN_EXCHANGE_EVENT:
+		if event_id == SPRING_REVEAL_ONLY_EVENT or event_id == SPRING_ANCHOR_EVENT or event_id == SUMMER_GUARANTEED_EVENT or event_id == SUMMER_EXCHANGE_EVENT or event_id == AUTUMN_GUARANTEED_EVENT or event_id == AUTUMN_EXCHANGE_EVENT or event_id == WINTER_GUARANTEED_EVENT or event_id == WINTER_EXCHANGE_EVENT or event_id == FINALE_GUARANTEED_EVENT or event_id == FINALE_EXCHANGE_EVENT:
 			continue
 		pool.append(event_id)
 	return pool

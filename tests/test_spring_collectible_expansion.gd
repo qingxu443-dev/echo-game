@@ -40,7 +40,7 @@ func _test_full_standard_catalog_is_100_and_all_new_entries_are_pool_eligible() 
 		if str(CatalogScript.COLLECTIBLES[raw_id].get("pool", "any")) == "special":
 			continue
 		standard_count += 1
-	_check(standard_count == 136, "the merged non-special collectible set contains 136 entries", str(standard_count))
+	_check(standard_count == 149, "the merged non-special collectible set contains 149 entries", str(standard_count))
 	var new_ids: Array[String] = [
 		"col_warmth_flask", "col_silent_spur", "col_hunters_lens", "col_broken_mask",
 		"col_last_petals", "col_scout_pin", "col_debt_note", "col_hungry_blade",
@@ -287,7 +287,7 @@ func _test_grave_compass_previews_before_commit_and_charges_once() -> void:
 
 func _test_first_expansion_batch_is_registered() -> void:
 	var ids := CatalogScript.all_ids()
-	_check(ids.size() == 140, "the catalogue contains 136 standard collectibles plus four Spring/Summer special collectibles", str(ids.size()))
+	_check(ids.size() == 153, "the catalogue contains 149 standard collectibles plus four Spring/Summer special collectibles", str(ids.size()))
 	var counts := {
 		CatalogScript.RARITY_COMMON: 0,
 		CatalogScript.RARITY_RARE: 0,
@@ -301,9 +301,9 @@ func _test_first_expansion_batch_is_registered() -> void:
 		if counts.has(rarity):
 			counts[rarity] += 1
 	_check(counts[CatalogScript.RARITY_COMMON] == 30, "common pool now has 30 entries", str(counts))
-	_check(counts[CatalogScript.RARITY_RARE] == 51, "rare pool contains all 51 registered entries", str(counts))
-	_check(counts[CatalogScript.RARITY_EPIC] == 42, "epic pool includes 41 standard entries plus the special Mushroom Heart", str(counts))
-	_check(counts[CatalogScript.RARITY_LEGENDARY] == 17, "all seventeen legendary entries are registered, including Summer, Autumn, Synergy, and boss-gated entries", str(counts))
+	_check(counts[CatalogScript.RARITY_RARE] == 55, "rare pool contains all 55 registered entries", str(counts))
+	_check(counts[CatalogScript.RARITY_EPIC] == 47, "epic pool includes 46 standard entries plus the special Mushroom Heart", str(counts))
+	_check(counts[CatalogScript.RARITY_LEGENDARY] == 21, "all twenty-one legendary entries are registered across all seasons, Finale, Synergy, and boss-gated entries", str(counts))
 
 
 func _test_new_common_effects_use_supported_effect_kinds() -> void:

@@ -42,8 +42,8 @@ func _run() -> void:
 func _test_implemented_regions() -> void:
 	_check(RealmScript.is_implemented(RealmScript.SPRING), "春之境 has a content profile")
 	_check(RealmScript.is_implemented(RealmScript.SUMMER), "夏之境 has a content profile")
-	_check(RealmScript.implemented_regions() == [RealmScript.SPRING, RealmScript.SUMMER, RealmScript.AUTUMN, RealmScript.WINTER],
-		"both shipped regions are listed as playable")
+	_check(RealmScript.implemented_regions() == [RealmScript.SPRING, RealmScript.SUMMER, RealmScript.AUTUMN, RealmScript.WINTER, RealmScript.FINALE],
+		"all five playable realms including Finale are listed as implemented")
 
 
 ## `REGION_SCENE_PATHS` 声明了四个区域各自的地图场景。少一个文件，那一格在推进时会被

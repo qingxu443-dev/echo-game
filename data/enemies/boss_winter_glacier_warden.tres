@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"boss_winter_glacier_warden"
+display_name_zh = "永冻守门人"
+lore_zh = "伫立在冬季尽头冰门前的远古巨像，以双冰结界封锁通往终章的门扉。"
+mechanics_zh = "三阶段首领，带两座结界节点。发动可打断的正交十字「永冻裁断」并留冰棱；70% 与 35% 生命转阶段升盾并延长轴线。"
+glyph = "门"
+footprint_size = Vector2i(3, 3)
+health = 7100
+attack = 1100
+defense = 520
+magic_resistance = 460
+actions = Array[StringName]([&"permafrost_judgment", &"basic_melee", &"pursuit"])
+move_steps = 1
+skill_charge_max = 2
+interruptible_skill = true
+tier = 2

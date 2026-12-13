@@ -27,6 +27,7 @@ var page: String = PAGE_HOME
 ## 筛选维度跟着稀有度走：遗物并入藏品之后，"藏品/遗物"这个切法已经没有意义
 ## （全部都是藏品），而稀有度是玩家真正会用来找东西的维度。
 const FILTER_ALL: String = "全部"
+const ENEMY_TABS: Array[String] = ["普通", "精英", "首领", "夏之境", "秋之境", "冬之境", "终焉之境"]
 var collectible_filter: String = FILTER_ALL
 var enemy_filter: String = "普通"
 var selected_index: int = 0
@@ -148,13 +149,20 @@ func filtered_enemies() -> Array[Dictionary]:
 	if _enemies_cache.has(enemy_filter): return _enemies_cache[enemy_filter]
 	var result: Array[Dictionary] = []
 	for entry in enemy_entries():
+		var realm_id := str(entry.get("realm", "spring"))
 		if enemy_filter == "夏之境":
-			if str(entry.get("realm", "spring")) == "summer":
+			if realm_id == "summer":
 				result.append(entry)
 		elif enemy_filter == "秋之境":
-			if str(entry.get("realm", "spring")) == "autumn":
+			if realm_id == "autumn":
 				result.append(entry)
-		elif str(entry.get("realm", "spring")) == "spring" and str(entry.group) == enemy_filter:
+		elif enemy_filter == "冬之境":
+			if realm_id == "winter":
+				result.append(entry)
+		elif enemy_filter == "终焉之境":
+			if realm_id == "finale":
+				result.append(entry)
+		elif realm_id == "spring" and str(entry.group) == enemy_filter:
 			result.append(entry)
 	_enemies_cache[enemy_filter] = result
 	return result
@@ -231,10 +239,10 @@ func filter_tabs() -> Array[String]:
 	return tabs
 
 
-## 藏品按稀有度分五栏（全部 + 四档），敌人为五栏（春三档 + 夏之境 + 秋之境）。
+## 藏品按稀有度分五栏（全部 + 四档），敌人为七栏（春三档 + 夏/秋/冬/终焉之境）。
 func _category_rect(index: int, enemy: bool = false) -> Rect2:
 	if enemy:
-		return _r(728 + float(index) * 100.0, 142, 92, 34)
+		return _r(616 + float(index) * 88.0, 142, 82, 34)
 	return _r(838 + float(index) * 84.0, 142, 80, 34)
 
 
@@ -373,7 +381,7 @@ func _handle_click(point: Vector2) -> void:
 			queue_redraw()
 		return
 	var enemy_page := page == PAGE_ENEMIES
-	var tabs: Array = ["普通", "精英", "首领", "夏之境", "秋之境"] if enemy_page else filter_tabs()
+	var tabs: Array = ENEMY_TABS if enemy_page else filter_tabs()
 	for i in range(tabs.size()):
 		if _category_rect(i, enemy_page).has_point(point):
 			if enemy_page: enemy_filter = tabs[i]
@@ -512,10 +520,10 @@ func _draw_collectibles(font: Font, sx: float, sy: float) -> void:
 
 
 func _draw_enemies(font: Font, sx: float, sy: float) -> void:
-	_draw_text(font, "BESTIARY  /  SPRING & SUMMER REALMS", 58, 124, 11, Color("#c58e9b"), 600)
+	_draw_text(font, "BESTIARY  /  FOUR SEASONS & FINALE", 58, 124, 11, Color("#c58e9b"), 600)
 	_draw_text(font, "敌人图鉴", 58, 160, 28, Color("#fff0e7"), 500)
-	_draw_text(font, "资料读取当前敌人档案与技能目录；夏之境与秋之境精英、首领均已加入图鉴。", 58, 184, 11, Color("#bcaab2"), 650)
-	var enemy_tabs := ["普通", "精英", "首领", "夏之境", "秋之境"]
+	_draw_text(font, "资料读取当前敌人档案与技能目录；四季与终焉之境全部普通、精英与首领均已收录。", 58, 184, 11, Color("#bcaab2"), 560)
+	var enemy_tabs := ENEMY_TABS
 	for i in range(enemy_tabs.size()):
 		var rect := _category_rect(i, true)
 		_draw_button(font, rect, enemy_tabs[i], enemy_filter == enemy_tabs[i], sx, sy, 11)
@@ -536,7 +544,9 @@ func _draw_enemies(font: Font, sx: float, sy: float) -> void:
 		var icon := TextureCache.get_illustration("res://assets/actors/portraits/%s" % definition.archetype_id)
 		if icon != null: draw_texture_rect(icon, Rect2(row.position + Vector2(8 * sx, 6 * sy), Vector2(26 * sx, 26 * sy)), false)
 		_draw_text(font, definition.display_name_zh, row.position.x / sx + 44, row.position.y / sy + 25, 13, Color("#fff0e7"), 218)
-		_draw_text(font, ("夏·" if str(entry.get("realm", "spring")) == "summer" else "春·") + str(entry.group), row.position.x / sx + 300, row.position.y / sy + 24, 10, Color("#d7aab1"), 90, HORIZONTAL_ALIGNMENT_RIGHT)
+		var row_realm := str(entry.get("realm", "spring"))
+		var short_realm := "终·" if row_realm == "finale" else ("冬·" if row_realm == "winter" else ("秋·" if row_realm == "autumn" else ("夏·" if row_realm == "summer" else "春·")))
+		_draw_text(font, short_realm + str(entry.group), row.position.x / sx + 300, row.position.y / sy + 24, 10, Color("#d7aab1"), 90, HORIZONTAL_ALIGNMENT_RIGHT)
 	if entries.is_empty():
 		_draw_text(font, "当前分类暂无敌人。", 550, 230, 16, Color("#cbb9bf"), 500)
 	else:
@@ -550,7 +560,7 @@ func _draw_enemies(font: Font, sx: float, sy: float) -> void:
 		if icon != null: draw_texture_rect(icon, _r(1094, 208, 96, 96), false)
 		_draw_text(font, definition.display_name_zh, 552, 204, 25, Color("#fff0e7"), 500)
 		var realm_key: String = str(entry.get("realm", "spring"))
-		var realm_label: String = "秋之境" if realm_key == "autumn" else ("夏之境" if realm_key == "summer" else "春之境")
+		var realm_label: String = SpringRegionProgression.display_name_for(StringName(realm_key))
 		_draw_text(font, realm_label + " · " + str(entry.group) + " · " + JourneyArchive.source_label(discovery), 554, 232, 11, Color("#d8a0ab"), 540)
 		_draw_text(font, "生命  %d      攻击  %d      物理防御  %d      魔法抗性  %d" % [definition.health, definition.attack, definition.defense, definition.magic_resistance], 554, 276, 13, Color("#f0dfe1"), 520)
 		_draw_text(font, "行动与招式", 554, 326, 12, Color("#e4b8bf"), 620)

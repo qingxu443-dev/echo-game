@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"boss_winter_white_eclipse"
+display_name_zh = "白蚀雪主"
+lore_zh = "高悬于极夜苍穹之下的白蚀幻影，能以漫天雪盲吞没整片棋盘。"
+mechanics_zh = "三阶段首领。一阶段五格十字「白蚀风暴」，70% 生命转阶段后扩张为 3×3 暴雪冰棱领域并升起护盾。"
+glyph = "蚀"
+footprint_size = Vector2i(3, 3)
+health = 6700
+attack = 1140
+defense = 420
+magic_resistance = 520
+actions = Array[StringName]([&"whiteout_storm", &"echo_bolt", &"pursuit"])
+move_steps = 1
+skill_charge_max = 2
+tier = 2

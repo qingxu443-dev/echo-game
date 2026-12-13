@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"winter_snow_owl"
+display_name_zh = "雪鸮猎手"
+lore_zh = "盘旋于极夜风雪中的白羽猎禽，冰冷箭羽能洞穿护甲缝隙。"
+mechanics_zh = "满充能时沿清晰视线贯射两格「寒羽狙射」，命中附加短期降防；横向移出直线轴可规避。"
+glyph = "鸮"
+health = 1820
+attack = 1060
+defense = 230
+magic_resistance = 290
+actions = Array[StringName]([&"snow_bolt", &"light_shot", &"pursuit"])
+move_steps = 2

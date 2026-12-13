@@ -19,6 +19,8 @@ const DestLeeSkillEffectsScript = preload("res://scripts/battle/dest_lee_skill_e
 const MushroomBossResolverScript = preload("res://scripts/battle/mushroom_boss_resolver.gd")
 const SummerEnemyResolverScript = preload("res://scripts/battle/summer_enemy_resolver.gd")
 const AutumnEnemyResolverScript = preload("res://scripts/battle/autumn_enemy_resolver.gd")
+const WinterEnemyResolverScript = preload("res://scripts/battle/winter_enemy_resolver.gd")
+const FinaleEnemyResolverScript = preload("res://scripts/battle/finale_enemy_resolver.gd")
 
 const ABSOLUTE_GUARD_COUNTER_MULTIPLIER: float = 1.5
 ## Same six-cell reach the planner uses for 百花锁命. Kept here because the shot
@@ -71,7 +73,7 @@ static func resolve_one_active(battle) -> bool:
 		match intent.action_id:
 			"basic_melee", "light_shot", "echo_bolt":
 				_tile_locked_attack(battle, intent)
-			"ground_pulse", "charged_strike", "aimed_shot", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse", "frost_reap", "gale_feather", "frost_dust", "harvest_cleave", "amber_toll", "wither_herding", "scale_verdict", "crimson_gale", "granary_seal":
+			"ground_pulse", "charged_strike", "aimed_shot", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse", "frost_reap", "gale_feather", "frost_dust", "harvest_cleave", "amber_toll", "wither_herding", "scale_verdict", "crimson_gale", "granary_seal", "frost_lance", "snow_bolt", "rime_lantern_burst", "glacier_charge", "blizzard_hymn", "frost_pounce", "permafrost_judgment", "whiteout_storm", "silent_ember_wave", "echo_sever", "season_weave", "arbiter_decree", "unending_spring_chorus":
 				_area_attack(battle, intent)
 			"pursuit":
 				_pursuit(battle, intent)
@@ -83,6 +85,8 @@ static func resolve_one_active(battle) -> bool:
 				SummerEnemyResolverScript.resolve_shell_guard(battle, intent)
 			"husk_aegis":
 				AutumnEnemyResolverScript.resolve_husk_aegis(battle, intent)
+			"glacier_bulwark":
+				WinterEnemyResolverScript.resolve_glacier_bulwark(battle, intent)
 			"root_seed", "hollow_decoy", "crown_ward", "mycelium_link", "rotbloom_mend":
 				SummerEnemyResolverScript.resolve_special(battle, intent)
 			"root_consume":
@@ -115,6 +119,8 @@ static func resolve_one_active(battle) -> bool:
 			if boss != null:
 				SummerEnemyResolverScript.on_boss_attack_resolved(battle, boss, intent.action_id)
 		AutumnEnemyResolverScript.on_action_resolved(battle, intent)
+		WinterEnemyResolverScript.on_action_resolved(battle, intent)
+		FinaleEnemyResolverScript.on_action_resolved(battle, intent)
 		if battle.ledger.absolute_guard_hit_intents.has(intent.intent_id):
 			absolute_guard_counter(battle, intent)
 			battle.ledger.absolute_guard_hit_intents.erase(intent.intent_id)
@@ -309,7 +315,7 @@ static func _tile_locked_attack(battle, intent) -> void:
 static func _area_attack(battle, intent) -> void:
 	var actors = battle.actors
 	var source = actors.get(intent.source_actor_id)
-	if intent.action_id in ["charged_strike", "aimed_shot", "ground_pulse", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse", "thousand_gaze", "root_spread", "reversed_sun", "thorn_gore", "molt_lunge", "frost_reap", "gale_feather", "frost_dust", "harvest_cleave", "amber_toll", "wither_herding", "scale_verdict", "crimson_gale", "granary_seal"] and source != null:
+	if intent.action_id in ["charged_strike", "aimed_shot", "ground_pulse", "blight_field", "spring_bloom", "sakura_shock", "thunder_pulse", "thousand_gaze", "root_spread", "reversed_sun", "thorn_gore", "molt_lunge", "frost_reap", "gale_feather", "frost_dust", "harvest_cleave", "amber_toll", "wither_herding", "scale_verdict", "crimson_gale", "granary_seal", "frost_lance", "snow_bolt", "rime_lantern_burst", "glacier_charge", "blizzard_hymn", "frost_pounce", "permafrost_judgment", "whiteout_storm", "silent_ember_wave", "echo_sever", "season_weave", "arbiter_decree", "unending_spring_chorus"] and source != null:
 		source.skill_charge = 0
 	var hit_any := false
 	var targets: Array[String] = []

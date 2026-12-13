@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"finale_chronicle_weaver"
+display_name_zh = "纪年织者"
+lore_zh = "在断裂时序间编织四季残影的观测体，将往昔季节的痕迹铺满战场。"
+mechanics_zh = "满充能时远程发动三格「四时织印」，按回合轮转留下残春、霜痕或冰棱地格。"
+glyph = "织"
+health = 1920
+attack = 1080
+defense = 240
+magic_resistance = 430
+actions = Array[StringName]([&"season_weave", &"echo_bolt", &"pursuit"])
+move_steps = 1

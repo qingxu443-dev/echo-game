@@ -302,8 +302,9 @@ static func validate(map: SpringRunMap, region: StringName = RealmContent.SPRING
 			problems.append("hidden node sits on layer %d, which is not allowed" % place.layer)
 
 	var paths: int = map.path_count()
-	if paths < MIN_PATHS:
-		problems.append("only %d complete paths, floor %d" % [paths, MIN_PATHS])
+	var min_paths: int = int(profile.get("min_paths", MIN_PATHS))
+	if paths < min_paths:
+		problems.append("only %d complete paths, floor %d" % [paths, min_paths])
 	return problems
 
 

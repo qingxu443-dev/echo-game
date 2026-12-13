@@ -15,9 +15,11 @@ func _run() -> void:
 
 func _test_catalog_contents() -> void:
 	var definitions: Array = CatalogScript.all_definitions()
-	# 3 prototype + 5 春 + 4 夏 + 4 秋 ordinary + 6 春精英 + 3 夏精英 + 3 秋精英 + 3 春首领 + 3 夏首领 + 3 秋首领 + 2 蘑菇特殊.
-	_check(definitions.size() == 39, "all definitions include existing profiles plus full autumn common/elite/boss rosters")
-	_check(CatalogScript.definitions().size() == 37, "special event profiles stay out of the general custom-level enemy palette")
+	# 3 prototype + 5 春 + 4 夏 + 4 秋 + 4 冬 + 2 终章 ordinary
+	# + 6 春精英 + 3 夏精英 + 3 秋精英 + 3 冬精英 + 1 终章精英
+	# + 3 春首领 + 3 夏首领 + 3 秋首领 + 3 冬首领 + 1 终章首领 + 2 蘑菇特殊 = 53.
+	_check(definitions.size() == 53, "all definitions include existing profiles plus full winter and finale rosters")
+	_check(CatalogScript.definitions().size() == 51, "special event profiles stay out of the general custom-level enemy palette")
 
 	for definition in definitions:
 		_check(definition != null, "profile %s loads from its .tres" % String(definition.archetype_id))
@@ -32,6 +34,10 @@ func _test_catalog_contents() -> void:
 		_check(ids.has(summer_id), "catalog knows the summer archetype %s" % summer_id)
 	for autumn_id in ["autumn_reaper", "autumn_gale_owl", "autumn_husk_warden", "autumn_frost_moth"]:
 		_check(ids.has(autumn_id), "catalog knows the autumn archetype %s" % autumn_id)
+	for winter_id in ["winter_frost_lancer", "winter_snow_owl", "winter_glacier_guard", "winter_rime_wisp"]:
+		_check(ids.has(winter_id), "catalog knows the winter archetype %s" % winter_id)
+	for finale_id in ["finale_echo_sentinel", "finale_chronicle_weaver", "finale_elite_season_arbiter", "boss_finale_unending_spring"]:
+		_check(ids.has(finale_id), "catalog knows the finale archetype %s" % finale_id)
 	for spring_id in ["petal_warrior", "petal_archer", "withered_guard", "wind_ranger", "spring_blight"]:
 
 		_check(ids.has(spring_id), "catalog knows the 春之境 archetype %s" % spring_id)

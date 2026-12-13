@@ -89,8 +89,8 @@ func _test_compendium_uses_live_catalogs() -> void:
 	for raw_id in CollectibleCatalogScript.all_ids():
 		if CollectibleCatalogScript.rarity_of(StringName(raw_id)) == CollectibleCatalogScript.RARITY_LEGENDARY:
 			legendary_count += 1
-	_check(view.filtered_collectibles().size() == legendary_count and legendary_count == 17,
-		"the 传说 filter finds all seventeen legendary collectibles")
+	_check(view.filtered_collectibles().size() == legendary_count and legendary_count == 21,
+		"the 传说 filter finds all twenty-one legendary collectibles across all five realms")
 	view.queue_free()
 	await process_frame
 
@@ -110,8 +110,14 @@ func _test_enemy_roster_is_complete() -> void:
 		+ EnemyCatalogScript.AUTUMN_COMMON_DEFINITIONS.size()
 		+ EnemyCatalogScript.AUTUMN_ELITE_DEFINITIONS.size()
 		+ EnemyCatalogScript.AUTUMN_BOSS_DEFINITIONS.size()
+		+ EnemyCatalogScript.WINTER_COMMON_DEFINITIONS.size()
+		+ EnemyCatalogScript.WINTER_ELITE_DEFINITIONS.size()
+		+ EnemyCatalogScript.WINTER_BOSS_DEFINITIONS.size()
+		+ EnemyCatalogScript.FINALE_COMMON_DEFINITIONS.size()
+		+ EnemyCatalogScript.FINALE_ELITE_DEFINITIONS.size()
+		+ EnemyCatalogScript.FINALE_BOSS_DEFINITIONS.size()
 	)
-	_check(entries.size() == expected, "the bestiary contains every registered spring enemy")
+	_check(entries.size() == expected, "the bestiary contains every registered five-realm enemy")
 	_check(view.filtered_enemies().size() == EnemyCatalogScript.SPRING_COMMON_DEFINITIONS.size(),
 		"ordinary filter contains the complete ordinary roster")
 	view.enemy_filter = "精英"

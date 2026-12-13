@@ -228,7 +228,7 @@ func _test_the_handoff_checks_the_next_stops_own_scene() -> void:
 	_check(RegionScript.next_scene_available(&"spring"), "spring's next stop is summer, whose scene exists")
 	_check(RegionScript.next_scene_available(&"summer"), "summer's next stop is autumn, whose scene exists")
 	_check(RegionScript.next_scene_available(&"autumn"), "autumn's next stop is winter, whose scene exists")
-	_check(not RegionScript.next_scene_available(&"winter"), "winter's next stop is the finale, which has no map")
+	_check(RegionScript.next_scene_available(&"winter"), "winter's next stop is the 5th realm finale_map.tscn, whose scene exists")
 	_check(not RegionScript.next_scene_available(&"finale"), "the finale has no next stop")
 
 	var run := SpringRun.begin(5, false, &"summer")
@@ -251,15 +251,15 @@ func _test_the_handoff_checks_the_next_stops_own_scene() -> void:
 	)
 	var autumn_transition: Dictionary = autumn_outcome.get("region_transition", {})
 	_check(String(autumn_transition.get("next_region", "")) == "winter", "autumn's configured next region remains winter")
-	_check(str(autumn_transition.get("status", "")) == "content_unavailable", "this release stops before entering winter")
-	_check(not bool(autumn_transition.get("can_enter", true)), "winter is not enterable from the autumn boss clear")
-	_check(bool(autumn_outcome.get("finished_run", false)) and run.finished and run.finish_reason == "autumn_cleared",
-		"the autumn boss closes the current run with autumn_cleared")
-	_check(String(run.region_id) == "autumn", "the run remains in autumn for its final settlement")
-	_check(str(autumn_outcome.get("message", "")).contains("冬之境暂未开放"), "the player is told winter is not open")
+	_check(str(autumn_transition.get("status", "")) == "available" and bool(autumn_transition.get("can_enter", false)),
+		"defeating the autumn boss opens the handoff into winter")
+	_check(not bool(autumn_outcome.get("finished_run", true)) and not run.finished,
+		"the autumn boss continues the current run into winter")
+	_check(String(run.region_id) == "winter", "the run advances into winter in the same expedition")
+	_check(str(autumn_outcome.get("message", "")).contains("冬之境"), "the player is told they are travelling to winter")
 
-## 冬季尽头是终章。它不是一张地图，而是一个收尾状态：四味齐了就以 "finale"
-## 收局，不齐则照常收尾并说清差什么。
+## 冬季尽头是第五区域「终焉之境」：未齐四味露以结局一（winter_cleared）止步冬末；
+## 集齐四味露则踏入终焉之境，击败终焉最终首领后达成结局二（finale）。
 func _test_reaching_the_finale_needs_all_four_dew() -> void:
 	var unlocked: Array = [&"spring", &"summer", &"autumn", &"winter", &"finale"]
 
@@ -272,7 +272,7 @@ func _test_reaching_the_finale_needs_all_four_dew() -> void:
 	var bare_transition: Dictionary = bare_outcome.get("region_transition", {})
 	_check(str(bare_transition.get("status", "")) == "dew_incomplete",
 		"an empty run is stopped at the finale gate")
-	_check(str(bare.finish_reason) != "finale", "and does not get the finale ending")
+	_check(str(bare.finish_reason) == "winter_cleared", "missing dew closes the run with Ending 1 (winter_cleared)", bare.finish_reason)
 	_check(str(bare_outcome.get("message", "")).contains("四时花露"), "the player is told why")
 
 	var ready := SpringRun.begin(41, false, RealmContent.WINTER)
@@ -282,9 +282,16 @@ func _test_reaching_the_finale_needs_all_four_dew() -> void:
 	var ready_result: Dictionary = {"result": "victory", "kind": BridgeScript.KIND_BOSS,
 		"place": String(ready_boss.id), "seed": 1234, "loot": []}
 	var ready_outcome: Dictionary = BridgeScript.settle_result(ready, ready_result, unlocked, true)
-	_check(str(ready.finish_reason) == "finale", "all four drops open the finale ending")
-	_check(bool(ready_outcome.get("finished_run", false)), "and the run closes there")
-	_check(str(ready_outcome.get("message", "")).contains("终章"), "the player is told the finale opened")
+	_check(not ready.finished and ready.region_id == RealmContent.FINALE, "all four drops advance the run into the 5th realm Finale", String(ready.region_id))
+	_check(not bool(ready_outcome.get("finished_run", true)), "entering Finale continues the expedition")
+	_check(str(ready_outcome.get("message", "")).contains("终焉之境"), "the player is told Finale opened")
+
+	var finale_boss: SpringPlace = ready.map.boss()
+	var finale_result: Dictionary = {"result": "victory", "kind": BridgeScript.KIND_BOSS,
+		"place": String(finale_boss.id), "seed": 5678, "loot": []}
+	var finale_outcome: Dictionary = BridgeScript.settle_result(ready, finale_result, unlocked, false)
+	_check(ready.finished and str(ready.finish_reason) == "finale", "defeating the Finale boss triggers Ending 2 (finale)")
+	_check(bool(finale_outcome.get("finished_run", false)), "and the expedition completes there")
 
 
 ## 回归：容量曾是 6 且没有单味上限，玩家可以在春之境拿满 6 滴春露——然后夏辉

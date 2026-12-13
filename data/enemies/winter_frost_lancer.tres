@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"winter_frost_lancer"
+display_name_zh = "霜枪哨兵"
+lore_zh = "驻守在冻土雪线上的披甲长枪手，枪尖凝结着永不融化的冰晶。"
+mechanics_zh = "满充能时沿正交直线发动两格「凛枪突刺」并留下冰棱；蓄势可借击退或控制打断。"
+glyph = "枪"
+health = 2100
+attack = 1120
+defense = 300
+magic_resistance = 220
+actions = Array[StringName]([&"frost_lance", &"basic_melee", &"pursuit"])
+move_steps = 2
+interruptible_skill = true

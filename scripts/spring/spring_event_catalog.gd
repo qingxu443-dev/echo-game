@@ -73,6 +73,8 @@ static func seasonal_events(kind: String) -> Dictionary:
 			return EventDataScript.AUTUMN_EVENTS
 		"winter":
 			return EventDataScript.WINTER_EVENTS
+		"finale":
+			return EventDataScript.FINALE_EVENTS
 	return EVENTS
 
 
@@ -254,6 +256,33 @@ static func resolve_option(run, event_id: StringName, index: int, option: Dictio
 			var shrine_heal: int = run.heal_fraction(0.10)
 			run.add_supplies(1)
 			log.append("旧神龛的香火跨越季节落在枫林石龛上：全队恢复 %d 点生命并获赠 1 份补给。" % shrine_heal)
+	if (event_id == &"winter_abandoned_sled" or event_id == &"winter_hearth_exchange") and run != null:
+		var w_caravan: Variant = run.event_log.get("stranded_caravan", {})
+		if w_caravan is Dictionary and int(w_caravan.get("option", -1)) == 0 and not bool(run.collectible_state.get("winter_caravan_chain_paid", false)):
+			run.collectible_state["winter_caravan_chain_paid"] = true
+			run.add_supplies(1)
+			run.add_coins(30)
+			log.append("商队留在雪线驿站的越冬补给箱上写着你的名字：补给 +1，花钿 +30。")
+	if (event_id == &"winter_last_light" or event_id == &"winter_glacier_sanctuary") and run != null:
+		var w_letter: Variant = run.event_log.get("unsent_letter", {})
+		if w_letter is Dictionary and int(w_letter.get("option", -1)) == 0 and not bool(run.collectible_state.get("winter_letter_chain_paid", false)):
+			run.collectible_state["winter_letter_chain_paid"] = true
+			run.add_memory_pages(2)
+			var w_heal: int = run.heal_fraction(0.10)
+			log.append("风雪尽头的灯下压着春日旧信的下半页：残页 +2，全队恢复 %d 点生命。" % w_heal)
+	if event_id == &"winter_starlit_shrine" and run != null:
+		var w_shrine: Variant = run.event_log.get("unworshipped_shrine", {})
+		if w_shrine is Dictionary and int(w_shrine.get("option", -1)) in [0, 1] and not bool(run.collectible_state.get("winter_shrine_chain_paid", false)):
+			run.collectible_state["winter_shrine_chain_paid"] = true
+			run.add_coins(35)
+			log.append("春日古龛的祈愿在星雪冰龛凝成回响：额外获赠 35 花钿。")
+	if event_id == &"finale_sakura_keepsake" and run != null:
+		var f_letter: Variant = run.event_log.get("unsent_letter", {})
+		if f_letter is Dictionary and int(f_letter.get("option", -1)) == 0 and not bool(run.collectible_state.get("finale_letter_chain_paid", false)):
+			run.collectible_state["finale_letter_chain_paid"] = true
+			run.add_coins(50)
+			run.add_memory_pages(2)
+			log.append("从春日一路带到终焉的那封未寄之信在此完满闭合：花钿 +50，残页 +2。")
 	result["ok"] = true
 	result["log"] = log
 	result["battle"] = ctx["battle"]

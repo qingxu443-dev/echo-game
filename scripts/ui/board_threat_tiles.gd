@@ -6,9 +6,9 @@ const P = preload("res://scripts/ui/theme_palette.gd")
 const PRIORITY := ["charge", "pulse", "shot", "blight", "spring"]
 const ACTION_STYLES := {
 	"summer_dash": "charge", "thunder_pulse": "pulse", "sun_mark": "shot", "sun_pierce": "shot",
-	"charged_strike": "charge", "sakura_shock": "charge", "basic_melee": "charge", "shadow_raid": "charge", "thorn_gore": "charge", "molt_lunge": "charge", "frost_reap": "charge", "harvest_cleave": "charge", "granary_seal": "charge",
-	"ground_pulse": "pulse", "echo_bolt": "pulse", "rot_curse": "pulse", "thousand_gaze": "pulse", "root_spread": "pulse", "reversed_sun": "pulse", "root_seed": "pulse", "hollow_decoy": "pulse", "frost_dust": "pulse", "amber_toll": "pulse", "scale_verdict": "pulse", "crimson_gale": "pulse",
-	"aimed_shot": "shot", "light_shot": "shot", "lock_on": "shot", "locked_shot": "shot", "gale_feather": "shot", "wither_herding": "shot",
+	"charged_strike": "charge", "sakura_shock": "charge", "basic_melee": "charge", "shadow_raid": "charge", "thorn_gore": "charge", "molt_lunge": "charge", "frost_reap": "charge", "harvest_cleave": "charge", "granary_seal": "charge", "frost_lance": "charge", "glacier_charge": "charge", "permafrost_judgment": "charge", "silent_ember_wave": "charge", "echo_sever": "charge",
+	"ground_pulse": "pulse", "echo_bolt": "pulse", "rot_curse": "pulse", "thousand_gaze": "pulse", "root_spread": "pulse", "reversed_sun": "pulse", "root_seed": "pulse", "hollow_decoy": "pulse", "frost_dust": "pulse", "amber_toll": "pulse", "scale_verdict": "pulse", "crimson_gale": "pulse", "rime_lantern_burst": "pulse", "blizzard_hymn": "pulse", "whiteout_storm": "pulse", "season_weave": "pulse", "arbiter_decree": "pulse", "unending_spring_chorus": "pulse",
+	"aimed_shot": "shot", "light_shot": "shot", "lock_on": "shot", "locked_shot": "shot", "gale_feather": "shot", "wither_herding": "shot", "snow_bolt": "shot", "frost_pounce": "shot",
 	"blight_field": "blight", "spring_bloom": "spring",
 	"mushroom_summon": "pulse", "mushroom_spore_erosion": "pulse", "mushroom_cap_slam": "charge",
 	"mushroom_spore_burst": "blight", "mushroom_mycelium": "spring",

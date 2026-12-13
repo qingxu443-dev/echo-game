@@ -25,7 +25,7 @@ static func collectible_entries() -> Array[Dictionary]:
 			"desc": str(data.get("desc", "")),
 			"rarity": str(data.get("rarity", CollectibleCatalogScript.RARITY_COMMON)),
 			"kind": "藏品",
-			"source": _collectible_source(str(data.get("pool", "any"))),
+			"source": _collectible_source(str(data.get("pool", "any")), str(data.get("region", ""))),
 		})
 	# 道具也收录：它们现在有稀有度、有图标、有自己的名字与效果说明，和藏品一样
 	# 是"这局带在身上的东西"。不收录的话图鉴会缺一整类玩家实际会用到的东西。
@@ -43,11 +43,14 @@ static func collectible_entries() -> Array[Dictionary]:
 	return entries
 
 
-static func _collectible_source(pool: String) -> String:
+static func _collectible_source(pool: String, region: String = "") -> String:
+	var prefix := ""
+	if not region.is_empty():
+		prefix = SpringRegionProgression.display_name_for(StringName(region)) + " · "
 	match pool:
-		"boss": return "首领奖励池"
-		"elite": return "精英奖励池"
-		_: return "通用奖励候选池（实际来源由奖励配置决定）"
+		"boss": return prefix + "首领奖励池"
+		"elite": return prefix + "精英奖励池"
+		_: return prefix + "通用奖励候选池（实际来源由奖励配置决定）"
 
 
 static func enemy_entries() -> Array[Dictionary]:
@@ -61,6 +64,12 @@ static func enemy_entries() -> Array[Dictionary]:
 	_append_enemy_group(entries, EnemyCatalogScript.AUTUMN_COMMON_DEFINITIONS, "普通", "autumn")
 	_append_enemy_group(entries, EnemyCatalogScript.AUTUMN_ELITE_DEFINITIONS, "精英", "autumn")
 	_append_enemy_group(entries, EnemyCatalogScript.AUTUMN_BOSS_DEFINITIONS, "首领", "autumn")
+	_append_enemy_group(entries, EnemyCatalogScript.WINTER_COMMON_DEFINITIONS, "普通", "winter")
+	_append_enemy_group(entries, EnemyCatalogScript.WINTER_ELITE_DEFINITIONS, "精英", "winter")
+	_append_enemy_group(entries, EnemyCatalogScript.WINTER_BOSS_DEFINITIONS, "首领", "winter")
+	_append_enemy_group(entries, EnemyCatalogScript.FINALE_COMMON_DEFINITIONS, "普通", "finale")
+	_append_enemy_group(entries, EnemyCatalogScript.FINALE_ELITE_DEFINITIONS, "精英", "finale")
+	_append_enemy_group(entries, EnemyCatalogScript.FINALE_BOSS_DEFINITIONS, "首领", "finale")
 	return entries
 
 

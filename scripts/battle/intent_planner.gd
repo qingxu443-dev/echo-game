@@ -149,7 +149,7 @@ static func plan(battle) -> Array:
 		if intent != null:
 			generated.append(intent)
 			_reserve_actor_lock_corridor(battle, intent, reserved_cells)
-			if intent.action_id not in ["wait", "pursuit", "ward_ally", "ward_stance", "husk_aegis"]:
+			if intent.action_id not in ["wait", "pursuit", "ward_ally", "ward_stance", "husk_aegis", "glacier_bulwark"]:
 				claimed_cells[intent.target_cell] = true
 				for c in intent.affected_cells:
 					threatened_cells[c] = true
@@ -279,7 +279,7 @@ static func _choose_intent(battle, enemy, target, occupied: Dictionary, claimed_
 			enemy.cell = dest
 			var follow_intent = null
 			for action_id in actions:
-				if action_id == &"pursuit" or action_id == &"shadow_raid" or action_id == &"summer_dash":
+				if action_id == &"pursuit" or action_id == &"shadow_raid" or action_id == &"summer_dash" or action_id == &"frost_pounce":
 					continue
 				follow_intent = _build_intent(battle, enemy, target, occupied, action_id, area_mask)
 				if follow_intent != null:
@@ -326,14 +326,14 @@ static func _reserve_actor_lock_corridor(battle, intent, reserved_cells: Diction
 static func _is_ranged_kit(actions: Array[StringName]) -> bool:
 	if actions.has(&"basic_melee"):
 		return false
-	for a in [&"aimed_shot", &"lock_on", &"light_shot", &"ground_pulse", &"echo_bolt", &"spring_bloom", &"thunder_pulse", &"sun_mark", &"rot_curse", &"thousand_gaze", &"root_spread", &"reversed_sun", &"gale_feather", &"frost_dust", &"amber_toll", &"wither_herding", &"scale_verdict", &"crimson_gale"]:
+	for a in [&"aimed_shot", &"lock_on", &"light_shot", &"ground_pulse", &"echo_bolt", &"spring_bloom", &"thunder_pulse", &"sun_mark", &"rot_curse", &"thousand_gaze", &"root_spread", &"reversed_sun", &"gale_feather", &"frost_dust", &"amber_toll", &"wither_herding", &"scale_verdict", &"crimson_gale", &"snow_bolt", &"rime_lantern_burst", &"blizzard_hymn", &"whiteout_storm", &"season_weave", &"arbiter_decree", &"unending_spring_chorus"]:
 		if actions.has(a):
 			return true
 	return false
 
 
 static func _has_ready_ortho_cleave(enemy, actions: Array[StringName]) -> bool:
-	for a in [&"charged_strike", &"sakura_shock", &"blight_field", &"frost_reap", &"harvest_cleave"]:
+	for a in [&"charged_strike", &"sakura_shock", &"blight_field", &"frost_reap", &"harvest_cleave", &"frost_lance", &"glacier_charge", &"echo_sever"]:
 		if actions.has(a):
 			var spec = EnemySkillCatalogScript.get_skill(a)
 			if spec != null and IntentSupportScript.charge_ready(enemy, spec):
@@ -354,19 +354,27 @@ static func _compute_move_path(
 	# Hybrid bruisers carrying basic_melee (e.g. 千枝神将 with mid-range quake)
 	# press forward aggressively instead of kiting backward like pure casters.
 	if not actions.has(&"basic_melee"):
-		if actions.has(&"aimed_shot") or actions.has(&"lock_on") or actions.has(&"light_shot") or actions.has(&"gale_feather"):
-			var shot_id: StringName = &"gale_feather" if actions.has(&"gale_feather") else &"aimed_shot"
+		if actions.has(&"aimed_shot") or actions.has(&"lock_on") or actions.has(&"light_shot") or actions.has(&"gale_feather") or actions.has(&"snow_bolt"):
+			var shot_id: StringName = &"snow_bolt" if actions.has(&"snow_bolt") else (&"gale_feather" if actions.has(&"gale_feather") else &"aimed_shot")
 			var shot = EnemySkillCatalogScript.get_skill(shot_id)
 			var keep: int = shot.reposition_min_range if shot.reposition_min_range > 0 else shot.min_range
 			return IntentSupportScript.ranged_reposition_path(battle, enemy, target, keep, shot.max_range, true, steps, true, reserved_cells, formation)
-		if actions.has(&"ground_pulse") or actions.has(&"echo_bolt") or actions.has(&"spring_bloom") or actions.has(&"thunder_pulse") or actions.has(&"frost_dust") or actions.has(&"amber_toll") or actions.has(&"rot_curse") or actions.has(&"thousand_gaze") or actions.has(&"root_spread") or actions.has(&"reversed_sun"):
-			var spec_id: StringName = &"thousand_gaze" if actions.has(&"thousand_gaze") else (&"root_spread" if actions.has(&"root_spread") else (&"reversed_sun" if actions.has(&"reversed_sun") else (&"rot_curse" if actions.has(&"rot_curse") else (&"amber_toll" if actions.has(&"amber_toll") else (&"frost_dust" if actions.has(&"frost_dust") else (&"thunder_pulse" if actions.has(&"thunder_pulse") else (&"spring_bloom" if actions.has(&"spring_bloom") else (&"ground_pulse" if actions.has(&"ground_pulse") else &"echo_bolt"))))))))
-			var pulse = EnemySkillCatalogScript.get_skill(spec_id)
-			var need_sight: bool = actions.has(&"rot_curse") or actions.has(&"spring_bloom") or actions.has(&"thunder_pulse") or actions.has(&"frost_dust") or actions.has(&"thousand_gaze") or actions.has(&"reversed_sun")
-			# During a pursuit, a cicada may need more than one turn to reach
-			# its firing band. Allow a useful partial path; strict destination
-			# validation is only for a same-turn reposition-and-fire attempt.
-			var strict_firing_tile: bool = strict_destination and (actions.has(&"thunder_pulse") or actions.has(&"frost_dust"))
+		var caster_actions: Array[StringName] = [
+			&"unending_spring_chorus", &"arbiter_decree", &"season_weave",
+			&"whiteout_storm", &"blizzard_hymn", &"rime_lantern_burst",
+			&"thousand_gaze", &"root_spread", &"reversed_sun", &"rot_curse",
+			&"amber_toll", &"frost_dust", &"thunder_pulse", &"spring_bloom",
+			&"ground_pulse", &"echo_bolt",
+		]
+		var chosen_caster: StringName = &""
+		for ca in caster_actions:
+			if actions.has(ca):
+				chosen_caster = ca
+				break
+		if chosen_caster != &"":
+			var pulse = EnemySkillCatalogScript.get_skill(chosen_caster)
+			var need_sight: bool = actions.has(&"rot_curse") or actions.has(&"spring_bloom") or actions.has(&"thunder_pulse") or actions.has(&"frost_dust") or actions.has(&"thousand_gaze") or actions.has(&"reversed_sun") or actions.has(&"rime_lantern_burst") or actions.has(&"season_weave")
+			var strict_firing_tile: bool = strict_destination and (actions.has(&"thunder_pulse") or actions.has(&"frost_dust") or actions.has(&"rime_lantern_burst") or actions.has(&"season_weave"))
 			return IntentSupportScript.ranged_reposition_path(
 				battle, enemy, target, pulse.min_range, pulse.max_range,
 				false, steps, need_sight, reserved_cells, formation, strict_firing_tile

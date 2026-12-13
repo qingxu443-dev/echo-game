@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"winter_elite_glacier_knight"
+display_name_zh = "冰原誓卫"
+lore_zh = "镇守极北冰关的重甲骑士长，长枪挥落时会将整排冻土劈成冰棱。"
+mechanics_zh = "满充能时可突进并发动可打断的三格「冰枪破阵」，在覆盖格留下冰棱；控制或击退可打断蓄势。"
+glyph = "卫"
+health = 3950
+attack = 990
+defense = 410
+magic_resistance = 310
+actions = Array[StringName]([&"glacier_charge", &"frost_lance", &"basic_melee", &"pursuit"])
+move_steps = 2
+skill_charge_max = 2
+interruptible_skill = true
+tier = 1

@@ -3,9 +3,11 @@ extends "res://tests/framework/test_case.gd"
 const CatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const SummerRuntimeScript = preload("res://scripts/battle/summer_collectible_battle_runtime.gd")
 const AutumnRuntimeScript = preload("res://scripts/battle/autumn_collectible_battle_runtime.gd")
+const WinterRuntimeScript = preload("res://scripts/battle/winter_collectible_battle_runtime.gd")
+const FinaleRuntimeScript = preload("res://scripts/battle/finale_collectible_battle_runtime.gd")
 
-const EXPECTED_TOTAL := 140
-const EXPECTED_STANDARD := 136
+const EXPECTED_TOTAL := 153
+const EXPECTED_STANDARD := 149
 const EXPECTED_SPECIAL := 4
 const VALID_RARITIES := ["普通", "稀有", "史诗", "传说"]
 const VALID_POOLS := ["any", "boss", "special"]
@@ -25,6 +27,7 @@ func _run() -> void:
 	_test_all_summer_collectible_rules_have_runtime_handlers()
 	_test_autumn_entries_are_region_scoped_and_tiered()
 	_test_all_autumn_collectible_rules_have_runtime_handlers()
+	_test_winter_and_finale_entries_and_runtime_handlers()
 
 
 func _test_catalog_counts_and_special_visibility() -> void:
@@ -222,6 +225,26 @@ func _test_all_autumn_collectible_rules_have_runtime_handlers() -> void:
 		_check(AutumnRuntimeScript.supports_rule(rule), "%s has an explicit Autumn runtime handler (%s)" % [id, rule])
 		checked += 1
 	_check(checked == 9, "runtime coverage enumerates all 9 Autumn collectibles", str(checked))
+
+
+func _test_winter_and_finale_entries_and_runtime_handlers() -> void:
+	var winter_checked := 0
+	var finale_checked := 0
+	for id in CatalogScript.all_ids():
+		var entry: Dictionary = CatalogScript.COLLECTIBLES[id]
+		var reg := str(entry.get("region", ""))
+		if reg == "winter":
+			var w_rule := str(entry.get("effect", {}).get("rule", ""))
+			_check(WinterRuntimeScript.supports_rule(w_rule), "%s has an explicit Winter runtime handler (%s)" % [id, w_rule])
+			winter_checked += 1
+		elif reg == "finale":
+			var f_rule := str(entry.get("effect", {}).get("rule", ""))
+			_check(FinaleRuntimeScript.supports_rule(f_rule), "%s has an explicit Finale runtime handler (%s)" % [id, f_rule])
+			finale_checked += 1
+	_check(winter_checked == 9, "the Winter catalogue registers all 9 dedicated entries", str(winter_checked))
+	_check(finale_checked == 4, "the Finale catalogue registers all 4 dedicated entries", str(finale_checked))
+	_check(not CatalogScript.candidates_for("elite", &"spring").has("col_winter_ice_buckle"), "Winter collectibles never leak into Spring pools")
+	_check(not CatalogScript.candidates_for("boss_epic", &"winter").has("col_finale_four_season_chalice"), "Finale collectibles never leak into Winter pools")
 
 
 class _ExchangeRun:

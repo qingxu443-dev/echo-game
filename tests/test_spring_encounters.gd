@@ -61,7 +61,7 @@ func _test_pool_sizes() -> void:
 	_check(CatalogScript.ENCOUNTERS.size() == 12, "the ordinary pool holds the document's twelve fights")
 	_check(CatalogScript.ELITES.size() == 5, "the elite pool holds five fights")
 	_check(CatalogScript.BOSSES.size() == 3, "there are three bosses")
-	_check(CatalogScript.all_ids().size() == 39, "the catalog knows twenty standard encounters plus the mushroom special encounter")
+	_check(CatalogScript.all_ids().size() == 84, "the catalog knows all five realms' standard/elite/boss encounters plus the mushroom special encounter")
 	var unique: Dictionary = {}
 	for encounter_id in CatalogScript.all_ids():
 		_check(not unique.has(encounter_id), "encounter id %s is unique" % encounter_id)
@@ -798,7 +798,11 @@ func _test_built_boards_are_legal() -> void:
 					occupied_footprint_cells[occupied_cell] = true
 					_check(occupied_cell != definition.player_cell,
 						"%s does not cover the player's deployment cell" % encounter_id)
-		if key == CatalogScript.MUSHROOM_SECRET_ENCOUNTER or CatalogScript.SUMMER_BOSSES.has(String(key)):
+		if key == CatalogScript.MUSHROOM_SECRET_ENCOUNTER \
+			or CatalogScript.SUMMER_BOSSES.has(String(key)) \
+			or CatalogScript.AUTUMN_BOSSES.has(String(key)) \
+			or CatalogScript.WINTER_BOSSES.has(String(key)) \
+			or CatalogScript.FINALE_BOSSES.has(String(key)):
 			_check(definition.obstacles.is_empty(), "the large boss arena leaves obstacle cells clear")
 		else:
 			_check(definition.obstacles.size() == 2, "%s places two obstacles" % encounter_id)
@@ -899,7 +903,7 @@ func _test_a_generated_map_only_uses_known_fights() -> void:
 ## 却一律返回 false——那两季走得到、打不了。这条按区域各打一场，钉住"查表要查
 ## 全部季节表"，也钉住战斗层真的能接手。
 func _test_seasonal_battles_can_be_prepared() -> void:
-	for region in [RealmScript.SUMMER, RealmScript.AUTUMN, RealmScript.WINTER]:
+	for region in [RealmScript.SUMMER, RealmScript.AUTUMN, RealmScript.WINTER, RealmScript.FINALE]:
 		var run = SpringRun.begin(4, false, region)
 		_check(run != null, "%s can start a run" % region)
 		if run == null:

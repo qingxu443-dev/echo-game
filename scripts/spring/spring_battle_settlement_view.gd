@@ -236,6 +236,25 @@ func _handle_confirm(point: Vector2) -> void:
 ## 成功时**不留** `status_message`：这一栏是用错误色画的，返回按钮也按它切换成
 ## 「重试保存并返回」，留着成功文案等于把一次正常领奖画成失败。失败才需要原因。
 func _pick_reward(point: Vector2) -> void:
+	if OverlayViewScript.SKIP_REWARD_BTN.has_point(point) and CollectibleRulesScript.can_skip_reward(run):
+		var offered_skip: Array = run.reward_choices.duplicate()
+		var skipped: Dictionary = CollectibleRulesScript.skip_reward_choice(run)
+		status_message = "" if bool(skipped.get("ok", false)) else str(skipped.get("message", ""))
+		if bool(skipped.get("ok", false)):
+			PlaytestLog.reward_choice(run, offered_skip, "skip")
+			var receipt := str(outcome.get("receipt", ""))
+			var label := str(skipped.get("message", ""))
+			outcome["receipt"] = label if receipt.is_empty() else receipt + "\n" + label
+			if run.pending_battle_settlement.has("outcome"):
+				run.pending_battle_settlement.outcome["receipt"] = outcome.receipt
+		run.reward_choices.clear()
+		var pending_skip: Array[StringName] = CollectibleRulesScript.take_pending_choices(run)
+		if not pending_skip.is_empty():
+			run.reward_choices.assign(pending_skip)
+		if not run.save_to_file(run_path):
+			status_message = "奖励已跳过，但存档写入失败，请稍后重试。"
+		queue_redraw()
+		return
 	for index in range(run.reward_choices.size()):
 		if not OverlayViewScript.reward_card_rect(index, run.reward_choices.size()).has_point(point):
 			continue

@@ -9,6 +9,8 @@ extends RefCounted
 ## 种子一律由（战斗种子, 序号, 档位）拼成，同一场仗重放得到同一批掉落。
 
 
+const SynergyCatalogScript = preload("res://scripts/spring/collectible_synergy_catalog.gd")
+
 ## Draws reward candidates the player does not own yet. Returns [] when every
 ## candidate is already owned - the caller then falls back to resources rather
 ## than offering a dead choice (§6.1).
@@ -24,8 +26,24 @@ static func roll_reward_choices(run, source: String, count: int, seed_value: int
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%d|%s|%d" % [seed_value, source, run.battles_won])
 	var pool: Array[String] = candidates.duplicate()
+	# 多选一（如首领三选一、护宝三选一）时，若玩家某条连携差 1 件即可激活 2/4 件，
+	# 首位候选按固定种子给予 65% 流派倾向，既保证种子可复现又不影响单抽掉落。
+	if count >= 2 and run != null and not run.collectibles.is_empty() and pool.size() >= 2:
+		var owned_counts := SynergyCatalogScript.counts_for(run.collectibles)
+		var matching: Array[int] = []
+		for i in range(pool.size()):
+			var fam := SynergyCatalogScript.family_of(StringName(pool[i]))
+			if not fam.is_empty() and int(owned_counts.get(fam, 0)) in [1, 3]:
+				matching.append(i)
+		if not matching.is_empty() and rng.randf() < 0.65:
+			var picked_idx: int = matching[rng.randi_range(0, matching.size() - 1)]
+			var first_held: String = pool[0]
+			pool[0] = pool[picked_idx]
+			pool[picked_idx] = first_held
+			result.append(StringName(pool[0]))
 	# Partial Fisher-Yates: stable for a given seed, no duplicates in the hand.
-	for index in range(mini(count, pool.size())):
+	var start_idx: int = result.size()
+	for index in range(start_idx, mini(count, pool.size())):
 		var swap: int = rng.randi_range(index, pool.size() - 1)
 		var held: String = pool[index]
 		pool[index] = pool[swap]

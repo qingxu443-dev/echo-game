@@ -29,13 +29,23 @@ static func apply(battle, caster, target, direction: Vector2i, collision_damage:
 			battle.interrupt_enemy_charge(target.actor_id, "knockback")
 		return kills
 
-	# Relic Beacon occupies destination -> slam into beacon (never overlap it)
+	# Relic Beacon / Tactical Pillar occupies destination -> slam into it (never overlap it)
 	if battle.beacons.has(dest) and int(battle.beacons[dest].get("health", 0)) > 0:
+		var beacon_hit: Dictionary = battle.beacons[dest]
+		var is_pillar: bool = str(beacon_hit.get("kind", "")) == "tactical_pillar"
+		var slam_dmg: int = collision_damage + (150 if is_pillar else 0)
 		var was_alive: bool = target.is_alive()
-		battle._apply_damage(target.actor_id, collision_damage, caster.actor_id, "knockback_collision", "true")
+		battle._apply_damage(target.actor_id, slam_dmg, caster.actor_id, "knockback_collision", "true")
 		if was_alive and target.is_defeated():
 			kills += 1
-		battle.damage_beacon_at(dest, collision_damage, caster.actor_id, "knockback_collision")
+		if is_pillar:
+			battle.damage_beacon_at(dest, 9999, caster.actor_id, "tactical_pillar_shatter", true)
+			if target.is_alive() and target.team == "enemy":
+				target.defense_penalty = maxi(target.defense_penalty, 100)
+				target.defense_penalty_expiry_turn = maxi(target.defense_penalty_expiry_turn, battle.turn_number + 1)
+			battle._emit_event("tactical_pillar_shattered", caster.actor_id, target.actor_id, "cell=%s bonus=150 def_down=100" % str(dest), {"damage": slam_dmg})
+		else:
+			battle.damage_beacon_at(dest, collision_damage, caster.actor_id, "knockback_collision")
 		if collision_events:
 			battle._emit_event("knockback_collision", caster.actor_id, target.actor_id, "beacon dest=%s" % str(dest))
 		if target.is_alive():
@@ -71,6 +81,23 @@ static func apply(battle, caster, target, direction: Vector2i, collision_damage:
 	if target.team == "enemy" and battle.hazards.has(dest):
 		kills += HazardFieldScript.trigger_enemy_knockback(battle, target, caster)
 	return kills
+
+
+static func spawn_tactical_pillar(battle, cell: Vector2i, hp: int = 1) -> bool:
+	if battle == null or not GridRulesScript.is_inside_bounds(cell, battle.grid_size):
+		return false
+	if battle.blocked_cells.has(cell) or battle.get_occupied_cells().has(cell):
+		return false
+	battle.beacons[cell] = {
+		"id": "pillar_%d_%d" % [cell.x, cell.y],
+		"kind": "tactical_pillar",
+		"name": "残碑晶柱",
+		"health": maxi(1, hp),
+		"max_health": maxi(1, hp),
+		"blocks_sight": true,
+		"enemy_objective": false,
+	}
+	return true
 
 
 ## Core displacement rule: displacing an enemy shifts its locked attack tiles

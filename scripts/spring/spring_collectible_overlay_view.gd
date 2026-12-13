@@ -7,10 +7,13 @@ const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const SynergyCatalogScript = preload("res://scripts/spring/collectible_synergy_catalog.gd")
 const DewRulesScript = preload("res://scripts/spring/spring_run_dew.gd")
+const BuildOverviewScript = preload("res://scripts/spring/run_build_overview.gd")
 const PAGE_SIZE := 8
 const OWNED_PAGE_SIZE := 4
 const PREVIOUS_PAGE := Rect2(334, 576, 96, 28)
 const NEXT_PAGE := Rect2(850, 576, 96, 28)
+const SKIP_REWARD_BTN := Rect2(470.0, 564.0, 340.0, 34.0)
+const OVERVIEW_TAB_BTN := Rect2(736.0, 126.0, 136.0, 34.0)
 
 ## 面板能画出来的东西：`run.collectibles` 里的被动藏品。一次性道具在 v8 已经搬进
 ## 道具栏（`collectible_consumables` 由迁移清空），这里不再数它们——否则分页会把
@@ -70,7 +73,7 @@ static func reward_heading(run) -> String:
 static func draw_reward_choices(view, pointer := Vector2(-1, -1)) -> void:
 	var font := ThemeDB.fallback_font
 	view.draw_rect(Rect2(Vector2.ZERO, view.VIEW), P.OVERLAY_SCRIM, true)
-	var panel := Rect2(180.0, 140.0, 920.0, 442.0)
+	var panel := Rect2(180.0, 140.0, 920.0, 468.0)
 	view.draw_rect(panel, P.OVERLAY_BG, true)
 	view.draw_rect(panel, P.GOLD, false, 2.0)
 	# 「选择项」不是藏品，标题与描述都从目录取，和结算逻辑共用一份数据。
@@ -118,6 +121,11 @@ static func draw_reward_choices(view, pointer := Vector2(-1, -1)) -> void:
 		var syn_tag := SynergyCatalogScript.preview_tag_for(view.run.collectibles, collectible_id)
 		if not syn_tag.is_empty():
 			view.draw_string(font, rect.position + Vector2(18, rect.size.y - 16.0), syn_tag, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36, 13, P.CYAN)
+	if not is_ashen_ticket:
+		var skip_hovered := SKIP_REWARD_BTN.has_point(pointer)
+		view.draw_rect(SKIP_REWARD_BTN, Color("#3a464e") if skip_hovered else P.BUTTON_BG, true)
+		view.draw_rect(SKIP_REWARD_BTN, P.GOLD_PALE if skip_hovered else P.BUTTON_BORDER, false, 1.4)
+		view.draw_string(font, SKIP_REWARD_BTN.position + Vector2(0.0, 23.0), "跳过选择 · 换取 25 花钿 + 1 残页", HORIZONTAL_ALIGNMENT_CENTER, SKIP_REWARD_BTN.size.x, 14, P.BUTTON_TEXT)
 
 
 static func reward_card_rect(index: int, count: int = 3) -> Rect2:
@@ -133,17 +141,31 @@ static func draw_run_collectibles(view) -> void:
 	view.draw_rect(view.COLLECTIBLE_PANEL, P.GOLD, false, 2.0)
 	var font := ThemeDB.fallback_font
 	var ids := owned_ids(view)
-	view.draw_string(font, Vector2(336.0, 150.0), "本局已获得藏品", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, P.GOLD_PALE)
-	view.draw_string(font, Vector2(336.0, 178.0), "仅显示本局持有的被动藏品 · %d 件" % ids.size(), HORIZONTAL_ALIGNMENT_LEFT, 590.0, 13, P.TEXT_MUTED)
+	var overview_mode: bool = bool(view.get_meta("build_overview_mode", false))
+	view.draw_string(font, Vector2(336.0, 150.0), "本局构筑总览" if overview_mode else "本局已获得藏品", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, P.GOLD_PALE)
+	view.draw_string(font, Vector2(336.0, 178.0), "汇总队伍、连携、花露、装备与局外残片" if overview_mode else "仅显示本局持有的被动藏品 · %d 件" % ids.size(), HORIZONTAL_ALIGNMENT_LEFT, 590.0, 13, P.TEXT_MUTED)
+	view.draw_rect(OVERVIEW_TAB_BTN, P.BUTTON_BG, true)
+	view.draw_rect(OVERVIEW_TAB_BTN, P.GOLD if overview_mode else P.BUTTON_BORDER, false, 1.4)
+	view.draw_string(font, OVERVIEW_TAB_BTN.position + Vector2(0.0, 23.0), "返回藏品列表" if overview_mode else "本局构筑总览", HORIZONTAL_ALIGNMENT_CENTER, OVERVIEW_TAB_BTN.size.x, 13, P.GOLD_PALE if overview_mode else P.BUTTON_TEXT)
+	view.draw_rect(view.COLLECTIBLES_CLOSE, P.BUTTON_BG, true)
+	view.draw_rect(view.COLLECTIBLES_CLOSE, P.BUTTON_BORDER, false, 1.2)
+	view.draw_string(font, view.COLLECTIBLES_CLOSE.position + Vector2(18.0, 23.0), "关闭", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.BUTTON_TEXT)
+	if overview_mode:
+		var sections := BuildOverviewScript.summary_sections(view.run)
+		for idx in range(sections.size()):
+			var sec: Dictionary = sections[idx]
+			var box := Rect2(328.0, 206.0 + float(idx) * 74.0, 624.0, 64.0)
+			view.draw_rect(box, P.PANEL, true)
+			view.draw_rect(box, P.PANEL_BORDER, false, 1.2)
+			view.draw_string(font, box.position + Vector2(16.0, 24.0), str(sec.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 32.0, 14, P.GOLD_LIGHT)
+			view.draw_string(font, box.position + Vector2(16.0, 48.0), str(sec.get("body", "")), HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 32.0, 12, P.TEXT_BODY)
+		return
 	var status_parts: Array[String] = SynergyCatalogScript.active_summary_lines(view.run.collectibles, 2)
 	var dew_info: String = DewRulesScript.blessing_summary(view.run)
 	if not dew_info.is_empty():
 		status_parts.append("花露祈福：" + dew_info)
 	if not status_parts.is_empty():
 		view.draw_string(font, Vector2(336.0, 200.0), "  |  ".join(PackedStringArray(status_parts)), HORIZONTAL_ALIGNMENT_LEFT, 616.0, 11, P.CYAN)
-	view.draw_rect(view.COLLECTIBLES_CLOSE, P.BUTTON_BG, true)
-	view.draw_rect(view.COLLECTIBLES_CLOSE, P.BUTTON_BORDER, false, 1.2)
-	view.draw_string(font, view.COLLECTIBLES_CLOSE.position + Vector2(18.0, 23.0), "关闭", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.BUTTON_TEXT)
 	var row := 0
 	for item_id in visible_owned_ids(view):
 		var id := StringName(item_id)
@@ -172,7 +194,13 @@ static func draw_run_collectibles(view) -> void:
 
 static func handle_run_collectibles_tap(view, point: Vector2) -> void:
 	if view.COLLECTIBLES_CLOSE.has_point(point):
+		view.set_meta("build_overview_mode", false)
 		view.collectible_open = false
+		return
+	if OVERVIEW_TAB_BTN.has_point(point):
+		view.set_meta("build_overview_mode", not bool(view.get_meta("build_overview_mode", false)))
+		return
+	if bool(view.get_meta("build_overview_mode", false)):
 		return
 	var pages := owned_page_count(view)
 	if PREVIOUS_PAGE.has_point(point) and view.collectible_page > 0:

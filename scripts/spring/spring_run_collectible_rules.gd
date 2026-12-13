@@ -3,6 +3,9 @@ extends RefCounted
 const CollectibleCatalogScript = preload("res://scripts/spring/spring_collectible_catalog.gd")
 const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 
+const SKIP_REWARD_COINS: int = 25
+const SKIP_REWARD_PAGES: int = 1
+
 
 ## 容量底数 + 所有藏品提供的容量加成。原遗物归乡铃/拾花篮现在是普通藏品，
 ## 走同一条求和路径。
@@ -90,6 +93,31 @@ static func resolve_reward_choice(run, choice_id: StringName) -> Dictionary:
 		"ok": true,
 		"message": "获得藏品「%s」：%s" % [collectible_name(choice_id), collectible_acquisition_note(run, choice_id)],
 	}
+
+
+static func can_skip_reward(run) -> bool:
+	if run == null or run.reward_choices.is_empty():
+		return false
+	for cid in run.reward_choices:
+		if CollectibleCatalogScript.is_choice(StringName(cid)):
+			return false
+	return true
+
+
+static func skip_reward_choice(run) -> Dictionary:
+	if not can_skip_reward(run):
+		return {"ok": false, "message": "当前奖励不可跳过。"}
+	run.collectible_state.erase(SpringChestGuard.PENDING)
+	run.add_coins(SKIP_REWARD_COINS)
+	var pages_before: int = run.memory_pages
+	run.add_memory_pages(SKIP_REWARD_PAGES)
+	var pages_gained: int = maxi(0, run.memory_pages - pages_before)
+	var msg := "已放弃藏品选择，换取 %d 花钿" % SKIP_REWARD_COINS
+	if pages_gained > 0:
+		msg += "与 %d 页记忆残页。" % pages_gained
+	else:
+		msg += "（记忆残页已满）。"
+	return {"ok": true, "coins": SKIP_REWARD_COINS, "pages": pages_gained, "message": msg}
 
 
 ## 领完一张卡后取下一手：首领三选一和灰烬车票二选一同场时，车票被

@@ -235,6 +235,8 @@ func _draw() -> void:
 	draw_set_transform(fx.shake_offset, 0.0, Vector2.ONE)
 	BoardViewScript.draw(self, controller, selected_skill, skill_bar, fx_state)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if fx.phase_tint_left > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, Palette.VIEW_SIZE), Color(0.92, 0.42, 0.24, minf(0.22, fx.phase_tint_left * 0.45)), true)
 	HudViewScript.draw_status(self, controller, _effective_banner_message(), fx_state)
 	HudViewScript.draw_party(self, controller)
 	SkillBarViewScript.draw(self, controller, skill_bar, selected_skill, hovered_skill, skill_scroll_offset)

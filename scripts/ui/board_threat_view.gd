@@ -689,3 +689,22 @@ static func draw_danger_vignette(canvas: CanvasItem, controller, fx_state: Dicti
 	canvas.draw_polygon(PackedVector2Array([Vector2(0, h - edge_y), Vector2(w, h - edge_y), Vector2(w, h), Vector2(0, h)]), PackedColorArray([c_zero, c_zero, c_edge, c_edge]))
 	canvas.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(edge_x, 0), Vector2(edge_x, h), Vector2(0, h)]), PackedColorArray([c_edge, c_zero, c_zero, c_edge]))
 	canvas.draw_polygon(PackedVector2Array([Vector2(w - edge_x, 0), Vector2(w, 0), Vector2(w, h), Vector2(w - edge_x, h)]), PackedColorArray([c_zero, c_edge, c_edge, c_zero]))
+
+
+static func draw_tactical_pillar(canvas: CanvasItem, cell: Vector2i, beacon: Dictionary) -> void:
+	var c: Vector2 = P.cell_center(cell)
+	var base := PackedVector2Array([
+		c + Vector2(0.0, -34.0),
+		c + Vector2(14.0, -10.0),
+		c + Vector2(12.0, 8.0),
+		c + Vector2(0.0, 14.0),
+		c + Vector2(-12.0, 8.0),
+		c + Vector2(-14.0, -10.0),
+	])
+	canvas.draw_colored_polygon(base, Color("#2c4a57"))
+	var outline := PackedVector2Array(base)
+	outline.append(base[0])
+	canvas.draw_polyline(outline, Color("#8ce4f2"), 1.8, true)
+	canvas.draw_line(c + Vector2(0.0, -30.0), c + Vector2(0.0, 10.0), Color("#d7f7fc"), 1.4, true)
+	var hp := int(beacon.get("health", 1))
+	canvas.draw_string(ThemeDB.fallback_font, c + Vector2(-14.0, -38.0), "晶柱 %d" % hp, HORIZONTAL_ALIGNMENT_CENTER, 32.0, 9, Color("#b9f0f8"))

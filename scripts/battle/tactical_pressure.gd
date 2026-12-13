@@ -169,7 +169,7 @@ static func on_enemy_defeated(battle, target) -> void:
 		return
 	if battle.ap.refund(1):
 		ledger.pressure_refund_count += 1
-		battle._emit_event("ap_refunded", battle.active_character_id, target.actor_id, "reason=kill_refund ap=%d/%d" % [battle.ap.current, battle.ap.maximum])
+		battle._emit_event("ap_refunded", battle.active_character_id, target.actor_id, "reason=kill_refund ap=%d/%d" % [battle.ap.current, battle.ap.maximum], {"amount": 1})
 
 
 static func _trigger_boss_enrage(battle, boss) -> void:

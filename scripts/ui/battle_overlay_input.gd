@@ -2,14 +2,22 @@ class_name BattleOverlayInput
 extends RefCounted
 
 const P = preload("res://scripts/ui/theme_palette.gd")
-const TOGGLE_RECT := Rect2(24, 232, 284, 32)
+const TOGGLE_RECT := GameplayHudLayout.ATTACK_TOGGLE
 
 
 static func select_movement(view) -> void:
 	if view.controller.phase != BattleController.BattlePhase.PLAYER: return
 	view.selected_skill = -1
 	view.fx.move_actor_id = view.controller.active_character_id
-	view.status_message = "魔化糯米生效中，无法移动或位移。" if view.controller.get_active_character().movement_locked() else "已选中当前角色：绿区可移动，最多两格；通常消耗 1 AP。右键取消。"
+	var cost: int = view.controller.player_move_cost()
+	if view.controller.get_active_character().movement_locked():
+		view.status_message = "魔化糯米生效中，无法移动或位移。"
+	elif not view.controller.ap.can_spend(cost):
+		view.status_message = "本次移动需要 %d AP，当前行动点不足。" % cost
+	else:
+		var limit: int = view.controller.player_move_step_limit()
+		var price := "余响迅步免费" if cost == 0 else "%d AP" % cost
+		view.status_message = "%s最多移动 %d 格 · %s。悬停绿区比较落点，右键取消。" % ["减速中，" if limit == 1 else "", limit, price]
 	view.queue_redraw()
 
 
@@ -41,4 +49,4 @@ static func handle(view, position: Vector2) -> bool:
 static func draw_button(canvas: CanvasItem, visible: bool) -> void:
 	canvas.draw_rect(TOGGLE_RECT, P.BUTTON_BG, true)
 	canvas.draw_rect(TOGGLE_RECT, BoardOverlayRegion.ATTACK_LINE if visible else P.BUTTON_BORDER, false, 1.4)
-	canvas.draw_string(ThemeDB.fallback_font, TOGGLE_RECT.position + Vector2(12, 21), "攻击地块：%s  ·  点击%s" % ["显示" if visible else "隐藏", "隐藏" if visible else "显示"], HORIZONTAL_ALIGNMENT_LEFT, TOGGLE_RECT.size.x - 24, 13, P.TEXT_FAINT)
+	canvas.draw_string(ThemeDB.fallback_font, TOGGLE_RECT.position + Vector2(0, 24), "隐藏攻击区" if visible else "显示攻击区", HORIZONTAL_ALIGNMENT_CENTER, TOGGLE_RECT.size.x, 13, P.TEXT_STRONG)

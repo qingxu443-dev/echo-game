@@ -284,7 +284,7 @@ static func draw_telegraphs(canvas: CanvasItem, controller, fx_state: Dictionary
 				_draw_semantic_overlays(canvas, controller, fx_state, intent, badges, dim)
 		if not attacks_visible or not has_focus or not is_focus: continue
 		match intent.action_id:
-			"ground_pulse", "echo_bolt", "frost_dust", "amber_toll", "scale_verdict", "crimson_gale":
+			"ground_pulse", "echo_bolt", "thunder_pulse", "frost_dust", "amber_toll", "scale_verdict", "crimson_gale":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -34.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 20.0, dim)
 			"aimed_shot", "light_shot", "gale_feather", "wither_herding":
@@ -299,13 +299,13 @@ static func draw_telegraphs(canvas: CanvasItem, controller, fx_state: Dictionary
 			"spring_bloom":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -32.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 10.0, dim)
-			"basic_melee", "shadow_raid":
+			"basic_melee", "shadow_raid", "summer_dash":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -26.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 8.0, dim)
-			"lock_on":
+			"lock_on", "sun_mark":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(source.cell) + Vector2(0.0, -34.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 4.0, dim)
-			"locked_shot":
+			"locked_shot", "sun_pierce":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(source.cell) + Vector2(0.0, -34.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 12.0, dim)
 			"rot_curse":
@@ -405,16 +405,12 @@ static func incoming_threats_at(controller, cell: Vector2i) -> Dictionary:
 		if entry.get("hit", false):
 			hit_count += 1
 	var caution := ""
-	if hit_count == 0:
-		for intent in active:
-			if (not intent.move_path.is_empty() and intent.move_path.has(cell)) or (intent.action_id == "pursuit" and intent.affected_cells.has(cell)):
-				caution = "⚠ 拦路截击：站此路径会被冲锋撞击"
-				break
-		if caution.is_empty():
-			for intent in active:
-				if TacticalPressure.is_reactive_cell(controller, intent, cell):
-					caution = "⚠ 贴身追击：敌方近战将转身或追步劈砍"
-					break
+	for intent in active:
+		if (intent.action_id in ["basic_melee", "ward_stance"] and intent.move_path.has(cell)) or (intent.action_id == "pursuit" and intent.affected_cells.has(cell)):
+			caution = "⚠ 拦路截击：站此路径可能被撞击"
+			break
+		if TacticalPressure.is_reactive_cell(controller, intent, cell):
+			caution = "⚠ 贴身追击：敌方近战将转身或追步劈砍"
 	return {"entries": entries, "total_dmg": total_dmg, "hit_count": hit_count, "caution": caution}
 
 
@@ -423,7 +419,7 @@ static func _projected_entries(controller, cell: Vector2i, active: Array, focuse
 	var entries: Array[Dictionary] = []
 	for i in range(active.size()):
 		var intent = active[i]
-		if not BattleThreatPreview.targets_cell(intent, defender, cell):
+		if not BattleThreatPreview.targets_cell(intent, defender, cell) or not BattleThreatPreview.can_reach(controller, intent, defender):
 			continue
 		var info := _label_for_intent(controller, intent, _order_symbol(i), defender)
 		if not info.is_empty() and (focused.is_empty() or focused.has(intent.source_actor_id)):
@@ -477,12 +473,12 @@ static func _label_for_intent(controller, intent, ord_sym: String, defender: Bat
 	var name := action_label_zh(intent.action_id)
 	var color := P.TELEGRAPH_CHARGE_MARK
 	match intent.action_id:
-		"ground_pulse", "echo_bolt", "frost_dust":
+		"ground_pulse", "echo_bolt", "thunder_pulse", "thousand_gaze", "root_spread", "reversed_sun", "frost_dust":
 			color = P.TELEGRAPH_PULSE_MARK
-		"aimed_shot", "light_shot", "locked_shot", "gale_feather":
+		"aimed_shot", "light_shot", "locked_shot", "sun_pierce", "gale_feather":
 			color = P.TELEGRAPH_SHOT_MARK
-		"lock_on":
-			return {"cell": intent.target_cell, "text": "%s 锁命" % ord_sym, "short": "%s 锁命" % ord_sym, "color": P.TELEGRAPH_SHOT_MARK, "dmg": 0}
+		"lock_on", "sun_mark":
+			return {"cell": intent.target_cell, "text": "%s %s" % [ord_sym, name], "color": P.TELEGRAPH_SHOT_MARK, "dmg": 0}
 		"blight_field":
 			color = P.HAZARD_BLIGHT_LINE
 		"spring_bloom":
@@ -490,7 +486,7 @@ static func _label_for_intent(controller, intent, ord_sym: String, defender: Bat
 		"rot_curse":
 			BattleThreatPreview.apply(controller, intent, defender)
 			return {"cell": intent.target_cell, "text": "%s 降防 %d" % [ord_sym, intent.damage], "short": "%s -%d防" % [ord_sym, intent.damage], "color": P.TELEGRAPH_PULSE_MARK, "dmg": 0}
-		"charged_strike", "basic_melee", "sakura_shock", "shadow_raid", "mushroom_cap_slam", "frost_reap", "harvest_cleave", "granary_seal":
+		"charged_strike", "basic_melee", "sakura_shock", "shadow_raid", "mushroom_cap_slam", "summer_dash", "thorn_gore", "molt_lunge", "frost_reap", "harvest_cleave", "granary_seal":
 			color = P.TELEGRAPH_CHARGE_MARK
 		"mushroom_spore_burst", "mushroom_mycelium", "amber_toll", "scale_verdict", "crimson_gale", "wither_herding":
 			color = P.TELEGRAPH_PULSE_MARK
@@ -540,7 +536,10 @@ static func action_label_zh(action_id: String) -> String:
 		"crimson_gale": return "赤枫乱流"
 		"granary_seal": return "霜仓封镇"
 		"tolerance_counter": return "容忍反击"
-		_: return ""
+		_:
+			if EnemySkillCatalog.has(StringName(action_id)):
+				return EnemySkillCatalog.get_skill(StringName(action_id)).label_zh
+			return ""
 
 
 ## Converts enemy combat events into unmistakable overhead callouts & impact rings.
@@ -588,7 +587,7 @@ static func is_cell_in_danger(controller, cell: Vector2i) -> bool:
 	if controller.hazards.has(cell):
 		return true
 	for intent in controller.intents:
-		if intent.state != IntentScript.IntentState.ACTIVE or intent.action_id == "lock_on":
+		if intent.state != IntentScript.IntentState.ACTIVE or intent.action_id in ["lock_on", "sun_mark"]:
 			continue
 		if TacticalPressure.is_reactive_cell(controller, intent, cell):
 			return true
@@ -627,6 +626,18 @@ static func draw_popups(canvas: CanvasItem, fx_state: Dictionary) -> void:
 		canvas.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(base_color.r, base_color.g, base_color.b, alpha))
 
 
+static func banner_rows(font: Font, text: String, size: int, width: float) -> Array[String]:
+	if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width: return [text]
+	var best := -1
+	for i in range(text.length() - 1):
+		if text[i] not in ["，", "。", "！", "？", "、", " "] or i < 3 or i > text.length() - 5: continue
+		if best >= 0 and absi(i * 2 - text.length()) >= absi(best * 2 - text.length()): continue
+		if font.get_string_size(text.left(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width: continue
+		if font.get_string_size(text.substr(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width: best = i
+	if best >= 0: return [text.left(best + 1), text.substr(best + 1)]
+	return WrappedText.split(font, text, width, size, 2)
+
+
 static func draw_phase_banner(canvas: CanvasItem, fx_state: Dictionary) -> void:
 	var left: float = float(fx_state.get("phase_banner_left", 0.0))
 	var text: String = str(fx_state.get("phase_banner_text", ""))
@@ -634,10 +645,16 @@ static func draw_phase_banner(canvas: CanvasItem, fx_state: Dictionary) -> void:
 		return
 	var alpha: float = clampf(left / 0.45, 0.0, 1.0)
 	var font := ThemeDB.fallback_font
-	var rect := Rect2(440.0, 88.0, 400.0, 38.0)
+	var rect := GameplayHudLayout.PHASE_BANNER
 	canvas.draw_rect(rect, Color(0.14, 0.11, 0.08, 0.86 * alpha), true)
 	canvas.draw_rect(rect, Color(P.GOLD_LIGHT.r, P.GOLD_LIGHT.g, P.GOLD_LIGHT.b, 0.85 * alpha), false, 1.8)
-	canvas.draw_string(font, rect.position + Vector2(12.0, 25.0), text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 24.0, 16, Color(1.0, 0.94, 0.78, alpha))
+	var width := rect.size.x - 20.0
+	var size := DesktopDisplayPreferences.line_size(font, text, width, 16)
+	while size > 13 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width: size -= 1
+	var rows := banner_rows(font, text, size, width)
+	for i in range(rows.size()):
+		var y := 24.0 if rows.size() == 1 else 15.0 + i * 16.0
+		canvas.draw_string(font, rect.position + Vector2(10.0, y), rows[i], HORIZONTAL_ALIGNMENT_CENTER, width, size, Color(1.0, 0.94, 0.78, alpha))
 
 
 # --- helpers ------------------------------------------------------------------

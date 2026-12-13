@@ -95,6 +95,12 @@ static func expire(battle) -> int:
 	return expired_cells.size()
 
 
+static func walker_ready(battle, actor) -> bool:
+	return actor.team == "player" and battle.run_state != null \
+		and battle.run_state.collectible_ids.has(&"col_hazard_walker_boots") \
+		and int(battle.ledger.collectible_flags.get("hazard_walker_uses", 0)) < 2
+
+
 ## The one place a character takes hazard damage. "Enters" and "stays" both land
 ## here, and the per-turn ledger makes the second call in the same turn a no-op -
 ## the document allows at most one trigger per character per player turn, not one
@@ -111,15 +117,14 @@ static func trigger_for(battle, actor) -> int:
 	var damage: int = int(hazard.get("damage", 0))
 	if damage <= 0:
 		return 0
-	if actor.team == "player" and battle.run_state != null and battle.run_state.collectible_ids.has(&"col_hazard_walker_boots"):
+	if walker_ready(battle, actor):
 		var uses: int = int(battle.ledger.collectible_flags.get("hazard_walker_uses", 0))
-		if uses < 2:
-			battle.ledger.collectible_flags["hazard_walker_uses"] = uses + 1
-			battle.ledger.collectible_flags["hazard_walker_buff:%s" % String(actor.actor_id)] = true
-			battle.ledger.hazard_trigger_turn[actor.actor_id] = battle.turn_number
-			battle._emit_event("collectible_effect_resolved", "", String(actor.actor_id),
-				"collectible=col_hazard_walker_boots effect=hazard_immune amount=%d" % damage, {"amount": damage})
-			return 0
+		battle.ledger.collectible_flags["hazard_walker_uses"] = uses + 1
+		battle.ledger.collectible_flags["hazard_walker_buff:%s" % String(actor.actor_id)] = true
+		battle.ledger.hazard_trigger_turn[actor.actor_id] = battle.turn_number
+		battle._emit_event("collectible_effect_resolved", "", String(actor.actor_id),
+			"collectible=col_hazard_walker_boots effect=hazard_immune amount=%d" % damage, {"amount": damage})
+		return 0
 	battle.ledger.hazard_trigger_turn[actor.actor_id] = battle.turn_number
 	var kind: String = str(hazard.get("kind", ""))
 	var damage_type: String = str(hazard.get("damage_type", "physical"))

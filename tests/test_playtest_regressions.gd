@@ -13,6 +13,7 @@ func _run() -> void:
 	await _test_flowing_wind_supports_empty_cell_dash()
 	await _test_sakura_ap_costs()
 	await _test_kill_refunds_are_visible()
+	await _test_action_feedback()
 	await _test_deployment_visibility()
 	await _test_camera_stress()
 	await _test_highlight_composition()
@@ -245,6 +246,42 @@ func _test_kill_refunds_are_visible() -> void:
 		_check(target.is_defeated(), "refund scenario executes a real kill")
 		_check(battle.ap.current == (3 if index < 2 else 2), "kill refunds stop at the existing two-per-turn cap")
 		_check(String(view.status_message).contains("击杀返还 1 AP") == (index < 2), "AP message distinguishes spend from refund")
+		var lines := " ".join(view.action_feedback.lines)
+		_check(lines.contains("击败 1") and lines.contains("击杀返还") == (index < 2), "recap only awards an actual refund")
+	view.queue_free()
+	await process_frame
+
+
+func _test_action_feedback() -> void:
+	var view = _sakura_view()
+	var battle: BattleController = view.controller
+	var target = battle.get_actor("vanguard_00")
+	battle.run_state.collectible_ids.assign([&"col_stopped_watch"])
+	var charge := BattleIntent.new("windup", target.actor_id, "charged_strike", BattleIntent.TargetMode.AREA_LOCKED,
+		"", Vector2i(3, 3), [Vector2i(3, 3)], 1000)
+	charge.interruptible = true
+	battle.intents.assign([charge])
+	var callbacks := battle.battle_event.get_connections().size()
+	_select(view, "sakura_flowing_wind")
+	_tap(view, P.cell_center(target.cell))
+	var summary := " ".join(view.action_feedback.lines)
+	_check(charge.cancel_reason == "interrupted" and target.is_alive(), "dash interrupts without killing")
+	_check(battle.ap.current == 3 and view.status_message.contains("额外获得 1 AP") and not view.status_message.contains("击杀"), "watch bonus is distinct from kill refunds")
+	_check(summary.contains("打断 1 招") and summary.contains(SpringCollectibleCatalog.name_of(&"col_stopped_watch")), "recap identifies the actual collectible")
+	_check(summary.contains("追击 +25%") and TacticalSynergy.exposed(battle, target.actor_id), "interruption points to the new follow-up opportunity")
+	_check(not summary.contains("击杀") and not summary.contains("击败"), "no fictitious kill credit")
+	var before: int = target.health
+	var until_now: int = battle.damage_dealt
+	_select(view, "sakura_falling_petals")
+	_tap(view, P.cell_center(target.cell))
+	summary = " ".join(view.action_feedback.lines)
+	_check(target.health < before and summary.contains("%d 伤害" % (battle.damage_dealt - until_now)), "one multi-hit skill shows the actual damage total")
+	_check(summary.contains("破绽 +25%") and summary.contains("返还 1 AP") and not TacticalSynergy.exposed(battle, target.actor_id), "follow-up reports the actual bonus and refund")
+	_check(not summary.contains("打断") and not summary.contains("击杀"), "no events leak across commands")
+	_check(battle.battle_event.get_connections().size() == callbacks, "feedback observer is detached after each cast")
+	_check(not BattleActionFeedback.AREA.intersects(P.ENEMY_INFO_RECT) and BattleActionFeedback.AREA.end.y < 540, "feedback clears inspector and lower legend")
+	view._reset_fx_for_encounter()
+	_check(view.action_feedback.lines.is_empty(), "old feedback is cleared on restart")
 	view.queue_free()
 	await process_frame
 

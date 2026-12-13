@@ -34,6 +34,86 @@ func _run() -> void:
 	_test_shield_and_curse_payloads_are_not_health_damage()
 	_test_ordered_threat_totals()
 	_test_curse_applies_in_preview_order()
+	_test_summer_forecasts_match_hits()
+	_test_telegraph_catalog_coverage()
+	_test_tracking_shots_and_blocking()
+
+
+func _test_summer_forecasts_match_hits() -> void:
+	for action in ["thunder_pulse", "root_spread", "thousand_gaze", "reversed_sun", "thorn_gore", "sun_pierce", "summer_dash"]:
+		var battle = _spawn("crimson_sword_guard", Vector2i(2, 2), Vector2i(3, 2))
+		var hero = battle.actors[HERO]
+		var spec = EnemySkillCatalog.get_skill(action)
+		var tracking: bool = action in ["sun_pierce", "summer_dash"]
+		var mode := BattleIntent.TargetMode.ACTOR_LOCKED if tracking else BattleIntent.TargetMode.AREA_LOCKED
+		var intent := BattleIntent.new("summer", "crimson_sword_guard_00", action, mode,
+			HERO if tracking else "", hero.cell, [hero.cell], 700, 0, spec.damage_type)
+		var expected := 0
+		if action == "thousand_gaze":
+			battle.run_state = RunState.new()
+			battle.run_state.region_id = &"summer"
+			battle.turn_number = 3
+			hero.shield = 50
+			expected = hero.preview_damage(385, spec.damage_type)
+			intent.metadata = {"secondary_cells": [hero.cell], "secondary_damage": 350}
+		battle.intents.assign([intent])
+		var before: int = hero.health
+		var quote := BoardThreatView.incoming_threats_at(battle, hero.cell)
+		var inspector := intent.preview_health_damage(battle)
+		_check(BoardThreatTiles.build(battle).has(hero.cell), "%s has a red tile" % action)
+		_check(quote.hit_count == 1 and quote.total_dmg > 0, "%s is visible in the incoming hit breakdown" % action)
+		if not tracking:
+			var old_cell: Vector2i = hero.cell
+			hero.cell = Vector2i(1, 1)
+			_check(HudViewScript.intent_payload(battle, intent) == "威力 700", "empty %s area never quotes raw power as health loss" % action)
+			hero.cell = old_cell
+		_check(hero.health == before, "%s preview never mutates health" % action)
+		IntentResolver.resolve_one_active(battle)
+		_check(before - hero.health == quote.total_dmg and inspector == quote.total_dmg, "%s chip, inspector and hit agree" % action)
+		if action == "thousand_gaze":
+			_check(before - hero.health == expected, "refracted beam scales 350 by turn-three summer law before resistance and shield")
+		battle.queue_free()
+
+
+func _test_telegraph_catalog_coverage() -> void:
+	for id in EnemySkillCatalog.all_ids():
+		var spec = EnemySkillCatalog.get_skill(id)
+		if spec.payload == EnemySkillDefinition.PAYLOAD_DAMAGE:
+			_check(BoardThreatTiles.ACTION_STYLES.has(id), "%s damage action has a board style" % id)
+			_check(not BoardThreatView.action_label_zh(id).is_empty(), "%s has a readable callout" % id)
+		if spec.payload == EnemySkillDefinition.PAYLOAD_SHIELD:
+			_check(HudViewScript._is_shield_action(id), "%s labels shield as shield" % id)
+	for action in ["root_seed", "hollow_decoy", "shell_guard", "crown_ward"]:
+		var intent := BattleIntent.new("unit", "enemy", action, BattleIntent.TargetMode.NONE, "", Vector2i.ZERO, [], 450)
+		var title := HudViewScript.intent_payload(null, intent)
+		_check(title.contains("450") and title.contains("生命" if action in ["root_seed", "hollow_decoy"] else "护盾"), "%s shows its actual payload" % action)
+		_check(not HudViewScript.intent_payload(null, intent, true).is_valid_int(), "%s never reads as bare damage" % action)
+
+
+func _test_tracking_shots_and_blocking() -> void:
+	var battle = _spawn("crimson_sword_guard", Vector2i(2, 3), Vector2i(2, 0))
+	var hero = battle.actors[HERO]
+	for action in ["locked_shot", "sun_pierce"]:
+		var shot := BattleIntent.new(action, "crimson_sword_guard_00", action, BattleIntent.TargetMode.ACTOR_LOCKED,
+			HERO, hero.cell, [], 500)
+		battle.intents.assign([shot])
+		var back := BoardThreatView.incoming_threats_at(battle, Vector2i(2, 4))
+		var side := BoardThreatView.incoming_threats_at(battle, Vector2i(3, 3))
+		_check(back.total_dmg == hero.preview_damage(500, "physical"), "%s sees through the vacated cell" % action)
+		_check(side.hit_count == 0 and side.entries.is_empty(), "%s side step breaks aim" % action)
+		battle.blocked_cells[Vector2i(2, 1)] = true
+		_check(BoardThreatView.incoming_threats_at(battle, Vector2i(2, 4)).hit_count == 0, "%s still respects walls" % action)
+		battle.blocked_cells.clear()
+		_check(hero.cell == Vector2i(2, 3) and battle.get_sight_blockers().has(hero.cell), "%s forecast is side-effect free" % action)
+	for action in ["summer_dash", "shadow_raid"]:
+		var raid := BattleIntent.new(action, "crimson_sword_guard_00", action, BattleIntent.TargetMode.ACTOR_LOCKED,
+			HERO, hero.cell, [], 500)
+		raid.move_path.assign([Vector2i(2, 1), Vector2i(2, 2)])
+		battle.intents.assign([raid])
+		var intercept := BoardThreatView.incoming_threats_at(battle, Vector2i(2, 1))
+		_check((intercept.total_dmg > 0) == (action == "shadow_raid"), "only spring raid redirects onto blocker")
+		_check(intercept.caution.is_empty(), "no second conditional pursuit warning on this path")
+	battle.queue_free()
 
 
 func _spawn(archetype: String, hero_cell: Vector2i, enemy_cell: Vector2i):

@@ -9,6 +9,7 @@ extends RefCounted
 const SkillRegistryScript = preload("res://scripts/battle/skill_registry.gd")
 const SynergyCatalogScript = preload("res://scripts/spring/collectible_synergy_catalog.gd")
 const SynergyRuntimeScript = preload("res://scripts/battle/collectible_synergy_runtime.gd")
+const EXPOSURE_PERCENT := 25
 
 const PLAYER_DIRECT_ACTIONS: Array[String] = [
 	"basic_attack",
@@ -27,6 +28,21 @@ static func _is_player_combat_action(action_id: String) -> bool:
 	return PLAYER_DIRECT_ACTIONS.has(action_id)
 
 
+static func relay_percent(battle) -> int:
+	if battle.run_state != null and int(SynergyCatalogScript.active_tiers(battle.run_state.collectible_ids).get(SynergyCatalogScript.SYN_TEMPO, 0)) >= 4:
+		return 35
+	return 20
+
+
+static func relay_ready(battle, actor_id: String) -> bool:
+	var flags: Dictionary = battle.ledger.collectible_flags
+	return flags.get("relay_momentum_actor", "") == actor_id and int(flags.get("relay_momentum_turn", -1)) == battle.turn_number
+
+
+static func exposed(battle, target_id: String) -> bool:
+	return int(battle.ledger.collectible_flags.get("interrupt_exposed:%s" % target_id, -1)) == battle.turn_number
+
+
 static func on_manual_switch(battle, incoming) -> void:
 	if battle == null or incoming == null or battle.ledger == null:
 		return
@@ -35,7 +51,7 @@ static func on_manual_switch(battle, incoming) -> void:
 		return
 	flags["relay_momentum_actor"] = String(incoming.actor_id)
 	flags["relay_momentum_turn"] = battle.turn_number
-	battle._emit_event("tactical_synergy_queued", String(incoming.actor_id), "", "kind=relay_momentum bonus=20")
+	battle._emit_event("tactical_synergy_queued", String(incoming.actor_id), "", "kind=relay_momentum bonus=%d" % relay_percent(battle))
 	SynergyRuntimeScript.on_manual_switch(battle, String(incoming.actor_id))
 
 
@@ -43,7 +59,7 @@ static func on_enemy_interrupted(battle, source_actor_id: String, enemy_id: Stri
 	if battle == null or enemy_id.is_empty() or battle.ledger == null:
 		return
 	battle.ledger.collectible_flags["interrupt_exposed:%s" % enemy_id] = battle.turn_number
-	battle._emit_event("tactical_synergy_queued", source_actor_id, enemy_id, "kind=interrupt_exposure bonus=25")
+	battle._emit_event("tactical_synergy_queued", source_actor_id, enemy_id, "kind=interrupt_exposure bonus=%d" % EXPOSURE_PERCENT)
 
 
 static func consumes_outgoing_extras(battle, attacker, target, action_id: String) -> Array[Dictionary]:
@@ -56,26 +72,25 @@ static func consumes_outgoing_extras(battle, attacker, target, action_id: String
 		return extras
 	var flags: Dictionary = battle.ledger.collectible_flags
 
-	if String(flags.get("relay_momentum_actor", "")) == String(attacker.actor_id) and int(flags.get("relay_momentum_turn", -1)) == battle.turn_number:
+	if relay_ready(battle, String(attacker.actor_id)):
 		flags.erase("relay_momentum_actor")
 		flags.erase("relay_momentum_turn")
 		flags["relay_used_turn"] = battle.turn_number
-		var relay_bonus: float = 0.20
-		if battle.run_state != null and int(SynergyCatalogScript.active_tiers(battle.run_state.collectible_ids).get(SynergyCatalogScript.SYN_TEMPO, 0)) >= 4:
-			relay_bonus += 0.15
-		extras.append({"extra": relay_bonus, "cap": 0})
-		battle._emit_event("tactical_synergy_triggered", String(attacker.actor_id), String(target.actor_id), "kind=relay_momentum bonus=%d" % roundi(relay_bonus * 100.0))
+		var percent := relay_percent(battle)
+		extras.append({"extra": percent / 100.0, "cap": 0})
+		battle._emit_event("tactical_synergy_triggered", String(attacker.actor_id), String(target.actor_id),
+			"kind=relay_momentum bonus=%d" % percent, {"synergy": "relay_momentum", "percent": percent})
 
 	var exp_key: String = "interrupt_exposed:%s" % String(target.actor_id)
-	if int(flags.get(exp_key, -1)) == battle.turn_number:
+	if exposed(battle, String(target.actor_id)):
 		flags.erase(exp_key)
-		extras.append({"extra": 0.25, "cap": 0})
+		extras.append({"extra": EXPOSURE_PERCENT / 100.0, "cap": 0})
 		var refunded := false
 		if int(flags.get("interrupt_refund_turn", -1)) != battle.turn_number and battle.ap != null and battle.ap.current < battle.ap.temporary_maximum():
 			battle.ap.current += 1
 			flags["interrupt_refund_turn"] = battle.turn_number
 			refunded = true
 		battle._emit_event("tactical_synergy_triggered", String(attacker.actor_id), String(target.actor_id),
-			"kind=interrupt_exposure bonus=25 ap_refund=%d" % (1 if refunded else 0),
-			{"ap_refund": 1 if refunded else 0})
+			"kind=interrupt_exposure bonus=%d ap_refund=%d" % [EXPOSURE_PERCENT, int(refunded)],
+			{"synergy": "interrupt_exposure", "percent": EXPOSURE_PERCENT, "ap_refund": int(refunded)})
 	return extras

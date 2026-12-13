@@ -171,11 +171,11 @@ func request_begin_battle() -> bool:
 ## §15.2 says the 春之结界 nodes "阻挡移动但不阻挡视线": they hold their cell, so
 ## nobody can walk through, but an archer can still shoot across one. Everything
 ## else that holds a cell - actors, walls, relic chests - blocks both.
-func get_sight_blockers(exclude_actor_id: String = "") -> Dictionary:
+func get_sight_blockers(exclude_actor_id: String = "", moving_id: String = "") -> Dictionary:
 	var blockers: Dictionary = blocked_cells.duplicate()
 	for actor_id in actors:
 		var actor = actors[actor_id]
-		if actor_id != exclude_actor_id and actor.blocks_cell():
+		if actor_id != exclude_actor_id and actor_id != moving_id and actor.blocks_cell():
 			for occupied_cell in actor.occupied_cells():
 				blockers[occupied_cell] = actor_id
 	for b_cell in beacons:
@@ -428,21 +428,29 @@ func get_oathkeeper_marked_target() -> String:
 
 # --- player actions ----------------------------------------------------------
 
+func player_move_step_limit() -> int:
+	var mover = get_active_character()
+	return 1 if mover != null and mover.mushroom_slowed_until_turn >= turn_number else PLAYER_MOVE_MAX_STEPS
+
+
+func player_move_cost() -> int:
+	return 0 if run_state != null and run_state.has_mod(&"echo_stride") and ledger.free_move_used_turn != turn_number else 1
+
+
 func request_player_move(path: Array[Vector2i]) -> bool:
 	var mover = get_active_character()
 	if phase != BattlePhase.PLAYER or mover == null:
 		return false
-	var free_stride: bool = run_state != null and run_state.has_mod(&"echo_stride") and ledger.free_move_used_turn != turn_number
-	var move_cost: int = 0 if free_stride else 1
+	var move_cost := player_move_cost()
 	if not mover.is_alive() or mover.movement_locked() or not ap.can_spend(move_cost):
 		return false
-	var move_step_limit: int = 1 if mover.mushroom_slowed_until_turn >= turn_number else PLAYER_MOVE_MAX_STEPS
+	var move_step_limit := player_move_step_limit()
 	if not GridRulesScript.is_path_legal(mover.cell, path, grid_size, blocked_cells, get_occupied_cells(mover.actor_id), move_step_limit):
 		_emit_event("action_rejected", mover.actor_id, "", "invalid_move")
 		return false
 	if move_cost > 0 and not ap.spend(move_cost):
 		return false
-	if free_stride:
+	if move_cost == 0:
 		ledger.free_move_used_turn = turn_number
 	mover.cell = path[path.size() - 1]
 	pickup_dropped_loot_at(mover.cell)

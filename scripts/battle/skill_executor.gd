@@ -162,7 +162,8 @@ static func oath_shield(battle, target_actor_id: String = "") -> bool:
 				final_shield,
 				floori(float(shielded.max_health) * 0.30),
 				battle.turn_number + 1
-			]
+			],
+			{"applied": final_shield - previous_shield}
 		)
 	gain_active_energy(battle, caster_id)
 	if vow_stacks > 0:

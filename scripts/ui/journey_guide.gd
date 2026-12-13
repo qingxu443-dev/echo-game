@@ -28,7 +28,7 @@ static func battle_message(view) -> String:
 	var is_lesson := String(level.level_id).begins_with("lesson_")
 	if not view.spring_mode and not is_lesson: return base
 	if not _visible: return base + "  [F1 引导]"
-	if view.inventory_open or view.selected_skill >= 0: return base
+	if view.inventory_open or view.selected_skill >= 0 or not view.fx.move_actor_id.is_empty(): return base
 	if is_lesson:
 		return BattleBannerText.effective_message(battle, level, base) + "  [F1 跳过]"
 	if battle.turn_number == 1 and battle.party_order.size() > 1 and not battle.ledger.manual_switch_used:

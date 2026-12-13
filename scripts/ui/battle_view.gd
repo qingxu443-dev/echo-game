@@ -42,6 +42,7 @@ var selected_skill: int = -1
 
 ## Procedural animation & visual feedback state (P1: owned by BattleFxState).
 var fx: BattleFxState = BattleFxState.new()
+var action_feedback := BattleActionFeedback.new()
 ## Sprite-animation layer (PVFX Foundry subset). Separate from BattleFxState on
 ## purpose: that one advances hand-drawn primitives every frame, this one owns
 ## short-lived AnimatedSprite2D nodes driven by combat events.
@@ -196,6 +197,7 @@ func _record_playtest_battle(restored: bool) -> void:
 		PlaytestLog.attach_battle(controller, PlaytestLog.begin_battle(String(level.level_id), spring_mode, restored, level.character_ids))
 
 func _reset_fx_for_encounter() -> void:
+	action_feedback.clear()
 	fx.reset_for_encounter(controller)
 	if vfx != null:
 		vfx.clear()
@@ -239,6 +241,8 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, Palette.VIEW_SIZE), Color(0.92, 0.42, 0.24, minf(0.22, fx.phase_tint_left * 0.45)), true)
 	HudViewScript.draw_status(self, controller, _effective_banner_message(), fx_state)
 	HudViewScript.draw_party(self, controller)
+	if controller.phase == ControllerScript.BattlePhase.PLAYER:
+		action_feedback.draw(self, fx.time)
 	SkillBarViewScript.draw(self, controller, skill_bar, selected_skill, hovered_skill, skill_scroll_offset)
 	if inventory_open:
 		InventoryViewScript.draw(self, run_state, InventoryInput.lead_actor(self), inventory_page)
@@ -545,10 +549,16 @@ func _handle_tap(position: Vector2) -> void:
 		queue_redraw()
 		return
 	var path := _path_to_cell(cell)
+	var move_cost: int = controller.player_move_cost()
+	var before := {}
+	if not path.is_empty() and fx.attack_tiles_visible:
+		before = BoardThreatViewScript.incoming_threats_at(controller, controller.get_active_character().cell)
+		before["actor_id"] = controller.active_character_id
 	if path.is_empty():
-		status_message = "该位置无法到达，或超出两格移动范围。"
+		status_message = "减速中，本次最多移动 1 格。" if controller.player_move_step_limit() == 1 else "该位置无法到达，或超出两格移动范围。"
 	elif controller.request_player_move(path):
-		status_message = "移动完成，消耗 1 点行动点。"
+		action_feedback.show_move(controller, before, move_cost, fx.time)
+		status_message = "余响迅步生效，本次移动免费。" if move_cost == 0 else "移动完成，消耗 1 AP。"
 	else:
 		status_message = "无法移动，请检查行动点和路径。"
 	queue_redraw()
@@ -616,13 +626,15 @@ func _path_to_cell(goal: Vector2i) -> Array[Vector2i]:
 		controller.grid_size,
 		controller.blocked_cells,
 		controller.get_occupied_cells(controller.active_character_id),
-		controller.PLAYER_MOVE_MAX_STEPS
+		controller.player_move_step_limit()
 	)
 
 # --- controller signals ------------------------------------------------------
 
 func _on_battle_event(event: Dictionary) -> void:
 	var event_type: String = str(event.get("type", ""))
+	if event_type == "party_switched": action_feedback.show_relay(controller, event, fx.time)
+	if event_type in ["turn_ended", "player_turn_started"]: action_feedback.clear()
 	if event_type in ["party_switched", "actor_moved", "turn_ended", "player_turn_started", "battle_defeat", "battle_victory"]: fx.move_actor_id = ""
 	if event_type == "actor_moved": SceneTravel.sound(self, "move")
 	elif event_type == "damage_applied": SceneTravel.sound(self, "hit")

@@ -16,8 +16,9 @@ func _run() -> void:
 	_test_sidebar_regions()
 	await _test_custom_toolbar()
 	await _test_input_guards_and_hitboxes()
+	shell.audio.speak_lesson(&"")
 	for voice in shell.audio.voices: voice.stop()
-	await create_timer(0.05, true).timeout
+	await create_timer(0.25, true).timeout
 
 
 func _test_map_actions() -> void:
@@ -84,6 +85,16 @@ func _test_battle_overlays() -> void:
 
 
 func _test_sidebar_regions() -> void:
+	for id in BossDialogueCatalog.DIALOGUES:
+		var text := BossDialogueCatalog.intro_line(id)
+		var rows := BoardThreatView.banner_rows(ThemeDB.fallback_font, text, 13, GameplayHudLayout.PHASE_BANNER.size.x - 20)
+		_check("".join(rows) == text and rows.back().length() > 2, "%s dialogue fits without dropping the ending or orphaning punctuation" % id)
+	var slots := [GameplayHudLayout.REALM_LAW, GameplayHudLayout.MODS, UiPalette.BAG_BTN,
+		BattleOverlayInput.TOGGLE_RECT, GameplayHudLayout.PHASE_BANNER, GameplayHudLayout.BATTLE_PAUSE,
+		UiPalette.GUIDE_BANNER_RECT, UiPalette.SPEED_BTN, UiPalette.ORDER_CARD_RECT]
+	for i in range(slots.size()):
+		for j in range(i):
+			_check(not slots[i].intersects(slots[j]), "battle controls and realm/boss information do not overlap (%s, %s)" % [slots[i], slots[j]])
 	var mods := GameplayHudLayout.MODS
 	_check(not mods.intersects(BattleOverlayInput.TOGGLE_RECT) and not mods.intersects(UiPalette.BAG_BTN), "mod names have a separate region below both actionable buttons")
 	var state := RunState.new()

@@ -318,10 +318,7 @@ static func _area_attack(battle, intent) -> void:
 		if target.team == "player" and target.is_alive() and intent.affected_cells.has(target.cell): targets.append(actor_id)
 	for actor_id in targets:
 		var target = actors[actor_id]
-		var applied_damage: int = intent.damage
-		var secondary_cells: Array = intent.metadata.get("secondary_cells", [])
-		if intent.action_id == "thousand_gaze" and secondary_cells.has(target.cell):
-			applied_damage = int(intent.metadata.get("secondary_damage", intent.damage))
+		var applied_damage: int = intent.damage_at(target.cell)
 		battle._apply_damage(actor_id, applied_damage, intent.source_actor_id, intent.action_id, intent.damage_type, true, intent.intent_id)
 		hit_any = true
 	for area_cell in intent.affected_cells:
@@ -518,11 +515,11 @@ static func _rot_curse(battle, intent) -> void:
 	)
 
 ## Range and sight are shared by enemy execution and the stationary forecast.
-static func rot_curse_position_failure(battle, source_id: String, origin: Vector2i, target_cell: Vector2i) -> String:
+static func rot_curse_position_failure(battle, source_id: String, origin: Vector2i, target_cell: Vector2i, moving_id: String = "") -> String:
 	var distance: int = GridRulesScript.manhattan_distance(origin, target_cell)
 	if distance < 1 or distance > ROT_CURSE_MAX_RANGE:
 		return "curse_out_of_range"
-	if not GridRulesScript.has_clear_line_of_sight(origin, target_cell, battle.blocked_cells, battle.get_sight_blockers(source_id)):
+	if not GridRulesScript.has_clear_line_of_sight(origin, target_cell, battle.blocked_cells, battle.get_sight_blockers(source_id, moving_id)):
 		return "curse_line_blocked"
 	return ""
 

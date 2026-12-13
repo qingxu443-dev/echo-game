@@ -29,17 +29,25 @@ static func select(view, index: int) -> void:
 
 static func cast(view, skill: Dictionary, actor_id: String = "", cell: Vector2i = Vector2i(-1, -1)) -> void:
 	var before: int = view.controller.ap.current
-	if view.controller.request_skill(StringName(str(skill["id"])), actor_id, cell):
+	var events: Array[Dictionary] = []
+	var collect := func(event: Dictionary): events.append(event)
+	view.controller.battle_event.connect(collect)
+	var accepted: bool = view.controller.request_skill(StringName(str(skill["id"])), actor_id, cell)
+	view.controller.battle_event.disconnect(collect)
+	if accepted:
 		view.selected_skill = -1
+		var returned: int = view.action_feedback.show_skill(view.controller, skill, events, view.fx.time)
 		if str(skill.get("id", "")) == "col_final_moment":
 			var gained_ap: int = maxi(0, view.controller.ap.current - before)
 			view.status_message = "终末时刻已启动：本回合伤害提高 25%，获得 %d 点临时 AP；回合结束将结算生命与下回合 AP 代价。" % gained_ap
 			view.queue_redraw()
 			return
 		var cost: int = int(skill["cost"])
-		var returned: int = maxi(0, view.controller.ap.current - before + cost)
+		var extra: int = maxi(0, view.controller.ap.current - before + cost - returned)
+		var gains := "，击杀返还 %d AP" % returned if returned > 0 else ""
+		if extra > 0: gains += "，额外获得 %d AP" % extra
 		view.status_message = "「%s」已生效，消耗 %d AP%s；剩余 %d/%d AP。" % [
-			skill["name"], cost, "，击杀返还 %d AP" % returned if returned > 0 else "",
+			skill["name"], cost, gains,
 			view.controller.ap.current, view.controller.ap.maximum]
 	else:
 		view.status_message = "「%s」未能施放：检查行动点、射程、视线与资源；未消耗 AP。" % skill["name"]

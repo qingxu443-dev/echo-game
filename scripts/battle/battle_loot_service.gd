@@ -82,9 +82,12 @@ static func is_chest(beacon: Dictionary) -> bool:
 
 static func beside_chest(battle) -> bool:
 	var hero = battle.get_active_character()
-	if hero == null or not hero.is_alive(): return false
+	return hero != null and hero.is_alive() and cell_beside_chest(battle, hero.cell)
+
+
+static func cell_beside_chest(battle, cell: Vector2i) -> bool:
 	for step in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
-		var beacon: Dictionary = battle.beacons.get(hero.cell + step, {})
+		var beacon: Dictionary = battle.beacons.get(cell + step, {})
 		if int(beacon.get("health", 0)) > 0 and is_chest(beacon): return true
 	return false
 

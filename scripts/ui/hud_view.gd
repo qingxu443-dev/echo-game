@@ -1,11 +1,7 @@
 class_name HudView
 extends RefCounted
 
-## Clean battle HUD layout:
-## - Top-left: compact stage title, turn counter, and visual AP pips.
-## - Top-center: single-line interactive tutorial / status banner.
-## - Bottom-left: hero portrait with HP & shield bar directly underneath.
-## - Top-right: enemy turn order + hovered enemy skill & threat inspector.
+## Left: turn, build, incoming attacks and party. Right: enemy order and inspector.
 
 const IntentScript = preload("res://scripts/battle/battle_intent.gd")
 const IntentPlannerScript = preload("res://scripts/battle/intent_planner.gd")
@@ -38,6 +34,7 @@ static func draw_status(canvas: CanvasItem, controller, status_message: String, 
 	_draw_camera_controls(canvas, font, controller, fx_state)
 	_draw_active_mods(canvas, font, controller)
 	BattleOverlayInput.draw_button(canvas, fx_state.get("attack_tiles_visible", true))
+	BoardThreatViewScript.draw_phase_banner(canvas, fx_state)
 	_draw_guide_banner(canvas, font, status_message)
 	_draw_portrait_card(canvas, font, controller)
 	_draw_incoming_threat_card(canvas, font, controller, fx_state)
@@ -130,16 +127,18 @@ static func _draw_active_mods(canvas: CanvasItem, font: Font, controller) -> voi
 		if float(dew_bonuses[k]) > 0.0:
 			dew_count += 1
 	if not law.is_empty() or not syn_badge.is_empty() or dew_count > 0:
-		var law_rect := Rect2(24.0, 230.0, 284.0, 36.0)
+		var law_rect := GameplayHudLayout.REALM_LAW
 		_draw_card(canvas, law_rect, Color(0.11, 0.14, 0.16, 0.92), P.GOLD if not law.is_empty() else P.CYAN)
 		var title_line: String = str(law.get("title", "构筑激活"))
 		if dew_count > 0:
 			title_line += " · 花露祈福×%d" % dew_count
-		var desc_line: String = syn_badge if not syn_badge.is_empty() else str(law.get("desc", ""))
-		if not law.is_empty() and not syn_badge.is_empty():
-			desc_line = syn_badge + " | " + str(law.get("desc", ""))
-		canvas.draw_string(font, law_rect.position + Vector2(10.0, 14.0), title_line, HORIZONTAL_ALIGNMENT_LEFT, law_rect.size.x - 18.0, 11, P.GOLD_LIGHT)
-		canvas.draw_string(font, law_rect.position + Vector2(10.0, 29.0), desc_line, HORIZONTAL_ALIGNMENT_LEFT, law_rect.size.x - 18.0, 10, P.CYAN if not syn_badge.is_empty() else P.TEXT_BODY)
+		var both := not law.is_empty() and not syn_badge.is_empty()
+		var width := law_rect.size.x - 18.0
+		canvas.draw_string(font, law_rect.position + Vector2(10, 12 if both else 15), title_line, HORIZONTAL_ALIGNMENT_LEFT, width, 11, P.GOLD_LIGHT)
+		if not law.is_empty():
+			canvas.draw_string(font, law_rect.position + Vector2(10, 24 if both else 31), str(law.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, width, 10, P.TEXT_BODY)
+		if not syn_badge.is_empty():
+			canvas.draw_string(font, law_rect.position + Vector2(10, 36 if both else 31), syn_badge.replace(" · ", " "), HORIZONTAL_ALIGNMENT_LEFT, width, 10, P.CYAN)
 
 	var names: Array[String] = controller.run_state.active_mod_names()
 	var war_spirit_active: bool = controller.run_state.mushroom_war_spirit_enabled
@@ -253,29 +252,37 @@ static func _draw_incoming_threat_card(canvas: CanvasItem, font: Font, controlle
 	var target_cell: Vector2i = hero.cell
 	var title_prefix := "当前站位将受击"
 	var summary := BoardThreatViewScript.incoming_threats_at(controller, hero.cell)
+	var comparison := {}
 	if fx_state.has("hover_cell"):
 		var hc: Vector2i = fx_state["hover_cell"]
 		if P.is_inside_board(hc, controller.grid_size) and hc != hero.cell:
 			var hover_sum := BoardThreatViewScript.incoming_threats_at(controller, hc)
+			comparison = BoardMoveRange.comparison(controller, hc, summary, hover_sum, fx_state)
 			if not (hover_sum["entries"] as Array).is_empty() or not str(hover_sum["caution"]).is_empty():
 				target_cell = hc
 				title_prefix = "悬停格将受击"
 				summary = hover_sum
 	var entries: Array = summary["entries"]
 	var caution: String = str(summary["caution"])
-	if entries.is_empty() and caution.is_empty():
+	if comparison.is_empty() and entries.is_empty() and caution.is_empty():
 		return
 	var total_dmg: int = int(summary["total_dmg"])
 	var hit_count: int = int(summary["hit_count"])
 	var lines := GameplayHudLayout.threat_lines(entries, caution)
+	if not comparison.is_empty(): lines = comparison.lines
 	var rect := GameplayHudLayout.threat_rect(lines.size(), controller.single_active_party)
 	var lethal: bool = total_dmg > 0 and target_cell == hero.cell and total_dmg >= hero.health
 	var border := Color("#ff4d4f") if (hit_count > 0) else Color("#ffae52")
-	_draw_card(canvas, rect, Color(0.18, 0.08, 0.09, 0.96) if hit_count > 0 else Color(0.17, 0.13, 0.08, 0.96), border)
+	var fill := Color(0.18, 0.08, 0.09, 0.96) if hit_count > 0 else Color(0.17, 0.13, 0.08, 0.96)
+	if not comparison.is_empty():
+		border = comparison.color
+		fill = P.PANEL.lerp(border, 0.10)
+	_draw_card(canvas, rect, fill, border)
 	canvas.draw_rect(Rect2(rect.position, Vector2(4.0, rect.size.y)), border, true)
 	var hdr: String = "⚠ %s：-%d (%d击)" % [title_prefix, total_dmg, hit_count] if hit_count > 0 else "⚠ %s警戒" % ("当前站位" if target_cell == hero.cell else "悬停格")
 	if lethal:
 		hdr += " [致死!]"
+	if not comparison.is_empty(): hdr = comparison.title
 	var hdr_width := rect.size.x - 18.0
 	var hdr_size := DesktopDisplayPreferences.line_size(font, hdr, hdr_width, 12)
 	canvas.draw_string(font, rect.position + Vector2(12.0, 21.0), hdr, HORIZONTAL_ALIGNMENT_LEFT, hdr_width, hdr_size, Color("#ffe9d6"))
@@ -321,21 +328,12 @@ static func _draw_enemy_order_card(canvas: CanvasItem, font: Font, controller, f
 		var intent = controller.intents[index]
 		var dot_color: Color = _intent_color(intent.action_id)
 		canvas.draw_circle(Vector2(rect.position.x + 18.0, y - 4.0), 4.5, dot_color)
-		var dmg_str: String = ""
-		if intent.damage > 0:
-			# 结界/壁垒 payload is a shield, and 腐樱诅咒 is a defence cut - both
-			# would read as damage if printed as a bare number. Everything else is
-			# health damage, quoted through the resolver's own mitigation so the
-			# order list and the hit agree.
-			if _is_shield_action(intent.action_id):
-				dmg_str = " (盾 %d)" % intent.damage
-			elif intent.action_id == "rot_curse":
-				dmg_str = " (降防 %d)" % intent.damage
-			else:
-				dmg_str = " (%d)" % intent.preview_health_damage(controller)
+		var payload := intent_payload(controller, intent, true)
+		var dmg_str: String = " (%s)" % payload if not payload.is_empty() else ""
 		var line: String = "%d. %s · %s%s" % [index + 1, actor_name(controller, intent.source_actor_id), action_name(intent.action_id), dmg_str]
 		var text_col: Color = P.TEXT_FAINT if intent.state == IntentScript.IntentState.ACTIVE else P.TEXT_DISABLED
-		canvas.draw_string(font, Vector2(rect.position.x + 28.0, y), line, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 38.0, 13, text_col)
+		var line_size := DesktopDisplayPreferences.line_size(font, line, rect.size.x - 38, 13)
+		canvas.draw_string(font, Vector2(rect.position.x + 28.0, y), line, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 38.0, line_size, text_col)
 		y += 23.0
 
 
@@ -357,6 +355,8 @@ static func _draw_enemy_inspector_card(canvas: CanvasItem, font: Font, controlle
 
 	var ix: float = p_rect.end.x + 10.0
 	var title_extra: String = ""
+	if TacticalSynergy.exposed(controller, String(target_enemy.actor_id)):
+		title_extra += " [破绽 +%d%%]" % TacticalSynergy.EXPOSURE_PERCENT
 	if target_enemy.boss_phase >= 2:
 		title_extra += " · 狂暴Ⅱ"
 	if target_enemy.armor_layers > 0:
@@ -366,7 +366,9 @@ static func _draw_enemy_inspector_card(canvas: CanvasItem, font: Font, controlle
 	var ign = controller.statuses.get_status(target_enemy.actor_id, &"dest_lee_ignition")
 	if ign != null and ign.stacks > 0:
 		title_extra += " [燃%d]" % ign.stacks
-	canvas.draw_string(font, Vector2(ix, rect.position.y + 26.0), actor_name(controller, target_enemy.actor_id) + title_extra, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - (ix - rect.position.x) - 10.0, 14, P.TEXT)
+	var title := actor_name(controller, target_enemy.actor_id) + title_extra
+	var title_width := rect.size.x - (ix - rect.position.x) - 10.0
+	canvas.draw_string(font, Vector2(ix, rect.position.y + 26.0), title, HORIZONTAL_ALIGNMENT_LEFT, title_width, DesktopDisplayPreferences.line_size(font, title, title_width, 14), P.TEXT)
 	canvas.draw_string(font, Vector2(ix, rect.position.y + 46.0), "生命 %d/%d" % [target_enemy.health, target_enemy.max_health], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.WARN)
 	canvas.draw_string(font, Vector2(ix, rect.position.y + 64.0), "攻%d 防%d 抗%d" % [target_enemy.attack, target_enemy.defense, target_enemy.magic_resistance], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, P.TEXT_MUTED)
 	if target_enemy.skill_charge_max > 0:
@@ -394,16 +396,10 @@ static func _draw_enemy_inspector_card(canvas: CanvasItem, font: Font, controlle
 	if active_intent != null:
 		var a_col: Color = _intent_color(active_intent.action_id)
 		var skill_title: String = action_name(active_intent.action_id)
-		if active_intent.damage > 0:
-			if _is_shield_action(active_intent.action_id):
-				skill_title += "  ·  %d 护盾" % active_intent.damage
-			elif active_intent.action_id == "rot_curse":
-				# The payload is a defence cut, not damage; calling it 伤害
-				# would tell the player to expect health loss that never comes.
-				skill_title += "  ·  降防 %d" % active_intent.damage
-			else:
-				skill_title += "  ·  %d 伤害" % active_intent.preview_health_damage(controller)
-		canvas.draw_string(font, rect.position + Vector2(14.0, 132.0), skill_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, a_col)
+		var payload := intent_payload(controller, active_intent)
+		if not payload.is_empty(): skill_title += "  ·  " + payload
+		var title_size := DesktopDisplayPreferences.line_size(font, skill_title, rect.size.x - 28, 15)
+		canvas.draw_string(font, rect.position + Vector2(14.0, 132.0), skill_title, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 28, title_size, a_col)
 		var description := action_description(active_intent.action_id)
 		var width := rect.size.x - 28.0
 		var size := DesktopDisplayPreferences.block_size(font, description, width, 13, 3)
@@ -484,15 +480,25 @@ static func actor_name(controller, actor_id: String) -> String:
 
 ## Actions whose integer payload is a shield amount rather than damage.
 static func _is_shield_action(action_id: String) -> bool:
-	return action_id in ["ward_ally", "ward_stance", "shell_guard", "crown_ward", "husk_aegis"]
+	return EnemySkillCatalogScript.has(action_id) and EnemySkillCatalogScript.get_skill(action_id).payload == EnemySkillDefinition.PAYLOAD_SHIELD
+
+
+static func intent_payload(controller, intent, compact: bool = false) -> String:
+	if intent.state == IntentScript.IntentState.CANCELED:
+		return "已打断" if intent.cancel_reason == "interrupted" else "已取消"
+	if intent.state == IntentScript.IntentState.RESOLVED: return "已行动"
+	if intent.damage <= 0: return ""
+	if _is_shield_action(intent.action_id): return ("盾 %d" if compact else "%d 护盾") % intent.damage
+	if intent.action_id == "rot_curse": return "降防 %d" % intent.damage
+	if intent.action_id in ["root_seed", "hollow_decoy"]: return "生命 %d" % intent.damage
+	if intent.preview_victim(controller) == null: return "威力 %d" % intent.damage
+	return ("%d" if compact else "%d 伤害") % intent.preview_health_damage(controller)
 
 
 static func action_name(action_id: String) -> String:
-	# The label lives in the enemy skill catalogue - one source. This used to be
-	# a hand-written match copy, and six names had already drifted apart from the
-	# catalogue's ("重戟横扫" vs "蓄力横扫", "轻矢点射" vs "点射", ...). If an id
-	# has no spec (a typo in data), fall back to the raw id so the log says the
-	# truth instead of guessing a pretty name.
+	if action_id == "root_consume": return "吞噬残骸"
+	if action_id == "reversed_molt": return "逆生蜕变"
+	# Labels come from the skill catalogue. Keep unknown IDs visible for diagnosis.
 	if EnemySkillCatalogScript.has(StringName(action_id)):
 		var spec = EnemySkillCatalogScript.get_skill(StringName(action_id))
 		if spec != null and not String(spec.label_zh).is_empty():
@@ -511,11 +517,11 @@ static func action_description(action_id: String) -> String:
 		"aimed_shot":
 			return "【满充能技】沿正交或对角直线穿透 3 格重狙！走出射界，或击退偏移其瞄准线。"
 		"light_shot":
-			return "沿正交或对角直线单格点射，走离蓝框即可躲避。"
+			return "沿直线或对角线点射一格，走离标记格即可躲避。"
 		"ground_pulse":
-			return "【满充能技】锁定十字 5 格紫框爆破！撤出全部紫格即可躲避。"
+			return "【满充能技】十字范围爆破，撤出红区即可躲避。"
 		"echo_bolt":
-			return "锁定单格释放回声弹，走离紫框即可躲避。"
+			return "锁定单格释放回声弹，走离标记格即可躲避。"
 		"ward_ally":
 			return "为 2 格内一名普通同伴套上 500 护盾。先拆掉被保护的对象，或让它与守卫拉开距离。"
 		"ward_stance":
@@ -531,7 +537,29 @@ static func action_description(action_id: String) -> String:
 		"locked_shot":
 			return "锁命箭已上弦：追踪被标记的目标，走出射程或借障碍断线才会落空。"
 		"shadow_raid":
-			return "【满充能技】沿银白路径突进最多 3 格，落点相邻后斩击；离开红色落点即可让它挥空。"
+			return "沿白色路径突进。远离落点，别站在路径上，否则会被截击。"
+		"summer_dash":
+			return "突进后攻击相邻的目标。站上白色路径阻断突进，或远离落点。"
+		"thunder_pulse":
+			return "雷击后留下余雷。先离开红区，下回合再留意地面。"
+		"sun_mark":
+			return "标记目标，准备追射。侧移断开射线或借障碍物遮挡。"
+		"sun_pierce":
+			return "追射已标记的角色。沿射线后退仍可能中箭，试试侧移或绕到掩体后。"
+		"thorn_gore":
+			return "沿白色路径冲撞。避开落点周围标红的地格。"
+		"molt_lunge":
+			return "向诱饵突进并攻击红区。提前击破对应诱饵可以取消这一击。"
+		"thousand_gaze":
+			return "留意折射光束。不同区域威力不同，悬停地格可比较预计伤害。"
+		"root_spread":
+			return "根系攻击红区。留意蔓延后地上残留的根蚀。"
+		"reversed_sun":
+			return "日蚀的范围会随阶段变化。沿红区边缘寻找退路。"
+		"root_seed", "hollow_decoy":
+			return "将在标记格生成可击破的装置。上方数值是装置生命。"
+		"shell_guard", "crown_ward":
+			return "即将施加护盾。可在护盾生效前抢攻，或转火其他敌人。"
 		"rot_curse":
 			return "【满充能技】剥离目标 100 防御，持续到下一敌方阶段结束；不叠加，只会刷新时长。"
 		"wait":

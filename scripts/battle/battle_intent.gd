@@ -147,30 +147,36 @@ func mark_resolved() -> bool:
 	return true
 
 
-## What this intent would actually cost the actor standing where it lands,
-## mitigation and current shield included. Goes through
-## BattleActor.preview_damage, which is the same expression the resolver bills
-## with, so a telegraph can no longer quote 1688 for a hit that removes 1508.
-##
-## Shield and debuff payloads (古木壁垒 / 结界守护 / 腐樱诅咒) are not health
-## damage - their `damage` field carries a shield or a defence number - so they
-## keep the raw value and callers are expected not to ask this for them.
+## CONTRACT: _test_summer_forecasts_match_hits
+func damage_at(cell: Vector2i) -> int:
+	if action_id == "thousand_gaze" and metadata.get("secondary_cells", []).has(cell):
+		return int(metadata.get("secondary_damage", damage))
+	return damage
+
+
+func scaled_damage_at(battle, attacker, defender) -> int:
+	return roundi(float(damage_at(defender.cell)) * RealmBattleRulesScript.incoming_summer_multiplier(battle, attacker, defender, action_id))
+
+
+func preview_victim(battle):
+	for unit in battle.actors.values():
+		if unit.team == "player" and unit.is_alive() and BattleThreatPreview.targets_cell(self, unit, unit.cell):
+			return unit
+	return null
+
+
+## A standalone hit against the current victim. When no one occupies the
+## target area, the inspector labels raw power separately from expected loss.
 func preview_health_damage(battle) -> int:
 	if damage <= 0:
 		return 0
-	var victim = null
-	if not target_actor_id.is_empty() and battle.actors.has(target_actor_id):
-		victim = battle.actors[target_actor_id]
-	elif not affected_cells.is_empty():
-		for actor_id in battle.actors:
-			var unit = battle.actors[actor_id]
-			if unit.is_alive() and affected_cells.has(unit.cell):
-				victim = unit
-				break
+	var victim = preview_victim(battle)
 	if victim == null or not victim.has_method("preview_damage"):
 		return damage
+	if not BattleThreatPreview.can_reach(battle, self, victim):
+		return 0
 	var attacker = battle.actors.get(source_actor_id)
-	var scaled_damage: int = roundi(float(damage) * RealmBattleRulesScript.incoming_summer_multiplier(battle, attacker, victim, action_id))
+	var scaled_damage := scaled_damage_at(battle, attacker, victim)
 	var flat_reduction: int = CollectibleBattleRuntimeScript.preview_incoming_flat_reduction(
 		battle, victim, attacker, scaled_damage, damage_type
 	)

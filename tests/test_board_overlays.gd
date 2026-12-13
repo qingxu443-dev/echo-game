@@ -11,6 +11,7 @@ func _run() -> void:
 	SessionSave.clear()
 	_test_region_boundaries_and_colours()
 	_test_movement_matches_controller()
+	await _test_movement_advice()
 	await _test_selection_and_visibility()
 	SessionSave.clear()
 	SessionSave.path_override = ""
@@ -64,14 +65,19 @@ func _test_movement_matches_controller() -> void:
 	var battle := _battle()
 	var hero = battle.get_active_character()
 	var origin: Vector2i = hero.cell
-	for mode in ["paid", "zero_ap", "free_stride", "free_spent"]:
+	for mode in ["paid", "zero_ap", "free_stride", "free_spent", "slowed", "free_slowed", "expired"]:
 		battle.run_state.mods.clear()
-		var available_ap := 0 if mode != "paid" else 3
+		var available_ap := 3 if mode in ["paid", "slowed", "expired"] else 0
+		hero.mushroom_slowed_until_turn = battle.turn_number if mode.ends_with("slowed") else battle.turn_number - 1
 		if mode.begins_with("free"): battle.run_state.mods.append(&"echo_stride")
 		var used_turn: int = battle.turn_number if mode == "free_spent" else -1
 		battle.ap.current = available_ap
 		battle.ledger.free_move_used_turn = used_turn
 		var shown := BoardMoveRange.cells(battle)
+		if mode.ends_with("slowed"):
+			_check(shown.has(origin + Vector2i.DOWN) and not shown.has(origin + 2 * Vector2i.DOWN), "slow reduces even free movement to one step")
+		elif mode == "expired":
+			_check(shown.has(origin + 2 * Vector2i.DOWN), "movement range returns to two after slow")
 		for y in range(8):
 			for x in range(8):
 				hero.cell = origin
@@ -101,6 +107,57 @@ func _scene():
 	view.controller.request_begin_battle()
 	view.fx.snap_actor_positions(view.controller)
 	return view
+
+
+func _test_movement_advice() -> void:
+	var view = _scene()
+	var battle: BattleController = view.controller
+	var hero = battle.get_active_character()
+	var source = battle.get_actor(battle.intents[0].source_actor_id)
+	var goal: Vector2i = hero.cell + Vector2i.DOWN
+	battle.intents.assign([BattleIntent.new("thunder", source.actor_id, "thunder_pulse", BattleIntent.TargetMode.AREA_LOCKED,
+		"", hero.cell, [hero.cell], 700, 0, "magical")])
+	hero.mushroom_slowed_until_turn = battle.turn_number
+	battle.run_state.mods.append(&"echo_stride")
+	battle.ap.current = 0
+	view._handle_tap(P.cell_center(hero.cell))
+	_check(view._path_to_cell(goal + Vector2i.DOWN).is_empty(), "click path respects slow")
+	_check(view.status_message.contains("减速") and view.status_message.contains("免费"), "movement prompt explains slow and free stride together")
+	var here := BoardThreatView.incoming_threats_at(battle, hero.cell)
+	var there := BoardThreatView.incoming_threats_at(battle, goal)
+	var state := {"hover_reachable": true, "attack_tiles_visible": true}
+	var quote := BoardMoveRange.comparison(battle, goal, here, there, state)
+	_check(quote.title.contains("%d → 0" % here.total_dmg) and quote.title.contains("免费"), "reachable hover compares direct hits and shows actual cost")
+	_check(quote.lines[0].text.contains("避开"), "reachable exit replaces the stale incoming alert")
+	_check(BoardMoveRange.comparison(battle, goal, here, there, {}).is_empty(), "no comparison outside a movement selection")
+	_check(BoardMoveRange.comparison(battle, goal, here, there, {"hover_reachable": true, "attack_tiles_visible": false}).is_empty(), "hidden telegraphs do not reappear as a comparison")
+	battle.hazards[goal] = {"kind": "aftershock", "damage": 200}
+	quote = BoardMoveRange.comparison(battle, goal, here, there, state)
+	_check(quote.title.contains("余雷") and not quote.title.contains("→ 0"), "hazard entry does not promise zero loss")
+	battle.run_state.collectible_ids.append(&"col_hazard_walker_boots")
+	battle.ledger.collectible_flags["hazard_walker_uses"] = 1
+	for hover in 2:
+		quote = BoardMoveRange.comparison(battle, goal, here, there, state)
+		_check(quote.lines[0].text.contains("踏霜长靴") and quote.title.contains("→ 0"), "boots show a safe powered step")
+	_check(battle.ledger.collectible_flags.hazard_walker_uses == 1, "hover never spends the remaining immunity")
+	battle.ledger.hazard_trigger_turn[hero.actor_id] = battle.turn_number
+	quote = BoardMoveRange.comparison(battle, goal, here, there, state)
+	_check(quote.lines[0].text.contains("已结算"), "already triggered terrain does not promise a second buff")
+	battle.ledger.hazard_trigger_turn.erase(hero.actor_id)
+	battle.ledger.collectible_flags["hazard_walker_uses"] = 2
+	quote = BoardMoveRange.comparison(battle, goal, here, there, state)
+	_check(quote.title.contains("余雷") and not quote.lines[0].text.contains("免伤"), "spent boots restore terrain warning")
+	battle.hazards.clear()
+	there.caution = "拦路截击"
+	quote = BoardMoveRange.comparison(battle, goal, here, there, state)
+	_check(quote.lines[0].text.contains("拦路") and quote.color != P.HP_PLAYER, "conditional attack is not presented as a safe dodge")
+	view._handle_tap(P.cell_center(goal))
+	_check(hero.cell == goal and battle.ap.current == 0 and view.status_message.contains("免费"), "confirmed free move reports its true cost")
+	_check(" ".join(view.action_feedback.lines).contains("%d → 0" % here.total_dmg), "successful dodge gives a fresh comparison")
+	battle.start_enemy_phase_stepped()
+	_check(view.action_feedback.lines.is_empty(), "enemy playback clears previous action")
+	view.queue_free()
+	await process_frame
 
 
 func _test_selection_and_visibility() -> void:
@@ -143,6 +200,7 @@ func _test_selection_and_visibility() -> void:
 	restored._handle_tap(PartyPortraitView.card_rect(0, vp, pcount).get_center())
 	_check(restored.fx.move_actor_id == "sakura", "restored active portrait still selects movement")
 	_check(restored.controller.request_switch_character("sevrin"), "fixture switches to its reserve")
+	_check(" ".join(restored.action_feedback.lines).contains("直接命中 +20%"), "manual relay shows the armed bonus immediately")
 	_check(restored.fx.move_actor_id.is_empty(), "switching roles clears the previous movement selection")
 	restored._handle_tap(PartyPortraitView.card_rect(1, vp, pcount).get_center())
 	_check(restored.fx.move_actor_id == "sevrin", "the newly active role can select its own movement range")

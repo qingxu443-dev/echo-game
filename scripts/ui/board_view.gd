@@ -42,6 +42,7 @@ static func draw(canvas: CanvasItem, controller, selected_skill: int, skill_bar:
 	BoardThreatViewScript.draw_popups(canvas, fx_state)
 	BoardThreatViewScript.draw_danger_vignette(canvas, controller, fx_state)
 	var hovered: Vector2i = fx_state.get("hover_cell", Vector2i(-1, -1))
+	fx_state["hover_reachable"] = movement.has(hovered)
 	var legend := overlay_legend(movement.has(hovered), attack.has(hovered), skill_target)
 	var font := ThemeDB.fallback_font
 	var text_size := DesktopDisplayPreferences.line_size(font, legend, 920, 12)

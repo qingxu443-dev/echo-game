@@ -7,6 +7,9 @@ const MAP_COLLECTIBLES := Rect2(1088, 18, 72, 38)
 const MAP_ITEMS := Rect2(1000, 18, 72, 38)
 const MAP_PAUSE := Rect2(1172, 18, 84, 38)
 const BATTLE_PAUSE := Rect2(846, 84, 102, 38)
+const ATTACK_TOGGLE := Rect2(332, 84, 102, 38)
+const PHASE_BANNER := Rect2(440, 84, 400, 38)
+const REALM_LAW := Rect2(24, 228, 284, 40)
 const MODS := Rect2(24, 272, 284, 54)
 const THREAT_ROWS := 3
 

@@ -74,6 +74,9 @@ var sold_out: Array[String] = []
 var purchases: Array[Dictionary] = []
 var sales: Array[Dictionary] = []
 var services_done: Array[String] = []
+var _reforge := SpringReforge.new()
+## Display only. Persisted service ownership is always read from services_done.
+var last_reforge: Dictionary = {}
 var refresh_count: int = 0
 ## The squad this shop was stocked for. Cross-character skill mods that nobody in
 ## the party can use are filtered out of the shelves (see `_pool_for`), and the
@@ -381,6 +384,10 @@ func buy(index: int, run) -> Dictionary:
 		return result
 
 	var had_memory_lens: bool = run.has_collectible(&"col_memory_lens")
+	var link := ""
+	if str(entry.get("category", "")) == CATEGORY_COLLECTIBLE:
+		var preview := CollectibleSynergyCatalog.reward_preview(run.collectibles, StringName(str(entry.get("id",""))))
+		if preview.active: link = " %s  %s。" % [preview.tag, preview.bonus]
 	entry["remaining"] = int(entry["remaining"]) - 1
 	stock[index] = entry
 	if not _deliver(entry, run):
@@ -416,7 +423,7 @@ func buy(index: int, run) -> Dictionary:
 			run.collectible_state["memory_lens_purchase_refund_used"] = true
 			collectible_refund_note = " 记忆透镜返还 %d 花钿。" % refund
 	result["ok"] = true
-	result["message"] = "买下了「%s」。%s%s" % [str(entry["name"]), acquire_note, collectible_refund_note]
+	result["message"] = "买下了「%s」。%s%s%s" % [str(entry["name"]), link, acquire_note, collectible_refund_note]
 	return result
 
 
@@ -510,26 +517,9 @@ func refresh(run) -> Dictionary:
 
 # --- services ----------------------------------------------------------------
 
-func _reforge_pair(run) -> Dictionary:
-	if run == null:
-		return {}
-	var owned: Array[StringName] = CollectibleCatalogScript.exchange_owned_candidates(run)
-	if owned.is_empty():
-		return {}
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("%d|reforge|%d" % [seed_value, run.collectibles.size()])
-	var start_idx: int = rng.randi_range(0, owned.size() - 1)
-	for step in range(owned.size()):
-		var surrendered: StringName = owned[(start_idx + step) % owned.size()]
-		var rarity: String = CollectibleCatalogScript.rarity_of(surrendered)
-		var next_tier: String = CollectibleCatalogScript.exchange_next_rarity(rarity)
-		var pool: Array[StringName] = CollectibleCatalogScript.exchange_reward_candidates(run, surrendered, next_tier) if not next_tier.is_empty() else []
-		if pool.is_empty():
-			pool = CollectibleCatalogScript.exchange_reward_candidates(run, surrendered, rarity)
-		if not pool.is_empty():
-			var replacement: StringName = pool[rng.randi_range(0, pool.size() - 1)]
-			return {"old": surrendered, "new": replacement}
-	return {}
+func reforge_offers(run) -> Array[Dictionary]:
+	if services_done.has(SERVICE_REFORGE): return []
+	return _reforge.preview(seed_value, run)
 
 
 func can_use_service(service_id: String, run) -> bool:
@@ -540,7 +530,7 @@ func can_use_service(service_id: String, run) -> bool:
 			return false
 		return run.coins >= service_price_for(SERVICE_REST, run)
 	if service_id == SERVICE_REFORGE:
-		if run == null or _reforge_pair(run).is_empty():
+		if reforge_offers(run).is_empty():
 			return false
 		return run.coins >= service_price_for(SERVICE_REFORGE, run)
 	return false
@@ -548,7 +538,7 @@ func can_use_service(service_id: String, run) -> bool:
 
 ## One service per shop (§7.2 keeps "已完成服务" across visits). The rest is
 ## capped at max health, and the coin leaves only if there is health to restore.
-func use_service(service_id: String, run) -> Dictionary:
+func use_service(service_id: String, run, offer_index: int = 0, expected: Dictionary = {}) -> Dictionary:
 	var result := {"ok": false, "message": ""}
 	if service_id != SERVICE_REST and service_id != SERVICE_REFORGE:
 		result["message"] = "没有这项服务。"
@@ -557,27 +547,7 @@ func use_service(service_id: String, run) -> Dictionary:
 		result["message"] = "这项服务已经用过了。"
 		return result
 	if service_id == SERVICE_REFORGE:
-		var pair: Dictionary = _reforge_pair(run)
-		if pair.is_empty():
-			result["message"] = "当前没有可用于重铸的普通藏品。"
-			return result
-		var r_price: int = service_price_for(SERVICE_REFORGE, run)
-		if not run.spend_coins(r_price):
-			result["message"] = "花钿不足：重铸需要 %d。" % r_price
-			return result
-		var old_id: StringName = pair["old"]
-		var new_id: StringName = pair["new"]
-		if not run.remove_collectible(old_id) or not run.grant_collectible(new_id):
-			run.add_coins(r_price)
-			result["message"] = "藏品重铸暂时失败，花钿已退回。"
-			return result
-		services_done.append(SERVICE_REFORGE)
-		_commit_debt_note_surcharge(SERVICE_REFORGE_COST, r_price, run)
-		result["ok"] = true
-		result["old_id"] = String(old_id)
-		result["new_id"] = String(new_id)
-		result["message"] = "以「%s」重铸出「%s」。" % [CollectibleCatalogScript.name_of(old_id), CollectibleCatalogScript.name_of(new_id)]
-		return result
+		return SpringReforge.apply(self, run, offer_index, expected)
 	if not SpringVitality.any_wounded(run):
 		result["message"] = "生命已满，不需要疗养。"
 		return result

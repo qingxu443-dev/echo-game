@@ -250,7 +250,12 @@ static func apply_effect(run, effect: Dictionary, fallback_message: String = "")
 			if bonus_coins > 0:
 				run.add_coins(bonus_coins)
 		"pages":
-			run.add_memory_pages(int(effect.get("amount", 0)))
+			var before: int = run.memory_pages
+			var requested := int(effect.get("amount", 0))
+			run.add_memory_pages(requested)
+			var gained: int = run.memory_pages - before
+			if gained < requested:
+				result["message"] = "残页已满，未增加残页。" if gained == 0 else "受容量限制，实际获得 %d 页记忆残页。" % gained
 		"dew":
 			var dew_kind: String = str(effect.get("dew_kind", "spring"))
 			if not run.add_dew(dew_kind, int(effect.get("amount", 0))):

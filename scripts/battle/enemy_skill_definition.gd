@@ -21,6 +21,8 @@ const PAYLOAD_NONE := "none"
 
 @export var action_id: StringName = &""
 @export var label_zh: String = ""
+## A scripted stage transition only belongs to its own boss or summon.
+@export var required_archetype: String = ""
 @export var payload: String = PAYLOAD_DAMAGE
 ## 0 表示「看档案」：有 skill_damage 就用它（§14 要求专属技与基础攻击解耦），
 ## 否则 attack × 这个倍率。
@@ -34,7 +36,7 @@ const PAYLOAD_NONE := "none"
 @export var reposition_min_range: int = -1
 ## 专属技靠充能条节流：没满就这一招不可用，满了才能预告。
 @export var requires_full_charge: bool = false
-## 执行顺序：0 最先，3 最后。同优先级按 y、x 排。
+## 数值越小越先行动。孢子侵蚀早于常规攻击，召唤排在后面。
 @export var execution_priority: int = 1
 ## 铺地格（§15）时的地格类型与每跳伤害比例；空串表示不留地格。
 @export var hazard_kind: String = ""

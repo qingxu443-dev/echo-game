@@ -34,6 +34,12 @@ static func all_ids() -> Array:
 	return _skills.keys()
 
 
+static func valid_source(action_id: StringName, archetype: String) -> bool:
+	if not has(action_id): return false
+	var spec = get_skill(action_id)
+	return spec.required_archetype.is_empty() or spec.required_archetype == archetype
+
+
 static func is_move(action_id: StringName) -> bool:
 	var spec = get_skill(action_id)
 	return spec != null and spec.payload == DefinitionScript.PAYLOAD_NONE and spec.move_steps > 0
@@ -129,6 +135,16 @@ static func _ensure_loaded() -> void:
 	granary_seal.hazard_kind = "frost_rime"
 	granary_seal.hazard_multiplier = 0.24
 	granary_seal.hazard_duration_turns = 1
+
+	# Scripted stages produce these directly, without an entry in an enemy's
+	# ordinary action rotation. They still travel through saves, taunts and HUD.
+	_register(&"mushroom_summon", "召唤孢子", DefinitionScript.PAYLOAD_NONE, 0.0, "physical", 0, 0, false, 10).required_archetype = "mushroom_boss"
+	_register(&"mushroom_spore_erosion", "孢子侵蚀", DefinitionScript.PAYLOAD_NONE, 0.0, "physical", 0, 0, false, -20).required_archetype = "mushroom_spore"
+	_register(&"mushroom_cap_slam", "菌盖重击", DefinitionScript.PAYLOAD_DAMAGE, 1.0, "physical", 0, 0, false, 0).required_archetype = "mushroom_boss"
+	_register(&"mushroom_spore_burst", "暴怒喷发", DefinitionScript.PAYLOAD_DAMAGE, 0.65, "physical", 0, 0, false, 0).required_archetype = "mushroom_boss"
+	_register(&"mushroom_mycelium", "菌丝蔓延", DefinitionScript.PAYLOAD_DAMAGE, 0.45, "physical", 0, 0, false, 0).required_archetype = "mushroom_boss"
+	_register(&"root_consume", "吞噬残骸", DefinitionScript.PAYLOAD_NONE, 0.0, "physical", 0, 0, false, 0).required_archetype = "boss_return_to_root"
+	_register(&"reversed_molt", "逆生蜕变", DefinitionScript.PAYLOAD_NONE, 0.0, "physical", 0, 0, false, 0).required_archetype = "boss_reversed_sun"
 
 	for action_id in _skills:
 		var spec = _skills[action_id]

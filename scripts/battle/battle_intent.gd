@@ -86,7 +86,7 @@ func is_attack_payload() -> bool:
 	if spec != null:
 		return spec.payload == EnemySkillDefinitionScript.PAYLOAD_DAMAGE \
 			or spec.payload == EnemySkillDefinitionScript.PAYLOAD_DEFENCE_CUT
-	# 目录外的特殊动作（召唤、吞噬残骸、蜕皮）没有载荷声明，按有没有伤害判断。
+	# Unknown IDs already log a catalogue error. Keep the legacy fallback for custom intents.
 	return damage > 0
 
 

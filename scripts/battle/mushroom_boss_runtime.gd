@@ -89,7 +89,7 @@ static func plan_actor(battle, enemy, target):
 			"mushroom_spore_%s_t%d" % [enemy.actor_id, battle.turn_number],
 			enemy.actor_id, "mushroom_spore_erosion",
 			BattleIntentScript.TargetMode.ACTOR_LOCKED, target.actor_id, target.cell,
-			[target.cell], 0, -20
+			[target.cell], 0, EnemySkillCatalog.get_skill(&"mushroom_spore_erosion").execution_priority
 		)
 	var state: Dictionary = battle.mushroom_boss_state
 	if int(state.get("stage", 1)) == 1:
@@ -105,7 +105,7 @@ static func plan_actor(battle, enemy, target):
 			"mushroom_summon_%d" % (int(state.get("spawned", 0)) + 1),
 			enemy.actor_id, "mushroom_summon",
 			BattleIntentScript.TargetMode.TILE_LOCKED, "", spawn_cell,
-			[spawn_cell], 0, 10
+			[spawn_cell], 0, EnemySkillCatalog.get_skill(&"mushroom_summon").execution_priority
 		)
 	return _plan_final_skill(battle, enemy, _pick_lowest_health_target(battle, target))
 
@@ -188,6 +188,29 @@ static func spawn_next_spore(battle, boss_actor_id: String, requested_cell: Vect
 	return true
 
 
+## CONTRACT: _test_surviving_spore_erosion_and_heal
+static func spore_costs(battle, spore, target) -> Dictionary:
+	var state: Dictionary = battle.mushroom_boss_state
+	var boss = battle.actors.get(String(state.get("boss_id", "")))
+	var base: int = maxi(1, int(state.get("base_max_health", {}).get(String(target.actor_id), target.max_health)))
+	var erosion := maxi(1, roundi(float(base) * float(SPORE_MAX_HEALTH_LOSS_PERCENT) / 100.0))
+	var missing := 0
+	var growth := 0
+	if boss != null and boss.is_alive():
+		missing = maxi(0, boss.max_health - boss.health)
+		if spore.mushroom_spore_index > 0:
+			growth = spore_defense_gain(state)
+	return {
+		"loss": mini(erosion, maxi(0, target.max_health - 1)),
+		"healing": mini(missing, floori(float(missing) * float(SPORE_BOSS_HEAL_PERCENT) / 100.0)),
+		"growth": growth,
+	}
+
+
+static func spore_defense_gain(state: Dictionary) -> int:
+	return maxi(1, int(state.get("defense_growth", SPORE_DEFENSE_GROWTH)))
+
+
 static func resolve_spore_attack(battle, spore, target_actor_id: String) -> bool:
 	if not is_spore(spore) or spore.mushroom_resolved or not spore.is_alive():
 		return false
@@ -200,9 +223,8 @@ static func resolve_spore_attack(battle, spore, target_actor_id: String) -> bool
 	var base_maxima: Dictionary = state.get("base_max_health", {})
 	if not base_maxima.has(target_actor_id):
 		base_maxima[target_actor_id] = target.max_health
-	var base_max: int = maxi(1, int(base_maxima[target_actor_id]))
-	var erosion: int = maxi(1, roundi(float(base_max) * float(SPORE_MAX_HEALTH_LOSS_PERCENT) / 100.0))
-	var actual_loss: int = mini(erosion, maxi(0, target.max_health - 1))
+	var costs := spore_costs(battle, spore, target)
+	var actual_loss: int = costs.loss
 	target.max_health = maxi(1, target.max_health - actual_loss)
 	target.health = mini(target.health, target.max_health)
 	state["base_max_health"] = base_maxima
@@ -214,8 +236,7 @@ static func resolve_spore_attack(battle, spore, target_actor_id: String) -> bool
 	var boss = battle.actors.get(String(state.get("boss_id", "")))
 	var healed: int = 0
 	if boss != null and boss.is_alive():
-		var missing: int = maxi(0, boss.max_health - boss.health)
-		healed = mini(missing, floori(float(missing) * float(SPORE_BOSS_HEAL_PERCENT) / 100.0))
+		healed = costs.healing
 		if healed > 0:
 			boss.health += healed
 			battle._emit_event("mushroom_boss_healed", boss.actor_id, boss.actor_id,
@@ -247,7 +268,7 @@ static func on_spore_defeated(battle, spore) -> void:
 	if boss != null and boss.is_alive():
 		state["defeated"] = int(state.get("defeated", 0)) + 1
 		battle.mushroom_boss_state = state
-		var growth: int = maxi(1, int(state.get("defense_growth", SPORE_DEFENSE_GROWTH)))
+		var growth := spore_defense_gain(state)
 		boss.defense += growth
 		battle._emit_event("mushroom_boss_defense_gained", spore.actor_id, boss.actor_id,
 			"amount=%d defense=%d" % [growth, boss.defense],
@@ -352,21 +373,23 @@ static func _plan_final_skill(battle, boss, target):
 		return null
 	var cycle: int = posmod(boss.mushroom_skill_cycle, 3)
 	var intent_id: String = "mushroom_final_%d_t%d" % [cycle, battle.turn_number]
+	var action: StringName = [&"mushroom_cap_slam", &"mushroom_spore_burst", &"mushroom_mycelium"][cycle]
+	var spec = EnemySkillCatalog.get_skill(action)
+	var raw := roundi(float(boss.attack) * spec.damage_multiplier)
 	if cycle == 0:
-		var raw: int = boss.attack
-		return BattleIntentScript.new(intent_id, boss.actor_id, "mushroom_cap_slam",
+		return BattleIntentScript.new(intent_id, boss.actor_id, String(action),
 			BattleIntentScript.TargetMode.ACTOR_LOCKED, target.actor_id, target.cell,
-			[target.cell], raw, 0)
+			[target.cell], raw, spec.execution_priority, spec.damage_type)
 	if cycle == 1:
 		var center: Vector2i = _best_burst_center(battle, target)
 		var cells: Array[Vector2i] = _square_cells(center, 1, battle.grid_size)
-		return BattleIntentScript.new(intent_id, boss.actor_id, "mushroom_spore_burst",
+		return BattleIntentScript.new(intent_id, boss.actor_id, String(action),
 			BattleIntentScript.TargetMode.AREA_LOCKED, "", center, cells,
-			roundi(float(boss.attack) * 0.65), 0)
+			raw, spec.execution_priority, spec.damage_type)
 	var ring: Array[Vector2i] = _boss_outer_ring(boss, battle.grid_size)
-	return BattleIntentScript.new(intent_id, boss.actor_id, "mushroom_mycelium",
+	return BattleIntentScript.new(intent_id, boss.actor_id, String(action),
 		BattleIntentScript.TargetMode.AREA_LOCKED, "", boss.cell, ring,
-		roundi(float(boss.attack) * 0.45), 0)
+		raw, spec.execution_priority, spec.damage_type)
 
 
 static func _best_burst_center(battle, fallback_target) -> Vector2i:

@@ -433,7 +433,7 @@ static func root_spread(battle, enemy, target):
 			if actor != enemy and actor.team == "enemy" and actor.is_defeated() and cells.has(actor.cell):
 				var consume := BattleIntentScript.new(
 					IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, "root_consume",
-					BattleIntentScript.TargetMode.NONE, "", actor.cell, [actor.cell], 0, spec.execution_priority
+					BattleIntentScript.TargetMode.NONE, "", actor.cell, [actor.cell], 0, EnemySkillCatalogScript.get_skill(&"root_consume").execution_priority
 				)
 				consume.metadata["corpse_id"] = String(actor.actor_id)
 				return consume
@@ -468,9 +468,10 @@ static func reversed_sun(battle, enemy, target):
 	var state: Dictionary = battle.summer_content_state
 	if bool(state.get("molt_pending", false)):
 		var pending_action: String = "reversed_molt" if bool(state.get("molt_core_spawned", false)) else "wait"
+		var priority: int = EnemySkillCatalogScript.get_skill(&"reversed_molt").execution_priority if pending_action == "reversed_molt" else spec.execution_priority
 		return BattleIntentScript.new(
 			IntentSupportScript.intent_id(battle, enemy), enemy.actor_id, pending_action,
-			BattleIntentScript.TargetMode.NONE, "", enemy.cell, [], 0, spec.execution_priority
+			BattleIntentScript.TargetMode.NONE, "", enemy.cell, [], 0, priority
 		)
 	if target == null or target is Dictionary or not IntentSupportScript.charge_ready(enemy, spec):
 		return null

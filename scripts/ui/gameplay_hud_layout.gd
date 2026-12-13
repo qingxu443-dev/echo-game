@@ -11,6 +11,7 @@ const ATTACK_TOGGLE := Rect2(332, 84, 102, 38)
 const PHASE_BANNER := Rect2(440, 84, 400, 38)
 const REALM_LAW := Rect2(24, 228, 284, 40)
 const MODS := Rect2(24, 272, 284, 54)
+const MUSHROOM_PHASE := Rect2(972, 530, 284, 66)
 const THREAT_ROWS := 3
 
 

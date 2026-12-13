@@ -374,6 +374,23 @@ func close_event(view) -> void:
 	view._save()
 
 func handle_reward_tap(view, point: Vector2) -> void:
+	if CollectibleOverlayViewScript.SKIP_REWARD_BTN.has_point(point) and CollectibleRulesScript.can_skip_reward(view.run):
+		var offered_skip: Array = view.run.reward_choices.duplicate()
+		var skipped: Dictionary = CollectibleRulesScript.skip_reward_choice(view.run)
+		if bool(skipped.get("ok", false)):
+			PlaytestLog.reward_choice(view.run, offered_skip, "skip")
+		view.status_message = str(skipped.get("message", ""))
+		view.run.reward_choices.clear()
+		var skip_place: String = str(view.run.collectible_state.get("false_star_pending_place", ""))
+		if not skip_place.is_empty():
+			view.run.collectible_state.erase("false_star_pending_place")
+			view.run.complete_node(StringName(skip_place))
+		var pending_after_skip: Array[StringName] = CollectibleRulesScript.take_pending_choices(view.run)
+		if not pending_after_skip.is_empty():
+			view.run.reward_choices.assign(pending_after_skip)
+			view.status_message += " 灰烬车票：再选择 +50 花钿或 +1 补给。"
+		view._save()
+		return
 	for index in range(view.run.reward_choices.size()):
 		if not CollectibleOverlayViewScript.reward_card_rect(index, view.run.reward_choices.size()).has_point(point):
 			continue

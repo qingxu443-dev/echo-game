@@ -88,8 +88,10 @@ func _test_new_collectibles_in_battle() -> void:
 	_check(hero.ultimate_energy >= mini(hero.ultimate_energy_max, en_before + 1), "echo breaker seal grants 1 ultimate energy")
 
 	battle.ap.current = 1
-	_check(PartyRotation.request_switch(battle, "sevrin"), "manual switch succeeds with 1 AP")
-	_check(battle.ap.current == 2, "relay catalyst bell + syn_tempo 2pc refund 2 AP after spending 1 AP", str(battle.ap.current))
+	_check(PartyRotation.request_switch(battle, "sevrin"), "first manual switch succeeds with 1 AP")
+	_check(battle.ap.current == 1, "single manual switch refunds at most 1 AP (never net profit)", str(battle.ap.current))
+	_check(PartyRotation.request_switch(battle, "sakura"), "second manual switch uses deferred syn_tempo 2pc refund")
+	_check(battle.ap.current == 1, "second manual switch also refunds 1 AP cleanly", str(battle.ap.current))
 
 
 func _test_shop_reforge_service_and_scale_coins() -> void:

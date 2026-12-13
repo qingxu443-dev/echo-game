@@ -36,6 +36,11 @@ static func read(path: String = PATH) -> Dictionary:
 		if not milestones is Dictionary: return {}
 		for m_key in milestones:
 			if not m_key is String or not milestones[m_key] is bool: return {}
+	if parsed.has("claimed_milestones"):
+		var claimed: Variant = parsed.get("claimed_milestones")
+		if not claimed is Dictionary: return {}
+		for c_key in claimed:
+			if not c_key is String or not claimed[c_key] is bool: return {}
 	return parsed
 
 
@@ -133,3 +138,71 @@ static func _record_finished(recent: Array, run: SpringRun, memory_choices: Dict
 static func source_label(entry: Dictionary) -> String:
 	if entry.is_empty(): return "未发现"
 	return "已发现 · %s · %s" % [SpringRegionProgression.display_name_for(StringName(entry.region)), str(entry.source)]
+
+
+const MILESTONE_DEFS: Array[Dictionary] = [
+	{"id": "discover_items_15", "title": "藏品见闻 · 发现 15 件藏品或道具", "section": "items", "target": 15, "reward_shards": 60},
+	{"id": "discover_enemies_10", "title": "强敌录 · 遭遇 10 种敌人", "section": "enemies", "target": 10, "reward_shards": 60},
+	{"id": "discover_events_8", "title": "旅途异闻 · 经历 8 条事件", "section": "events", "target": 8, "reward_shards": 50},
+	{"id": "first_clear_spring", "title": "初平春境 · 通关春之境", "milestone": "first_clear_spring", "target": 1, "reward_shards": 80},
+	{"id": "first_clear_summer", "title": "盛夏越岭 · 通关夏之境", "milestone": "first_clear_summer", "target": 1, "reward_shards": 100},
+	{"id": "first_clear_autumn", "title": "秋实归秤 · 通关秋之境", "milestone": "first_clear_autumn", "target": 1, "reward_shards": 120},
+]
+
+
+static func milestone_progress(archive: Dictionary) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	var milestones: Dictionary = archive.get("milestones", {}) if archive.get("milestones") is Dictionary else {}
+	var claimed: Dictionary = archive.get("claimed_milestones", {}) if archive.get("claimed_milestones") is Dictionary else {}
+	for def in MILESTONE_DEFS:
+		var mid := str(def["id"])
+		var target: int = int(def["target"])
+		var current: int = 0
+		if def.has("section"):
+			var sec: Variant = archive.get(str(def["section"]), {})
+			current = (sec as Dictionary).size() if sec is Dictionary else 0
+		elif def.has("milestone"):
+			current = 1 if bool(milestones.get(str(def["milestone"]), false)) else 0
+		rows.append({
+			"id": mid,
+			"title": str(def["title"]),
+			"current": mini(current, target),
+			"target": target,
+			"unlocked": current >= target,
+			"claimed": bool(claimed.get(mid, false)),
+			"reward_shards": int(def["reward_shards"]),
+		})
+	return rows
+
+
+static func claim_milestone(milestone_id: String, archive_path: String = PATH, stash_path: String = AtelierStash.SAVE_PATH) -> Dictionary:
+	var archive := read(archive_path)
+	if archive.is_empty():
+		return {"ok": false, "message": "旅程档案不可读，未发放奖励。"}
+	var target_row := {}
+	for row in milestone_progress(archive):
+		if str(row["id"]) == milestone_id:
+			target_row = row
+			break
+	if target_row.is_empty():
+		return {"ok": false, "message": "未知里程碑编号。"}
+	if not bool(target_row["unlocked"]):
+		return {"ok": false, "message": "该里程碑尚未达成。"}
+	if bool(target_row["claimed"]):
+		return {"ok": false, "message": "该里程碑奖励已经领取过了。"}
+	var reward: int = int(target_row["reward_shards"])
+	var wallet: Dictionary = AtelierStash.read_state(stash_path)
+	if wallet.is_empty():
+		return {"ok": false, "message": "工坊档案不可读，未发放奖励。"}
+	var updated_wallet := wallet.duplicate(true)
+	updated_wallet["shards"] = int(updated_wallet.get("shards", 0)) + reward
+	var updated_archive := archive.duplicate(true)
+	var claimed_map: Dictionary = updated_archive.get("claimed_milestones", {}).duplicate() if updated_archive.get("claimed_milestones") is Dictionary else {}
+	claimed_map[milestone_id] = true
+	updated_archive["claimed_milestones"] = claimed_map
+	if not SaveFile.write_json(archive_path, updated_archive):
+		return {"ok": false, "message": "里程碑领取记录保存失败。"}
+	if not AtelierStash.save_state(updated_wallet, stash_path):
+		SaveFile.write_json(archive_path, archive)
+		return {"ok": false, "message": "工坊残晶写入失败，已回滚领取记录。"}
+	return {"ok": true, "shards": reward, "message": "领取里程碑「%s」：获得 %d 工坊残晶。" % [str(target_row["title"]), reward]}

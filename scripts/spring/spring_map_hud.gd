@@ -55,7 +55,8 @@ static func draw_bottom_bar(view) -> void:
 	if not view.route_preview_message.is_empty():
 		_draw_summary_line(view, font, view.route_preview_message, 711.0, 850.0, 12, P.GOLD_PALE)
 	else:
-		var intel: String = node_intel_preview(run, view.selected_node)
+		var hover_hint: String = resource_hint_at(run, view._to_view(view.get_local_mouse_position()))
+		var intel: String = hover_hint if not hover_hint.is_empty() else node_intel_preview(run, view.selected_node)
 		var guide := intel if not intel.is_empty() else JourneyGuide.map_message(run, view.selected_node)
 		if not guide.is_empty():
 			_draw_summary_line(view, font, guide, 711.0, 510.0, 12, P.GOLD_PALE if not intel.is_empty() else P.TEXT_BODY)
@@ -86,6 +87,9 @@ static func draw_rest(view) -> void:
 	view.draw_string(font, REST_PANEL.position + Vector2(28.0, 78.0), "只够做一件事。", HORIZONTAL_ALIGNMENT_LEFT, REST_PANEL.size.x - 56.0, 13, P.TEXT_BODY)
 	view.draw_string(font, REST_PANEL.position + Vector2(28.0, 102.0), "恢复按各自上限计算，已经完好的成员不会浪费这一份。", HORIZONTAL_ALIGNMENT_LEFT, REST_PANEL.size.x - 56.0, 12, P.TEXT_MUTED)
 	view.draw_string(font, REST_PANEL.position + Vector2(28.0, 124.0), "四时花露已收 %d / %d 滴，集齐四味才能进终章。" % [run.dew_total(), run.effective_dew_cap()], HORIZONTAL_ALIGNMENT_LEFT, REST_PANEL.size.x - 56.0, 12, P.TEXT_MUTED)
+	var dew_blessing: String = DewRulesScript.blessing_summary(run)
+	if not dew_blessing.is_empty():
+		view.draw_string(font, REST_PANEL.position + Vector2(28.0, 144.0), "当前祈福：" + dew_blessing, HORIZONTAL_ALIGNMENT_LEFT, REST_PANEL.size.x - 56.0, 11, P.CYAN)
 	view._draw_button(REST_HEAL_BTN, "恢复全队 50% 生命", true)
 	view._draw_button(REST_SUPPLY_BTN, "获得 3 份补给", true)
 	var dew_kind: String = RealmContent.dew_kind_of(run.region_id)
@@ -104,6 +108,22 @@ static func resource_purpose_hint(resource_key: String) -> String:
 		"pages": return "刷新行商货架与特殊事件兑换"
 		"dew": return "集齐四味进终章，每滴附带战斗祈福"
 		_: return ""
+
+
+static func resource_hint_at(run, point: Vector2) -> String:
+	if point.y < 0.0 or point.y > 76.0:
+		return ""
+	if point.x >= 412.0 and point.x < 512.0:
+		return "花钿：" + resource_purpose_hint("coins")
+	if point.x >= 512.0 and point.x < 612.0:
+		return "补给：" + resource_purpose_hint("supplies")
+	if point.x >= 612.0 and point.x < 752.0:
+		var base := "四时花露：" + resource_purpose_hint("dew")
+		var blessing := DewRulesScript.blessing_summary(run)
+		return base if blessing.is_empty() else base + " · " + blessing
+	if point.x >= 752.0 and point.x < 872.0:
+		return "记忆残页：" + resource_purpose_hint("pages")
+	return ""
 
 
 static func node_intel_preview(run, place_id: StringName) -> String:

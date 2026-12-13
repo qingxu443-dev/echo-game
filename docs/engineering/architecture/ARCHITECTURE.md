@@ -216,7 +216,8 @@ project.godot → scenes/menu/main_menu.tscn → scenes/lobby/lobby.tscn
 | `battle_rewards.gd` | 按教学/春之境模式分派战后局外结算 | 教学奖励由账本标记一次性，保存失败可重试；春之境由桥接事务记账 |
 | `collectible_synergy_catalog.gd` | 藏品六大流派连携分组、2/4 件阈值与奖励卡连携预览标签 | 按藏品目录 `branch` 映射，支持四时汇流跨流派计数 |
 | `spring_collectible_catalog_synergy.gd` | 连携机制扩充藏品纯数据目录 | 合入 `SpringCollectibleCatalog` 并声明完整交互契约 |
-| `boss_dialogue_catalog.gd` | 春/夏/秋 9 位首领开场白与战败收尾对白 | 分别在战斗开场横幅与结算界面读取，不影响规则结算 |
+| `boss_dialogue_catalog.gd` | 春/夏/秋 9 位首领开场白、阶段转换台词与战败收尾对白 | 分别在战斗开场/阶段横幅与结算界面读取，不影响规则结算 |
+| `run_build_overview.gd` | 本局构筑总览只读汇总（编队、连携、花露祈福、战利品装备/铭文与残片） | 接入地图藏品面板切页，不持有可变状态 |
 
 ### 共享存储与历史入口
 

@@ -240,6 +240,20 @@ static func resolve_option(run, event_id: StringName, index: int, option: Dictio
 			run.collectible_state["caravan_chain_paid"] = true
 			run.add_coins(25)
 			log.append("春日受助的商队领队认出了你，顺手塞来 25 花钿酬谢。")
+	if (event_id == &"autumn_lantern" or event_id == &"summer_well") and run != null:
+		var letter_log: Variant = run.event_log.get("unsent_letter", {})
+		if letter_log is Dictionary and int(letter_log.get("option", -1)) == 0 and not bool(run.collectible_state.get("letter_chain_paid", false)):
+			run.collectible_state["letter_chain_paid"] = true
+			run.add_memory_pages(2)
+			run.add_coins(20)
+			log.append("你在春日留存的那封旧信在异季等来了回音：残页 +2，花钿 +20。")
+	if event_id == &"autumn_maple_shrine" and run != null:
+		var shrine_log: Variant = run.event_log.get("unworshipped_shrine", {})
+		if shrine_log is Dictionary and int(shrine_log.get("option", -1)) in [0, 1] and not bool(run.collectible_state.get("shrine_chain_paid", false)):
+			run.collectible_state["shrine_chain_paid"] = true
+			var shrine_heal: int = run.heal_fraction(0.10)
+			run.add_supplies(1)
+			log.append("旧神龛的香火跨越季节落在枫林石龛上：全队恢复 %d 点生命并获赠 1 份补给。" % shrine_heal)
 	result["ok"] = true
 	result["log"] = log
 	result["battle"] = ctx["battle"]

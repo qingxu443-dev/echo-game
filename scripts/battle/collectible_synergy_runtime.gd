@@ -96,6 +96,7 @@ static func on_manual_switch(battle, to_actor_id: String) -> void:
 			battle.ap.current = mini(limit, battle.ap.current + 1)
 			battle._emit_event("collectible_effect_resolved", to_actor_id, to_actor_id,
 				"collectible=col_relay_catalyst_bell effect=temporary_ap amount=1", {"amount": 1})
+		return
 	var tiers := _tiers(battle)
 	if int(tiers.get(SynergyCatalogScript.SYN_TEMPO, 0)) >= 2 and not bool(battle.ledger.collectible_flags.get("synergy_tempo_ap_refunded", false)):
 		battle.ledger.collectible_flags["synergy_tempo_ap_refunded"] = true

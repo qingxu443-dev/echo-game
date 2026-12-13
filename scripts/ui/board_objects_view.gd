@@ -75,6 +75,8 @@ static func draw_depth_sorted_objects(canvas: CanvasItem, controller, fx_state: 
 			var beacon_kind: String = str(item["beacon"].get("kind", ""))
 			if beacon_kind == "ward_node":
 				_draw_ward_node(canvas, controller, item["cell"], item["beacon"], fx_state)
+			elif beacon_kind == "tactical_pillar":
+				BoardThreatViewScript.draw_tactical_pillar(canvas, item["cell"], item["beacon"])
 			elif beacon_kind.begins_with("summer_"):
 				SummerBoardObjectsViewScript.draw_summer_object(canvas, controller, item["cell"], item["beacon"], fx_state)
 			else:

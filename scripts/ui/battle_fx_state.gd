@@ -17,6 +17,7 @@ const ControllerScript = preload("res://scripts/battle/battle_controller.gd")
 const BattleIntentScript = preload("res://scripts/battle/battle_intent.gd")
 const Palette = preload("res://scripts/ui/theme_palette.gd")
 const BoardThreatViewScript = preload("res://scripts/ui/board_threat_view.gd")
+const BossDialogueCatalogScript = preload("res://scripts/spring/boss_dialogue_catalog.gd")
 
 const PLAYBACK_1X := 1
 const PLAYBACK_2X := 2
@@ -34,6 +35,7 @@ var shake_strength: float = 0.0
 var shake_offset: Vector2 = Vector2.ZERO
 var phase_banner_text: String = ""
 var phase_banner_left: float = 0.0
+var phase_tint_left: float = 0.0
 var actor_visual_pos: Dictionary = {}
 var actor_hop_state: Dictionary = {}
 var actor_hit_flash: Dictionary = {}
@@ -64,6 +66,7 @@ func reset_for_encounter(controller) -> void:
 	shake_offset = Vector2.ZERO
 	phase_banner_text = ""
 	phase_banner_left = 0.0
+	phase_tint_left = 0.0
 	for actor_id in controller.actors:
 		var actor = controller.actors[actor_id]
 		actor_visual_pos[String(actor_id)] = Palette.cell_center(actor.cell)
@@ -89,6 +92,7 @@ func playback_speed_label() -> String:
 func advance(delta: float, controller) -> bool:
 	hitstop_left = maxf(0.0, hitstop_left - delta)
 	phase_banner_left = maxf(0.0, phase_banner_left - delta)
+	phase_tint_left = maxf(0.0, phase_tint_left - delta)
 	shake_strength = maxf(0.0, shake_strength - delta * 26.0)
 	var visual_delta := delta * 0.25 if hitstop_left > 0.0 else delta
 	time += visual_delta
@@ -234,6 +238,7 @@ func snapshot(hover_cell: Vector2i) -> Dictionary:
 		"shake_offset": shake_offset,
 		"phase_banner_text": phase_banner_text,
 		"phase_banner_left": phase_banner_left,
+		"phase_tint_left": phase_tint_left,
 		"playback_speed_label": playback_speed_label(),
 	}
 
@@ -273,9 +278,12 @@ func on_event(
 			return true
 		"boss_enraged":
 			var enrage_callout: String = BoardThreatViewScript.push_event_callout(controller, event, floating_popups, impact_flashes)
-			phase_banner_text = "强敌进入二阶段狂暴！"
-			phase_banner_left = 1.8
-			shake_strength = maxf(shake_strength, 6.5)
+			var enraged_boss = controller.get_actor(str(event.get("actor_id", "")))
+			var boss_line := BossDialogueCatalogScript.phase_line(StringName(enraged_boss.archetype), 2) if enraged_boss != null else ""
+			phase_banner_text = boss_line if not boss_line.is_empty() else "强敌进入二阶段狂暴！"
+			phase_banner_left = 2.4
+			phase_tint_left = 0.45
+			shake_strength = maxf(shake_strength, 7.5)
 			if not enrage_callout.is_empty():
 				out_status.append(enrage_callout)
 			return true
@@ -324,9 +332,12 @@ func on_event(
 			var boss_label: String = boss.display_name_zh if boss != null else "首领"
 			if boss != null:
 				append_popup(Palette.cell_center(boss.cell) + Vector2(-52.0, -132.0), phase_name, Color("#f3cf78"), 1.7, "heavy")
-			phase_banner_text = "%s · %s" % [boss_label, phase_name]
-			phase_banner_left = 1.8
-			shake_strength = maxf(shake_strength, 7.0)
+			var phase_num: int = int(event.get("phase", 2))
+			var p_line := BossDialogueCatalogScript.phase_line(StringName(boss.archetype), phase_num) if boss != null else ""
+			phase_banner_text = p_line if not p_line.is_empty() else ("%s · %s" % [boss_label, phase_name])
+			phase_banner_left = 2.4
+			phase_tint_left = 0.45
+			shake_strength = maxf(shake_strength, 7.5)
 			out_status.append("%s进入%s。" % [boss_label, phase_name])
 			return true
 		"summer_object_spawned":

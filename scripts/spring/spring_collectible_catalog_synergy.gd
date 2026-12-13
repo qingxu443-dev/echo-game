@@ -25,7 +25,7 @@ const ENTRIES := {
 			"max_triggers": 2, "trigger_scope": "per_battle", "recursive": false},
 	},
 	"col_relay_catalyst_bell": {
-		"name": "换手铃铎", "desc": "每场战斗首次主动换人（切出替补）返还 1 AP；与「连携·瞬息」共同触发时仍可叠效至临时 AP 上限。",
+		"name": "换手铃铎", "desc": "每场战斗首次主动换人（切出替补）返还 1 AP；与「连携·瞬息」同持时，后者顺延至下一次主动换人，单次换人至多返还 1 AP。",
 		"rarity": RARITY_EPIC, "pool": "any", "type": "passive", "branch": "tempo",
 		"effect": {"kind": "battle_rule", "rule": "relay_catalyst_bell"},
 		"interaction": {"triggers": ["battle_started"], "emits": ["collectible_effect_resolved"],

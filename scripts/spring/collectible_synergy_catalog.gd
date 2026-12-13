@@ -119,3 +119,38 @@ static func preview_tag_for(owned_ids: Array, candidate_id: StringName) -> Strin
 		return "%s (%d→%d 激活 4件)" % [title, before, after]
 	var next_cap := 2 if after < 2 else 4
 	return "%s (%d/%d)" % [title, after, next_cap]
+
+
+static func active_summary_lines(collectible_ids: Array, max_lines: int = 3) -> Array[String]:
+	var lines: Array[String] = []
+	var tiers := active_tiers(collectible_ids)
+	var counts := counts_for(collectible_ids)
+	for fam_id in FAMILIES:
+		var tier := int(tiers.get(fam_id, 0))
+		if tier >= 2:
+			var desc := str(FAMILIES[fam_id].get("tier4" if tier >= 4 else "tier2", ""))
+			lines.append("%s(%d件)：%s" % [family_name(fam_id), tier, desc])
+			if lines.size() >= max_lines:
+				return lines
+	for fam_id in FAMILIES:
+		if tiers.has(fam_id):
+			continue
+		var c := int(counts.get(fam_id, 0))
+		if c == 1:
+			lines.append("%s(1/2)" % family_name(fam_id))
+			if lines.size() >= max_lines:
+				return lines
+	return lines
+
+
+static func compact_badge_text(collectible_ids: Array) -> String:
+	var tiers := active_tiers(collectible_ids)
+	if tiers.is_empty():
+		return ""
+	var parts: Array[String] = []
+	for fam_id in FAMILIES:
+		var tier := int(tiers.get(fam_id, 0))
+		if tier >= 2:
+			var short_name := family_name(fam_id).trim_prefix("连携·")
+			parts.append("%s%d" % [short_name, tier])
+	return "连携：" + " · ".join(PackedStringArray(parts))

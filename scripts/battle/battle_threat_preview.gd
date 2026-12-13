@@ -62,6 +62,8 @@ static func apply(battle, intent, defender: BattleActor) -> int:
 		if GridRules.manhattan_distance(landing, defender.cell) != 1:
 			return 0
 	var collectible_runtime := preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
-	var flat_reduction: int = collectible_runtime.preview_incoming_flat_reduction(battle, defender, source, intent.damage, intent.damage_type)
+	var realm_rules := preload("res://scripts/battle/realm_battle_rules.gd")
+	var scaled_dmg: int = roundi(float(intent.damage) * realm_rules.incoming_summer_multiplier(battle, source, defender, intent.action_id))
+	var flat_reduction: int = collectible_runtime.preview_incoming_flat_reduction(battle, defender, source, scaled_dmg, intent.damage_type)
 	var no_extra: Array[int] = []
-	return int(defender.apply_damage_with_result(intent.damage, intent.damage_type, 0, no_extra, 1.0, flat_reduction)["health_damage"])
+	return int(defender.apply_damage_with_result(scaled_dmg, intent.damage_type, 0, no_extra, 1.0, flat_reduction)["health_damage"])

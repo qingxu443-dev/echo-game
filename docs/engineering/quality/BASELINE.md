@@ -12,7 +12,7 @@
 | 引擎 | Godot 4.7.2 Standard |
 | 平台 | Windows 10/11 x86_64 |
 | 测试套件 | 102 |
-| 断言总数 | 17398 |
+| 断言总数 | 17472 |
 | 覆盖下限 | `tests/framework/baseline.json`（套件数 / 断言数） |
 | 失败数 | 0（本地全量；双端 CI 以实施 PR 为准） |
 | 导入错误 | 0 |
@@ -39,9 +39,9 @@
 | `test_battle_view_skills.gd` | 42 | UI 到控制器集成（4 技能栏、即时护盾、4 能量大招、`Q/E` 视角与 `B` 背包快捷键） |
 | `test_board_overlays.gd` | 515 | 四镜头连续边界、攻击去重、逐格对比 AP/免费移动/障碍/占格、真实角色选择/技能/显隐/回合与暂停恢复、减速、落点对照、长靴免伤与驻守 |
 | `test_boss_pause.gd` | 107 | 菌王与孢子、归根及逆阳七种专属行动的真实预告、来源校验、暂停落盘、恢复场景、单次结算和特效位置 |
-| `test_build_skip_and_overview.gd` | 17 | 奖励三选一跳过换资源、灰烬车票不可跳过保护、本局五维构筑总览切页与多选一流派连携定向抽取 |
+| `test_build_skip_and_overview.gd` | 19 | 奖励三选一跳过换资源、灰烬车票不可跳过保护、本局五维构筑总览切页与多选一流派连携定向抽取 |
 | `test_character_framework.gd` | 188 | 角色框架、誓刃（含击退）、樱与行动归属（§15 / §19-24），含回锋击杀的剑意对照 |
-| `test_chest_guard.gd` | 151 | 春夏护宝站位、真实宝箱计数、选牌与保底、结算与读档、防重领、鼠标和触屏命中 |
+| `test_chest_guard.gd` | 212 | 三季护宝站位、真实宝箱计数、同档连携候选与收益预览、选牌与保底、结算与读档、防重领、鼠标和触屏命中 |
 | `test_collectible_synergy_and_reforge.gd` | 28 | 藏品六大流派连携阈值、4 件连携藏品战斗规则（含换人返 AP 上限防净赚）、行商重铸原子交易与累计贡献汇总 |
 | `test_communications_terminal.gd` | 82 | 通讯终端邮件、未读/待领奖、奖励领取和持久重放 |
 | `test_conventions.gd` | 223 | 执行器/敌档 action/战利品 kind/商店 id 约定、文档共享数字自动收敛 |
@@ -90,7 +90,7 @@
 | `test_spring_collectible_battle_runtime.gd` | 232 | 藏品战斗运行时与触发边界 |
 | `test_spring_collectible_catalog_integrity.gd` | 1841 | 藏品显示元数据、效果契约、候选池与置换稀有度 |
 | `test_spring_collectible_compatibility.gd` | 2128 | 藏品旧档兼容与迁移 |
-| `test_spring_collectible_expansion.gd` | 632 | 扩充藏品目录、效果与获取规则 |
+| `test_spring_collectible_expansion.gd` | 643 | 扩充藏品目录、效果与获取规则、隐藏宝库待选奖励与独立强化互斥 |
 | `test_spring_content_flow.gd` | 450 | 地图/战斗握手与独立结算、生命/遗物映射、藏品堆叠/使用、精英/Boss 掉落、重放与结算 ID 幂等 |
 | `test_spring_elite_skills.gd` | 51 | 四名精英的专属技（§14）：樱华蓄斩蓄势可被流风/击退打断且清空充能、百花锁命两段式（标记 → 下一敌方阶段强化箭、脱射程/断视线破锁）、逐影突袭路径 ≤3 格并贴身、腐樱诅咒降防 100 不叠加且下一敌方阶段结束恢复 |
 | `test_spring_encounters.gd` | 1547 | 春之境编成（§13/§14/§15）：十二场普通战与文档逐条对齐、精英 1-2 名带队、Boss 固定混合阵容与战斗倍率、18 套战场合法且确定、远程站后排、三模板不共用战斗 |
@@ -123,7 +123,7 @@
 | `test_tutorial_voice.gd` | 20 | 两场教学字幕与拟声、F1 回听、真实闪避切句、暂停及独立音量 |
 | `test_vfx_layer.gd` | 336 | 战斗特效图集尺寸、含特殊首领的招式映射与特效层生命周期 |
 | `test_wrapped_text.gd` | 9 | 共享文字换行与宽度限制 |
-| **合计** | 17398 | 本次验证快照，后续以运行输出为准 |
+| **合计** | 17472 | 本次验证快照，后续以运行输出为准 |
 
 ## 持续集成
 

@@ -406,7 +406,7 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 						if not tags.has("exploration_fate"):
 							tags.append("exploration_fate")
 							run.collectible_state["endless_equation_tags"] = tags
-					log.append("隐藏回响展开三道选择：本次藏品奖励可从三件中选择一件，奖励总量不变。")
+					log.append("隐藏回响展开 %d 道选择，可从中挑选一件藏品。" % choices.size())
 					false_star_handled = true
 			if not false_star_handled:
 				for _i in range(wanted):
@@ -445,7 +445,7 @@ static func _apply(run, effect: Dictionary, rng: RandomNumberGenerator, log: Arr
 				log.append("获得藏品「%s」。" % run.collectible_name(relic_id))
 			else:
 				run.add_coins(40)
-				log.append("永久强化藏品已收集齐全，换得 40 花钿。")
+				log.append("没有其他可直接领取的永久强化，换得 40 花钿。")
 		EFFECT_BATTLE:
 			var encounter: StringName = StringName(str(effect.get("encounter", "")))
 			if encounter != &"":

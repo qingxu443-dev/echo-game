@@ -17,6 +17,10 @@ class Settlement extends "res://scripts/spring/spring_battle_settlement_view.gd"
 
 func _run() -> void:
 	_test_pools_and_layout()
+	_test_synergy_completion()
+	_test_synergy_preview()
+	_test_card_readability()
+	await _test_claimed_bonuses()
 	_test_eligibility()
 	_test_guard_position()
 	await _test_battle_handoff()
@@ -44,7 +48,7 @@ func _test_pools_and_layout() -> void:
 				_check(Catalog.candidates_for("elite" if full else "normal").has(raw_id) and not Catalog.is_consumable(id), "eligible passive " + raw_id)
 				var lines := WrappedText.split(font, Catalog.desc_of(id), Overlay.reward_card_rect(0).size.x - 36, 15, 99)
 				_check(lines.size() <= 8, "complete guard description fits " + raw_id)
-		for region in [&"spring", &"summer"]:
+		for region in [&"spring", &"summer", &"autumn"]:
 			var run := SpringRun.begin(12, false, region)
 			var node: SpringPlace = run.map.places_of(SpringPlace.Kind.BATTLE)[0]
 			var cards := Guard.hand(run, full, node.id)
@@ -66,6 +70,87 @@ func _test_pools_and_layout() -> void:
 		_check(font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= 168, "objective fits the existing header")
 		_check(label.contains(["再试", "普通", "稀有"][x]), "live progress describes the actual reward tier")
 	_check(not HudView.chest_label(Vector2i(2, 2), false).contains("稀有"), "no challenge in other modes")
+
+
+func _test_synergy_completion() -> void:
+	for region in [&"spring", &"summer", &"autumn"]:
+		var run := SpringRun.begin(12, false, region)
+		var place: SpringPlace = run.map.places_of(SpringPlace.Kind.BATTLE)[0]
+		if region == &"spring":
+			_check(Guard.hand(run, false, place.id) == [&"col_broken_arrowhead", &"col_guard_thread", &"col_dried_ration"], "first hand without a build is unchanged")
+		for rare in [false, true]:
+			var groups := Guard.RARE if rare else Guard.COMMON
+			run.collectibles.assign([&"col_spring_coin_knot"])
+			var all_match := true
+			var stable := true
+			var diversity := {}
+			for seed_value in range(40):
+				run.seed_value = seed_value
+				var cards := Guard.hand(run, rare, place.id)
+				stable = stable and cards == Guard.hand(run, rare, place.id)
+				if cards.size() != 3:
+					all_match = false
+					continue
+				diversity[cards[0]] = true
+				for index in 3:
+					all_match = all_match and groups[index].has(String(cards[index])) and not run.has_collectible(cards[index])
+				var expected := &"col_route_ledger" if rare else &"col_bamboo_token"
+				all_match = all_match and cards[2] == expected
+			var label := "%s %s" % [region, "rare" if rare else "normal"]
+			_check(all_match, label + " offers the only eligible scale completion without changing lanes")
+			_check(stable and diversity.size() > 1, label + " still has deterministic variety")
+			_check(run.collectibles == [&"col_spring_coin_knot"] and run.reward_choices.is_empty(), label + " dealing never grants a card")
+			run.collectibles.clear()
+			run.seed_value = 12
+	var veteran := SpringRun.begin(12)
+	veteran.collectibles.assign([&"col_blunt_training_ring", &"col_cinder_glove", &"col_broken_arrowhead"])
+	var location: SpringPlace = veteran.map.places_of(SpringPlace.Kind.BATTLE)[0]
+	var hand := Guard.hand(veteran, false, location.id)
+	_check(hand[0] == &"col_sakura_seed" and CollectibleSynergyCatalog.upgrades_for(veteran.collectibles, hand[0]).get("syn_ember") == 4, "a 4-piece upgrade also counts")
+
+
+func _test_synergy_preview() -> void:
+	var halfway := CollectibleSynergyCatalog.reward_preview([], &"col_spring_coin_knot")
+	_check(not halfway.active and halfway.tag.contains("再集 1 件") and halfway.bonus.contains("15%"), "progress states the next benefit without claiming it")
+	var next := CollectibleSynergyCatalog.reward_preview([&"col_cinder_glove", &"col_sakura_seed"], &"col_broken_arrowhead")
+	_check(not next.active and next.tag.contains("3/4") and next.bonus.contains("16%"), "a third item previews the next tier")
+	var single := CollectibleSynergyCatalog.reward_preview([&"col_season_convergence"], &"col_warm_ash")
+	_check(single.active and single.tag.contains("焚锋") and single.bonus.contains("+8%"), "a new family gets the convergence count before preview")
+	var owned := [&"col_warm_ash", &"col_dried_pear", &"col_echo_breaker_seal"]
+	var multiple := CollectibleSynergyCatalog.reward_preview(owned, &"col_season_convergence")
+	_check(multiple.active and multiple.bonus.contains("焚锋2") and multiple.bonus.contains("磐守2") and multiple.bonus.contains("镇律2"), "convergence reports every new family")
+	_check(owned.size() == 3 and CollectibleSynergyCatalog.active_tiers(owned).is_empty(), "preview never mutates the owned build")
+	_check(not CollectibleSynergyCatalog.reward_preview(owned, &"col_warm_ash").active, "duplicate cannot grant another tier")
+	var run := SpringRun.begin(14)
+	run.grant_collectible(&"col_spring_coin_knot")
+	run.reward_choices.assign([&"col_bamboo_token"])
+	var rules = preload("res://scripts/spring/spring_run_collectible_rules.gd")
+	var result: Dictionary = rules.resolve_reward_choice(run, &"col_bamboo_token")
+	_check(result.ok and result.message.contains("权衡") and result.synergy.contains("15%"), "map and settlement replies name the new bonus")
+	var rejected: Dictionary = rules.resolve_reward_choice(run, &"col_bamboo_token")
+	_check(not rejected.ok and not rejected.has("synergy"), "a duplicate pick cannot reannounce activation")
+
+
+func _test_card_readability() -> void:
+	var width := Overlay.reward_card_rect(0).size.x - 36
+	var font := ThemeDB.fallback_font
+	var clipped: Array[String] = []
+	var numeric := RegEx.create_from_string(r"\d\n[\d%％]")
+	var sliced: Array[String] = []
+	for raw in Catalog.all_ids():
+		var id := StringName(raw)
+		for active in [true, false]:
+			var body := Overlay.reward_body(font, id, width, active)
+			var text := "".join(body.lines)
+			if numeric.search("\n".join(body.lines)) != null: sliced.append(String(id))
+			var bottom: int = 116 + (body.lines.size() - 1) * (body.size_px + 5)
+			if text != Catalog.desc_of(id).replace("\n", "") or bottom > (236 if active else 262):
+				clipped.append(String(id))
+	_check(clipped.is_empty(), "full descriptions fit above the bonus strip", str(clipped))
+	_check(sliced.is_empty(), "values and percentage signs remain together", str(sliced))
+	for family in CollectibleSynergyCatalog.FAMILIES.values():
+		for tier in ["tier2", "tier4"]:
+			_check(font.get_string_size(family[tier], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x <= width, "bonus fits on a reward card: " + family[tier])
 
 
 func _result(place, saved: int) -> Dictionary:
@@ -159,6 +244,37 @@ func _test_battle_handoff() -> void:
 	await process_frame
 	Bridge.clear_pending()
 	Bridge.suspended_map = {}
+
+
+func _test_claimed_bonuses() -> void:
+	var run := SpringRun.begin(53)
+	var place: SpringPlace = run.map.places_of(SpringPlace.Kind.BATTLE)[0]
+	run.current_node = place.id
+	run.grant_collectible(&"col_spring_coin_knot")
+	run.pending_battle_settlement = {"id": "scale-hand", "phase": "pending", "result": _result(place, 1)}
+	_check(run.save_to_file(PATH), "begin with one scale item")
+	var view := _open()
+	var index: int = view.run.reward_choices.find(&"col_bamboo_token")
+	_check(index >= 0, "a real settlement offers the missing piece")
+	if index < 0:
+		view.queue_free()
+		await process_frame
+		return
+	var coins: int = view.run.coins
+	view._pick_reward(Overlay.reward_card_rect(index, view.run.reward_choices.size()).get_center())
+	_check(view.run.coins == coins + 30 and str(view.outcome.receipt).contains("权衡"), "choice applies the item once and confirms its new synergy")
+	view.queue_free()
+	await process_frame
+	view = _open()
+	_check(view.run.reward_choices.is_empty() and view.run.coins == coins + 30 and str(view.outcome.receipt).contains("15%"), "reopening a claimed build neither rerolls nor pays twice")
+	view.queue_free()
+	await process_frame
+	run = SpringRun.begin(53)
+	run.grant_collectible(&"col_spring_coin_knot")
+	run.grant_collectible(&"col_bamboo_token")
+	run.current_node = place.id
+	var outcome := Bridge.settle_result(run, _result(place, 2))
+	_check(outcome.synergy_coins == 3 and str(outcome.story).contains("权衡额外获得 3 花钿") and str(outcome.message).contains("权衡额外获得 3 花钿"), "actual scale payout appears on both receipt paths")
 
 
 func _open() -> Settlement:

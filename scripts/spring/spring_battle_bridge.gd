@@ -319,6 +319,7 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 		return outcome
 
 	var win_shards: int = 80 if kind == KIND_BOSS else (55 if kind == KIND_ELITE else 35)
+	var before_drops: Array = run.collectibles.duplicate()
 	outcome["atelier_shards"] = win_shards
 	run.battles_won += 1
 	var chests: int = int(result.get("chests_saved", 0))
@@ -372,7 +373,7 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 				outcome["message"] += " 获得藏品「%s」。" % run.collectible_name(boss_stat)
 			else:
 				run.add_coins(80)
-				outcome["message"] += " 永久强化藏品已收集齐全，换得 80 花钿。"
+				outcome["message"] += " 没有其他可直接领取的永久强化，换得 80 花钿。"
 			# 万目花冠的残片是夏之境专属 Boss 奖励，不进入通用首领候选池。
 			if run.region_id == RealmContent.SUMMER and StringName(str(result.get("encounter", ""))) == &"boss_thousand_eyes_crown":
 				var fragment_id: StringName = &"col_summer_thousand_eye_fragment"
@@ -476,6 +477,13 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 		else:
 			run.add_coins(60)
 			outcome["message"] += " 已拥有「菌王战意」，重复战利品折合 60 花钿。"
+
+	var changes := CollectibleSynergyCatalog.tier_changes(before_drops, run.collectibles)
+	if not changes.is_empty():
+		var bonus := CollectibleSynergyCatalog.bonus_preview(changes)
+		outcome["message"] += " %s  %s。" % [bonus.tag, bonus.bonus]
+	if syn_coins > 0:
+		outcome["message"] += " 权衡额外获得 %d 花钿。" % syn_coins
 
 	# The map still needs a standalone summary. The settlement page can put
 	# the chest and loot totals on their own line without duplicating them.

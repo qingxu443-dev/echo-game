@@ -33,7 +33,7 @@ const ENTRIES := {
 			"max_triggers": 1, "trigger_scope": "per_battle", "recursive": false},
 	},
 	"col_season_convergence": {
-		"name": "四时汇流", "desc": "每条已有至少 1 件藏品的连携流派额外计入 +1 连携计数；每激活 1 个连携阶层（2/4 件），全队直接伤害额外 +6%。",
+		"name": "四时汇流", "desc": "深响以外，每条已有藏品的流派计数 +1。每激活一条连携，全队直接伤害 +6%。同一流派只算一次。",
 		"rarity": RARITY_LEGENDARY, "pool": "any", "type": "passive", "branch": "advanced",
 		"effect": {"kind": "battle_rule", "rule": "season_convergence"},
 		"interaction": {"triggers": ["battle_started", "damage_preview"], "emits": ["collectible_effect_resolved"],

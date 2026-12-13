@@ -380,7 +380,6 @@ func handle_reward_tap(view, point: Vector2) -> void:
 		if bool(skipped.get("ok", false)):
 			PlaytestLog.reward_choice(view.run, offered_skip, "skip")
 		view.status_message = str(skipped.get("message", ""))
-		view.run.reward_choices.clear()
 		var skip_place: String = str(view.run.collectible_state.get("false_star_pending_place", ""))
 		if not skip_place.is_empty():
 			view.run.collectible_state.erase("false_star_pending_place")

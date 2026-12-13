@@ -49,7 +49,26 @@ static func hand(run, rare: bool, place_id: StringName) -> Array[StringName]:
 		spare.append_array(candidates)
 	while choices.size() < groups.size() and not spare.is_empty():
 		choices.append(spare.pop_at(rng.randi_range(0, spare.size() - 1)))
+	_complete_one_synergy(run.collectibles, choices, spare, rng)
 	return choices
+
+
+## Retain a seeded hand if any card crosses a threshold. Otherwise replace
+## at most one card in its own lane, using the already filtered leftovers.
+static func _complete_one_synergy(owned: Array, choices: Array[StringName], spare: Array[StringName], rng: RandomNumberGenerator) -> void:
+	if owned.is_empty() or spare.is_empty(): return
+	for card in choices:
+		if not CollectibleSynergyCatalog.upgrades_for(owned, card).is_empty(): return
+	var options: Array[StringName] = []
+	for card in spare:
+		if not CollectibleSynergyCatalog.upgrades_for(owned, card).is_empty():
+			options.append(card)
+	if options.is_empty(): return
+	var replacement := options[rng.randi_range(0, options.size() - 1)]
+	for index in choices.size():
+		if category(choices[index]) == category(replacement):
+			choices[index] = replacement
+			return
 
 
 ## Only new results carry a verified denominator. Older saves counted loose

@@ -31,6 +31,12 @@ func _test_skip_reward_for_resources_and_ashen_ticket_guard() -> void:
 	_check(run.coins == coins_before + RulesScript.SKIP_REWARD_COINS, "skip grants 25 coins")
 	_check(run.memory_pages == pages_before + RulesScript.SKIP_REWARD_PAGES, "skip grants 1 memory page")
 	_check(not run.collectible_state.has(SpringChestGuard.PENDING), "skip clears chest guard pending flag")
+	_check(run.reward_choices.is_empty() and not RulesScript.skip_reward_choice(run).ok, "the same hand cannot be skipped twice")
+	run.reward_choices.assign([&"col_warm_ash"])
+	run.add_memory_pages(run.effective_page_cap())
+	var label := RulesScript.skip_label(run)
+	var full := RulesScript.skip_reward_choice(run)
+	_check(label.contains("已满") and not label.contains("+ 1") and full.pages == 0 and full.coins == 25, "skip quote reflects a full page wallet")
 
 	# Ashen ticket resource choices cannot be skipped.
 	var ticket_run := SpringRun.begin(4243)

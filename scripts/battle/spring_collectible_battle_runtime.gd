@@ -21,6 +21,8 @@ const RulesAdvanced = preload("res://scripts/battle/spring_collectible_rules_adv
 const RulesEndless = preload("res://scripts/battle/spring_collectible_rules_endless.gd")
 const SummerRuntime = preload("res://scripts/battle/summer_collectible_battle_runtime.gd")
 const AutumnRuntime = preload("res://scripts/battle/autumn_collectible_battle_runtime.gd")
+const WinterRuntime = preload("res://scripts/battle/winter_collectible_battle_runtime.gd")
+const FinaleRuntime = preload("res://scripts/battle/finale_collectible_battle_runtime.gd")
 const TacticalSynergyScript = preload("res://scripts/battle/tactical_synergy.gd")
 const SynergyRuntimeScript = preload("res://scripts/battle/collectible_synergy_runtime.gd")
 const RealmBattleRulesScript = preload("res://scripts/battle/realm_battle_rules.gd")
@@ -51,6 +53,7 @@ static func preview_incoming_flat_reduction(battle, target, attacker, raw_amount
 		reduction += roundi(float(preview) * 0.12)
 	reduction += SummerRuntime.preview_incoming_flat_reduction(battle, target, attacker, raw_amount, damage_type, crit_multiplier)
 	reduction += AutumnRuntime.preview_incoming_flat_reduction(battle, target, attacker, raw_amount, damage_type, crit_multiplier)
+	reduction += WinterRuntime.preview_incoming_flat_reduction(battle, target, attacker, raw_amount, damage_type, crit_multiplier)
 	return reduction
 
 
@@ -106,6 +109,8 @@ static func incoming_flat_reduction(battle, target, attacker, raw_amount: int, d
 		SummerRuntime.preview_incoming_flat_reduction(battle, target, attacker, raw_amount, damage_type, crit_multiplier))
 	AutumnRuntime.commit_incoming_reduction(battle, target, attacker,
 		AutumnRuntime.preview_incoming_flat_reduction(battle, target, attacker, raw_amount, damage_type, crit_multiplier))
+	WinterRuntime.commit_incoming_reduction(battle, target, attacker,
+		WinterRuntime.preview_incoming_flat_reduction(battle, target, attacker, raw_amount, damage_type, crit_multiplier))
 	return reduction
 
 
@@ -203,6 +208,8 @@ static func on_event(battle, event: Dictionary) -> void:
 			RulesAdvanced._apply_gravity_well(battle, event)
 	SummerRuntime.on_event(battle, event)
 	AutumnRuntime.on_event(battle, event)
+	WinterRuntime.on_event(battle, event)
+	FinaleRuntime.on_event(battle, event)
 
 
 
@@ -317,6 +324,12 @@ static func _outgoing_extras(battle, attacker, target, action_id: String) -> Arr
 	var autumn_multiplier: float = AutumnRuntime.outgoing_damage_multiplier(battle, attacker, target, action_id)
 	if autumn_multiplier > 1.0:
 		extras.append({"extra": autumn_multiplier - 1.0, "cap": 0})
+	var winter_multiplier: float = WinterRuntime.outgoing_damage_multiplier(battle, attacker, target, action_id)
+	if winter_multiplier > 1.0:
+		extras.append({"extra": winter_multiplier - 1.0, "cap": 0})
+	var finale_multiplier: float = FinaleRuntime.outgoing_damage_multiplier(battle, attacker, target, action_id)
+	if finale_multiplier > 1.0:
+		extras.append({"extra": finale_multiplier - 1.0, "cap": 0})
 	extras.append_array(TacticalSynergyScript.consumes_outgoing_extras(battle, attacker, target, action_id))
 	extras.append_array(SynergyRuntimeScript.outgoing_extras(battle, attacker, target, action_id))
 	extras.append_array(RealmBattleRulesScript.outgoing_extras(battle, attacker, target, action_id))

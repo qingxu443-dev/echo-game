@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"winter_rime_wisp"
+display_name_zh = "寒灯灵"
+lore_zh = "游荡于雪原废墟间的冷火残魂，所过之处地面皆凝成锋利冰棱。"
+mechanics_zh = "满充能时远程发动三格「寒灯落霜」法术爆发，并在覆盖格留下一回合冰棱地格。"
+glyph = "灯"
+health = 1760
+attack = 1020
+defense = 210
+magic_resistance = 420
+actions = Array[StringName]([&"rime_lantern_burst", &"echo_bolt", &"pursuit"])
+move_steps = 1

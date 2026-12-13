@@ -72,6 +72,12 @@ const AUTUMN_COMMON_DEFINITIONS: Array = [
 	preload("res://data/enemies/autumn_husk_warden.tres"),
 	preload("res://data/enemies/autumn_frost_moth.tres"),
 ]
+const WINTER_COMMON_DEFINITIONS: Array = [
+	preload("res://data/enemies/winter_frost_lancer.tres"),
+	preload("res://data/enemies/winter_snow_owl.tres"),
+	preload("res://data/enemies/winter_glacier_guard.tres"),
+	preload("res://data/enemies/winter_rime_wisp.tres"),
+]
 const SPRING_ELITE_DEFINITIONS: Array = [
 	CRIMSON_SWORD_GUARD_DEFINITION, HUNDRED_BLOOM_SNIPER_DEFINITION, ANCIENT_BULWARK_DEFINITION,
 	GALE_BLADE_DEFINITION, ROTTEN_BLOSSOM_WITCH_DEFINITION, SAKURA_BEAST_DEFINITION,
@@ -95,6 +101,26 @@ const AUTUMN_BOSS_DEFINITIONS: Array = [
 	preload("res://data/enemies/boss_autumn_crimson_canopy.tres"),
 	preload("res://data/enemies/boss_autumn_hollow_granary.tres"),
 ]
+const WINTER_ELITE_DEFINITIONS: Array = [
+	preload("res://data/enemies/winter_elite_glacier_knight.tres"),
+	preload("res://data/enemies/winter_elite_blizzard_cantor.tres"),
+	preload("res://data/enemies/winter_elite_frost_hound.tres"),
+]
+const WINTER_BOSS_DEFINITIONS: Array = [
+	preload("res://data/enemies/boss_winter_glacier_warden.tres"),
+	preload("res://data/enemies/boss_winter_white_eclipse.tres"),
+	preload("res://data/enemies/boss_winter_silent_hearth.tres"),
+]
+const FINALE_COMMON_DEFINITIONS: Array = [
+	preload("res://data/enemies/finale_echo_sentinel.tres"),
+	preload("res://data/enemies/finale_chronicle_weaver.tres"),
+]
+const FINALE_ELITE_DEFINITIONS: Array = [
+	preload("res://data/enemies/finale_elite_season_arbiter.tres"),
+]
+const FINALE_BOSS_DEFINITIONS: Array = [
+	preload("res://data/enemies/boss_finale_unending_spring.tres"),
+]
 const MUSHROOM_DEFINITIONS: Array = [MUSHROOM_BOSS_DEFINITION, MUSHROOM_SPORE_DEFINITION]
 
 
@@ -104,12 +130,18 @@ static func definitions() -> Array:
 	all.append_array(SPRING_COMMON_DEFINITIONS)
 	all.append_array(SUMMER_COMMON_DEFINITIONS)
 	all.append_array(AUTUMN_COMMON_DEFINITIONS)
+	all.append_array(WINTER_COMMON_DEFINITIONS)
 	all.append_array(SPRING_ELITE_DEFINITIONS)
 	all.append_array(SPRING_BOSS_DEFINITIONS)
 	all.append_array(SUMMER_ELITE_DEFINITIONS)
 	all.append_array(SUMMER_BOSS_DEFINITIONS)
 	all.append_array(AUTUMN_ELITE_DEFINITIONS)
 	all.append_array(AUTUMN_BOSS_DEFINITIONS)
+	all.append_array(WINTER_ELITE_DEFINITIONS)
+	all.append_array(WINTER_BOSS_DEFINITIONS)
+	all.append_array(FINALE_COMMON_DEFINITIONS)
+	all.append_array(FINALE_ELITE_DEFINITIONS)
+	all.append_array(FINALE_BOSS_DEFINITIONS)
 	return all
 
 

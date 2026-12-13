@@ -460,13 +460,13 @@ static func _intent_color(action_id: String) -> Color:
 			return P.TELEGRAPH_CHARGE_LINE
 		"rot_curse":
 			return P.TELEGRAPH_PULSE_LINE
-		"basic_melee", "frost_reap", "harvest_cleave", "granary_seal":
+		"basic_melee", "frost_reap", "harvest_cleave", "granary_seal", "frost_lance", "glacier_charge", "permafrost_judgment", "silent_ember_wave", "echo_sever":
 			return P.RING_MELEE
 		"pursuit":
 			return P.GOLD
 		"mushroom_cap_slam":
 			return P.TELEGRAPH_CHARGE_LINE
-		"mushroom_summon", "mushroom_spore_erosion", "mushroom_spore_burst", "mushroom_mycelium", "amber_toll", "wither_herding", "scale_verdict", "crimson_gale":
+		"mushroom_summon", "mushroom_spore_erosion", "mushroom_spore_burst", "mushroom_mycelium", "amber_toll", "wither_herding", "scale_verdict", "crimson_gale", "rime_lantern_burst", "blizzard_hymn", "frost_pounce", "whiteout_storm", "snow_bolt", "season_weave", "arbiter_decree", "unending_spring_chorus":
 			return P.TELEGRAPH_PULSE_LINE
 		_:
 			return P.TEXT_DIM

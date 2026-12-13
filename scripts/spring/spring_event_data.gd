@@ -371,7 +371,7 @@ static func has_event(event_id: StringName) -> bool:
 
 
 static func get_event(event_id: StringName) -> Dictionary:
-	for table in [EVENTS, SUMMER_EVENTS, AUTUMN_EVENTS, WINTER_EVENTS]:
+	for table in [EVENTS, SUMMER_EVENTS, AUTUMN_EVENTS, WINTER_EVENTS, FINALE_EVENTS]:
 		var entry: Variant = table.get(String(event_id), {})
 		if entry is Dictionary and not entry.is_empty():
 			return entry
@@ -387,64 +387,11 @@ const SUMMER_EVENTS := SummerEventDataScript.EVENTS
 const AutumnEventDataScript = preload("res://scripts/spring/autumn_event_data.gd")
 const AUTUMN_EVENTS := AutumnEventDataScript.EVENTS
 
-## 冬之境：寒、绝境与守望。这里的每一件事都更贵。
-const WINTER_EVENTS := {
-	"winter_shelter": {
-		"title": "雪中的空屋",
-		"risk": RISK_UNKNOWN,
-		"text": "屋顶塌了一角，雪从缺口漏进来。屋主不知道去了哪里。",
-		"options": [
-			{"label": "生火过一夜", "hint": "恢复较多生命", "effects": [
-				{"kind": EFFECT_HEALTH, "amount": 90},
-			]},
-			{"label": "搜一搜屋里的东西", "hint": "能拿到花钿与补给", "effects": [
-				{"kind": EFFECT_COINS, "amount": 40},
-				{"kind": EFFECT_SUPPLIES, "amount": 2},
-				{"kind": EFFECT_RISK, "chance": 0.30, "label": "梁木塌下来", "effects": [
-					{"kind": EFFECT_HEALTH, "amount": -40},
-				]},
-			]},
-		],
-	},
-	"winter_frozen_spring": {
-		"title": "冻住的泉",
-		"risk": RISK_SAFE,
-		"text": "泉眼结了冰，冰下还有水在动。凿开要费些力气。",
-		"options": [
-			{"label": "凿开取水", "hint": "得到一滴冬霜", "effects": [
-				{"kind": EFFECT_DEW, "dew_kind": "winter", "amount": 1},
-			]},
-			{"label": "绕开，省下力气", "hint": "换补给", "effects": [
-				{"kind": EFFECT_SUPPLIES, "amount": 2},
-			]},
-		],
-	},
-	"winter_bell": {
-		"title": "雪里的钟",
-		"risk": RISK_UNKNOWN,
-		"text": "半口钟埋在雪里，钟舌还挂着。敲一下，声音传得很远。",
-		"options": [
-			{"label": "敲响它", "hint": "会记下一些东西；也可能引来什么", "effects": [
-				{"kind": EFFECT_PAGES, "amount": 3},
-				{"kind": EFFECT_RISK, "chance": 0.25, "label": "回声引来了东西", "effects": [
-					{"kind": EFFECT_BATTLE, "encounter": "W005"},
-				]},
-			]},
-			{"label": "不敲", "hint": "什么也不会发生", "effects": []},
-		],
-	},
-	"winter_last_light": {
-		"title": "最后一盏灯",
-		"risk": RISK_SAFE,
-		"text": "灯里还剩一点油。天亮之前，它也许是这条路上唯一的光。",
-		"options": [
-			{"label": "添上自己的油", "hint": "换花钿与残页", "effects": [
-				{"kind": EFFECT_COINS, "amount": 20},
-				{"kind": EFFECT_PAGES, "amount": 2},
-			]},
-			{"label": "留着油，走自己的路", "hint": "换补给", "effects": [
-				{"kind": EFFECT_SUPPLIES, "amount": 2},
-			]},
-		],
-	},
-}
+## 冬之境：寒、绝境与守望。事件定义独立放在 `winter_event_data.gd`，
+## 保留原四条冬季事件 ID 兼容旧引用，并扩充至 8 条常规 + 2 条双保底事件。
+const WinterEventDataScript = preload("res://scripts/spring/winter_event_data.gd")
+const WINTER_EVENTS := WinterEventDataScript.EVENTS
+
+## 终焉之境：四时共鸣、旧信回响与决战前整备。
+const FinaleEventDataScript = preload("res://scripts/spring/finale_event_data.gd")
+const FINALE_EVENTS := FinaleEventDataScript.EVENTS

@@ -346,6 +346,7 @@ func _test_every_playable_region_is_named_and_saves() -> void:
 		&"summer": "夏之境",
 		&"autumn": "秋之境",
 		&"winter": "冬之境",
+		&"finale": "终焉之境",
 	}
 	for region_id in expected:
 		var run := SpringRun.begin(11, false, region_id)
@@ -358,10 +359,9 @@ func _test_every_playable_region_is_named_and_saves() -> void:
 		var restored := SpringRun.from_dict(run.to_dict())
 		_check(restored != null and restored.region_id == region_id,
 			"a %s save restores as %s" % [region_id, region_id])
-	# 终章不是区域：不能开局、不进存档，但交接消息要能读出它的名字。
-	_check(SpringRun.begin(11, false, &"finale") == null, "the finale is not a region a run can start in")
-	_check(SpringRegionProgression.has_region(&"finale") == false, "the finale is not in the region registry")
-	_check(SpringRegionProgression.display_name_for(&"finale") == "终章", "the finale still has a display name")
+	_check(SpringRun.begin(11, false, &"unknown_realm") == null, "an unregistered realm cannot start a run")
+	_check(SpringRegionProgression.has_region(&"unknown_realm") == false, "unregistered realm is rejected by registry")
+	_check(SpringRegionProgression.display_name_for(&"finale") == "终焉之境", "the 5th realm Finale has its display name")
 
 ## 「同一局接着走」：区域换掉、地图重掷、区域内进度清零，跨区域的东西留下。
 ## 未知区域必须拒绝得干净；已实装的区域则要真的换图并清掉区域内的进度。

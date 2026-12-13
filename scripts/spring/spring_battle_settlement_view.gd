@@ -21,6 +21,13 @@ static func is_terminal_region_outcome(result: Dictionary) -> bool:
 static func terminal_region_notice(result: Dictionary) -> String:
 	var transition: Dictionary = result.get("region_transition", {})
 	var region_name: String = str(transition.get("next_region_name", "下一地区"))
+	if str(transition.get("status", "")) == "dew_incomplete":
+		var missing: Array = transition.get("missing_dew", [])
+		var names: Array[String] = []
+		for dk in missing:
+			names.append(RealmContent.dew_name_of(str(dk)))
+		var gap := "（尚缺：%s）" % "、".join(PackedStringArray(names)) if not names.is_empty() else ""
+		return "未集齐四时花露%s，未能进入%s（达成结局一）。" % [gap, region_name]
 	if not bool(transition.get("scene_available", false)):
 		return "%s尚未开放，敬请期待。" % region_name
 	if not bool(transition.get("is_unlocked", false)):
@@ -100,6 +107,10 @@ func _prepare_once() -> void:
 		unlocked_regions.append(&"summer")
 	elif is_boss_victory and run.region_id == &"summer" and not unlocked_regions.has(&"autumn"):
 		unlocked_regions.append(&"autumn")
+	elif is_boss_victory and run.region_id == &"autumn" and not unlocked_regions.has(&"winter"):
+		unlocked_regions.append(&"winter")
+	elif is_boss_victory and run.region_id == &"winter" and run.has_all_four_dew() and not unlocked_regions.has(&"finale"):
+		unlocked_regions.append(&"finale")
 	outcome = BridgeScript.settle_result(
 		run,
 		result,
@@ -157,7 +168,12 @@ func _confirm_and_return() -> void:
 	var next_region := StringName(str(transition.get("next_region", "")))
 	var should_persist_unlock := (
 		bool(transition.get("can_enter", false))
-		and ((from_region == &"spring" and next_region == &"summer") or (from_region == &"summer" and next_region == &"autumn"))
+		and (
+			(from_region == &"spring" and next_region == &"summer")
+			or (from_region == &"summer" and next_region == &"autumn")
+			or (from_region == &"autumn" and next_region == &"winter")
+			or (from_region == &"winter" and next_region == &"finale")
+		)
 	)
 	if should_persist_unlock and not RegionProgressionScript.unlock_region(next_region):
 		status_message = "%s解锁记录暂时无法保存。战后奖励已安全入账，请重试结算。" % RegionProgressionScript.display_name_for(next_region)

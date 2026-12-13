@@ -17,11 +17,10 @@ const REGION_NAMES := {
 	"summer": "夏之境",
 	"autumn": "秋之境",
 	"winter": "冬之境",
+	"finale": "终焉之境",
 }
 
-## 终章不是区域：没有地图、不能解锁、不会成为 `run.region_id`。但交接消息要说
-## 它的名字，否则冬季尽头会读出 "finale"。
-const FINALE_NAME: String = "终章"
+const FINALE_NAME: String = "终焉之境"
 
 ## 四季顺序固定，冬季之后是终章。终章不是普通区域，见 `resolve_next` 的闸。
 const NEXT_REGION := {
@@ -38,6 +37,7 @@ const REGION_SCENE_PATHS := {
 	"summer": "res://scenes/summer/summer_map.tscn",
 	"autumn": "res://scenes/autumn/autumn_map.tscn",
 	"winter": "res://scenes/winter/winter_map.tscn",
+	"finale": "res://scenes/finale/finale_map.tscn",
 }
 
 ## Static handoff survives change_scene_to_file, just like the battle bridge.

@@ -136,6 +136,61 @@ static func _ensure_loaded() -> void:
 	granary_seal.hazard_multiplier = 0.24
 	granary_seal.hazard_duration_turns = 1
 
+	# 冬之境普通敌人专属招式：凛枪突刺、寒羽狙射、冰壁守阵、寒灯落霜。
+	var frost_lance = _register(&"frost_lance", "凛枪突刺", DefinitionScript.PAYLOAD_DAMAGE, 1.22, "physical", 1, 2, true, 0)
+	frost_lance.hazard_kind = "ice_shard"
+	frost_lance.hazard_multiplier = 0.20
+	frost_lance.hazard_duration_turns = 1
+	_register(&"snow_bolt", "寒羽狙射", DefinitionScript.PAYLOAD_DAMAGE, 1.04, "physical", 2, 6, true, 2).reposition_min_range = 3
+	_register(&"glacier_bulwark", "冰壁守阵", DefinitionScript.PAYLOAD_SHIELD, 0.0, "physical", 0, 2, true, 0)
+	var rime_lantern = _register(&"rime_lantern_burst", "寒灯落霜", DefinitionScript.PAYLOAD_DAMAGE, 0.86, "magical", 2, 5, true, 1)
+	rime_lantern.hazard_kind = "ice_shard"
+	rime_lantern.hazard_multiplier = 0.20
+	rime_lantern.hazard_duration_turns = 1
+
+	# 冬之境精英与三候首领专属招式。
+	var glacier_charge = _register(&"glacier_charge", "冰枪破阵", DefinitionScript.PAYLOAD_DAMAGE, 1.24, "physical", 1, 3, true, 0)
+	glacier_charge.move_steps = 2
+	glacier_charge.hazard_kind = "ice_shard"
+	glacier_charge.hazard_multiplier = 0.22
+	glacier_charge.hazard_duration_turns = 1
+	var blizzard_hymn = _register(&"blizzard_hymn", "暴雪圣咏", DefinitionScript.PAYLOAD_DAMAGE, 0.94, "magical", 2, 5, true, 1)
+	blizzard_hymn.hazard_kind = "ice_shard"
+	blizzard_hymn.hazard_multiplier = 0.20
+	blizzard_hymn.hazard_duration_turns = 1
+	var frost_pounce = _register(&"frost_pounce", "霜脊扑猎", DefinitionScript.PAYLOAD_DAMAGE, 1.02, "physical", 1, 4, true, 0)
+	frost_pounce.move_steps = 2
+	var permafrost_judgment = _register(&"permafrost_judgment", "永冻裁断", DefinitionScript.PAYLOAD_DAMAGE, 0.96, "physical", 1, 6, true, 0)
+	permafrost_judgment.hazard_kind = "ice_shard"
+	permafrost_judgment.hazard_multiplier = 0.22
+	permafrost_judgment.hazard_duration_turns = 1
+	var whiteout_storm = _register(&"whiteout_storm", "白蚀风暴", DefinitionScript.PAYLOAD_DAMAGE, 0.92, "magical", 1, 6, true, 0)
+	whiteout_storm.hazard_kind = "ice_shard"
+	whiteout_storm.hazard_multiplier = 0.22
+	whiteout_storm.hazard_duration_turns = 1
+	var silent_ember_wave = _register(&"silent_ember_wave", "寂炉寒焰", DefinitionScript.PAYLOAD_DAMAGE, 1.00, "magical", 1, 5, true, 0)
+	silent_ember_wave.hazard_kind = "ice_shard"
+	silent_ember_wave.hazard_multiplier = 0.24
+	silent_ember_wave.hazard_duration_turns = 1
+
+	# 终焉之境普通、精英与最终首领专属招式。
+	var echo_sever = _register(&"echo_sever", "回响裂斩", DefinitionScript.PAYLOAD_DAMAGE, 1.24, "physical", 1, 2, true, 0)
+	echo_sever.hazard_kind = "lingering_spring"
+	echo_sever.hazard_multiplier = 0.20
+	echo_sever.hazard_duration_turns = 1
+	var season_weave = _register(&"season_weave", "四时织印", DefinitionScript.PAYLOAD_DAMAGE, 0.88, "magical", 2, 5, true, 1)
+	season_weave.hazard_kind = "lingering_spring"
+	season_weave.hazard_multiplier = 0.20
+	season_weave.hazard_duration_turns = 1
+	var arbiter_decree = _register(&"arbiter_decree", "四时裁断", DefinitionScript.PAYLOAD_DAMAGE, 0.98, "magical", 1, 5, true, 0)
+	arbiter_decree.hazard_kind = "ice_shard"
+	arbiter_decree.hazard_multiplier = 0.22
+	arbiter_decree.hazard_duration_turns = 1
+	var unending_chorus = _register(&"unending_spring_chorus", "未尽回响", DefinitionScript.PAYLOAD_DAMAGE, 1.00, "magical", 1, 6, true, 0)
+	unending_chorus.hazard_kind = "lingering_spring"
+	unending_chorus.hazard_multiplier = 0.24
+	unending_chorus.hazard_duration_turns = 1
+
 	# Scripted stages produce these directly, without an entry in an enemy's
 	# ordinary action rotation. They still travel through saves, taunts and HUD.
 	_register(&"mushroom_summon", "召唤孢子", DefinitionScript.PAYLOAD_NONE, 0.0, "physical", 0, 0, false, 10).required_archetype = "mushroom_boss"

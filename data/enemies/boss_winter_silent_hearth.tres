@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"boss_winter_silent_hearth"
+display_name_zh = "寂炉守夜人"
+lore_zh = "守着熄灭古炉度过漫长寒冬的最后的守夜者，灰烬之下藏着刺骨冷焰。"
+mechanics_zh = "三阶段首领。发动可打断的对角交叉「寂炉寒焰」并留冰棱；70% 与 35% 转阶段依次扩展南北与东西封锁格。"
+glyph = "炉"
+footprint_size = Vector2i(3, 3)
+health = 6900
+attack = 1120
+defense = 470
+magic_resistance = 480
+actions = Array[StringName]([&"silent_ember_wave", &"basic_melee", &"pursuit"])
+move_steps = 1
+skill_charge_max = 2
+interruptible_skill = true
+tier = 2

@@ -84,16 +84,28 @@ const AUTUMN_ENCOUNTERS := {
 	"A009": {"title": "满山红叶", "difficulty": DIFFICULTY_HARD, "roster": ["autumn_reaper", "autumn_gale_owl", "autumn_husk_warden", "autumn_frost_moth"]},
 }
 
-## 冬之境：四季里最硬的一池，古木壁垒与风刃开始成群出现。
+## 冬之境：独立冬季普通敌人阵容（霜枪哨兵 / 雪鸮猎手 / 冰川重卫 / 寒灯灵），
+## 围绕护盾阵线与冰棱地形展开 9 场常规编成（保留 W005 供雪里的钟事件调用）。
 const WINTER_ENCOUNTERS := {
-	"W001": {"title": "初雪", "difficulty": DIFFICULTY_EASY, "roster": ["petal_archer", "petal_warrior", "withered_guard"]},
-	"W002": {"title": "冻土哨兵", "difficulty": DIFFICULTY_NORMAL, "roster": ["ancient_bulwark", "petal_warrior", "petal_archer"]},
-	"W003": {"title": "雪线伏击", "difficulty": DIFFICULTY_NORMAL, "roster": ["hundred_bloom_sniper", "wind_ranger", "petal_warrior"]},
-	"W004": {"title": "寒刃突袭", "difficulty": DIFFICULTY_NORMAL, "roster": ["crimson_sword_guard", "gale_blade", "petal_archer"]},
-	"W005": {"title": "长夜守望", "difficulty": DIFFICULTY_HARD, "roster": ["ancient_bulwark", "withered_guard", "spring_blight"]},
-	"W006": {"title": "雪原兽影", "difficulty": DIFFICULTY_HARD, "roster": ["sakura_beast", "sakura_beast", "petal_warrior"]},
-	"W007": {"title": "霜夜围猎", "difficulty": DIFFICULTY_HARD, "roster": ["gale_blade", "hundred_bloom_sniper", "crimson_sword_guard", "petal_archer"]},
-	"W008": {"title": "尽头之墙", "difficulty": DIFFICULTY_HARD, "roster": ["ancient_bulwark", "ancient_bulwark", "rotten_blossom_witch", "petal_warrior"]},
+	"W001": {"title": "初雪", "difficulty": DIFFICULTY_EASY, "roster": ["winter_frost_lancer", "winter_glacier_guard"]},
+	"W002": {"title": "冻土哨兵", "difficulty": DIFFICULTY_NORMAL, "roster": ["winter_glacier_guard", "winter_frost_lancer", "winter_snow_owl"]},
+	"W003": {"title": "雪线伏击", "difficulty": DIFFICULTY_NORMAL, "roster": ["winter_snow_owl", "winter_snow_owl", "winter_frost_lancer"]},
+	"W004": {"title": "寒刃突袭", "difficulty": DIFFICULTY_NORMAL, "roster": ["winter_frost_lancer", "winter_frost_lancer", "winter_rime_wisp"]},
+	"W005": {"title": "长夜守望", "difficulty": DIFFICULTY_HARD, "roster": ["winter_glacier_guard", "winter_rime_wisp", "winter_snow_owl"]},
+	"W006": {"title": "雪原寒影", "difficulty": DIFFICULTY_HARD, "roster": ["winter_frost_lancer", "winter_glacier_guard", "winter_rime_wisp"]},
+	"W007": {"title": "霜夜围猎", "difficulty": DIFFICULTY_HARD, "roster": ["winter_frost_lancer", "winter_frost_lancer", "winter_snow_owl", "winter_rime_wisp"]},
+	"W008": {"title": "尽头之墙", "difficulty": DIFFICULTY_HARD, "roster": ["winter_glacier_guard", "winter_glacier_guard", "winter_rime_wisp", "winter_snow_owl"]},
+	"W009": {"title": "凛冬极夜", "difficulty": DIFFICULTY_HARD, "roster": ["winter_frost_lancer", "winter_snow_owl", "winter_glacier_guard", "winter_rime_wisp"]},
+}
+
+## 终焉之境：第五区域 6 层高密度遭遇池（残响哨卫 / 纪年织者与四季回响随行）。
+const FINALE_ENCOUNTERS := {
+	"F001": {"title": "终庭前哨", "difficulty": DIFFICULTY_NORMAL, "roster": ["finale_echo_sentinel", "finale_chronicle_weaver"]},
+	"F002": {"title": "断时回廊", "difficulty": DIFFICULTY_NORMAL, "roster": ["finale_echo_sentinel", "finale_echo_sentinel", "finale_chronicle_weaver"]},
+	"F003": {"title": "四时叠影", "difficulty": DIFFICULTY_HARD, "roster": ["finale_chronicle_weaver", "finale_chronicle_weaver", "finale_echo_sentinel"]},
+	"F004": {"title": "驻春庭卫", "difficulty": DIFFICULTY_HARD, "roster": ["finale_echo_sentinel", "finale_chronicle_weaver", "winter_glacier_guard"]},
+	"F005": {"title": "霜樱交响", "difficulty": DIFFICULTY_HARD, "roster": ["finale_echo_sentinel", "finale_chronicle_weaver", "autumn_frost_moth", "winter_snow_owl"]},
+	"F006": {"title": "永昼终阶", "difficulty": DIFFICULTY_HARD, "roster": ["finale_echo_sentinel", "finale_echo_sentinel", "finale_chronicle_weaver", "finale_chronicle_weaver"]},
 }
 
 const ELITES := {
@@ -141,7 +153,7 @@ const BOSSES := {
 ## 每个区域自己的普通遭遇表。查询必须遍历全部——`has_encounter()` 曾经只查
 ## 春之境那一张，于是秋/冬的节点能生成、`prepare()` 却一律返回 false，
 ## 战斗根本开不了（`_entry()` 同样漏了这两张表）。
-const SEASONAL_ENCOUNTERS: Array = [SUMMER_ENCOUNTERS, AUTUMN_ENCOUNTERS, WINTER_ENCOUNTERS]
+const SEASONAL_ENCOUNTERS: Array = [SUMMER_ENCOUNTERS, AUTUMN_ENCOUNTERS, WINTER_ENCOUNTERS, FINALE_ENCOUNTERS]
 
 ## 四季轮换的 Boss 名册。新 Boss 要先进 `assets/actors/`（正面、背面、肖像三张），
 ## 再单独成池——`test_art_assets` 会拒绝没有立绘的敌人，所以这里先只有春之境那三个。
@@ -225,6 +237,88 @@ const AUTUMN_BOSS_ROTATION: Array[String] = [
 	"boss_autumn_reaping_scale", "boss_autumn_crimson_canopy", "boss_autumn_hollow_granary"
 ]
 
+const WINTER_ELITES := {
+	"E-W001": {
+		"title": "冰关誓卫",
+		"roster": ["winter_elite_glacier_knight", "winter_frost_lancer", "winter_snow_owl"],
+		"hint": "冰原誓卫突进蓄刺可被打断；先避开正交冰枪与雪鸮交错线。",
+	},
+	"E-W002": {
+		"title": "风雪圣咏",
+		"roster": ["winter_elite_blizzard_cantor", "winter_glacier_guard", "winter_frost_lancer"],
+		"hint": "暴雪咏者五格十字铺开冰棱并自套护盾，斜向对角格是安全空档。",
+	},
+	"E-W003": {
+		"title": "极夜追猎",
+		"roster": ["winter_elite_frost_hound", "winter_frost_lancer", "winter_snow_owl"],
+		"hint": "霜脊猎犬三格高机动扑猎，注意用掩体与站位切断追击轴。",
+	},
+	"E-W004": {
+		"title": "双盾冰墙",
+		"roster": ["winter_elite_glacier_knight", "winter_glacier_guard", "winter_rime_wisp"],
+		"hint": "冰川重卫会替普通同伴套盾，优先打断冰原誓卫再逐个破阵。",
+	},
+	"E-W005": {
+		"title": "寒灯雪暴",
+		"roster": ["winter_elite_blizzard_cantor", "winter_rime_wisp", "winter_snow_owl"],
+		"hint": "远程冰棱覆盖密集，还可把敌人击退撞上冰棱触发碎冰破防。",
+	},
+	"E-W006": {
+		"title": "霜脊围城",
+		"roster": ["winter_elite_frost_hound", "winter_glacier_guard", "winter_frost_lancer"],
+		"hint": "前排硬盾配合高速侧袭，集火清理猎犬可稳住后排空间。",
+	},
+}
+
+const WINTER_BOSSES := {
+	"boss_winter_glacier_warden": {
+		"title": "永冻守门人",
+		"roster": ["boss_winter_glacier_warden", "winter_glacier_guard", "winter_snow_owl"],
+		"hint": "两座结界节点强化首领防御；永冻裁断沿正交长轴扫击且可被打断。",
+		"ward_nodes": 2,
+	},
+	"boss_winter_white_eclipse": {
+		"title": "白蚀雪主",
+		"roster": ["boss_winter_white_eclipse", "winter_rime_wisp", "winter_snow_owl"],
+		"hint": "二阶段起白蚀风暴扩张为 3x3 暴雪冰棱区，保留位移技能及时脱出。",
+	},
+	"boss_winter_silent_hearth": {
+		"title": "寂炉守夜人",
+		"roster": ["boss_winter_silent_hearth", "winter_frost_lancer", "winter_glacier_guard"],
+		"hint": "寂炉寒焰沿对角线封锁且可被打断；转阶段会逐步封锁正交邻格。",
+	},
+}
+
+const WINTER_BOSS_ROTATION: Array[String] = [
+	"boss_winter_glacier_warden", "boss_winter_white_eclipse", "boss_winter_silent_hearth"
+]
+
+const FINALE_ELITES := {
+	"E-F001": {
+		"title": "四时法庭",
+		"roster": ["finale_elite_season_arbiter", "finale_echo_sentinel", "finale_chronicle_weaver"],
+		"hint": "四季裁断者五格十字蓄势可被打断；先打断裁断再清理织者。",
+	},
+	"E-F002": {
+		"title": "回响双壁",
+		"roster": ["finale_elite_season_arbiter", "winter_glacier_guard", "finale_chronicle_weaver"],
+		"hint": "冰壁护盾与裁断护盾交叠，善用碎冰破防与打断拆解防线。",
+	},
+}
+
+const FINALE_BOSSES := {
+	"boss_finale_unending_spring": {
+		"title": "未尽之春 · 时停之核",
+		"roster": ["boss_finale_unending_spring", "finale_echo_sentinel", "finale_chronicle_weaver"],
+		"hint": "两座结界节点守护核心；三阶段未尽回响依次演化残春、霜痕与冰棱且可被打断。",
+		"ward_nodes": 2,
+	},
+}
+
+const FINALE_BOSS_ROTATION: Array[String] = [
+	"boss_finale_unending_spring"
+]
+
 ## Board geometry (§13 leaves it open; one rule serves all twenty fights).
 const BOARD_SIZE: Vector2i = Vector2i(8, 8)
 const HERO_CELL: Vector2i = Vector2i(3, 6)
@@ -240,7 +334,7 @@ const OBSTACLE_SLOTS: Array[Vector2i] = [
 	Vector2i(0, 4), Vector2i(7, 4), Vector2i(0, 2), Vector2i(7, 2), Vector2i(3, 4), Vector2i(4, 5),
 ]
 
-const RANGED_ACTIONS: Array[String] = ["light_shot", "aimed_shot", "echo_bolt", "rot_curse", "mycelium_link", "rotbloom_mend", "thousand_gaze", "root_spread", "reversed_sun", "gale_feather", "frost_dust", "amber_toll", "wither_herding", "scale_verdict", "crimson_gale"]
+const RANGED_ACTIONS: Array[String] = ["light_shot", "aimed_shot", "echo_bolt", "rot_curse", "mycelium_link", "rotbloom_mend", "thousand_gaze", "root_spread", "reversed_sun", "gale_feather", "frost_dust", "amber_toll", "wither_herding", "scale_verdict", "crimson_gale", "snow_bolt", "rime_lantern_burst", "blizzard_hymn", "whiteout_storm", "season_weave", "arbiter_decree", "unending_spring_chorus"]
 
 
 static func has_encounter(encounter_id: StringName) -> bool:
@@ -249,13 +343,13 @@ static func has_encounter(encounter_id: StringName) -> bool:
 
 static func status_of(encounter_id: StringName) -> String:
 	var key := String(encounter_id)
-	if SPECIAL_ENCOUNTERS.has(key) or SUMMER_ELITES.has(key) or AUTUMN_ELITES.has(key):
+	if SPECIAL_ENCOUNTERS.has(key) or SUMMER_ELITES.has(key) or AUTUMN_ELITES.has(key) or WINTER_ELITES.has(key) or FINALE_ELITES.has(key):
 		return "elite"
 	if ENCOUNTERS.has(key) or not _seasonal_entry(key).is_empty():
 		return "battle"
 	if ELITES.has(key):
 		return "elite"
-	if BOSSES.has(key) or SUMMER_BOSSES.has(key) or AUTUMN_BOSSES.has(key):
+	if BOSSES.has(key) or SUMMER_BOSSES.has(key) or AUTUMN_BOSSES.has(key) or WINTER_BOSSES.has(key) or FINALE_BOSSES.has(key):
 		return "boss"
 	return ""
 
@@ -280,7 +374,7 @@ static func difficulty_of(encounter_id: StringName) -> String:
 
 static func is_elite_or_boss(encounter_id: StringName) -> bool:
 	var key := String(encounter_id)
-	return ELITES.has(key) or BOSSES.has(key) or SUMMER_ELITES.has(key) or SUMMER_BOSSES.has(key) or AUTUMN_ELITES.has(key) or AUTUMN_BOSSES.has(key) or SPECIAL_ENCOUNTERS.has(key)
+	return ELITES.has(key) or BOSSES.has(key) or SUMMER_ELITES.has(key) or SUMMER_BOSSES.has(key) or AUTUMN_ELITES.has(key) or AUTUMN_BOSSES.has(key) or WINTER_ELITES.has(key) or WINTER_BOSSES.has(key) or FINALE_ELITES.has(key) or FINALE_BOSSES.has(key) or SPECIAL_ENCOUNTERS.has(key)
 
 
 static func _seasonal_entry(key: String) -> Dictionary:
@@ -305,12 +399,20 @@ static func _entry(encounter_id: StringName) -> Dictionary:
 		return SUMMER_ELITES[key]
 	if AUTUMN_ELITES.has(key):
 		return AUTUMN_ELITES[key]
+	if WINTER_ELITES.has(key):
+		return WINTER_ELITES[key]
+	if FINALE_ELITES.has(key):
+		return FINALE_ELITES[key]
 	if BOSSES.has(key):
 		return BOSSES[key]
 	if SUMMER_BOSSES.has(key):
 		return SUMMER_BOSSES[key]
 	if AUTUMN_BOSSES.has(key):
 		return AUTUMN_BOSSES[key]
+	if WINTER_BOSSES.has(key):
+		return WINTER_BOSSES[key]
+	if FINALE_BOSSES.has(key):
+		return FINALE_BOSSES[key]
 	return {}
 
 
@@ -361,8 +463,8 @@ static func build(encounter_id: StringName, character_ids: Array[String] = []) -
 		slots.clear()
 		slots.append(Vector2i(3, 3))
 		slots.append(Vector2i(1, 1))
-	elif SUMMER_BOSSES.has(String(encounter_id)):
-		# Summer bosses use a 3x3 footprint; two escorts hold the flanks.
+	elif SUMMER_BOSSES.has(String(encounter_id)) or AUTUMN_BOSSES.has(String(encounter_id)) or WINTER_BOSSES.has(String(encounter_id)) or FINALE_BOSSES.has(String(encounter_id)):
+		# Seasonal 3x3 bosses anchor at (3, 3); two escorts hold the flanks.
 		slots.clear()
 		slots.append(Vector2i(3, 3))
 		slots.append(Vector2i(1, 2))
@@ -384,7 +486,7 @@ static func build(encounter_id: StringName, character_ids: Array[String] = []) -
 	definition.enemy_archetypes = roster
 	for cell in slots:
 		definition.enemy_cells.append(cell)
-	if SPECIAL_ENCOUNTERS.has(String(encounter_id)) or SUMMER_BOSSES.has(String(encounter_id)):
+	if SPECIAL_ENCOUNTERS.has(String(encounter_id)) or SUMMER_BOSSES.has(String(encounter_id)) or AUTUMN_BOSSES.has(String(encounter_id)) or WINTER_BOSSES.has(String(encounter_id)) or FINALE_BOSSES.has(String(encounter_id)):
 		definition.obstacles.clear()
 	else:
 		definition.obstacles = _obstacles_for(encounter_id, slots)
@@ -449,9 +551,15 @@ static func _default_hint(encounter_id: StringName) -> String:
 		return "敌人从上风处压来，读准预告再落子。"
 	if SUMMER_ENCOUNTERS.has(key):
 		return "夏日热浪与骤雨交替来袭，留意敌人的专属行动预告。"
-	if ELITES.has(key) or SUMMER_ELITES.has(key):
+	if AUTUMN_ENCOUNTERS.has(key):
+		return "秋霜落野，善用打断与双刃霜痕反制敌阵。"
+	if WINTER_ENCOUNTERS.has(key):
+		return "凛冬压境，善用护盾与碎冰破防瓦解重甲阵线。"
+	if FINALE_ENCOUNTERS.has(key):
+		return "四时回响每回合轮转加持，读准时序直击终庭。"
+	if ELITES.has(key) or SUMMER_ELITES.has(key) or AUTUMN_ELITES.has(key) or WINTER_ELITES.has(key) or FINALE_ELITES.has(key):
 		return "精英带队：先拆掉随行的小兵，还是直接压精英，由你决定。"
-	if BOSSES.has(key) or SUMMER_BOSSES.has(key):
+	if BOSSES.has(key) or SUMMER_BOSSES.has(key) or AUTUMN_BOSSES.has(key) or WINTER_BOSSES.has(key) or FINALE_BOSSES.has(key):
 		return "首领在前，这一战决定本局能走多远。"
 	return ""
 
@@ -471,6 +579,24 @@ static func all_ids() -> Array[String]:
 	for key in SUMMER_ELITES.keys():
 		ids.append(String(key))
 	for key in SUMMER_BOSSES.keys():
+		ids.append(String(key))
+	for key in AUTUMN_ENCOUNTERS.keys():
+		ids.append(String(key))
+	for key in AUTUMN_ELITES.keys():
+		ids.append(String(key))
+	for key in AUTUMN_BOSSES.keys():
+		ids.append(String(key))
+	for key in WINTER_ENCOUNTERS.keys():
+		ids.append(String(key))
+	for key in WINTER_ELITES.keys():
+		ids.append(String(key))
+	for key in WINTER_BOSSES.keys():
+		ids.append(String(key))
+	for key in FINALE_ENCOUNTERS.keys():
+		ids.append(String(key))
+	for key in FINALE_ELITES.keys():
+		ids.append(String(key))
+	for key in FINALE_BOSSES.keys():
 		ids.append(String(key))
 	for key in SPECIAL_ENCOUNTERS.keys():
 		ids.append(String(key))

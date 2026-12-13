@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+archetype_id = &"winter_elite_blizzard_cantor"
+display_name_zh = "暴雪咏者"
+lore_zh = "在风雪祭坛上吟唱寒冬圣咏的司祭，借暴雪余威凝成护体冰障。"
+mechanics_zh = "满充能时远程发动五格十字「暴雪圣咏」并铺开冰棱，结算后自身获得 10% 最大生命护盾。"
+glyph = "咏"
+health = 3600
+attack = 960
+defense = 290
+magic_resistance = 440
+actions = Array[StringName]([&"blizzard_hymn", &"rime_lantern_burst", &"echo_bolt", &"pursuit"])
+move_steps = 1
+skill_charge_max = 2
+tier = 1

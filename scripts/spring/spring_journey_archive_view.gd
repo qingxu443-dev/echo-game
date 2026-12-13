@@ -4,7 +4,15 @@ extends RefCounted
 const INK := Color("#f0dfe1")
 const MUTED := Color("#a995a0")
 const ACCENT := Color("#e4b8bf")
-const END_LABELS := {"cleared": "平定", "defeat": "失守", "ended_by_player": "主动结束", "finale": "抵达终章"}
+const END_LABELS := {
+	"cleared": "平定",
+	"summer_cleared": "夏境暂歇",
+	"autumn_cleared": "秋境暂歇",
+	"winter_cleared": "结局一·冬末止步",
+	"defeat": "失守",
+	"ended_by_player": "主动结束",
+	"finale": "结局二·四时归流",
+}
 
 
 static func row_count(archive: Dictionary) -> int:

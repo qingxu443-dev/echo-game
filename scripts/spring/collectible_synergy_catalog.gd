@@ -16,37 +16,37 @@ const SYN_ECHO: String = "syn_echo"
 const FAMILIES := {
 	SYN_TEMPO: {
 		"name": "连携·瞬息",
-		"branches": ["tempo", "mobility", "summer_mobility", "autumn_mobility", "formation", "summer_formation"],
+		"branches": ["tempo", "mobility", "summer_mobility", "autumn_mobility", "winter_mobility", "formation", "summer_formation"],
 		"tier2": "每场首次主动切人返还 1 AP",
 		"tier4": "接力锐势下击再 +15%",
 	},
 	SYN_EMBER: {
 		"name": "连携·焚锋",
-		"branches": ["ember", "blade", "summer_aoe", "summer_damage", "autumn_reap", "mark", "summer_mark"],
+		"branches": ["ember", "blade", "summer_aoe", "summer_damage", "autumn_reap", "winter_reap", "mark", "summer_mark"],
 		"tier2": "直接战斗伤害 +8%",
 		"tier4": "直接战斗伤害 +16%、暴击 +8%",
 	},
 	SYN_BASTION: {
 		"name": "连携·磐守",
-		"branches": ["survival", "oath", "healing", "summer_defense", "summer_recovery", "autumn_defense", "harmony"],
+		"branches": ["survival", "oath", "healing", "summer_defense", "summer_recovery", "autumn_defense", "winter_defense", "harmony"],
 		"tier2": "开战全队 +80 护盾",
 		"tier4": "开战 +160 护盾、治疗效用 +12%",
 	},
 	SYN_CONTROL: {
 		"name": "连携·镇律",
-		"branches": ["control", "summer_control", "autumn_control"],
+		"branches": ["control", "summer_control", "autumn_control", "winter_control"],
 		"tier2": "每回合首次打断追加 100 魔法伤害",
 		"tier4": "每回合首次打断再给全队 60 护盾",
 	},
 	SYN_SCALE: {
 		"name": "连携·权衡",
-		"branches": ["economy", "exploration", "autumn_scale"],
+		"branches": ["economy", "exploration", "autumn_scale", "winter_scale"],
 		"tier2": "保住宝箱的花钿 +15%",
 		"tier4": "宝箱花钿 +30%，胜利再得 15 花钿",
 	},
 	SYN_ECHO: {
 		"name": "连携·深响",
-		"branches": ["advanced", "summer_special"],
+		"branches": ["advanced", "summer_special", "finale_echo"],
 		"tier2": "全直伤 +6%、开战 +40 护盾",
 		"tier4": "全直伤 +12%、开战 +100 护盾",
 	},

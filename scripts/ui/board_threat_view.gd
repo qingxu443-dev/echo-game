@@ -158,6 +158,8 @@ static func draw_hazard_tiles(canvas: CanvasItem, controller, fx_state: Dictiona
 				_draw_summer_root_rot_tile(canvas, cell, pulse)
 			HazardFieldScript.KIND_FROST_RIME:
 				_draw_frost_rime_tile(canvas, cell, pulse)
+			HazardFieldScript.KIND_ICE_SHARD:
+				_draw_ice_shard_tile(canvas, cell, pulse)
 
 
 static func _draw_blight_tile(canvas: CanvasItem, cell: Vector2i, pulse: float) -> void:
@@ -191,6 +193,17 @@ static func _draw_frost_rime_tile(canvas: CanvasItem, cell: Vector2i, pulse: flo
 	var center := P.cell_center(cell)
 	canvas.draw_line(center + Vector2(-9.0, 0.0), center + Vector2(9.0, 0.0), Color(line.r, line.g, line.b, 0.85), 1.5, true)
 	canvas.draw_line(center + Vector2(0.0, -6.0), center + Vector2(0.0, 6.0), Color(line.r, line.g, line.b, 0.85), 1.5, true)
+
+
+static func _draw_ice_shard_tile(canvas: CanvasItem, cell: Vector2i, pulse: float) -> void:
+	var diamond := P.cell_diamond(cell, 5.5)
+	var fill := Color("#3d7299")
+	var line := Color("#d2f0ff")
+	canvas.draw_colored_polygon(diamond, Color(fill.r, fill.g, fill.b, 0.34 + 0.14 * pulse))
+	P.draw_polyline_closed(canvas, diamond, Color(line.r, line.g, line.b, 0.62 + 0.25 * pulse), 1.7)
+	var center := P.cell_center(cell)
+	canvas.draw_line(center + Vector2(-8.0, 6.0), center + Vector2(0.0, -9.0), Color(line.r, line.g, line.b, 0.90), 1.8, true)
+	canvas.draw_line(center + Vector2(0.0, -9.0), center + Vector2(8.0, 6.0), Color(line.r, line.g, line.b, 0.90), 1.8, true)
 
 
 static func _draw_lingering_tile(canvas: CanvasItem, cell: Vector2i, pulse: float) -> void:
@@ -284,13 +297,13 @@ static func draw_telegraphs(canvas: CanvasItem, controller, fx_state: Dictionary
 				_draw_semantic_overlays(canvas, controller, fx_state, intent, badges, dim)
 		if not attacks_visible or not has_focus or not is_focus: continue
 		match intent.action_id:
-			"ground_pulse", "echo_bolt", "thunder_pulse", "frost_dust", "amber_toll", "scale_verdict", "crimson_gale":
+			"ground_pulse", "echo_bolt", "thunder_pulse", "frost_dust", "amber_toll", "scale_verdict", "crimson_gale", "rime_lantern_burst", "blizzard_hymn", "whiteout_storm", "season_weave", "arbiter_decree", "unending_spring_chorus":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -34.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 20.0, dim)
-			"aimed_shot", "light_shot", "gale_feather", "wither_herding":
+			"aimed_shot", "light_shot", "gale_feather", "wither_herding", "snow_bolt", "frost_pounce":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -34.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 8.0, dim)
-			"charged_strike", "sakura_shock", "frost_reap", "harvest_cleave", "granary_seal":
+			"charged_strike", "sakura_shock", "frost_reap", "harvest_cleave", "granary_seal", "frost_lance", "glacier_charge", "permafrost_judgment", "silent_ember_wave", "echo_sever":
 				if source != null and source.is_alive():
 					draw_aim_arc(canvas, P.cell_center(origin_cell) + Vector2(0.0, -30.0), P.cell_center(aim_cell), BoardOverlayRegion.ATTACK_LINE, 12.0, dim)
 			"blight_field":
@@ -473,9 +486,9 @@ static func _label_for_intent(controller, intent, ord_sym: String, defender: Bat
 	var name := action_label_zh(intent.action_id)
 	var color := P.TELEGRAPH_CHARGE_MARK
 	match intent.action_id:
-		"ground_pulse", "echo_bolt", "thunder_pulse", "thousand_gaze", "root_spread", "reversed_sun", "frost_dust":
+		"ground_pulse", "echo_bolt", "thunder_pulse", "thousand_gaze", "root_spread", "reversed_sun", "frost_dust", "rime_lantern_burst":
 			color = P.TELEGRAPH_PULSE_MARK
-		"aimed_shot", "light_shot", "locked_shot", "sun_pierce", "gale_feather":
+		"aimed_shot", "light_shot", "locked_shot", "sun_pierce", "gale_feather", "snow_bolt":
 			color = P.TELEGRAPH_SHOT_MARK
 		"lock_on", "sun_mark":
 			return {"cell": intent.target_cell, "text": "%s %s" % [ord_sym, name], "color": P.TELEGRAPH_SHOT_MARK, "dmg": 0}
@@ -486,9 +499,9 @@ static func _label_for_intent(controller, intent, ord_sym: String, defender: Bat
 		"rot_curse":
 			BattleThreatPreview.apply(controller, intent, defender)
 			return {"cell": intent.target_cell, "text": "%s 降防 %d" % [ord_sym, intent.damage], "short": "%s -%d防" % [ord_sym, intent.damage], "color": P.TELEGRAPH_PULSE_MARK, "dmg": 0}
-		"charged_strike", "basic_melee", "sakura_shock", "shadow_raid", "mushroom_cap_slam", "summer_dash", "thorn_gore", "molt_lunge", "frost_reap", "harvest_cleave", "granary_seal":
+		"charged_strike", "basic_melee", "sakura_shock", "shadow_raid", "mushroom_cap_slam", "summer_dash", "thorn_gore", "molt_lunge", "frost_reap", "harvest_cleave", "granary_seal", "frost_lance", "glacier_charge", "permafrost_judgment", "silent_ember_wave", "echo_sever":
 			color = P.TELEGRAPH_CHARGE_MARK
-		"mushroom_spore_burst", "mushroom_mycelium", "amber_toll", "scale_verdict", "crimson_gale", "wither_herding":
+		"mushroom_spore_burst", "mushroom_mycelium", "amber_toll", "scale_verdict", "crimson_gale", "wither_herding", "blizzard_hymn", "frost_pounce", "whiteout_storm", "season_weave", "arbiter_decree", "unending_spring_chorus":
 			color = P.TELEGRAPH_PULSE_MARK
 		"mushroom_summon":
 			return {"cell": intent.target_cell, "text": "%s 召唤孢子" % ord_sym, "short": "%s 孢子" % ord_sym, "color": P.TELEGRAPH_PULSE_MARK, "dmg": 0}

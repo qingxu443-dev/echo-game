@@ -37,6 +37,10 @@ func _test_model() -> void:
 	var grid := CustomLevelData.new()
 	_check(grid.resize_board(5, 8), "an empty map can use rectangular dimensions")
 	for definition in EnemyCatalog.definitions():
+		if grid.data.enemies.size() >= 35:
+			_check(grid.error().is_empty(), "current 5x8 authoring batch remains valid")
+			grid = CustomLevelData.new()
+			grid.resize_board(5, 8)
 		var index: int = grid.data.enemies.size()
 		var cell := Vector2i(index % 5, index / 5)
 		_check(grid.place_unit("enemy", str(definition.archetype_id), cell).is_empty(), "the palette can place %s" % definition.display_name_zh)

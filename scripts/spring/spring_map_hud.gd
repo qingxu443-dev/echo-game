@@ -93,11 +93,17 @@ static func draw_rest(view) -> void:
 	view._draw_button(REST_HEAL_BTN, "恢复全队 50% 生命", true)
 	view._draw_button(REST_SUPPLY_BTN, "获得 3 份补给", true)
 	var dew_kind: String = RealmContent.dew_kind_of(run.region_id)
-	view._draw_button(REST_DEW_BTN, "取一滴%s" % RealmContent.dew_name_of(dew_kind), rest_dew_available(run))
-	var res_label: String = "花露共鸣（%s已持有 · 生命上限 +60 / 花钿 +20）" % RealmContent.dew_name_of(dew_kind)
-	if not rest_resonance_available(run):
-		var done_res: bool = bool(run.collectible_state.get("dew_resonance_%s" % String(run.region_id), false))
-		res_label = "本区域花露共鸣已完成" if done_res else "需先持有%s方可共鸣" % RealmContent.dew_name_of(dew_kind)
+	var dew_btn_label: String = "四时花露已集齐" if dew_kind.is_empty() else "取一滴%s" % RealmContent.dew_name_of(dew_kind)
+	view._draw_button(REST_DEW_BTN, dew_btn_label, rest_dew_available(run))
+	var res_label: String = ""
+	if dew_kind.is_empty():
+		var done_finale_res: bool = bool(run.collectible_state.get("dew_resonance_finale", false))
+		res_label = "终焉四露共鸣已完成" if done_finale_res else ("四露终章共鸣（生命上限 +80 / 花钿 +30）" if rest_resonance_available(run) else "需集齐四时花露方可终章共鸣")
+	else:
+		res_label = "花露共鸣（%s已持有 · 生命上限 +60 / 花钿 +20）" % RealmContent.dew_name_of(dew_kind)
+		if not rest_resonance_available(run):
+			var done_res: bool = bool(run.collectible_state.get("dew_resonance_%s" % String(run.region_id), false))
+			res_label = "本区域花露共鸣已完成" if done_res else "需先持有%s方可共鸣" % RealmContent.dew_name_of(dew_kind)
 	view._draw_button(REST_RESONANCE_BTN, res_label, rest_resonance_available(run))
 
 
@@ -153,11 +159,13 @@ static func node_intel_preview(run, place_id: StringName) -> String:
 static func rest_resonance_available(run) -> bool:
 	if run == null:
 		return false
-	var dew_kind: String = RealmContent.dew_kind_of(run.region_id)
-	if dew_kind.is_empty() or int(run.dew.get(dew_kind, 0)) <= 0:
-		return false
 	var key := "dew_resonance_%s" % String(run.region_id)
-	return not bool(run.collectible_state.get(key, false))
+	if bool(run.collectible_state.get(key, false)):
+		return false
+	var dew_kind: String = RealmContent.dew_kind_of(run.region_id)
+	if dew_kind.is_empty():
+		return run.region_id == &"finale" and run.has_all_four_dew()
+	return int(run.dew.get(dew_kind, 0)) > 0
 
 
 ## 取露按钮能不能按：这一味还没到手，且总容量还有空。
@@ -200,9 +208,14 @@ static func handle_rest_tap(view, point: Vector2) -> void:
 		var dew_kind: String = RealmContent.dew_kind_of(run.region_id)
 		if rest_resonance_available(run):
 			run.collectible_state["dew_resonance_%s" % String(run.region_id)] = true
-			run.add_bonus_max_health(60)
-			run.add_coins(20)
-			view.status_message = "与%s产生共鸣：最大生命 +60，拾得 20 花钿。" % RealmContent.dew_name_of(dew_kind)
+			if dew_kind.is_empty():
+				run.add_bonus_max_health(80)
+				run.add_coins(30)
+				view.status_message = "四时花露在终焉共鸣：最大生命 +80，拾得 30 花钿。"
+			else:
+				run.add_bonus_max_health(60)
+				run.add_coins(20)
+				view.status_message = "与%s产生共鸣：最大生命 +60，拾得 20 花钿。" % RealmContent.dew_name_of(dew_kind)
 			view._finish_rest()
 		else:
 			view.status_message = "需先持有本区域花露，且每区域只能共鸣一次。"

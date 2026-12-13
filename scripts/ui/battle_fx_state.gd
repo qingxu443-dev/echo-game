@@ -321,12 +321,12 @@ func on_event(
 			if target != null:
 				append_popup(Palette.cell_center(target.cell) + Vector2(-24.0, -60.0), "减速", Color("#a7c9ee"), 0.9)
 			return true
-		"summer_boss_ready":
+		"summer_boss_ready", "autumn_boss_ready", "winter_boss_ready", "finale_boss_ready":
 			var ready_boss = controller.get_actor(str(event.get("actor_id", "")))
 			if ready_boss != null:
 				append_popup(Palette.cell_center(ready_boss.cell) + Vector2(-58.0, -150.0), str(event.get("phase_name", "第一阶段")), Color("#f3cf78"), 1.3)
 			return true
-		"summer_boss_phase_changed", "autumn_boss_phase_changed":
+		"summer_boss_phase_changed", "autumn_boss_phase_changed", "winter_boss_phase_changed", "finale_boss_phase_changed":
 			var boss = controller.get_actor(str(event.get("actor_id", "")))
 			var phase_name: String = str(event.get("phase_name", "阶段变化"))
 			var boss_label: String = boss.display_name_zh if boss != null else "首领"

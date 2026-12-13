@@ -392,46 +392,38 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 				run
 			)
 			outcome["region_transition"] = transition
-			# 终章不是一张地图，是集齐四时花露之后的收尾：走到冬季尽头、四味齐了
-			# 就以 "finale" 收局，而不是去 travel 一个没有地图的区域。
-			if StringName(str(transition.get("next_region", ""))) == RealmContent.FINALE:
-				if run.has_all_four_dew():
-					transition["status"] = "finale"
-					outcome["region_transition"] = transition
-					run.finish_run("finale")
-					outcome["finished_run"] = true
-					outcome["message"] += " 四时花露已集齐，终章开启。"
-				else:
-					var missing_names: Array[String] = []
-					for dew_kind in run.missing_dew_kinds():
-						missing_names.append(RealmContent.dew_name_of(str(dew_kind)))
-					outcome["message"] += " 终章需要集齐四时花露，还差：%s。" % "、".join(PackedStringArray(missing_names))
-					run.finish_run("cleared")
-					outcome["finished_run"] = true
-			elif run.region_id == RealmContent.AUTUMN:
-				# 秋之境是本次开放的最后一层；结算时结束本局，不尝试进入冬之境。
-				transition["status"] = "content_unavailable"
-				transition["scene_available"] = false
+			# 第五区域「终焉之境」击败最终首领后达成结局二（"finale"）。
+			if run.region_id == RealmContent.FINALE:
+				transition["status"] = "finale"
+				outcome["region_transition"] = transition
+				run.finish_run("finale")
+				outcome["finished_run"] = true
+				outcome["message"] += " 时停之核已归于平静，达成结局二（终焉真结局）。"
+			elif StringName(str(transition.get("next_region", ""))) == RealmContent.FINALE and not run.has_all_four_dew():
+				var missing_names: Array[String] = []
+				for dew_kind in run.missing_dew_kinds():
+					missing_names.append(RealmContent.dew_name_of(str(dew_kind)))
+				transition["status"] = "dew_incomplete"
 				transition["can_enter"] = false
 				outcome["region_transition"] = transition
-				run.finish_run("autumn_cleared")
+				outcome["message"] += " 终焉之境需要集齐四时花露，还差：%s。本次旅程止步于冬末（结局一）。" % "、".join(PackedStringArray(missing_names))
+				run.finish_run("winter_cleared")
 				outcome["finished_run"] = true
-				outcome["message"] += " 冬之境暂未开放，本局未尽之春结束。"
 			else:
-				# 「同一局接着走」：能进下一层就把这一局带过去，而不是结束它。`can_enter`
-				# 只说明"解锁了且场景存在"，内容档案有没有到位由 `travel_to_region` 再判一次。
+				# 「同一局接着走」：春->夏->秋->冬->（集齐四时花露）->终焉之境。
 				var travelled: bool = false
 				if bool(transition.get("can_enter", false)):
 					travelled = run.travel_to_region(StringName(str(transition.get("next_region", ""))))
 					if not travelled:
-						# 场景在、解锁了，但这一层还没有地图与内容：如实收尾，别留一个
-						# 已经换过区域却走不下去的局。
 						transition["status"] = "content_unavailable"
 						transition["can_enter"] = false
 						outcome["region_transition"] = transition
 				match str(transition.get("status", "locked")):
 					"available":
-						outcome["message"] += " 下一层：%s，正在前往。" % str(transition.get("next_region_name", ""))
+						if StringName(str(transition.get("next_region", ""))) == RealmContent.FINALE:
+							outcome["message"] += " 四时花露已集齐，终焉之境开启，正在前往。"
+						else:
+							outcome["message"] += " 下一层：%s，正在前往。" % str(transition.get("next_region_name", ""))
 					"content_unavailable":
 						outcome["message"] += " %s已解锁，但区域内容尚未开放，本次探索结束。" % str(transition.get("next_region_name", "下一层"))
 					"dew_incomplete":
@@ -439,11 +431,12 @@ static func settle_result(run, result: Dictionary, unlocked_region_ids: Array = 
 						var names: Array[String] = []
 						for dew_kind in missing:
 							names.append(RealmContent.dew_name_of(str(dew_kind)))
-						outcome["message"] += " 终章需要集齐四时花露，还差：%s。" % "、".join(PackedStringArray(names))
+						outcome["message"] += " 终焉之境需要集齐四时花露，还差：%s。" % "、".join(PackedStringArray(names))
 					_:
 						outcome["message"] += " 下一层：%s尚未解锁，当前探索结束。" % str(transition.get("next_region_name", "后续区域"))
 				if not travelled:
-					run.finish_run("cleared")
+					var stop_reason: String = "winter_cleared" if source_region_id == RealmContent.WINTER else "cleared"
+					run.finish_run(stop_reason)
 					outcome["finished_run"] = not bool(transition.get("can_enter", false))
 		_:
 			pass

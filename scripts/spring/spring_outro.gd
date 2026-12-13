@@ -9,12 +9,18 @@ const DURATION := 3.2
 ## 区域结束提示按 finish_reason 区分：春季版本结束提示夏之境，夏季版本结束提示秋之境。
 const NOTICE := "夏之境尚未开放，后续内容敬请期待。"
 const NOTICE_BY_REASON := {
+	"winter_cleared": "未集齐四时花露，本次旅程止步于冬末（结局一）。",
 	"autumn_cleared": "冬之境暂未开放，本局未尽之春结束。",
 	"summer_cleared": "秋之境暂未开放，本局未尽之春结束。",
 	"cleared": "夏之境尚未开放，后续内容敬请期待。",
-	"finale": "四季旅程已抵达终点。",
+	"finale": "四时流转已归于完满，达成结局二（终焉真结局）。",
 }
 const EXIT_NOTICE := "本次旅程到此结束，请先返回标题。"
+const WITNESS_RECTS: Array[Rect2] = [
+	Rect2(276, 398, 232, 36),
+	Rect2(524, 398, 232, 36),
+	Rect2(772, 398, 232, 36),
+]
 
 var run_path := SpringRun.SAVE_PATH
 var run: SpringRun
@@ -24,7 +30,7 @@ var leaving := false
 
 
 static func is_complete(candidate: SpringRun) -> bool:
-	return candidate != null and candidate.finished and candidate.finish_reason in ["cleared", "summer_cleared", "autumn_cleared", "finale"]
+	return candidate != null and candidate.finished and candidate.finish_reason in ["cleared", "summer_cleared", "autumn_cleared", "winter_cleared", "finale"]
 
 
 func _ready() -> void:
@@ -66,10 +72,28 @@ func _gui_input(event: InputEvent) -> void:
 		pressed = event.pressed
 		point = event.position
 	if not pressed: return
-	if not ready_to_exit(): elapsed = DURATION
-	elif EXIT_BUTTON.has_point(GameplayHudLayout.map_fit(size).affine_inverse() * point): _return_to_title()
+	var mapped_point := GameplayHudLayout.map_fit(size).affine_inverse() * point
+	if not ready_to_exit():
+		elapsed = DURATION
+	elif run != null and run.finish_reason == "finale" and _try_pick_witness(mapped_point):
+		pass
+	elif EXIT_BUTTON.has_point(mapped_point):
+		_return_to_title()
 	queue_redraw()
 	accept_event()
+
+
+func _try_pick_witness(mapped_point: Vector2) -> bool:
+	var opts := SpringEnding.FINALE_WITNESS_OPTIONS
+	for i in range(mini(WITNESS_RECTS.size(), opts.size())):
+		if WITNESS_RECTS[i].has_point(mapped_point):
+			var cid := str(opts[i]["id"])
+			run.collectible_state["finale_witness_choice"] = cid
+			run.save_to_file(run_path)
+			if run_path == SpringRun.SAVE_PATH:
+				JourneyArchive.record_witness_choice(cid)
+			return true
+	return false
 
 
 func _return_to_title() -> void:
@@ -120,10 +144,22 @@ func _draw() -> void:
 	if status_message.is_empty():
 		var lines: Array = ending.lines
 		for index in range(lines.size()):
-			draw_string(font, Vector2(280, 250 + index * 29), str(lines[index]), HORIZONTAL_ALIGNMENT_LEFT, 720, 15, Color(UiPalette.TEXT_BODY, story_alpha))
+			draw_string(font, Vector2(280, 246 + index * 27), str(lines[index]), HORIZONTAL_ALIGNMENT_LEFT, 720, 15, Color(UiPalette.TEXT_BODY, story_alpha))
+		if reason == "finale" and ready_to_exit():
+			var picked := str(run.collectible_state.get("finale_witness_choice", "")) if run != null else ""
+			var opts := SpringEnding.FINALE_WITNESS_OPTIONS
+			for i in range(mini(WITNESS_RECTS.size(), opts.size())):
+				var w_rect := WITNESS_RECTS[i]
+				var is_sel := picked == str(opts[i]["id"])
+				draw_rect(w_rect, Color("#3e3145") if is_sel else Color("#202930"))
+				draw_rect(w_rect, UiPalette.GOLD if is_sel else UiPalette.PANEL_BORDER, false, 1.4 if is_sel else 1.0)
+				draw_string(font, w_rect.position + Vector2(14, 24), str(opts[i]["label"]), HORIZONTAL_ALIGNMENT_LEFT, w_rect.size.x - 24, 13, UiPalette.GOLD_PALE if is_sel else UiPalette.TEXT_BODY)
+			var w_line := SpringEnding.witness_line(picked)
+			if not w_line.is_empty():
+				draw_string(font, Vector2(280, 456), w_line, HORIZONTAL_ALIGNMENT_LEFT, 720, 13, UiPalette.CYAN)
 		var notice := str(NOTICE_BY_REASON.get(reason, "本次旅程到此结束。"))
-		draw_string(font, Vector2(280, 480), notice, HORIZONTAL_ALIGNMENT_LEFT, 720, 21, Color(UiPalette.GOLD_LIGHT, notice_alpha))
-		draw_string(font, Vector2(280, 520), EXIT_NOTICE, HORIZONTAL_ALIGNMENT_LEFT, 720, 16, Color(UiPalette.TEXT, notice_alpha))
+		draw_string(font, Vector2(280, 486), notice, HORIZONTAL_ALIGNMENT_LEFT, 720, 20, Color(UiPalette.GOLD_LIGHT, notice_alpha))
+		draw_string(font, Vector2(280, 524), EXIT_NOTICE, HORIZONTAL_ALIGNMENT_LEFT, 720, 16, Color(UiPalette.TEXT, notice_alpha))
 	else:
 		draw_multiline_string(font, Vector2(280, 285), status_message, HORIZONTAL_ALIGNMENT_LEFT, 720, 18, 3, UiPalette.WARN)
 	draw_rect(EXIT_BUTTON, UiPalette.BUTTON_BG if ready_to_exit() else UiPalette.PANEL)

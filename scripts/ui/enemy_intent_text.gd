@@ -118,5 +118,33 @@ static func action_description(action_id: String) -> String:
 			return "【首领满充能技】一阶段五格菱形风暴、二阶段起扩张为 3×3 落叶风暴并留「霜痕」。"
 		"granary_seal":
 			return "【首领满充能技】斜向交叉霜印封镇并留「霜痕」，二阶段扩展南北封镇格。"
+		"frost_lance":
+			return "【满充能技】沿正交直线突刺两格并留「冰棱」；蓄势可借击退或控制打断。"
+		"snow_bolt":
+			return "【满充能技】沿清晰视线贯射两格寒羽冰矢，命中附加短期降防。"
+		"glacier_bulwark":
+			return "【满充能技】优先为 2 格内最脆弱的无盾普通同伴套上护盾，否则自套护盾。"
+		"rime_lantern_burst":
+			return "【满充能技】远程三格法术爆发，并在命中格留下一回合「冰棱」地格。"
+		"glacier_charge":
+			return "【精英满充能技】突进靠近后三格横扫并留「冰棱」；蓄势可被打断。"
+		"blizzard_hymn":
+			return "【精英满充能技】五格十字暴雪爆发并留「冰棱」，结算后自身获得护盾。"
+		"frost_pounce":
+			return "【精英满充能技】机动追猎并贯射三格霜风走廊。"
+		"permafrost_judgment":
+			return "【首领满充能技】正交十字冰柱裁断并留「冰棱」，可被打断；转阶段拉长臂长。"
+		"whiteout_storm":
+			return "【首领满充能技】一阶段五格十字寒潮，二阶段起扩张为 3×3 暴雪冰棱领域。"
+		"silent_ember_wave":
+			return "【首领满充能技】对角寒焰交叉封锁并留「冰棱」，可被打断；转阶段追加正交封锁格。"
+		"echo_sever":
+			return "【满充能技】正交三格回响裂斩并留「残春」；蓄势可被击退或控制打断。"
+		"season_weave":
+			return "【满充能技】远程三格法术爆发，按回合轮转留下残春、霜痕或冰棱。"
+		"arbiter_decree":
+			return "【精英满充能技】五格十字时序裁决并留「冰棱」，可被打断；结算后自身获得护盾。"
+		"unending_spring_chorus":
+			return "【终章首领技】三阶段依次拉长回响轴并演化残春、霜痕与冰棱地格，蓄势可被打断！"
 		_:
 			return "敌方正在准备行动。"

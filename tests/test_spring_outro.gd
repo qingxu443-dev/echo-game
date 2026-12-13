@@ -99,9 +99,8 @@ func _test_completed_map_does_not_restart() -> void:
 
 
 func _test_boss_confirmation_route() -> void:
-	# The dedicated outro confirmation fixture must use the current terminal
-	# region. Spring hands into Summer, and Summer hands into Autumn.
-	var run := SpringRun.begin(7, false, &"autumn")
+	# Use a terminal Boss clear (Winter without all 4 dews -> Ending 1 winter_cleared) to test direct outro routing.
+	var run := SpringRun.begin(7, false, &"winter")
 	var boss: SpringPlace
 	for place in run.map.all_nodes():
 		if place.kind == SpringPlace.Kind.BOSS: boss = place
@@ -112,7 +111,7 @@ func _test_boss_confirmation_route() -> void:
 	view.run_path = run_path
 	view.atelier_path = stash_path
 	root.add_child(view)
-	_check(view.prepared and view.run.finished and view.run.finish_reason == "autumn_cleared", "actual settlement prepares Boss clear as a finished run")
+	_check(view.prepared and view.run.finished and view.run.finish_reason == "winter_cleared", "actual settlement prepares terminal Winter Boss clear as finished run")
 	var pending_map := MapProbe.new()
 	pending_map.save_path = run_path
 	pending_map.atelier_save_path = stash_path
@@ -225,7 +224,21 @@ func _test_summer_completion_uses_its_own_outro() -> void:
 	legacy_view.queue_free()
 	await process_frame
 
-	# 2. Current release: defeating the Summer boss hands off into Autumn; defeating the Autumn boss closes with autumn_cleared.
+	# 2. Legacy autumn_cleared save backward compatibility + live Summer -> Autumn -> Winter handoff.
+	var legacy_autumn := SpringRun.begin(19, false, &"autumn")
+	legacy_autumn.finish_run("autumn_cleared")
+	_check(legacy_autumn.save_to_file(run_path), "save a legacy completed Autumn expedition")
+	var view := OutroProbe.new()
+	view.run_path = run_path
+	root.add_child(view)
+	_check(view.run != null and view.is_complete(view.run), "the outro still accepts a legacy autumn_cleared run")
+	_check(str(view.NOTICE_BY_REASON.get("autumn_cleared", "")).contains("冬之境暂未开放"),
+		"the legacy Autumn outro notice remains preserved")
+	_check(str(SpringEnding.ending_for("autumn_cleared").get("title", "")).contains("秋境"),
+		"the legacy Autumn ending title remains preserved")
+	view.queue_free()
+	await process_frame
+
 	var run := SpringRun.begin(19, false, &"summer")
 	var summer_boss: SpringPlace = run.map.boss()
 	var summer_result := {
@@ -253,25 +266,10 @@ func _test_summer_completion_uses_its_own_outro() -> void:
 		"loot": [],
 	}
 	var autumn_outcome: Dictionary = BridgeScript.settle_result(run, autumn_result, [&"spring", &"summer", &"autumn", &"winter"], true)
-	_check(String(run.region_id) == "autumn",
-		"even an already-unlocked Winter cannot be entered in this release")
-	_check(run.finished and run.finish_reason == "autumn_cleared",
-		"defeating the Autumn boss ends the run with autumn_cleared")
-	_check(bool(autumn_outcome.get("finished_run", false))
-		and str(autumn_outcome.get("message", "")).contains("冬之境暂未开放")
-		and str(autumn_outcome.get("message", "")).contains("本局未尽之春结束"),
-		"the Autumn boss settlement explicitly closes this run and names the unavailable Winter")
-	_check(run.save_to_file(run_path), "save a completed Autumn expedition")
-	var view := OutroProbe.new()
-	view.run_path = run_path
-	root.add_child(view)
-	_check(view.run != null and view.is_complete(view.run), "the outro accepts a completed Autumn run")
-	_check(str(view.NOTICE_BY_REASON.get("autumn_cleared", "")).contains("冬之境暂未开放"),
-		"the Autumn outro says Winter is not open")
-	_check(str(SpringEnding.ending_for("autumn_cleared").get("title", "")).contains("秋境"),
-		"the ending title identifies the Autumn chapter")
-	view.queue_free()
-	await process_frame
+	_check(String(run.region_id) == "winter" and not run.finished,
+		"defeating the Autumn boss now hands off cleanly into Winter")
+	_check(not bool(autumn_outcome.get("finished_run", true)),
+		"Autumn boss clear continues the expedition into Winter")
 
 func _test_spring_boss_unlocks_and_enters_summer() -> void:
 	var run := SpringRun.begin(23)

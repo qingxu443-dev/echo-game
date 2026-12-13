@@ -41,6 +41,11 @@ static func read(path: String = PATH) -> Dictionary:
 		if not claimed is Dictionary: return {}
 		for c_key in claimed:
 			if not c_key is String or not claimed[c_key] is bool: return {}
+	if parsed.has("witnessed_endings"):
+		var witnessed: Variant = parsed.get("witnessed_endings")
+		if not witnessed is Dictionary: return {}
+		for w_key in witnessed:
+			if not w_key is String or not witnessed[w_key] is bool: return {}
 	return parsed
 
 
@@ -95,14 +100,28 @@ static func project(run: SpringRun, saved: Dictionary, encounter: StringName = &
 				_record_encounter(archive, node.payload, region)
 	if not encounter.is_empty():
 		_record_encounter(archive, encounter, region)
+	var milestones: Dictionary = archive.get("milestones", {}).duplicate() if archive.get("milestones") is Dictionary else {}
+	var milestones_changed: bool = false
+	if not encounter.is_empty() and SpringEncounterCatalog.status_of(encounter) == "boss" and (not run.finished or run.finish_reason in ["cleared", "summer_cleared", "autumn_cleared", "winter_cleared", "finale"]):
+		var boss_clear_key := "first_clear_%s" % region
+		if not milestones.has(boss_clear_key):
+			milestones[boss_clear_key] = true
+			milestones_changed = true
 	if run.finished:
 		_record_finished(archive.recent, run, memory_choices)
-		if run.finish_reason in ["cleared", "autumn_cleared", "finale"]:
-			var milestones: Dictionary = archive.get("milestones", {}).duplicate() if archive.get("milestones") is Dictionary else {}
+		if run.finish_reason in ["cleared", "summer_cleared", "autumn_cleared", "winter_cleared", "finale"]:
 			var key := "first_clear_%s" % String(run.region_id)
 			if not milestones.has(key):
 				milestones[key] = true
-			archive["milestones"] = milestones
+				milestones_changed = true
+		if run.finish_reason == "winter_cleared" and not milestones.has("ending_1_winter"):
+			milestones["ending_1_winter"] = true
+			milestones_changed = true
+		if run.finish_reason == "finale" and not milestones.has("ending_2_finale"):
+			milestones["ending_2_finale"] = true
+			milestones_changed = true
+	if milestones_changed or archive.has("milestones"):
+		archive["milestones"] = milestones
 	return archive
 
 
@@ -147,7 +166,23 @@ const MILESTONE_DEFS: Array[Dictionary] = [
 	{"id": "first_clear_spring", "title": "初平春境 · 通关春之境", "milestone": "first_clear_spring", "target": 1, "reward_shards": 80},
 	{"id": "first_clear_summer", "title": "盛夏越岭 · 通关夏之境", "milestone": "first_clear_summer", "target": 1, "reward_shards": 100},
 	{"id": "first_clear_autumn", "title": "秋实归秤 · 通关秋之境", "milestone": "first_clear_autumn", "target": 1, "reward_shards": 120},
+	{"id": "first_clear_winter", "title": "凛冬破关 · 通关冬之境", "milestone": "first_clear_winter", "target": 1, "reward_shards": 150},
+	{"id": "ending_1_winter", "title": "结局一 · 止步冬末（未齐四露通关冬之境）", "milestone": "ending_1_winter", "target": 1, "reward_shards": 120},
+	{"id": "ending_2_finale", "title": "结局二 · 四时归流（集齐四露通关终焉之境）", "milestone": "ending_2_finale", "target": 1, "reward_shards": 220},
 ]
+
+
+static func record_witness_choice(choice_id: String, path: String = PATH) -> bool:
+	if choice_id.is_empty():
+		return false
+	var archive := read(path)
+	if archive.is_empty():
+		return false
+	var updated := archive.duplicate(true)
+	var witnessed: Dictionary = updated.get("witnessed_endings", {}).duplicate() if updated.get("witnessed_endings") is Dictionary else {}
+	witnessed[choice_id] = true
+	updated["witnessed_endings"] = witnessed
+	return updated == archive or SaveFile.write_json(path, updated)
 
 
 static func milestone_progress(archive: Dictionary) -> Array[Dictionary]:

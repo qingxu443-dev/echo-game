@@ -21,6 +21,7 @@ const KIND_LINGERING_SPRING: String = "lingering_spring"
 const KIND_AFTERSHOCK: String = "aftershock"
 const KIND_SUMMER_ROOT_ROT: String = "summer_root_rot"
 const KIND_FROST_RIME: String = "frost_rime"
+const KIND_ICE_SHARD: String = "ice_shard"
 
 ## Display names live here rather than in the UI so the event log, the board and
 ## the HUD all call the same tile the same thing.
@@ -30,6 +31,7 @@ const KIND_LABELS: Dictionary = {
 	KIND_AFTERSHOCK: "余雷",
 	KIND_SUMMER_ROOT_ROT: "根蚀",
 	KIND_FROST_RIME: "霜痕",
+	KIND_ICE_SHARD: "冰棱",
 }
 
 
@@ -187,6 +189,16 @@ static func trigger_enemy_knockback(battle, enemy, caster = null) -> int:
 		battle._emit_event("hazard_shattered", caster_id, String(enemy.actor_id),
 			"kind=%s cell=%s damage=%d" % [kind, str(cell_hit), shatter_damage],
 			{"kind": kind, "damage": shatter_damage})
+	elif kind == KIND_ICE_SHARD:
+		battle.hazards.erase(cell_hit)
+		if enemy.is_alive():
+			battle.interrupt_enemy_charge(String(enemy.actor_id), "ice_shatter")
+			enemy.defense_penalty = maxi(enemy.defense_penalty, 80)
+			enemy.defense_penalty_expiry_turn = maxi(enemy.defense_penalty_expiry_turn, battle.turn_number + 1)
+		RealmBattleRulesScript.on_ice_shattered(battle, caster_id)
+		battle._emit_event("hazard_shattered", caster_id, String(enemy.actor_id),
+			"kind=%s cell=%s damage=%d def_down=80" % [kind, str(cell_hit), shatter_damage],
+			{"kind": kind, "damage": shatter_damage, "def_down": 80})
 	else:
 		battle._emit_event("hazard_triggered", caster_id, String(enemy.actor_id),
 			"kind=%s cell=%s damage=%d" % [kind, str(cell_hit), shatter_damage])

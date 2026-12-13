@@ -76,6 +76,23 @@ const ACTION_EFFECTS: Dictionary = {
 	"scale_verdict": "holy/holy-smite",
 	"crimson_gale": "wind/petal-gust",
 	"granary_seal": "nature/earth-spike",
+
+	# —— 冬之境普通、精英与首领 ——
+	"frost_lance": "melee/quickdraw-slash",
+	"snow_bolt": "projectiles/arrow-impact",
+	"rime_lantern_burst": "impacts/magic-hit",
+	"glacier_charge": "melee/greatsword-sweep",
+	"blizzard_hymn": "impacts/shockwave-ring",
+	"frost_pounce": "movement/air-dash-burst",
+	"permafrost_judgment": "holy/holy-smite",
+	"whiteout_storm": "wind/petal-gust",
+	"silent_ember_wave": "fire/ground-flames",
+
+	# —— 终焉之境普通、精英与最终首领 ——
+	"echo_sever": "melee/spin-slash",
+	"season_weave": "impacts/magic-hit",
+	"arbiter_decree": "holy/holy-smite",
+	"unending_spring_chorus": "holy/holy-nova",
 }
 
 ## 挂在施法者身上的招式。首领专属阶段由各自的结算事件驱动。
@@ -88,6 +105,7 @@ const SUPPORT_ACTIONS: Dictionary = {
 	"shell_guard": "holy/barrier-block",
 	"crown_ward": "holy/barrier-block",
 	"husk_aegis": "holy/barrier-block",
+	"glacier_bulwark": "holy/barrier-block",
 	"lock_on": "telegraphs/lock-on-reticle",
 	"sun_mark": "telegraphs/lock-on-reticle",
 	"oath_shield": "holy/shield-bubble",

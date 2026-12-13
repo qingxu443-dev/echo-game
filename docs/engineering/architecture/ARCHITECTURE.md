@@ -117,13 +117,19 @@ project.godot → scenes/menu/main_menu.tscn → scenes/lobby/lobby.tscn
 | `autumn_enemy_skills.gd` | 秋之境普通、精英与首领专属技几何与意图构造 | 独立于春/夏模块，由 `EliteSkills.executors()` 统一路由 |
 | `autumn_enemy_resolver.gd` | 秋之境护盾动作与首领三阶段结算 | 阶段状态存于 `BattleLedger.collectible_flags`，兼容暂停/恢复 |
 | `autumn_collectible_battle_runtime.gd` | 秋之境 9 件区域限定藏品的战斗运行时 | 由 `spring_collectible_battle_runtime.gd` 统一分派，账本驱动防重放 |
+| `winter_enemy_skills.gd` | 冬之境普通、精英与三候首领专属技几何与意图构造 | 覆盖冰棱铺设、冰壁守阵与三阶段冰柱/雪暴/寒焰几何 |
+| `winter_enemy_resolver.gd` | 冬之境冰壁护盾、寒羽降防与三候首领三阶段结算 | 阶段状态存于 `BattleLedger.collectible_flags`，兼容暂停/恢复 |
+| `winter_collectible_battle_runtime.gd` | 冬之境 9 件区域限定藏品的战斗运行时 | 由 `spring_collectible_battle_runtime.gd` 统一分派，账本驱动防重放 |
+| `finale_enemy_skills.gd` | 第五区域终焉之境普通、精英与最终首领「时停之核」专属技构造 | 支持按回合与首领阶段轮转残春/霜痕/冰棱地格 |
+| `finale_enemy_resolver.gd` | 终焉之境裁断护盾与最终首领三阶段结算 | 阶段状态存于 `BattleLedger.collectible_flags`，兼容暂停/恢复 |
+| `finale_collectible_battle_runtime.gd` | 终焉之境 4 件区域限定藏品的战斗运行时 | 由 `spring_collectible_battle_runtime.gd` 统一分派，账本驱动防重放 |
 | `summon_service.gd` | 猎人通灵 | 大型目标周围按实际 footprint 找合法召唤格 |
 | `battle_loot_service.gd` | 敌方夺箱属性、装备死亡掉落、移动拾取和胜利收集 | 不持有静态状态；控制器保留原接口、事件与对象表；结界节点不作为宝箱奖励 |
 | `knockback_service.gd` | 两技能入口共用的位移、碰撞伤害、预告平移与可打断蓄势 | 兼容既有碰撞事件开关差异；固定型大型 Boss 免疫位移，伤害仍经 DamagePipeline |
 | `battle_ledger.gd` | 单场机制账本、返 AP 额度、压力施法序号与奖励结算标记 | 回合/遭遇统一重置；暂停快照包含账本，不使用全局实例索引 |
 | `tactical_synergy.gd` | 换人接力锐势与打断蓄势破绽联动 | 手动切人与成功打断时写入账本标志，隔离非玩家合成探针 |
 | `collectible_synergy_runtime.gd` | 藏品六大流派连携与连携新藏品的战斗及结算运行时 | 由开战、换人、打断、出伤与战后桥接统一调用 |
-| `realm_battle_rules.gd` | 区域战斗律令（春生/夏烈/秋肃）与四时花露被动祈福 | 默认空 `region_id` 完全旁路，保持独立战斗测试零耦合 |
+| `realm_battle_rules.gd` | 五区域战斗律令（春生/夏烈/秋肃/冬凛/四时回响律）与四时花露被动祈福 | 默认空 `region_id` 完全旁路，保持独立战斗测试零耦合 |
 
 #### 数据与规则件
 
@@ -216,7 +222,11 @@ project.godot → scenes/menu/main_menu.tscn → scenes/lobby/lobby.tscn
 | `battle_rewards.gd` | 按教学/春之境模式分派战后局外结算 | 教学奖励由账本标记一次性，保存失败可重试；春之境由桥接事务记账 |
 | `collectible_synergy_catalog.gd` | 藏品六大流派连携分组、2/4 件阈值与奖励卡连携预览标签 | 按藏品目录 `branch` 映射，支持四时汇流跨流派计数 |
 | `spring_collectible_catalog_synergy.gd` | 连携机制扩充藏品纯数据目录 | 合入 `SpringCollectibleCatalog` 并声明完整交互契约 |
-| `boss_dialogue_catalog.gd` | 春/夏/秋 9 位首领开场白、阶段转换台词与战败收尾对白 | 分别在战斗开场/阶段横幅与结算界面读取，不影响规则结算 |
+| `spring_collectible_catalog_winter.gd` | 冬之境 9 件区域限定藏品纯数据目录 | 全部标记 `"region": "winter"`，严格隔离春/夏/秋池 |
+| `spring_collectible_catalog_finale.gd` | 第五区域终焉之境 4 件限定藏品纯数据目录 | 全部标记 `"region": "finale"`，严格隔离四季池 |
+| `winter_event_data.gd` | 冬之境 8 条常规 + 2 条双保底特色事件表 | 保留原 4 条冬境事件 ID 兼容，由 `SpringEventData` 统一转发 |
+| `finale_event_data.gd` | 第五区域终焉之境 4 条事件表（含四时共鸣台与残响熔炉双保底） | 由 `SpringEventData` 统一转发 |
+| `boss_dialogue_catalog.gd` | 四季与终焉共 13 位首领开场白、阶段转换台词与战败收尾对白 | 分别在战斗开场/阶段横幅与结算界面读取，不影响规则结算 |
 | `run_build_overview.gd` | 本局构筑总览只读汇总（编队、连携、花露祈福、战利品装备/铭文与残片） | 接入地图藏品面板切页，不持有可变状态 |
 
 ### 共享存储与历史入口

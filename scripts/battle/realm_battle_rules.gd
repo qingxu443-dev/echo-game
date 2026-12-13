@@ -24,7 +24,7 @@ const REGION_LAWS := {
 	},
 	"summer": {
 		"title": "区域律令 · 夏烈律",
-		"desc": "第 2 回合起每回合直接伤害 +5%（上限 +25%）",
+		"desc": "第 2 回合起双方直接伤害每回合 +5%（上限 +25%）",
 	},
 	"autumn": {
 		"title": "区域律令 · 秋肃律",
@@ -112,6 +112,18 @@ static func outgoing_extras(battle, attacker, target, action_id: String) -> Arra
 		if ratio < 0.35:
 			extras.append({"extra": 0.15, "cap": 0})
 	return extras
+
+
+static func incoming_summer_multiplier(battle, attacker, target, action_id: String) -> float:
+	if battle == null or battle.run_state == null or battle.run_state.region_id != &"summer":
+		return 1.0
+	if battle.turn_number < 2 or attacker == null or target == null:
+		return 1.0
+	if attacker.team != "enemy" or target.team != "player":
+		return 1.0
+	if action_id.is_empty() or action_id.begins_with("collectible:") or action_id.begins_with("hazard_"):
+		return 1.0
+	return 1.0 + minf(0.25, float(battle.turn_number - 1) * 0.05)
 
 
 static func on_frost_shattered(battle, source_actor_id: String) -> void:

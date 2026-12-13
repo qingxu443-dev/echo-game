@@ -19,6 +19,7 @@ const SummerEnemyResolverScript = preload("res://scripts/battle/summer_enemy_res
 const AutumnEnemyResolverScript = preload("res://scripts/battle/autumn_enemy_resolver.gd")
 const DestLeeSkillEffectsScript = preload("res://scripts/battle/dest_lee_skill_effects.gd")
 const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
+const RealmBattleRulesScript = preload("res://scripts/battle/realm_battle_rules.gd")
 
 
 static func apply(
@@ -77,6 +78,9 @@ static func apply(
 	effective_amount = CollectibleBattleRuntimeScript.apply_outgoing_damage(
 		battle, actors.get(source_actor_id), target, action_id, effective_amount)
 	var attacker = actors.get(source_actor_id)
+	var summer_in_mult: float = RealmBattleRulesScript.incoming_summer_multiplier(battle, attacker, target, action_id)
+	if summer_in_mult > 1.0:
+		effective_amount = roundi(float(effective_amount) * summer_in_mult)
 	# The war spirit multiplies outgoing player damage from the second attack
 	# onward. All segments in the same action see the same pre-action stack count.
 	var is_collectible_hit: bool = action_id.begins_with("collectible:")

@@ -32,6 +32,7 @@ var hazard_kind: String = ""
 var hazard_damage: int = 0
 var hazard_duration_turns: int = 0
 const CollectibleBattleRuntimeScript = preload("res://scripts/battle/spring_collectible_battle_runtime.gd")
+const RealmBattleRulesScript = preload("res://scripts/battle/realm_battle_rules.gd")
 const GridRulesScript = preload("res://scripts/battle/grid_rules.gd")
 const EnemySkillCatalogScript = preload("res://scripts/battle/enemy_skill_catalog.gd")
 const EnemySkillDefinitionScript = preload("res://scripts/battle/enemy_skill_definition.gd")
@@ -169,7 +170,8 @@ func preview_health_damage(battle) -> int:
 	if victim == null or not victim.has_method("preview_damage"):
 		return damage
 	var attacker = battle.actors.get(source_actor_id)
+	var scaled_damage: int = roundi(float(damage) * RealmBattleRulesScript.incoming_summer_multiplier(battle, attacker, victim, action_id))
 	var flat_reduction: int = CollectibleBattleRuntimeScript.preview_incoming_flat_reduction(
-		battle, victim, attacker, damage, damage_type
+		battle, victim, attacker, scaled_damage, damage_type
 	)
-	return victim.preview_damage(damage, damage_type, flat_reduction)
+	return victim.preview_damage(scaled_damage, damage_type, flat_reduction)

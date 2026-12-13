@@ -6,6 +6,7 @@ const RarityScript = preload("res://scripts/spring/spring_rarity_style.gd")
 const ItemCatalogScript = preload("res://scripts/spring/spring_item_catalog.gd")
 const BridgeScript = preload("res://scripts/spring/spring_battle_bridge.gd")
 const SynergyCatalogScript = preload("res://scripts/spring/collectible_synergy_catalog.gd")
+const DewRulesScript = preload("res://scripts/spring/spring_run_dew.gd")
 const PAGE_SIZE := 8
 const OWNED_PAGE_SIZE := 4
 const PREVIOUS_PAGE := Rect2(334, 576, 96, 28)
@@ -134,6 +135,12 @@ static func draw_run_collectibles(view) -> void:
 	var ids := owned_ids(view)
 	view.draw_string(font, Vector2(336.0, 150.0), "本局已获得藏品", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, P.GOLD_PALE)
 	view.draw_string(font, Vector2(336.0, 178.0), "仅显示本局持有的被动藏品 · %d 件" % ids.size(), HORIZONTAL_ALIGNMENT_LEFT, 590.0, 13, P.TEXT_MUTED)
+	var status_parts: Array[String] = SynergyCatalogScript.active_summary_lines(view.run.collectibles, 2)
+	var dew_info: String = DewRulesScript.blessing_summary(view.run)
+	if not dew_info.is_empty():
+		status_parts.append("花露祈福：" + dew_info)
+	if not status_parts.is_empty():
+		view.draw_string(font, Vector2(336.0, 200.0), "  |  ".join(PackedStringArray(status_parts)), HORIZONTAL_ALIGNMENT_LEFT, 616.0, 11, P.CYAN)
 	view.draw_rect(view.COLLECTIBLES_CLOSE, P.BUTTON_BG, true)
 	view.draw_rect(view.COLLECTIBLES_CLOSE, P.BUTTON_BORDER, false, 1.2)
 	view.draw_string(font, view.COLLECTIBLES_CLOSE.position + Vector2(18.0, 23.0), "关闭", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, P.BUTTON_TEXT)
@@ -142,8 +149,8 @@ static func draw_run_collectibles(view) -> void:
 		var id := StringName(item_id)
 		var column: int = row % 2
 		var line: int = floori(float(row) / 2.0)
-		var origin := Vector2(328.0 + float(column) * 326.0, 210.0 + float(line) * 180.0)
-		var card := Rect2(origin, Vector2(316.0, 170.0))
+		var origin := Vector2(328.0 + float(column) * 326.0, 218.0 + float(line) * 172.0)
+		var card := Rect2(origin, Vector2(316.0, 162.0))
 		view.draw_rect(card, P.PANEL, true)
 		view.draw_rect(card, P.BUTTON_BORDER, false, 1.0)
 		ItemArtView.draw_async(view, item_id, Rect2(origin + Vector2(10.0, 18.0), Vector2(62.0, 62.0)))
